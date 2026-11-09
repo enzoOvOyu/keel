@@ -4399,6 +4399,40 @@ type CmdbModelSpecification struct {
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
 type CmdbModelSpecificationGpuFormFactor string
 
+// CmdbModelVariant defines model for CmdbModelVariant.
+type CmdbModelVariant struct {
+	ConfigurationKey string `json:"configuration_key"`
+
+	// EntityScope Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product.
+	EntityScope string             `json:"entity_scope"`
+	FormFactor  *string            `json:"form_factor,omitempty"`
+	ModelId     openapi_types.UUID `json:"model_id"`
+	Name        string             `json:"name"`
+	VariantId   openapi_types.UUID `json:"variant_id"`
+}
+
+// CmdbModelVariantCreate defines model for CmdbModelVariantCreate.
+type CmdbModelVariantCreate struct {
+	ConfigurationKey *string `json:"configuration_key,omitempty"`
+
+	// EntityScope Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product.
+	EntityScope string  `json:"entity_scope"`
+	FormFactor  *string `json:"form_factor,omitempty"`
+	Name        string  `json:"name"`
+}
+
+// CmdbModelVariantListResponse defines model for CmdbModelVariantListResponse.
+type CmdbModelVariantListResponse struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []CmdbModelVariant `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// CmdbModelVariantResponse defines model for CmdbModelVariantResponse.
+type CmdbModelVariantResponse struct {
+	Data CmdbModelVariant `json:"data"`
+}
+
 // CmdbObservationBulkCreate Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes.
 type CmdbObservationBulkCreate struct {
 	AuthorityPolicyRevision openapi_types.UUID                     `json:"authority_policy_revision"`
@@ -6864,6 +6898,23 @@ type CmdbCreateModelRevisionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListModelVariantsParams defines parameters for CmdbListModelVariants.
+type CmdbListModelVariantsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbCreateModelVariantParams defines parameters for CmdbCreateModelVariant.
+type CmdbCreateModelVariantParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbIngestObservationsParams defines parameters for CmdbIngestObservations.
 type CmdbIngestObservationsParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
@@ -7466,6 +7517,9 @@ type CmdbCreateModelJSONRequestBody = CmdbModelCreate
 
 // CmdbCreateModelRevisionJSONRequestBody defines body for CmdbCreateModelRevision for application/json ContentType.
 type CmdbCreateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
+
+// CmdbCreateModelVariantJSONRequestBody defines body for CmdbCreateModelVariant for application/json ContentType.
+type CmdbCreateModelVariantJSONRequestBody = CmdbModelVariantCreate
 
 // CmdbIngestObservationsJSONRequestBody defines body for CmdbIngestObservations for application/json ContentType.
 type CmdbIngestObservationsJSONRequestBody = CmdbObservationBulkCreate
@@ -9320,6 +9374,12 @@ type ServerInterface interface {
 	// CmdbCreateModelRevision 创建型号修订 / Create model revision
 	// (POST /cmdb/models/{modelId}/revisions)
 	CmdbCreateModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbCreateModelRevisionParams)
+	// CmdbListModelVariants 列出型号变体 / List model variants
+	// (GET /cmdb/models/{modelId}/variants)
+	CmdbListModelVariants(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbListModelVariantsParams)
+	// CmdbCreateModelVariant 创建型号变体 / Create model variant
+	// (POST /cmdb/models/{modelId}/variants)
+	CmdbCreateModelVariant(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbCreateModelVariantParams)
 	// CmdbIngestObservations 批量接收观测 / Ingest observations
 	// (POST /cmdb/observations/bulk)
 	CmdbIngestObservations(w http.ResponseWriter, r *http.Request, params CmdbIngestObservationsParams)
@@ -16391,6 +16451,157 @@ func (siw *ServerInterfaceWrapper) CmdbCreateModelRevision(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListModelVariants operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListModelVariants(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListModelVariantsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListModelVariants(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbCreateModelVariant operation middleware
+func (siw *ServerInterfaceWrapper) CmdbCreateModelVariant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbCreateModelVariantParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbCreateModelVariant(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbIngestObservations operation middleware
 func (siw *ServerInterfaceWrapper) CmdbIngestObservations(w http.ResponseWriter, r *http.Request) {
 
@@ -21289,6 +21500,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models", wrapper.CmdbCreateModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}", wrapper.CmdbGetModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions", wrapper.CmdbCreateModelRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbListModelVariants)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbCreateModelVariant)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observations/bulk", wrapper.CmdbIngestObservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements", wrapper.CmdbCreatePlacement)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/cmdb/placements/{id}", wrapper.CmdbUpdatePlacement)

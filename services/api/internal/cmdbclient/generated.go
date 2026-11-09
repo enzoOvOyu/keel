@@ -3845,6 +3845,40 @@ type CmdbModelSpecification struct {
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
 type CmdbModelSpecificationGpuFormFactor string
 
+// CmdbModelVariant defines model for CmdbModelVariant.
+type CmdbModelVariant struct {
+	ConfigurationKey string `json:"configuration_key"`
+
+	// EntityScope Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product.
+	EntityScope string             `json:"entity_scope"`
+	FormFactor  *string            `json:"form_factor,omitempty"`
+	ModelId     openapi_types.UUID `json:"model_id"`
+	Name        string             `json:"name"`
+	VariantId   openapi_types.UUID `json:"variant_id"`
+}
+
+// CmdbModelVariantCreate defines model for CmdbModelVariantCreate.
+type CmdbModelVariantCreate struct {
+	ConfigurationKey *string `json:"configuration_key,omitempty"`
+
+	// EntityScope Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product.
+	EntityScope string  `json:"entity_scope"`
+	FormFactor  *string `json:"form_factor,omitempty"`
+	Name        string  `json:"name"`
+}
+
+// CmdbModelVariantListResponse defines model for CmdbModelVariantListResponse.
+type CmdbModelVariantListResponse struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []CmdbModelVariant `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// CmdbModelVariantResponse defines model for CmdbModelVariantResponse.
+type CmdbModelVariantResponse struct {
+	Data CmdbModelVariant `json:"data"`
+}
+
 // CmdbObservationBulkCreate Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes.
 type CmdbObservationBulkCreate struct {
 	AuthorityPolicyRevision openapi_types.UUID                     `json:"authority_policy_revision"`
@@ -5287,6 +5321,23 @@ type CmdbCreateModelRevisionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListModelVariantsParams defines parameters for CmdbListModelVariants.
+type CmdbListModelVariantsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbCreateModelVariantParams defines parameters for CmdbCreateModelVariant.
+type CmdbCreateModelVariantParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbIngestObservationsParams defines parameters for CmdbIngestObservations.
 type CmdbIngestObservationsParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
@@ -5640,6 +5691,9 @@ type CmdbCreateModelJSONRequestBody = CmdbModelCreate
 
 // CmdbCreateModelRevisionJSONRequestBody defines body for CmdbCreateModelRevision for application/json ContentType.
 type CmdbCreateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
+
+// CmdbCreateModelVariantJSONRequestBody defines body for CmdbCreateModelVariant for application/json ContentType.
+type CmdbCreateModelVariantJSONRequestBody = CmdbModelVariantCreate
 
 // CmdbIngestObservationsJSONRequestBody defines body for CmdbIngestObservations for application/json ContentType.
 type CmdbIngestObservationsJSONRequestBody = CmdbObservationBulkCreate
@@ -7484,6 +7538,31 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/models/{modelId}/revisions (the `CmdbCreateModelRevision` operationId).
 	CmdbCreateModelRevision(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelRevisionParams, body CmdbCreateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListModelVariants 列出型号变体 / List model variants
+	//
+	// 列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Corresponds with GET /cmdb/models/{modelId}/variants (the `CmdbListModelVariants` operationId).
+	CmdbListModelVariants(ctx context.Context, modelId openapi_types.UUID, params *CmdbListModelVariantsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreateModelVariantWithBody 创建型号变体 / Create model variant
+	//
+	// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+	CmdbCreateModelVariantWithBody(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreateModelVariant 创建型号变体 / Create model variant
+	//
+	// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+	CmdbCreateModelVariant(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbIngestObservationsWithBody 批量接收观测 / Ingest observations
 	//
 	// 追加观测并返回逐项裁决 / Synchronous bounded batch (max 200), atomic append/outbox for authorized items; per-item rejected candidates are reported, no false canonical success. Source/collector must match authenticated integration identity. Frozen field-authority matrix applies; callers cannot promote verified, clear locked facts, mutate IPAM or rewrite planned/expected. Stale/out-of-order assertions are history only. Same key/hash replays original receipt; changing hash returns 409. No scheduler writes.
@@ -8483,6 +8562,61 @@ func (c *Client) CmdbCreateModelRevisionWithBody(ctx context.Context, modelId op
 // Corresponds with POST /cmdb/models/{modelId}/revisions (the `CmdbCreateModelRevision` operationId).
 func (c *Client) CmdbCreateModelRevision(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelRevisionParams, body CmdbCreateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbCreateModelRevisionRequest(c.Server, modelId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListModelVariants 列出型号变体 / List model variants
+//
+// 列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Corresponds with GET /cmdb/models/{modelId}/variants (the `CmdbListModelVariants` operationId).
+func (c *Client) CmdbListModelVariants(ctx context.Context, modelId openapi_types.UUID, params *CmdbListModelVariantsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListModelVariantsRequest(c.Server, modelId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreateModelVariantWithBody 创建型号变体 / Create model variant
+//
+// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+func (c *Client) CmdbCreateModelVariantWithBody(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreateModelVariantRequestWithBody(c.Server, modelId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreateModelVariant 创建型号变体 / Create model variant
+//
+// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+func (c *Client) CmdbCreateModelVariant(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreateModelVariantRequest(c.Server, modelId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12085,6 +12219,159 @@ func NewCmdbCreateModelRevisionRequestWithBody(server string, modelId openapi_ty
 	return req, nil
 }
 
+// NewCmdbListModelVariantsRequest constructs an http.Request for the CmdbListModelVariants method
+func NewCmdbListModelVariantsRequest(server string, modelId openapi_types.UUID, params *CmdbListModelVariantsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "modelId", modelId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/models/%s/variants", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbCreateModelVariantRequest calls the generic CmdbCreateModelVariant builder with application/json body
+func NewCmdbCreateModelVariantRequest(server string, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbCreateModelVariantRequestWithBody(server, modelId, params, "application/json", bodyReader)
+}
+
+// NewCmdbCreateModelVariantRequestWithBody constructs an http.Request for the CmdbCreateModelVariant method, with any body, and a specified content type
+func NewCmdbCreateModelVariantRequestWithBody(server string, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "modelId", modelId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/models/%s/variants", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		if params.XRequestID != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbIngestObservationsRequest calls the generic CmdbIngestObservations builder with application/json body
 func NewCmdbIngestObservationsRequest(server string, params *CmdbIngestObservationsParams, body CmdbIngestObservationsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -14896,6 +15183,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/models/{modelId}/revisions (the `CmdbCreateModelRevision` operationId).
 	CmdbCreateModelRevisionWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelRevisionParams, body CmdbCreateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateModelRevisionResponse, error)
+
+	// CmdbListModelVariantsWithResponse 列出型号变体 / List model variants
+	//
+	// 列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/models/{modelId}/variants (the `CmdbListModelVariants` operationId).
+	CmdbListModelVariantsWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbListModelVariantsParams, reqEditors ...RequestEditorFn) (*CmdbListModelVariantsResponse, error)
+
+	// CmdbCreateModelVariantWithBodyWithResponse 创建型号变体 / Create model variant
+	//
+	// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+	CmdbCreateModelVariantWithBodyWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreateModelVariantResponse, error)
+
+	// CmdbCreateModelVariantWithResponse 创建型号变体 / Create model variant
+	//
+	// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+	CmdbCreateModelVariantWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateModelVariantResponse, error)
 
 	// CmdbIngestObservationsWithBodyWithResponse 批量接收观测 / Ingest observations
 	//
@@ -18574,6 +18888,216 @@ func (r CmdbCreateModelRevisionResponse) ContentType() string {
 	return ""
 }
 
+// CmdbListModelVariantsResponse200Headers the declared response headers of an HTTP 200 response for CmdbListModelVariants
+type CmdbListModelVariantsResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbListModelVariantsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbModelVariantListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbListModelVariantsResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON200() *CmdbModelVariantListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListModelVariantsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListModelVariantsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListModelVariantsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListModelVariantsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListModelVariantsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbCreateModelVariantResponse201Headers the declared response headers of an HTTP 201 response for CmdbCreateModelVariant
+type CmdbCreateModelVariantResponse201Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbCreateModelVariantResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *CmdbModelVariantResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CmdbCreateModelVariantResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON201() *CmdbModelVariantResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbCreateModelVariantResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbCreateModelVariantResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbCreateModelVariantResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbCreateModelVariantResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbCreateModelVariantResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbIngestObservationsResponse200Headers the declared response headers of an HTTP 200 response for CmdbIngestObservations
 type CmdbIngestObservationsResponse200Headers struct {
 	ETag       *string
@@ -22088,6 +22612,51 @@ func (c *ClientWithResponses) CmdbCreateModelRevisionWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseCmdbCreateModelRevisionResponse(rsp)
+}
+
+// CmdbListModelVariantsWithResponse 列出型号变体 / List model variants
+//
+// 列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/models/{modelId}/variants (the `CmdbListModelVariants` operationId).
+func (c *ClientWithResponses) CmdbListModelVariantsWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbListModelVariantsParams, reqEditors ...RequestEditorFn) (*CmdbListModelVariantsResponse, error) {
+	rsp, err := c.CmdbListModelVariants(ctx, modelId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListModelVariantsResponse(rsp)
+}
+
+// CmdbCreateModelVariantWithBodyWithResponse 创建型号变体 / Create model variant
+//
+// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+func (c *ClientWithResponses) CmdbCreateModelVariantWithBodyWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreateModelVariantResponse, error) {
+	rsp, err := c.CmdbCreateModelVariantWithBody(ctx, modelId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreateModelVariantResponse(rsp)
+}
+
+// CmdbCreateModelVariantWithResponse 创建型号变体 / Create model variant
+//
+// 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
+func (c *ClientWithResponses) CmdbCreateModelVariantWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateModelVariantResponse, error) {
+	rsp, err := c.CmdbCreateModelVariant(ctx, modelId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreateModelVariantResponse(rsp)
 }
 
 // CmdbIngestObservationsWithBodyWithResponse 批量接收观测 / Ingest observations
@@ -25890,6 +26459,210 @@ func ParseCmdbCreateModelRevisionResponse(rsp *http.Response) (*CmdbCreateModelR
 	switch {
 	case rsp.StatusCode == 201:
 		var headers CmdbCreateModelRevisionResponse201Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListModelVariantsResponse parses an HTTP response from a CmdbListModelVariantsWithResponse call
+func ParseCmdbListModelVariantsResponse(rsp *http.Response) (*CmdbListModelVariantsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListModelVariantsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbModelVariantListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbListModelVariantsResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbCreateModelVariantResponse parses an HTTP response from a CmdbCreateModelVariantWithResponse call
+func ParseCmdbCreateModelVariantResponse(rsp *http.Response) (*CmdbCreateModelVariantResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbCreateModelVariantResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CmdbModelVariantResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CmdbCreateModelVariantResponse201Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

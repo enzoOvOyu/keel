@@ -1897,6 +1897,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cmdb/models/{modelId}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 列出型号变体 / List model variants
+         * @description 列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.
+         */
+        get: operations["cmdbListModelVariants"];
+        put?: never;
+        /**
+         * 创建型号变体 / Create model variant
+         * @description 创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.
+         */
+        post: operations["cmdbCreateModelVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cmdb/models/{modelId}/revisions": {
         parameters: {
             query?: never;
@@ -3734,6 +3758,34 @@ export interface components {
         };
         CmdbModelResponse: {
             data: components["schemas"]["CmdbModel"];
+        };
+        CmdbModelVariant: {
+            name: string;
+            form_factor?: string;
+            /** @default  */
+            configuration_key: string;
+            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
+            entity_scope: string;
+            /** Format: uuid */
+            variant_id: string;
+            /** Format: uuid */
+            model_id: string;
+        };
+        CmdbModelVariantListResponse: {
+            items: components["schemas"]["CmdbModelVariant"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbModelVariantCreate: {
+            name: string;
+            form_factor?: string;
+            /** @default  */
+            configuration_key: string;
+            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
+            entity_scope: string;
+        };
+        CmdbModelVariantResponse: {
+            data: components["schemas"]["CmdbModelVariant"];
         };
         CmdbModelSpecification: {
             u_height?: number | null;
@@ -9716,6 +9768,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbModelResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListModelVariants: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelVariantListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbCreateModelVariant: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbModelVariantCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelVariantResponse"];
                 };
             };
             400: components["responses"]["Error400"];

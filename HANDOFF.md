@@ -234,3 +234,19 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 已验证：空库建立版本 1–8；CMDB 单元及独立数据库集成；Go vet；TypeScript；针对新增文件 ESLint（仅现有选型的 RHF/TanStack React Compiler 提示）；真实浏览器创建→关联→预览→编辑→搜索及 1440/390 宽度、中英文。独立测试数据不写开发库。
 - 关键用例：重放不重复创建；同 key 不同请求冲突；待关联资产仅创建者可见；撤权后禁止重放读取；关联目标需授权；关闭不恢复临时权限；改名身份稳定；版本不可改写；GPU UUID 跨来源归属冲突、DCGM 重启/双 Host、PCI Host scope、MIG 缺 GI 拒绝。
 - 尚未完成：型号/序列号绑定、类型扩展 schema、受控生命周期转换、GPU→Host/Model 查询、Observation 调解、完整时态关系/Revision 消费者读取、IPAM、其余 UI 与性能基线。首切片明确拒绝尚未实现的型号写入/扩展/筛选，不忽略参数或伪造成功；这些限制随对应切片实现解除。权威策略版本当前保留候选审核语义；Observation 接入时按字段矩阵实现解析和新的不可变策略版本，不修改历史策略。
+
+### 型号目录切片进行中（未完成阶段验收）
+
+- 新工程 schema 9 建立 Manufacturer/Family/Model/Variant/Revision、强类型组件/槽位/接口/端口模板及来源证据；公开种子只保留有来源的草稿身份，不自动发布或推断规格。
+- 已实现既有契约的厂商/型号列表、型号读取/创建、草稿 Revision 创建，模板使用 COPY；全局目录写入使用独立平台权限，租户目录复用现有作用域授权。数据库保护已发布规格、模板和来源证据，模板变更锁定 Revision，避免与发布并发穿透。
+- 独立空库 schema 1–9、CMDB 集成通过：目录租户隔离、禁止越权全局写入、幂等、真实 Revision POST/COPY、同槽位多个模板的合计容量校验、发布后的不可变约束。没有重新生成冻结 OpenAPI 或写入开发库测试数据。
+- 必要契约补充已获用户授权（2026-11-09）：Variant 创建/列表与 DTO、Revision 分页列表和精确详情读取、确认发布及状态转换、发布前/资产绑定前 Expected 结构与影响预览。此前“仍待确认”已失效，不再重复请求授权。先补现有 cmdb.yaml 及必要说明，再生成/编译 Go、TypeScript 契约代码，贯通后端与 UI；保留既有操作和三消费者契约，不新增第二套契约或审批系统。以上补充尚未实现，不能将本切片视为目录完整交付。身份查询也仍缺 GPU→Host/Model 结果，GPU 专项 P0 尚未验收。
+- 当前运行环境仍是已部署的首切片 `9f381e1` / schema 8；以上为后续开发中的工作区改动，不代表已部署。
+- 进度口径：Phase 3 整体约 12%，按可验收业务闭环估算。冻结基线的客户端生成/编译通过不等于目录业务流程完整；此前“契约完全可交付”的判断过满，以此处明确列出的剩余工作为准。下一步先闭合型号目录，再推进硬件、Observation、时态 Revision、IPAM 及消费者端到端验证；不重复审查整个设计包。
+
+### 2026-11-09 — 型号目录草稿创建 API 闭环
+
+- 本条更新上文“契约尚未补充”的工作状态：已新增 `GET/POST /cmdb/models/{modelId}/variants` 与 Variant DTO。其余 Revision 列表/详情、状态转换及 Expected 预览仍未完成，授权继续有效。
+- 服务端从父型号继承目录作用域，提供显式授权、游标分页、幂等创建及数据库唯一约束；创建 Revision 的集成用例已改为通过 Variant API 获得 variant_id，不再直接插入 Variant 测试夹具。型号草稿 API 是独立可验证子闭环，不等于完整目录 UI/发布/绑定验收。
+- 用户授权后已实际重新生成 Go 客户端、Go 服务类型、TypeScript 类型及 bundles；OpenAPI lint、Go 契约/生成包测试与编译、TypeScript 编译、独立空库 1–9 和 CMDB 集成通过。按结构对比确认原有 CMDB operations/schemas（含三个消费者）未改变，仅增补 Variant 契约。生成时仅出现既有 OIDC 跳转接口没有 2XX 的提示。
+- 本轮没有新增前端页面或部署 schema 9。下步继续 Revision 精确读取/历史列表、发布与预览，然后完成目录前端和资产绑定闭环。

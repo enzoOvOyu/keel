@@ -137,6 +137,83 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatalf("lost immutable versions: %d", history)
 	}
 
+	// 目录复用同一工程权限，但项目授权绝不能写全局目录或另一租户。
+	manufacturers := call(owner, "GET", "/cmdb/manufacturers", nil, "", 0, 200)
+	if len(manufacturers["items"].([]any)) < 2 {
+		t.Fatal("manufacturer dictionary missing")
+	}
+	modelBody := map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_name": "Private server", "product_family": "Private platform", "catalog_scope": "tenant"}
+	model := call(owner, "POST", "/cmdb/models", modelBody, "model-1", 0, 201)["data"].(map[string]any)
+	modelID := model["model_id"].(string)
+	replayModel := call(owner, "POST", "/cmdb/models", modelBody, "model-1", 0, 201)["data"].(map[string]any)
+	if modelID != replayModel["model_id"] {
+		t.Fatal("model idempotency failed")
+	}
+	modelBody["catalog_scope"] = "global"
+	call(owner, "POST", "/cmdb/models", modelBody, "global-denied", 0, 403)
+	modelBody["catalog_scope"] = "tenant"
+	modelBody["tenant_id"] = other
+	call(owner, "POST", "/cmdb/models", modelBody, "tenant-denied", 0, 403)
+	delete(modelBody, "tenant_id")
+	call(foreign, "GET", "/cmdb/models/"+modelID, nil, "", 0, 404)
+	foreignModels := call(foreign, "GET", "/cmdb/models", nil, "", 0, 200)
+	for _, item := range foreignModels["items"].([]any) {
+		if item.(map[string]any)["catalog_scope"] != "global" {
+			t.Fatal("tenant model leaked")
+		}
+	}
+	ownModels := call(owner, "GET", "/cmdb/models?q=Private", nil, "", 0, 200)
+	if len(ownModels["items"].([]any)) != 1 {
+		t.Fatal("model catalog query failed")
+	}
+	variantBody := map[string]any{"name": "SXM platform", "entity_scope": "server_system"}
+	variantResponse := call(owner, "POST", "/cmdb/models/"+modelID+"/variants", variantBody, "variant-1", 0, 201)["data"].(map[string]any)
+	variant, revisionID := uuid.MustParse(variantResponse["variant_id"].(string)), uuid.New()
+	replayVariant := call(owner, "POST", "/cmdb/models/"+modelID+"/variants", variantBody, "variant-1", 0, 201)["data"].(map[string]any)
+	if replayVariant["variant_id"] != variant.String() {
+		t.Fatal("variant replay changed identity")
+	}
+	variants := call(owner, "GET", "/cmdb/models/"+modelID+"/variants", nil, "", 0, 200)
+	if len(variants["items"].([]any)) != 1 {
+		t.Fatal("variant list unavailable")
+	}
+	call(foreign, "GET", "/cmdb/models/"+modelID+"/variants", nil, "", 0, 404)
+	call(foreign, "POST", "/cmdb/models/"+modelID+"/variants", variantBody, "foreign-variant", 0, 404)
+	revisionBody := map[string]any{"revision_label": "R1", "variant_id": variant, "specification": map[string]any{"u_height": 2},
+		"source_evidence":     []any{map[string]any{"field_path": "specification.u_height", "source_url": "urn:keel:manual-evidence", "source_title": "Confirmed OEM specification", "source_revision": "fixture-r1", "applicable_variant_id": variant, "captured_at": now, "review_state": "approved", "unit": "U"}},
+		"slot_templates":      []any{map[string]any{"template_path": "slots/gpu", "slot_type": "gpu", "slot_name": "GPU slots", "capacity": 8, "supported_component_types": []string{"gpu"}}},
+		"component_templates": []any{map[string]any{"template_path": "hardware/gpu", "component_type": "gpu", "model_revision_id": nil, "quantity": 8, "slot_template_ref": "slots/gpu"}}}
+	revisionResponse := call(owner, "POST", "/cmdb/models/"+modelID+"/revisions", revisionBody, "revision-1", 0, 201)["data"].(map[string]any)
+	revisionID = uuid.MustParse(revisionResponse["model_revision_id"].(string))
+	if revisionResponse["state"] != "draft" {
+		t.Fatal("revision auto-published without confirmation")
+	}
+	call(owner, "POST", "/cmdb/models/"+modelID+"/revisions", revisionBody, "revision-1", 0, 201)
+	// 多个组件模板共享一个槽位模板时，总量也不能超过容量。
+	components := revisionBody["component_templates"].([]any)
+	revisionBody["component_templates"] = append(components, map[string]any{"template_path": "hardware/extra-gpu", "component_type": "gpu", "quantity": 1, "slot_template_ref": "slots/gpu"})
+	call(owner, "POST", "/cmdb/models/"+modelID+"/revisions", revisionBody, "revision-over-capacity", 0, 422)
+	revisionBody["component_templates"] = components
+	var templates int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.component_template WHERE model_revision_id=$1`, revisionID).Scan(&templates)
+	if templates != 1 {
+		t.Fatal("template COPY/replay failed")
+	}
+
+	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, revisionID, owner)
+	if _, e := pool.Exec(ctx, `UPDATE cmdb.model_revision SET power_w=700 WHERE model_revision_id=$1`, revisionID); e == nil {
+		t.Fatal("published specification was overwritten")
+	}
+	if _, e := pool.Exec(ctx, `INSERT INTO cmdb.component_template(model_revision_id,template_path,component_type,quantity,catalog_scope,tenant_id) VALUES($1,'gpu','gpu',8,'tenant',$2)`, revisionID, tenant); e == nil {
+		t.Fatal("published BOM was mutated")
+	}
+	var events, outbox int
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci_change_event WHERE ci_id=$1`, id).Scan(&events)
+	_ = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1`, id).Scan(&outbox)
+	if events != history || outbox != events {
+		t.Fatal("fact version/event/outbox not atomic")
+	}
+
 	// 数据库直接保证 GPU 跨来源唯一所有权，同时允许同一物理 CI 的多个来源别名。
 	gpu1, gpu2, host1, host2 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	for _, ci := range []uuid.UUID{gpu1, gpu2, host1, host2} {

@@ -21,6 +21,9 @@ type commandResult struct {
 
 // receipt 与事实写入在同一事务提交。重放前重新授权，且先于乐观锁检查。
 func (s *Service) command(r *http.Request, operation string, body any, authorize func(pgx.Tx, uuid.UUID) error, apply func(pgx.Tx) (commandResult, error)) (commandResult, error) {
+	return s.commandInScope(r, iam.Current(r).TenantID, operation, body, authorize, apply)
+}
+func (s *Service) commandInScope(r *http.Request, tenant *uuid.UUID, operation string, body any, authorize func(pgx.Tx, uuid.UUID) error, apply func(pgx.Tx) (commandResult, error)) (commandResult, error) {
 	var result commandResult
 	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 	if key == "" || len(key) > 200 {
@@ -34,12 +37,18 @@ func (s *Service) command(r *http.Request, operation string, body any, authorize
 	p := iam.Current(r)
 	e = s.IAM.Transaction(r, operation, "cmdb", func(tx pgx.Tx) error {
 		// 事务级锁只串行化同一主体/操作/key，允许互不相关的批量并发。
-		lock := p.TenantID.String() + p.UserID.String() + operation + key
+		namespace := "global"
+		scope := "global"
+		if tenant != nil {
+			namespace = tenant.String()
+			scope = "tenant"
+		}
+		lock := namespace + p.UserID.String() + operation + key
 		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, lock); e != nil {
 			return e
 		}
 		var stored []byte
-		e := tx.QueryRow(r.Context(), `SELECT request_hash,response,status_code,resource_id FROM cmdb.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation=$3 AND idempotency_key=$4`, p.TenantID, p.UserID, operation, key).Scan(&stored, &result.Body, &result.Status, &result.ID)
+		e := tx.QueryRow(r.Context(), `SELECT request_hash,response,status_code,resource_id FROM cmdb.command_receipt WHERE tenant_id IS NOT DISTINCT FROM $1 AND actor_id=$2 AND operation=$3 AND idempotency_key=$4`, tenant, p.UserID, operation, key).Scan(&stored, &result.Body, &result.Status, &result.ID)
 		if e == nil {
 			if e = authorize(tx, result.ID); e != nil {
 				return e
@@ -57,7 +66,7 @@ func (s *Service) command(r *http.Request, operation string, body any, authorize
 		if e != nil {
 			return e
 		}
-		_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.command_receipt(tenant_id,actor_id,operation,idempotency_key,request_hash,resource_id,response,status_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, p.TenantID, p.UserID, operation, key, hash[:], result.ID, result.Body, result.Status)
+		_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.command_receipt(tenant_id,actor_id,operation,idempotency_key,request_hash,resource_id,response,status_code,scope) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, tenant, p.UserID, operation, key, hash[:], result.ID, result.Body, result.Status, scope)
 		return e
 	})
 	return result, e

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,8 +23,16 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
-		"GET /cmdb/authority-policy": s.authorityPolicy,
-		"GET /cmdb/assets":           s.listAssets, "POST /cmdb/assets": s.createAsset,
+		"POST /cmdb/models/{modelId}/variants":  s.createVariant,
+		"GET /cmdb/models/{modelId}/variants":   s.listVariants,
+		"POST /cmdb/models/{modelId}/revisions": s.createModelRevision,
+		"GET /cmdb/identity/lookup":             s.lookup,
+		"GET /cmdb/manufacturers":               s.manufacturers,
+		"GET /cmdb/models":                      s.listModels,
+		"GET /cmdb/models/{modelId}":            s.getModel,
+		"POST /cmdb/models":                     s.createModel,
+		"GET /cmdb/authority-policy":            s.authorityPolicy,
+		"GET /cmdb/assets":                      s.listAssets, "POST /cmdb/assets": s.createAsset,
 		"GET /cmdb/assets/{assetId}": s.getAsset, "PATCH /cmdb/assets/{assetId}": s.updateAsset,
 		"GET /projects/{projectId}/cmdb/assets": s.listAssets,
 		"GET /cmdb/ci/{ciId}":                   s.getCI, "GET /cmdb/ci/{ciId}/external-refs": s.externalRefs,
@@ -36,7 +45,7 @@ func (s *Service) Register(m *http.ServeMux) {
 			i++
 		}
 		s.IAM.Route(m, path[:i]+" /api/v1"+path[i+1:], "", func(w http.ResponseWriter, r *http.Request) error {
-			if iam.Current(r).TenantID == nil {
+			if iam.Current(r).TenantID == nil && !strings.HasPrefix(r.URL.Path, "/api/v1/cmdb/models") && r.URL.Path != "/api/v1/cmdb/manufacturers" {
 				return &iam.Failure{Status: 409, Code: "TENANT_CONTEXT_REQUIRED", Message: "Select a tenant first"}
 			}
 			err := h(w, r)

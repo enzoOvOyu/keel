@@ -91,7 +91,7 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
 		return failure(422, "MODEL_BINDING_REQUIRED", "Model and serial binding require the catalog and identity workflow")
 	}
 	for _, p := range in.Provenance {
-		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision != authorityRevision {
+		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision == uuid.Nil {
 			return failure(422, "PROVENANCE_REQUIRED", "Manual planning requires evidence and the current authority policy")
 		}
 	}
@@ -105,6 +105,11 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
 	}
 	iam.EngineeringAudit(r, project, deployment)
 	result, e := s.command(r, "cmdb.asset.create", in, func(tx pgx.Tx, id uuid.UUID) error { _, e := s.authorize(r, tx, id, "cmdb.assets.create"); return e }, func(tx pgx.Tx) (commandResult, error) {
+		for _, p := range in.Provenance {
+			if p.AuthorityPolicyRevision != authorityRevision {
+				return commandResult{}, failure(409, "POLICY_REVISION_MISMATCH", "Refresh the authority policy before creating new facts")
+			}
+		}
 		if e := s.Projects.CheckEngineeringScope(r.Context(), tx, principal, *project, deployment, "cmdb.assets.create", true); e != nil {
 			return commandResult{}, e
 		}

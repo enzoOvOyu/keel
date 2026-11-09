@@ -71,6 +71,21 @@ For ordinary storage, management, control-plane, login and utility servers, publ
 - The Agent does not recognize or generate the authoritative model template by itself; it only extracts information from documents and suggests mappings.
 
 ## 5. Model template states
+
+### Variant API prerequisite
+
+`GET /api/v1/cmdb/models/{modelId}/variants` returns a cursor-paginated variant list;
+`POST` on the same path creates a variant with `name`, `entity_scope`, optional
+`form_factor` and `configuration_key`. Ownership is inherited from the parent Model,
+never supplied by the caller. Global writes require `platform.cmdb.models.manage`;
+Tenant writes require `cmdb.models.manage` in an authorized tenant/project context.
+The returned `variant_id` is the input to Revision creation. Duplicate name/configuration
+within a Model conflicts; idempotent retries return the original Variant. Template scope
+must describe the exact product/assembly and does not imply a complete server BOM.
+Executable definitions remain in `contracts/openapi/cmdb.yaml`.
+
+### Revision lifecycle
+
 - draft
 - candidate
 - pending_review

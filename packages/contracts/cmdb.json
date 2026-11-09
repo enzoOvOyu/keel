@@ -1011,6 +1011,185 @@
         ]
       }
     },
+    "/cmdb/models/{modelId}/variants": {
+      "get": {
+        "operationId": "cmdbListModelVariants",
+        "summary": "列出型号变体 / List model variants",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.read",
+        "x-scope": "Inherited parent catalog scope. Global reads require active tenant membership or explicit platform catalog management; tenant reads require cmdb.models.read. Global writes require platform.cmdb.models.manage; tenant writes require cmdb.models.manage in an authorized tenant/project context.",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelVariantListResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "列出型号变体 / List model variants. Scope is inherited from the parent model; request data cannot change catalog ownership.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "cmdbCreateModelVariant",
+        "summary": "创建型号变体 / Create model variant",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.manage",
+        "x-scope": "Inherited parent catalog scope. Global reads require active tenant membership or explicit platform catalog management; tenant reads require cmdb.models.read. Global writes require platform.cmdb.models.manage; tenant writes require cmdb.models.manage in an authorized tenant/project context.",
+        "responses": {
+          "201": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelVariantResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbModelVariantCreate"
+              }
+            }
+          }
+        },
+        "x-transaction-boundary": "Domain Service owns transaction; do not write CMDB tables from other modules.",
+        "description": "创建型号变体 / Create model variant. Scope is inherited from the parent model; request data cannot change catalog ownership.",
+        "x-write-owner": "CMDB Domain Service; callers must not write CMDB tables directly.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-conditional-permissions": {
+          "catalog_scope=global": "platform.cmdb.models.manage",
+          "catalog_scope=tenant": "cmdb.models.manage with explicit authorized tenant/project binding"
+        }
+      }
+    },
     "/cmdb/models/{modelId}/revisions": {
       "post": {
         "operationId": "cmdbCreateModelRevision",
@@ -6761,6 +6940,97 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/CmdbModel"
+          }
+        },
+        "required": ["data"]
+      },
+      "CmdbModelVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "form_factor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration_key": {
+            "type": "string",
+            "default": ""
+          },
+          "entity_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
+          },
+          "variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "entity_scope",
+          "variant_id",
+          "model_id",
+          "configuration_key"
+        ]
+      },
+      "CmdbModelVariantListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbModelVariant"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": ["items", "next_cursor", "has_more"]
+      },
+      "CmdbModelVariantCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "form_factor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration_key": {
+            "type": "string",
+            "default": ""
+          },
+          "entity_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
+          }
+        },
+        "required": ["name", "entity_scope"]
+      },
+      "CmdbModelVariantResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbModelVariant"
           }
         },
         "required": ["data"]

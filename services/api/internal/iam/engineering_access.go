@@ -52,3 +52,12 @@ func (s *Service) SessionEngineering(ctx context.Context, p *Principal) (*uuid.U
 	e := s.Pool.QueryRow(ctx, `SELECT project_id,deployment_id FROM iam.session WHERE session_id=$1 AND user_id=$2 AND tenant_id=$3`, p.SessionID, p.UserID, p.TenantID).Scan(&project, &deployment)
 	return project, deployment, e
 }
+
+func (s *Service) ActiveTenantMember(ctx context.Context, p *Principal) (bool, error) {
+	if p.TenantID == nil {
+		return false, nil
+	}
+	var yes bool
+	e := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) JOIN iam.app_user u USING(user_id) WHERE m.tenant_id=$1 AND m.user_id=$2 AND t.status='active' AND u.status='active')`, p.TenantID, p.UserID).Scan(&yes)
+	return yes, e
+}

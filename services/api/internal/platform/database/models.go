@@ -60,7 +60,7 @@ type CmdbCiChangeEvent struct {
 }
 
 type CmdbCommandReceipt struct {
-	TenantID       uuid.UUID
+	TenantID       pgtype.UUID
 	ActorID        uuid.UUID
 	Operation      string
 	IdempotencyKey string
@@ -69,6 +69,20 @@ type CmdbCommandReceipt struct {
 	Response       []byte
 	StatusCode     int32
 	CreatedAt      pgtype.Timestamptz
+	Scope          string
+	OwnerScope     pgtype.UUID
+}
+
+type CmdbComponentTemplate struct {
+	ModelRevisionID          uuid.UUID
+	TemplatePath             string
+	ComponentType            string
+	ComponentModelRevisionID pgtype.UUID
+	Quantity                 int32
+	SlotTemplateRef          pgtype.Text
+	CatalogScope             string
+	TenantID                 pgtype.UUID
+	OwnerScope               pgtype.UUID
 }
 
 type CmdbExternalRef struct {
@@ -102,6 +116,80 @@ type CmdbFieldAuthorityPolicy struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type CmdbInterfaceTemplate struct {
+	ModelRevisionID      uuid.UUID
+	TemplatePath         string
+	ComponentTemplateRef pgtype.Text
+	Name                 string
+	InterfaceKind        string
+	NetworkPurpose       string
+	CatalogScope         string
+	TenantID             pgtype.UUID
+	OwnerScope           pgtype.UUID
+}
+
+type CmdbManufacturer struct {
+	ManufacturerID uuid.UUID
+	Name           string
+	NormalizedName string
+	Website        pgtype.Text
+}
+
+type CmdbModelRevision struct {
+	ModelRevisionID uuid.UUID
+	ModelID         uuid.UUID
+	VariantID       uuid.UUID
+	RevisionLabel   string
+	CatalogScope    string
+	TenantID        pgtype.UUID
+	OwnerScope      pgtype.UUID
+	State           string
+	UHeight         pgtype.Numeric
+	WidthMm         pgtype.Numeric
+	HeightMm        pgtype.Numeric
+	DepthMm         pgtype.Numeric
+	WeightKg        pgtype.Numeric
+	PowerW          pgtype.Numeric
+	GpuMemoryBytes  pgtype.Int8
+	GpuFormFactor   pgtype.Text
+	MigCapable      pgtype.Bool
+	Extensions      []byte
+	CreatedAt       pgtype.Timestamptz
+	CreatedBy       pgtype.UUID
+	PublishedAt     pgtype.Timestamptz
+	PublishedBy     pgtype.UUID
+}
+
+type CmdbModelSourceEvidence struct {
+	EvidenceID          uuid.UUID
+	ModelRevisionID     uuid.UUID
+	CatalogScope        string
+	TenantID            pgtype.UUID
+	OwnerScope          pgtype.UUID
+	FieldPath           string
+	SourceUrl           string
+	SourceTitle         string
+	SourceRevision      string
+	ApplicableVariantID uuid.UUID
+	CapturedAt          pgtype.Timestamptz
+	Unit                pgtype.Text
+	ReviewState         string
+	ReviewedBy          pgtype.UUID
+	ReviewedAt          pgtype.Timestamptz
+}
+
+type CmdbModelVariant struct {
+	VariantID        uuid.UUID
+	ModelID          uuid.UUID
+	Name             string
+	FormFactor       pgtype.Text
+	ConfigurationKey string
+	EntityScope      string
+	CatalogScope     string
+	TenantID         pgtype.UUID
+	OwnerScope       pgtype.UUID
+}
+
 type CmdbPendingAssetAccess struct {
 	TenantID                  uuid.UUID
 	CiID                      uuid.UUID
@@ -110,6 +198,39 @@ type CmdbPendingAssetAccess struct {
 	AuthorizationDeploymentID pgtype.UUID
 	ConsumedAt                pgtype.Timestamptz
 	PlannedAssetKey           string
+}
+
+type CmdbPortTemplate struct {
+	ModelRevisionID      uuid.UUID
+	TemplatePath         string
+	ComponentTemplateRef pgtype.Text
+	Name                 string
+	PortKind             string
+	SupportedSpeedBps    []int64
+	CatalogScope         string
+	TenantID             pgtype.UUID
+	OwnerScope           pgtype.UUID
+}
+
+type CmdbProductFamily struct {
+	FamilyID       uuid.UUID
+	ManufacturerID uuid.UUID
+	Name           string
+	CatalogScope   string
+	TenantID       pgtype.UUID
+	OwnerScope     pgtype.UUID
+}
+
+type CmdbProductModel struct {
+	ModelID        uuid.UUID
+	ManufacturerID uuid.UUID
+	FamilyID       pgtype.UUID
+	ModelName      string
+	Description    string
+	CatalogScope   string
+	TenantID       pgtype.UUID
+	OwnerScope     pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
 }
 
 type CmdbProjectCiAssignment struct {
@@ -125,6 +246,18 @@ type CmdbProjectCiAssignment struct {
 	ValidTo        pgtype.Timestamptz
 	RecordedFrom   pgtype.Timestamptz
 	RecordedTo     pgtype.Timestamptz
+}
+
+type CmdbSlotTemplate struct {
+	ModelRevisionID         uuid.UUID
+	TemplatePath            string
+	SlotType                string
+	SlotName                string
+	Capacity                int32
+	SupportedComponentTypes []string
+	CatalogScope            string
+	TenantID                pgtype.UUID
+	OwnerScope              pgtype.UUID
 }
 
 type IamAiPolicy struct {
