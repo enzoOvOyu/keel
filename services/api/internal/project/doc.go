@@ -1,2 +1,2 @@
-// Package project 预留领域边界，业务实现按对应后续阶段验收。
+// Package project owns tenant-scoped engineering projects, deployments and read-only delivery context.
 package project

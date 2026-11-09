@@ -15,6 +15,7 @@ import (
 	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/platform/storage"
 	"keel/services/api/internal/platform/telemetry"
+	"keel/services/api/internal/project"
 	"log/slog"
 	"net/http"
 	"os"
@@ -146,7 +147,11 @@ func run() error {
 	}
 	configuration := &admin.Admin{IAM: identity, Secrets: secrets, Policy: policy, LokiURL: os.Getenv("LOKI_URL"), InitialStorage: storage.Config{Endpoint: os.Getenv("S3_ENDPOINT"), Region: os.Getenv("S3_REGION"), Bucket: os.Getenv("S3_BUCKET"), PathStyle: true, AccessKey: access, SecretKey: secret}}
 	oidc := &iam.OIDC{IAM: identity, Secrets: secrets, Policy: policy}
-	identity.RegisterExtra = func(mux *http.ServeMux) { configuration.Register(mux); oidc.Register(mux) }
+	identity.RegisterExtra = func(mux *http.ServeMux) {
+		configuration.Register(mux)
+		oidc.Register(mux)
+		(&project.Service{IAM: identity}).Register(mux)
+	}
 	app.Register = identity.Register
 	if accessErr == nil && secretErr == nil {
 		if err := configuration.BootstrapStorage(ctx); err != nil {

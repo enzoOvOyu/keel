@@ -179,3 +179,12 @@ Aggregation rules:
 - `NOT_STARTED` means no module record exists; `UNKNOWN` means source unavailable; `STALE` means dependency revision changed; `BLOCKED` requires explicit blocker evidence; `READY` means that module's own readiness gate passed; `COMPLETED` means the module's declared phase exit criteria were satisfied.
 - Project-level summary is derived from the selected Deployment and explicit dependencies. It must not infer completion from a successful Kestra execution alone.
 - Cache keys include tenant/project/deployment/context revision; stale data must be visibly marked.
+
+## 12. P2 implementation clarification (2026-11-09)
+
+- See ADR-KEEL-V2-005 for the pre-project creation permission boundary. `project.create` is tenant-scoped, while existing project data remains explicitly member-scoped.
+- Formal source of truth: `contracts/openapi/project.yaml`. Use snake_case path identifiers. Supporting read endpoints expose only scoped owner/member candidates and project role templates. `GET/POST /auth/engineering-context` persists the selected project/deployment per session; tenant changes clear both.
+- `If-Match` on project/deployment edits uses that object's revision. Member edits use the containing project's revision; membership and deployment writes advance the project revision. Ownership transfer keeps the previous owner's existing membership, and assigns the new owner the DL template.
+- P2 site references are optional. The UI does not invent a CMDB site directory or accept free-form UUIDs; site selection is integrated in P3. Deployment architecture is descriptive only.
+- Delivery Overview currently reports unavailable future source modules as UNKNOWN, with null source revision/time. Empty releases/blockers mean no authoritative evidence exists; they are not claims of readiness or completion. No background aggregation job or workflow scheduler is added.
+- Membership forms operate on existing tenant users, including invited users whose inactive account status is visible. Access requires an active account. Bulk membership endpoints are not introduced; all current writes are explicit single-member operations.

@@ -34,11 +34,11 @@
     "tenant.ai.policy.read",
     "tenant.ai.policy.manage",
     "tenant.roles.read",
-    "tenant.roles.manage"
+    "tenant.roles.manage",
+    "project.create"
   ],
   "project": [
     "project.read",
-    "project.create",
     "project.update",
     "project.archive",
     "project.members.read",

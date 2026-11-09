@@ -1,3 +1,4 @@
+import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -22,11 +23,9 @@ import {
   Search,
   Bell,
   LogOut,
-  ChevronDown,
   ArrowRight,
   Database,
   RefreshCw,
-  Layers,
 } from "lucide-react";
 import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
 import { AppShell, PageHeader } from "@keel/ui/app-shell";
@@ -124,16 +123,24 @@ function Navigation() {
               <SidebarMenuItem key={path}>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname === path}
+                  isActive={
+                    pathname === path ||
+                    (path === "/projects" && pathname.startsWith("/projects/"))
+                  }
                   tooltip={{
-                    children: t(key) + " · " + t("p1.phaseLater"),
+                    children:
+                      path === "/projects"
+                        ? t(key)
+                        : t(key) + " · " + t("p1.phaseLater"),
                     hidden: isMobile,
                   }}
                 >
                   <Link to={path} onClick={() => setOpenMobile(false)}>
                     <Icon />
                     <span>{t(key)}</span>
-                    <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
+                    {path !== "/projects" && (
+                      <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
+                    )}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -235,7 +242,8 @@ function Topbar() {
           <SidebarTrigger aria-label={t("navigation")} />
           <Building2 className="hidden size-4 text-muted-foreground sm:block" />
           <div className="w-28 sm:w-44">
-            {(session?.tenant_count || 0) > 1 ? (
+            {(tenants.data?.items.length || session?.tenant_count || 0) > 1 ||
+            (!session?.tenant_id && !!tenants.data?.items.length) ? (
               <Choice
                 kind="my-tenants"
                 value={session?.tenant_id || ""}
@@ -265,23 +273,8 @@ function Topbar() {
               </span>
             )}
           </div>
-          <div className="hidden items-center gap-4 border-l pl-4 text-xs text-muted-foreground xl:flex">
-            <span
-              className="flex items-center gap-2"
-              title={t("p1.phaseLater")}
-            >
-              <Folder className="size-3.5" />
-              {t("p1.project")}
-              <ChevronDown className="size-3" />
-            </span>
-            <span
-              className="flex items-center gap-2"
-              title={t("p1.phaseLater")}
-            >
-              <Layers className="size-3.5" />
-              {t("p1.deployment")}
-              <ChevronDown className="size-3" />
-            </span>
+          <div className="hidden border-l pl-4 xl:block">
+            <EngineeringSelectors />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -368,6 +361,19 @@ function Topbar() {
             onChange={(e) => setQ(e.target.value)}
           />
           <div className="max-h-80 overflow-auto">
+            {t("p2.projects").toLowerCase().includes(q.toLowerCase()) && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => {
+                  setSearch(false);
+                  navigate("/projects");
+                }}
+              >
+                <Folder />
+                {t("p2.projects")}
+              </Button>
+            )}
             {adminPages
               .filter(
                 (x) =>
@@ -515,12 +521,13 @@ export function Overview() {
             ))}
         </div>
       </section>
-      <section className="mt-8 flex items-center gap-3 text-sm text-muted-foreground">
-        <Clock3 className="size-4" />
-        <span>
-          {t("p1.project")} / {t("p1.deployment")} · {t("p1.phaseLater")}
-        </span>
-      </section>
+      <Button asChild variant="outline" className="mt-8">
+        <Link to="/projects">
+          <Folder />
+          {t("p2.projects")}
+          <ArrowRight />
+        </Link>
+      </Button>
     </div>
   );
 }

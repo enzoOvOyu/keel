@@ -35,7 +35,7 @@ func (s *Service) registerRoles(m *http.ServeMux) {
 				}
 				tenant = &id
 			}
-			return s.List(w, r, `SELECT b.binding_id::text,`+BindingJSON+bindingFrom+` WHERE b.user_id=$4 AND b.binding_id::text>$1 AND ($3='' OR ro.name ILIKE '%'||$3||'%') AND ($5::uuid IS NULL OR b.tenant_id=$5) ORDER BY b.binding_id::text LIMIT $2`, user, tenant)
+			return s.List(w, r, `SELECT b.binding_id::text,`+BindingJSON+bindingFrom+` WHERE b.user_id=$4 AND b.project_id IS NULL AND b.binding_id::text>$1 AND ($3='' OR ro.name ILIKE '%'||$3||'%') AND ($5::uuid IS NULL OR b.tenant_id=$5) ORDER BY b.binding_id::text LIMIT $2`, user, tenant)
 		})
 	}
 
@@ -244,7 +244,7 @@ func (s *Service) revokeRole(w http.ResponseWriter, r *http.Request) error {
 	}
 	e = s.Transaction(r, "role.revoke", binding.String(), func(tx pgx.Tx) error {
 		return ProtectAdmins(r.Context(), tx, func() error {
-			tag, e := tx.Exec(r.Context(), `DELETE FROM iam.role_binding WHERE binding_id=$1 AND role_id=$2 AND ($3::uuid IS NULL OR tenant_id=$3)`, binding, role, tenant)
+			tag, e := tx.Exec(r.Context(), `DELETE FROM iam.role_binding WHERE binding_id=$1 AND role_id=$2 AND project_id IS NULL AND ($3::uuid IS NULL OR tenant_id=$3)`, binding, role, tenant)
 			return Changed(tag.RowsAffected(), e)
 		})
 	})

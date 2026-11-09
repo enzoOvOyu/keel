@@ -30,10 +30,10 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1>{title}</h1>
+      <div className="min-w-0 max-w-full">
+        <h1 className="break-words">{title}</h1>
         {description && (
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-2 max-w-2xl break-words text-sm text-muted-foreground">
             {description}
           </p>
         )}

@@ -12,6 +12,8 @@ security: []
 tags:
   - name: platform
     description: 平台基础 / Platform foundation
+  - name: project
+    description: Engineering projects
 paths:
   /health:
     $ref: ./platform.yaml#/paths/~1health
@@ -155,6 +157,34 @@ paths:
     $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1role-bindings
   /tenants/{tenant_id}/members/{user_id}/role-bindings:
     $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1members~1{user_id}~1role-bindings
+  /projects:
+    $ref: ./project.yaml#/paths/~1projects
+  /projects/{project_id}:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}
+  /projects/{project_id}/archive:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1archive
+  /deployments/{deployment_id}:
+    $ref: ./project.yaml#/paths/~1deployments~1{deployment_id}
+  /deployments/{deployment_id}/archive:
+    $ref: ./project.yaml#/paths/~1deployments~1{deployment_id}~1archive
+  /projects/{project_id}/deployments:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1deployments
+  /projects/{project_id}/members:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1members
+  /projects/{project_id}/members/{member_id}:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1members~1{member_id}
+  /projects/{project_id}/member-candidates:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1member-candidates
+  /projects/{project_id}/roles:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1roles
+  /projects/{project_id}/delivery-overview:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1delivery-overview
+  /projects/{project_id}/context:
+    $ref: ./project.yaml#/paths/~1projects~1{project_id}~1context
+  /auth/engineering-context:
+    $ref: ./project.yaml#/paths/~1auth~1engineering-context
+  /projects/owner-candidates:
+    $ref: ./project.yaml#/paths/~1projects~1owner-candidates
 components:
   securitySchemes:
     sessionCookie:

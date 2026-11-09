@@ -219,6 +219,13 @@ export function PermissionCatalog({ tenant }: { tenant?: string }) {
 export function PermissionLabel({ code }: { code: string }) {
   const { t } = useTranslation();
   const parts = code.split(".");
+  if (code === "project.create")
+    return (
+      <span>
+        <span className="block text-sm">{t("p2.create")}</span>
+        <code className="mt-1 block text-xs text-muted-foreground">{code}</code>
+      </span>
+    );
   const domains: Record<string, string> = {
     tenants: "tenants",
     users: "users",

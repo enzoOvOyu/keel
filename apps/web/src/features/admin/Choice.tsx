@@ -17,13 +17,24 @@ import {
   CommandList,
 } from "@keel/ui/components/command";
 import { ErrorNotice } from "./common";
-type Kind = "users" | "tenants" | "my-tenants" | "roles" | "oidc";
+type Kind =
+  | "users"
+  | "tenants"
+  | "my-tenants"
+  | "roles"
+  | "oidc"
+  | "projects"
+  | "deployments"
+  | "project-users"
+  | "project-owners"
+  | "project-roles";
 export function Choice({
   kind,
   value,
   label,
   onChange,
   tenant,
+  project,
   id,
   disabled = false,
 }: {
@@ -31,6 +42,7 @@ export function Choice({
   value: string;
   label?: string;
   tenant?: string;
+  project?: string;
   id?: string;
   disabled?: boolean;
   onChange: (id: string, label: string) => void;
@@ -39,11 +51,59 @@ export function Choice({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const query = useInfiniteQuery({
-    queryKey: ["admin", "choices", kind, tenant, q],
+    queryKey: ["admin", "choices", kind, tenant, project, q],
     initialPageParam: undefined as string | undefined,
     enabled: open,
     queryFn: async ({ pageParam }) => {
       const params = { query: { q, cursor: pageParam, limit: 50 } };
+      if (kind === "projects") {
+        const d = unwrap(await api.GET("/projects", { params }));
+        return {
+          ...d,
+          items: d.items.map((x) => ({ id: x.project_id, name: x.name })),
+        };
+      }
+      if (kind === "deployments") {
+        const d = unwrap(
+          await api.GET("/projects/{project_id}/deployments", {
+            params: { ...params, path: { project_id: project! } },
+          }),
+        );
+        return {
+          ...d,
+          items: d.items.map((x) => ({ id: x.deployment_id, name: x.name })),
+        };
+      }
+      if (kind === "project-users" || kind === "project-owners") {
+        const d =
+          kind === "project-owners"
+            ? unwrap(await api.GET("/projects/owner-candidates", { params }))
+            : unwrap(
+                await api.GET("/projects/{project_id}/member-candidates", {
+                  params: { ...params, path: { project_id: project! } },
+                }),
+              );
+        return {
+          ...d,
+          items: d.items
+            .filter((x) => kind !== "project-owners" || x.status === "active")
+            .map((x) => ({
+              id: x.user_id,
+              name: x.display_name + " · " + x.username,
+            })),
+        };
+      }
+      if (kind === "project-roles") {
+        const d = unwrap(
+          await api.GET("/projects/{project_id}/roles", {
+            params: { ...params, path: { project_id: project! } },
+          }),
+        );
+        return {
+          ...d,
+          items: d.items.map((x) => ({ id: x.role_id, name: x.name })),
+        };
+      }
       if (kind === "users") {
         const d = unwrap(await api.GET("/admin/users", { params }));
         return {

@@ -116,14 +116,17 @@ type IamRolePermission struct {
 }
 
 type IamSession struct {
-	SessionID  uuid.UUID
-	UserID     uuid.UUID
-	TokenHash  []byte
-	CsrfToken  string
-	TenantID   pgtype.UUID
-	CreatedAt  pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
-	LastSeenAt pgtype.Timestamptz
+	SessionID       uuid.UUID
+	UserID          uuid.UUID
+	TokenHash       []byte
+	CsrfToken       string
+	TenantID        pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	LastSeenAt      pgtype.Timestamptz
+	ProjectID       pgtype.UUID
+	DeploymentID    pgtype.UUID
+	ContextRevision int64
 }
 
 type IamTenant struct {
@@ -239,6 +242,8 @@ type PlatformAuditEvent struct {
 	Reason        string
 	BeforeSummary []byte
 	AfterSummary  []byte
+	ProjectID     pgtype.UUID
+	DeploymentID  pgtype.UUID
 }
 
 type PlatformSecretRecord struct {
@@ -278,4 +283,46 @@ type PlatformStorageConfig struct {
 	SecretSecretRef uuid.UUID
 	SecretOwner     string
 	Revision        int64
+}
+
+type ProjectDeployment struct {
+	DeploymentID       uuid.UUID
+	ProjectID          uuid.UUID
+	Code               string
+	Name               string
+	DeploymentType     string
+	TargetArchitecture string
+	SiteID             pgtype.UUID
+	StartAt            pgtype.Timestamptz
+	EndAt              pgtype.Timestamptz
+	Status             string
+	Revision           int64
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+	ArchivedAt         pgtype.Timestamptz
+}
+
+type ProjectMember struct {
+	MemberID  uuid.UUID
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	JoinedAt  pgtype.Timestamptz
+	InvitedBy uuid.UUID
+}
+
+type ProjectProject struct {
+	ProjectID         uuid.UUID
+	TenantID          uuid.UUID
+	Code              string
+	Name              string
+	CustomerName      string
+	CustomerReference string
+	Description       string
+	OwnerUserID       uuid.UUID
+	Status            string
+	Revision          int64
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	ArchivedAt        pgtype.Timestamptz
 }

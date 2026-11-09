@@ -27,3 +27,7 @@ Role names are templates. Authorization uses permission codes and scope, never h
 Mandatory: default deny; Platform/Tenant/Project scopes distinct; tenant isolation server-side; Project role bindings cannot cross tenant boundary; prevent last-admin lockout; all grants/revocations audited. Global AI Provider/Knowledge Pack administration is Platform Admin only; Tenant Admin may opt in/out only its own Tenant AI policy.
 
 `permission-catalog.json` is the machine-readable canonical seed.
+
+
+## P2 creation boundary clarification
+`project.create` is tenant-scoped (ADR-KEEL-V2-005) and assigned to Platform Admin and Tenant Admin templates. Active membership in the selected tenant remains mandatory. Existing project access still requires explicit project membership and role binding; the creation permission does not grant project read/manage access. The DL project template no longer carries creation permission for unrelated projects. Project-owner membership cannot be removed from the project or its tenant before ownership transfer (or project archival). Account deactivation remains a separate security operation; no implicit break-glass access is introduced.

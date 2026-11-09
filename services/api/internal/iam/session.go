@@ -192,7 +192,7 @@ func (s *Service) switchTenant(w http.ResponseWriter, r *http.Request) error {
 	}
 	p := Current(r)
 	e := s.Transaction(r, "session.tenant.switch", in.TenantId.String(), func(tx pgx.Tx) error {
-		tag, e := tx.Exec(r.Context(), `UPDATE iam.session SET tenant_id=$1 WHERE session_id=$2 AND EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) WHERE m.user_id=$3 AND m.tenant_id=$1 AND t.status='active')`, in.TenantId, p.SessionID, p.UserID)
+		tag, e := tx.Exec(r.Context(), `UPDATE iam.session SET tenant_id=$1,project_id=NULL,deployment_id=NULL,context_revision=context_revision+1 WHERE session_id=$2 AND EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) WHERE m.user_id=$3 AND m.tenant_id=$1 AND t.status='active')`, in.TenantId, p.SessionID, p.UserID)
 		if e != nil {
 			return e
 		}

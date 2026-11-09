@@ -1,12 +1,1331 @@
 openapi: 3.1.0
 info:
-  title: Keel project API
-  version: 0.1.0
-  description: 模块契约预留，业务接口尚未实现 / Reserved; no business endpoints in Phase 0.
+  title: Keel Project API
+  version: 0.2.0
+  description: Tenant-scoped engineering project and deployment context.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
   - url: /api/v1
 security: []
-paths: {}
+tags:
+  - name: project
+    description: Engineering projects
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      summary: listProjects
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: q
+          in: query
+          schema: &id001
+            type: string
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: status
+          in: query
+          schema: *id001
+        - name: owner_user_id
+          in: query
+          schema: &id002
+            type: string
+            format: uuid
+        - name: membership
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - owner
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - updated_desc
+              - name_asc
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringProjectPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: createProject
+      summary: createProject
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.create
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringProject"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+  /projects/{project_id}:
+    get:
+      operationId: getProject
+      summary: getProject
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringProject"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    patch:
+      operationId: updateProject
+      summary: updateProject
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.update
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+        - name: If-Match
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringProject"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+  /projects/{project_id}/archive:
+    post:
+      operationId: archiveProject
+      summary: archiveProject
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.archive
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringProject"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /deployments/{deployment_id}:
+    get:
+      operationId: getDeployment
+      summary: getDeployment
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: deployment_id
+          in: path
+          required: true
+          schema: *id002
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringDeployment"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    patch:
+      operationId: updateDeployment
+      summary: updateDeployment
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.update
+      parameters:
+        - name: deployment_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+        - name: If-Match
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringDeployment"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeploymentUpdate"
+  /deployments/{deployment_id}/archive:
+    post:
+      operationId: archiveDeployment
+      summary: archiveDeployment
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.archive
+      parameters:
+        - name: deployment_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringDeployment"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /projects/{project_id}/deployments:
+    get:
+      operationId: listDeployments
+      summary: listDeployments
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: q
+          in: query
+          schema: *id001
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringDeploymentPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: createDeployment
+      summary: createDeployment
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.update
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringDeployment"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeploymentCreate"
+  /projects/{project_id}/members:
+    get:
+      operationId: listProjectMembers
+      summary: listProjectMembers
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: q
+          in: query
+          schema: *id001
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectMemberPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: addProjectMember
+      summary: addProjectMember
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.manage
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectMember"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectMemberWrite"
+  /projects/{project_id}/members/{member_id}:
+    patch:
+      operationId: updateProjectMember
+      summary: updateProjectMember
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.manage
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: member_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+        - name: If-Match
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectMember"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectMemberWrite"
+    delete:
+      operationId: removeProjectMember
+      summary: removeProjectMember
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.manage
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: member_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  status: *id001
+                required:
+                  - status
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /projects/{project_id}/member-candidates:
+    get:
+      operationId: listProjectMemberCandidates
+      summary: listProjectMemberCandidates
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.manage
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: q
+          in: query
+          schema: *id001
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCandidatePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /projects/{project_id}/roles:
+    get:
+      operationId: listProjectRoles
+      summary: listProjectRoles
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.members.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: q
+          in: query
+          schema: *id001
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectRolePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /projects/{project_id}/delivery-overview:
+    get:
+      operationId: getDeliveryOverview
+      summary: getDeliveryOverview
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: deployment_id
+          in: query
+          schema: *id002
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryOverview"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /projects/{project_id}/context:
+    get:
+      operationId: getProjectContext
+      summary: getProjectContext
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.read
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringContext"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /auth/engineering-context:
+    get:
+      operationId: getEngineeringContext
+      summary: getEngineeringContext
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: authenticated
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringContext"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: switchEngineeringContext
+      summary: switchEngineeringContext
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: authenticated
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EngineeringContext"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EngineeringContextWrite"
+  /projects/owner-candidates:
+    get:
+      operationId: listProjectOwnerCandidates
+      summary: listProjectOwnerCandidates
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: project.create
+      parameters:
+        - name: q
+          in: query
+          schema: *id001
+        - name: cursor
+          in: query
+          schema: *id001
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCandidatePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: keel_session
+  schemas:
+    EngineeringProject:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id: *id002
+        tenant_id: *id002
+        code: *id001
+        name: &id005
+          type: string
+          minLength: 1
+          maxLength: 120
+        customer_name: *id001
+        customer_reference: *id001
+        description: *id001
+        owner_user_id: *id002
+        status: &id006
+          type: string
+          enum:
+            - draft
+            - active
+            - on_hold
+            - completed
+            - archived
+        owner_name: *id001
+        member_count: &id003
+          type: integer
+          format: int64
+        revision: *id003
+        created_at: &id004
+          type: string
+          format: date-time
+        updated_at: *id004
+        archived_at: &id007
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - project_id
+        - tenant_id
+        - code
+        - name
+        - customer_name
+        - customer_reference
+        - description
+        - owner_user_id
+        - status
+        - owner_name
+        - member_count
+        - revision
+        - created_at
+        - updated_at
+        - archived_at
+    ProjectCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_-]{1,62}$
+        name: *id005
+        customer_name: *id001
+        customer_reference: *id001
+        description: *id001
+        owner_user_id: *id002
+        status: *id006
+      required:
+        - code
+        - name
+    ProjectUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: *id005
+        customer_name: *id001
+        customer_reference: *id001
+        description: *id001
+        owner_user_id: *id002
+        status: *id006
+      required:
+        - name
+        - owner_user_id
+        - status
+    EngineeringDeployment:
+      type: object
+      additionalProperties: false
+      properties:
+        deployment_id: *id002
+        project_id: *id002
+        code: *id001
+        name: *id005
+        deployment_type: *id001
+        target_architecture: *id001
+        site_id: &id008
+          type:
+            - string
+            - "null"
+          format: uuid
+        start_at: *id007
+        end_at: *id007
+        status: *id006
+        revision: *id003
+        created_at: *id004
+        updated_at: *id004
+        archived_at: *id007
+      required:
+        - deployment_id
+        - project_id
+        - code
+        - name
+        - deployment_type
+        - target_architecture
+        - site_id
+        - start_at
+        - end_at
+        - status
+        - revision
+        - created_at
+        - updated_at
+        - archived_at
+    DeploymentCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_-]{1,62}$
+        name: *id005
+        deployment_type: *id001
+        target_architecture: *id001
+        site_id: *id008
+        start_at: *id007
+        end_at: *id007
+        status: *id006
+      required:
+        - code
+        - name
+    DeploymentUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: *id005
+        deployment_type: *id001
+        target_architecture: *id001
+        site_id: *id008
+        start_at: *id007
+        end_at: *id007
+        status: *id006
+      required:
+        - name
+        - status
+    ProjectMember:
+      type: object
+      additionalProperties: false
+      properties:
+        member_id: *id002
+        user_id: *id002
+        display_name: *id001
+        username: *id001
+        user_status: *id001
+        role_id: *id002
+        role_name: *id001
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+        joined_at: *id004
+        owner:
+          type: boolean
+      required:
+        - member_id
+        - user_id
+        - display_name
+        - username
+        - user_status
+        - role_id
+        - role_name
+        - status
+        - joined_at
+        - owner
+    ProjectMemberWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        user_id: *id002
+        role_id: *id002
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+      required:
+        - role_id
+    ProjectCandidate:
+      type: object
+      additionalProperties: false
+      properties:
+        user_id: *id002
+        display_name: *id001
+        username: *id001
+        status: *id001
+      required:
+        - user_id
+        - display_name
+        - username
+        - status
+    ProjectRole:
+      type: object
+      additionalProperties: false
+      properties:
+        role_id: *id002
+        name: *id001
+        permissions:
+          type: array
+          items: *id001
+      required:
+        - role_id
+        - name
+        - permissions
+    EngineeringContext:
+      type: object
+      additionalProperties: false
+      properties:
+        tenant_id: *id008
+        project_id: *id008
+        deployment_id: *id008
+        revision: *id003
+        permissions:
+          type: array
+          items: *id001
+        can_create_project:
+          type: boolean
+      required:
+        - tenant_id
+        - project_id
+        - deployment_id
+        - revision
+        - permissions
+        - can_create_project
+    EngineeringContextWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id: *id008
+        deployment_id: *id008
+      required:
+        - project_id
+        - deployment_id
+    DeliveryModule:
+      type: object
+      additionalProperties: false
+      properties:
+        source_module: *id001
+        source_object_id: *id008
+        source_revision:
+          type:
+            - integer
+            - "null"
+        status:
+          type: string
+          enum:
+            - UNKNOWN
+            - NOT_STARTED
+            - STALE
+            - BLOCKED
+            - READY
+            - COMPLETED
+        updated_at: *id007
+        freshness: *id001
+        action_route: *id001
+        explanation: *id001
+      required:
+        - source_module
+        - source_object_id
+        - source_revision
+        - status
+        - updated_at
+        - freshness
+        - action_route
+        - explanation
+    DeliveryBlocker:
+      type: object
+      additionalProperties: false
+      properties:
+        code: *id001
+        source_module: *id001
+        reason: *id001
+        action_route: *id001
+      required:
+        - code
+        - source_module
+        - reason
+        - action_route
+    DeliveryActivity:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id: *id002
+        action: *id001
+        occurred_at: *id004
+        actor_name:
+          type:
+            - string
+            - "null"
+      required:
+        - event_id
+        - action
+        - occurred_at
+        - actor_name
+    DeliveryOverview:
+      type: object
+      additionalProperties: false
+      properties:
+        context:
+          $ref: "#/components/schemas/EngineeringContext"
+        stage_summary:
+          type: object
+          additionalProperties: false
+          properties:
+            status: *id001
+            explanation: *id001
+          required:
+            - status
+            - explanation
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryModule"
+        releases:
+          type: array
+          items:
+            type: object
+        blockers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryBlocker"
+        recent_activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryActivity"
+      required:
+        - context
+        - stage_summary
+        - modules
+        - releases
+        - blockers
+        - recent_activity
+    EngineeringProjectPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EngineeringProject"
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - has_more
+        - next_cursor
+    EngineeringDeploymentPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EngineeringDeployment"
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - has_more
+        - next_cursor
+    ProjectMemberPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectMember"
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - has_more
+        - next_cursor
+    ProjectCandidatePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectCandidate"
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - has_more
+        - next_cursor
+    ProjectRolePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectRole"
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - has_more
+        - next_cursor

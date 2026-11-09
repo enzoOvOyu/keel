@@ -352,6 +352,11 @@ func (s *Service) removeMember(w http.ResponseWriter, r *http.Request) error {
 	}
 	e = s.Transaction(r, "member.remove", user.String(), func(tx pgx.Tx) error {
 		return ProtectAdmins(r.Context(), tx, func() error {
+			if s.CheckTenantMemberRemoval != nil {
+				if e := s.CheckTenantMemberRemoval(r.Context(), tx, tenant, user); e != nil {
+					return e
+				}
+			}
 			if _, e := tx.Exec(r.Context(), `DELETE FROM iam.role_binding WHERE user_id=$1 AND tenant_id=$2`, user, tenant); e != nil {
 				return e
 			}

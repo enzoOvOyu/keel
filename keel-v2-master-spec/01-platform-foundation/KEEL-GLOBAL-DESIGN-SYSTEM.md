@@ -284,3 +284,12 @@ This section incorporates the uploaded `KEEL-GLOBAL-UIUX-IMPLEMENTATION-STANDARD
 ### Acceptance evidence
 - Validate business operations in a disposable database: login/change password/logout, tenant creation and boundary checks, role definition/grants, invitations, configuration save/key retention and version conflicts. Existing development data and credentials must remain intact.
 - Review 1920×1080, 1440×900, 1280×800 and 390×844; both languages, keyboard focus, error recovery and no document-level horizontal overflow. Screenshots are internal evidence, not a substitute for deployed interaction acceptance.
+
+## 17. Project/Deployment interaction baseline — P2
+
+- Retain the P1 visual system. Project list is a searchable engineering index with status, owner, membership and server-side sort/cursor controls; creation is a focused dialog. No extra dashboard metrics or wizard.
+- Project workspace has Overview / Deployments / Members / Settings tabs, a stable name/code/owner header and explicit read-only archive state. Project code is immutable after creation. Owner transfer explains the effect on both users' access.
+- The topbar exposes Tenant → Project → Deployment. Selecting another tenant clears both lower contexts. Project/deployment changes remove stale engineering queries while preserving global Admin data and the newly selected project's already-valid data; do not flash the entire page back to a skeleton.
+- At narrow widths the engineering selectors move into the project workspace, while the global topbar remains compact. Tables scroll internally and dialogs fit the viewport.
+- Delivery Overview uses compact source rows with actual status, revision, freshness and source link; no repeated large empty cards. Show one explanation for unavailable source modules. Recent activity uses readable action names; technical IDs are not the headline.
+- Save, archive, member removal and context selection are real operations. Archive/remove dialogs explain impact; owner removal requires transfer. Source aggregation is read-only and never fabricates release, blocker or readiness data.

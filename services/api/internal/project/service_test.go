@@ -1,0 +1,151 @@
+package project_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/project"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strconv"
+	"testing"
+)
+
+func TestProjectLifecycleIsolationAndContext(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("requires disposable integration database")
+	}
+	ctx := context.Background()
+	pool, e := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	tenant, other := uuid.New(), uuid.New()
+	owner, reader, outsider := uuid.New(), uuid.New(), uuid.New()
+	exec(`INSERT INTO iam.tenant(tenant_id,name,code) VALUES($1,'Project test A',$3),($2,'Project test B',$4)`, tenant, other, "a-"+tenant.String(), "b-"+other.String())
+	tokens := map[uuid.UUID]string{}
+	for _, u := range []uuid.UUID{owner, reader, outsider} {
+		exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1,$2,'Project tester','')`, u, "p2-"+u.String())
+		exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$2)`, tenant, u)
+		token := iam.Random()
+		tokens[u] = token
+		exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at) VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), u, iam.Digest(token), tenant)
+	}
+	exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$2)`, other, owner)
+	for _, u := range []uuid.UUID{owner, outsider} {
+		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id) SELECT $1,$2,role_id,$3 FROM iam.role WHERE protected AND name='Tenant Admin'`, uuid.New(), u, tenant)
+	}
+	s := &iam.Service{Pool: pool}
+	p := &project.Service{IAM: s}
+	s.RegisterExtra = p.Register
+	mux := http.NewServeMux()
+	s.Register(mux)
+	call := func(user uuid.UUID, method, path string, body any, status int, revision int64) map[string]any {
+		t.Helper()
+		data, _ := json.Marshal(body)
+		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(data))
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: tokens[user]})
+		r.Header.Set("X-CSRF-Token", "test")
+		r.Header.Set("If-Match", strconv.FormatInt(revision, 10))
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s %s got %d want %d: %s", method, path, w.Code, status, w.Body.String())
+		}
+		var result map[string]any
+		if e := json.Unmarshal(w.Body.Bytes(), &result); e != nil {
+			t.Fatal(e)
+		}
+		return result
+	}
+	body := map[string]any{"code": "cluster-a", "name": "GPU rollout", "description": "A real project"}
+	created := call(owner, "POST", "/projects", body, 200, 0)
+	id := created["project_id"].(string)
+	path := "/projects/" + id
+	if created["owner_user_id"] != owner.String() || created["member_count"] != float64(1) {
+		t.Fatalf("owner not established: %v", created)
+	}
+	call(owner, "POST", "/projects", body, 409, 0)
+	call(outsider, "DELETE", "/tenants/"+tenant.String()+"/members/"+owner.String(), nil, 409, 0)
+	call(outsider, "GET", path, nil, 404, 0)
+	forged := map[string]any{"code": "forged", "name": "Forged", "tenant_id": other.String()}
+	call(owner, "POST", "/projects", forged, 400, 0)
+	list := call(outsider, "GET", "/projects", nil, 200, 0)
+	if len(list["items"].([]any)) != 0 {
+		t.Fatal("tenant admin implicitly gained project access")
+	}
+	var observer uuid.UUID
+	if e := pool.QueryRow(ctx, `SELECT role_id FROM iam.role WHERE protected AND name='Observer'`).Scan(&observer); e != nil {
+		t.Fatal(e)
+	}
+	member := call(owner, "POST", path+"/members", map[string]any{"user_id": reader, "role_id": observer}, 200, 0)
+	call(reader, "GET", path, nil, 200, 0)
+	call(reader, "POST", path+"/deployments", map[string]string{"code": "blocked", "name": "Blocked"}, 404, 0)
+	deployment := call(owner, "POST", path+"/deployments", map[string]string{"code": "wave-a", "name": "Cluster A", "target_architecture": "HGX B200"}, 200, 0)
+	dep := deployment["deployment_id"].(string)
+	call(owner, "POST", "/auth/engineering-context", map[string]any{"project_id": id, "deployment_id": dep}, 200, 0)
+	call(owner, "POST", "/auth/engineering-context", map[string]any{"project_id": id, "deployment_id": uuid.New()}, 404, 0)
+	call(owner, "POST", "/auth/tenant/switch", map[string]any{"tenant_id": other}, 200, 0)
+	active := call(owner, "GET", "/auth/engineering-context", nil, 200, 0)
+	if active["project_id"] != nil || active["deployment_id"] != nil {
+		t.Fatal("tenant switch retained old project context")
+	}
+	call(owner, "GET", path, nil, 404, 0)
+	call(owner, "POST", "/auth/tenant/switch", map[string]any{"tenant_id": tenant}, 200, 0)
+	before := 0
+	pool.QueryRow(ctx, `SELECT count(*) FROM platform.audit_event WHERE project_id=$1`, id).Scan(&before)
+	overview := call(owner, "GET", path+"/delivery-overview?deployment_id="+dep, nil, 200, 0)
+	for _, raw := range overview["modules"].([]any) {
+		item := raw.(map[string]any)
+		if item["status"] != "UNKNOWN" || item["source_revision"] != nil {
+			t.Fatal("fabricated module readiness")
+		}
+	}
+	after := 0
+	pool.QueryRow(ctx, `SELECT count(*) FROM platform.audit_event WHERE project_id=$1`, id).Scan(&after)
+	if before != after {
+		t.Fatal("overview mutated state")
+	}
+	members := call(owner, "GET", path+"/members", nil, 200, 0)
+	for _, raw := range members["items"].([]any) {
+		m := raw.(map[string]any)
+		if m["owner"] == true {
+			call(owner, "DELETE", path+"/members/"+m["member_id"].(string), nil, 409, 0)
+		}
+	}
+	current := call(owner, "GET", path, nil, 200, 0)
+	update := map[string]any{"name": "Updated", "owner_user_id": owner, "status": "active"}
+	rev := int64(current["revision"].(float64))
+	call(owner, "PATCH", path, update, 200, rev)
+	call(owner, "PATCH", path, update, 409, rev)
+	current = call(owner, "GET", path, nil, 200, 0)
+	update["owner_user_id"] = outsider
+	call(owner, "PATCH", path, update, 200, int64(current["revision"].(float64)))
+	call(outsider, "GET", path, nil, 200, 0)
+	transferred := call(outsider, "GET", path+"/members", nil, 200, 0)
+	for _, raw := range transferred["items"].([]any) {
+		m := raw.(map[string]any)
+		if m["owner"] == true {
+			if m["user_id"] != outsider.String() || m["role_name"] != "DL" {
+				t.Fatal("ownership transfer did not establish DL membership")
+			}
+			call(owner, "DELETE", path+"/members/"+m["member_id"].(string), nil, 409, 0)
+		}
+	}
+	call(owner, "DELETE", path+"/members/"+member["member_id"].(string), nil, 200, 0)
+	call(reader, "GET", path, nil, 404, 0)
+	call(owner, "POST", path+"/archive", nil, 200, 0)
+	call(owner, "GET", path, nil, 200, 0)
+	call(owner, "POST", path+"/deployments", map[string]string{"code": "after-archive", "name": "Must fail"}, 409, 0)
+}

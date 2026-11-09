@@ -36,6 +36,144 @@ func (e AIPolicyWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for DeliveryModuleStatus.
+const (
+	BLOCKED    DeliveryModuleStatus = "BLOCKED"
+	COMPLETED  DeliveryModuleStatus = "COMPLETED"
+	NOTSTARTED DeliveryModuleStatus = "NOT_STARTED"
+	READY      DeliveryModuleStatus = "READY"
+	STALE      DeliveryModuleStatus = "STALE"
+	UNKNOWN    DeliveryModuleStatus = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the DeliveryModuleStatus enum.
+func (e DeliveryModuleStatus) Valid() bool {
+	switch e {
+	case BLOCKED:
+		return true
+	case COMPLETED:
+		return true
+	case NOTSTARTED:
+		return true
+	case READY:
+		return true
+	case STALE:
+		return true
+	case UNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentCreateStatus.
+const (
+	DeploymentCreateStatusActive    DeploymentCreateStatus = "active"
+	DeploymentCreateStatusArchived  DeploymentCreateStatus = "archived"
+	DeploymentCreateStatusCompleted DeploymentCreateStatus = "completed"
+	DeploymentCreateStatusDraft     DeploymentCreateStatus = "draft"
+	DeploymentCreateStatusOnHold    DeploymentCreateStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentCreateStatus enum.
+func (e DeploymentCreateStatus) Valid() bool {
+	switch e {
+	case DeploymentCreateStatusActive:
+		return true
+	case DeploymentCreateStatusArchived:
+		return true
+	case DeploymentCreateStatusCompleted:
+		return true
+	case DeploymentCreateStatusDraft:
+		return true
+	case DeploymentCreateStatusOnHold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentUpdateStatus.
+const (
+	DeploymentUpdateStatusActive    DeploymentUpdateStatus = "active"
+	DeploymentUpdateStatusArchived  DeploymentUpdateStatus = "archived"
+	DeploymentUpdateStatusCompleted DeploymentUpdateStatus = "completed"
+	DeploymentUpdateStatusDraft     DeploymentUpdateStatus = "draft"
+	DeploymentUpdateStatusOnHold    DeploymentUpdateStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentUpdateStatus enum.
+func (e DeploymentUpdateStatus) Valid() bool {
+	switch e {
+	case DeploymentUpdateStatusActive:
+		return true
+	case DeploymentUpdateStatusArchived:
+		return true
+	case DeploymentUpdateStatusCompleted:
+		return true
+	case DeploymentUpdateStatusDraft:
+		return true
+	case DeploymentUpdateStatusOnHold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EngineeringDeploymentStatus.
+const (
+	EngineeringDeploymentStatusActive    EngineeringDeploymentStatus = "active"
+	EngineeringDeploymentStatusArchived  EngineeringDeploymentStatus = "archived"
+	EngineeringDeploymentStatusCompleted EngineeringDeploymentStatus = "completed"
+	EngineeringDeploymentStatusDraft     EngineeringDeploymentStatus = "draft"
+	EngineeringDeploymentStatusOnHold    EngineeringDeploymentStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the EngineeringDeploymentStatus enum.
+func (e EngineeringDeploymentStatus) Valid() bool {
+	switch e {
+	case EngineeringDeploymentStatusActive:
+		return true
+	case EngineeringDeploymentStatusArchived:
+		return true
+	case EngineeringDeploymentStatusCompleted:
+		return true
+	case EngineeringDeploymentStatusDraft:
+		return true
+	case EngineeringDeploymentStatusOnHold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EngineeringProjectStatus.
+const (
+	EngineeringProjectStatusActive    EngineeringProjectStatus = "active"
+	EngineeringProjectStatusArchived  EngineeringProjectStatus = "archived"
+	EngineeringProjectStatusCompleted EngineeringProjectStatus = "completed"
+	EngineeringProjectStatusDraft     EngineeringProjectStatus = "draft"
+	EngineeringProjectStatusOnHold    EngineeringProjectStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the EngineeringProjectStatus enum.
+func (e EngineeringProjectStatus) Valid() bool {
+	switch e {
+	case EngineeringProjectStatusActive:
+		return true
+	case EngineeringProjectStatusArchived:
+		return true
+	case EngineeringProjectStatusCompleted:
+		return true
+	case EngineeringProjectStatusDraft:
+		return true
+	case EngineeringProjectStatusOnHold:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	Ok HealthStatus = "ok"
@@ -45,6 +183,96 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectCreateStatus.
+const (
+	ProjectCreateStatusActive    ProjectCreateStatus = "active"
+	ProjectCreateStatusArchived  ProjectCreateStatus = "archived"
+	ProjectCreateStatusCompleted ProjectCreateStatus = "completed"
+	ProjectCreateStatusDraft     ProjectCreateStatus = "draft"
+	ProjectCreateStatusOnHold    ProjectCreateStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the ProjectCreateStatus enum.
+func (e ProjectCreateStatus) Valid() bool {
+	switch e {
+	case ProjectCreateStatusActive:
+		return true
+	case ProjectCreateStatusArchived:
+		return true
+	case ProjectCreateStatusCompleted:
+		return true
+	case ProjectCreateStatusDraft:
+		return true
+	case ProjectCreateStatusOnHold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectMemberStatus.
+const (
+	ProjectMemberStatusActive   ProjectMemberStatus = "active"
+	ProjectMemberStatusInactive ProjectMemberStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the ProjectMemberStatus enum.
+func (e ProjectMemberStatus) Valid() bool {
+	switch e {
+	case ProjectMemberStatusActive:
+		return true
+	case ProjectMemberStatusInactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectMemberWriteStatus.
+const (
+	ProjectMemberWriteStatusActive   ProjectMemberWriteStatus = "active"
+	ProjectMemberWriteStatusInactive ProjectMemberWriteStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the ProjectMemberWriteStatus enum.
+func (e ProjectMemberWriteStatus) Valid() bool {
+	switch e {
+	case ProjectMemberWriteStatusActive:
+		return true
+	case ProjectMemberWriteStatusInactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectUpdateStatus.
+const (
+	ProjectUpdateStatusActive    ProjectUpdateStatus = "active"
+	ProjectUpdateStatusArchived  ProjectUpdateStatus = "archived"
+	ProjectUpdateStatusCompleted ProjectUpdateStatus = "completed"
+	ProjectUpdateStatusDraft     ProjectUpdateStatus = "draft"
+	ProjectUpdateStatusOnHold    ProjectUpdateStatus = "on_hold"
+)
+
+// Valid indicates whether the value is a known member of the ProjectUpdateStatus enum.
+func (e ProjectUpdateStatus) Valid() bool {
+	switch e {
+	case ProjectUpdateStatusActive:
+		return true
+	case ProjectUpdateStatusArchived:
+		return true
+	case ProjectUpdateStatusCompleted:
+		return true
+	case ProjectUpdateStatusDraft:
+		return true
+	case ProjectUpdateStatusOnHold:
 		return true
 	default:
 		return false
@@ -201,6 +429,42 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectsParamsMembership.
+const (
+	All   ListProjectsParamsMembership = "all"
+	Owner ListProjectsParamsMembership = "owner"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectsParamsMembership enum.
+func (e ListProjectsParamsMembership) Valid() bool {
+	switch e {
+	case All:
+		return true
+	case Owner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectsParamsSort.
+const (
+	NameAsc     ListProjectsParamsSort = "name_asc"
+	UpdatedDesc ListProjectsParamsSort = "updated_desc"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectsParamsSort enum.
+func (e ListProjectsParamsSort) Valid() bool {
+	switch e {
+	case NameAsc:
+		return true
+	case UpdatedDesc:
+		return true
+	default:
+		return false
+	}
+}
+
 // AIPolicy defines model for AIPolicy.
 type AIPolicy struct {
 	AiProcessingEnabled bool               `json:"ai_processing_enabled"`
@@ -249,9 +513,11 @@ type AuditEvent struct {
 	ActorUserId   *openapi_types.UUID    `json:"actor_user_id"`
 	AfterSummary  map[string]interface{} `json:"after_summary"`
 	BeforeSummary map[string]interface{} `json:"before_summary"`
+	DeploymentId  *openapi_types.UUID    `json:"deployment_id,omitempty"`
 	EventId       openapi_types.UUID     `json:"event_id"`
 	OccurredAt    time.Time              `json:"occurred_at"`
 	Outcome       string                 `json:"outcome"`
+	ProjectId     *openapi_types.UUID    `json:"project_id,omitempty"`
 	Reason        string                 `json:"reason"`
 	RequestId     string                 `json:"request_id"`
 	Scope         string                 `json:"scope"`
@@ -310,6 +576,152 @@ type BindingWrite struct {
 type Credentials struct {
 	Password string `json:"password"`
 	Username string `json:"username"`
+}
+
+// DeliveryActivity defines model for DeliveryActivity.
+type DeliveryActivity struct {
+	Action     string             `json:"action"`
+	ActorName  *string            `json:"actor_name"`
+	EventId    openapi_types.UUID `json:"event_id"`
+	OccurredAt time.Time          `json:"occurred_at"`
+}
+
+// DeliveryBlocker defines model for DeliveryBlocker.
+type DeliveryBlocker struct {
+	ActionRoute  string `json:"action_route"`
+	Code         string `json:"code"`
+	Reason       string `json:"reason"`
+	SourceModule string `json:"source_module"`
+}
+
+// DeliveryModule defines model for DeliveryModule.
+type DeliveryModule struct {
+	ActionRoute    string               `json:"action_route"`
+	Explanation    string               `json:"explanation"`
+	Freshness      string               `json:"freshness"`
+	SourceModule   string               `json:"source_module"`
+	SourceObjectId *openapi_types.UUID  `json:"source_object_id"`
+	SourceRevision *int                 `json:"source_revision"`
+	Status         DeliveryModuleStatus `json:"status"`
+	UpdatedAt      *time.Time           `json:"updated_at"`
+}
+
+// DeliveryModuleStatus defines model for DeliveryModule.Status.
+type DeliveryModuleStatus string
+
+// DeliveryOverview defines model for DeliveryOverview.
+type DeliveryOverview struct {
+	Blockers       []DeliveryBlocker        `json:"blockers"`
+	Context        EngineeringContext       `json:"context"`
+	Modules        []DeliveryModule         `json:"modules"`
+	RecentActivity []DeliveryActivity       `json:"recent_activity"`
+	Releases       []map[string]interface{} `json:"releases"`
+	StageSummary   struct {
+		Explanation string `json:"explanation"`
+		Status      string `json:"status"`
+	} `json:"stage_summary"`
+}
+
+// DeploymentCreate defines model for DeploymentCreate.
+type DeploymentCreate struct {
+	Code               string                  `json:"code"`
+	DeploymentType     *string                 `json:"deployment_type,omitempty"`
+	EndAt              *time.Time              `json:"end_at,omitempty"`
+	Name               string                  `json:"name"`
+	SiteId             *openapi_types.UUID     `json:"site_id,omitempty"`
+	StartAt            *time.Time              `json:"start_at,omitempty"`
+	Status             *DeploymentCreateStatus `json:"status,omitempty"`
+	TargetArchitecture *string                 `json:"target_architecture,omitempty"`
+}
+
+// DeploymentCreateStatus defines model for DeploymentCreate.Status.
+type DeploymentCreateStatus string
+
+// DeploymentUpdate defines model for DeploymentUpdate.
+type DeploymentUpdate struct {
+	DeploymentType     *string                `json:"deployment_type,omitempty"`
+	EndAt              *time.Time             `json:"end_at,omitempty"`
+	Name               string                 `json:"name"`
+	SiteId             *openapi_types.UUID    `json:"site_id,omitempty"`
+	StartAt            *time.Time             `json:"start_at,omitempty"`
+	Status             DeploymentUpdateStatus `json:"status"`
+	TargetArchitecture *string                `json:"target_architecture,omitempty"`
+}
+
+// DeploymentUpdateStatus defines model for DeploymentUpdate.Status.
+type DeploymentUpdateStatus string
+
+// EngineeringContext defines model for EngineeringContext.
+type EngineeringContext struct {
+	CanCreateProject bool                `json:"can_create_project"`
+	DeploymentId     *openapi_types.UUID `json:"deployment_id"`
+	Permissions      []string            `json:"permissions"`
+	ProjectId        *openapi_types.UUID `json:"project_id"`
+	Revision         int64               `json:"revision"`
+	TenantId         *openapi_types.UUID `json:"tenant_id"`
+}
+
+// EngineeringContextWrite defines model for EngineeringContextWrite.
+type EngineeringContextWrite struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id"`
+	ProjectId    *openapi_types.UUID `json:"project_id"`
+}
+
+// EngineeringDeployment defines model for EngineeringDeployment.
+type EngineeringDeployment struct {
+	ArchivedAt         *time.Time                  `json:"archived_at"`
+	Code               string                      `json:"code"`
+	CreatedAt          time.Time                   `json:"created_at"`
+	DeploymentId       openapi_types.UUID          `json:"deployment_id"`
+	DeploymentType     string                      `json:"deployment_type"`
+	EndAt              *time.Time                  `json:"end_at"`
+	Name               string                      `json:"name"`
+	ProjectId          openapi_types.UUID          `json:"project_id"`
+	Revision           int64                       `json:"revision"`
+	SiteId             *openapi_types.UUID         `json:"site_id"`
+	StartAt            *time.Time                  `json:"start_at"`
+	Status             EngineeringDeploymentStatus `json:"status"`
+	TargetArchitecture string                      `json:"target_architecture"`
+	UpdatedAt          time.Time                   `json:"updated_at"`
+}
+
+// EngineeringDeploymentStatus defines model for EngineeringDeployment.Status.
+type EngineeringDeploymentStatus string
+
+// EngineeringDeploymentPage defines model for EngineeringDeploymentPage.
+type EngineeringDeploymentPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []EngineeringDeployment `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// EngineeringProject defines model for EngineeringProject.
+type EngineeringProject struct {
+	ArchivedAt        *time.Time               `json:"archived_at"`
+	Code              string                   `json:"code"`
+	CreatedAt         time.Time                `json:"created_at"`
+	CustomerName      string                   `json:"customer_name"`
+	CustomerReference string                   `json:"customer_reference"`
+	Description       string                   `json:"description"`
+	MemberCount       int64                    `json:"member_count"`
+	Name              string                   `json:"name"`
+	OwnerName         string                   `json:"owner_name"`
+	OwnerUserId       openapi_types.UUID       `json:"owner_user_id"`
+	ProjectId         openapi_types.UUID       `json:"project_id"`
+	Revision          int64                    `json:"revision"`
+	Status            EngineeringProjectStatus `json:"status"`
+	TenantId          openapi_types.UUID       `json:"tenant_id"`
+	UpdatedAt         time.Time                `json:"updated_at"`
+}
+
+// EngineeringProjectStatus defines model for EngineeringProject.Status.
+type EngineeringProjectStatus string
+
+// EngineeringProjectPage defines model for EngineeringProjectPage.
+type EngineeringProjectPage struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []EngineeringProject `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
 }
 
 // Error defines model for Error.
@@ -493,6 +905,96 @@ type PermissionPage struct {
 	Items      []Permission `json:"items"`
 	NextCursor *string      `json:"next_cursor"`
 }
+
+// ProjectCandidate defines model for ProjectCandidate.
+type ProjectCandidate struct {
+	DisplayName string             `json:"display_name"`
+	Status      string             `json:"status"`
+	UserId      openapi_types.UUID `json:"user_id"`
+	Username    string             `json:"username"`
+}
+
+// ProjectCandidatePage defines model for ProjectCandidatePage.
+type ProjectCandidatePage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []ProjectCandidate `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// ProjectCreate defines model for ProjectCreate.
+type ProjectCreate struct {
+	Code              string               `json:"code"`
+	CustomerName      *string              `json:"customer_name,omitempty"`
+	CustomerReference *string              `json:"customer_reference,omitempty"`
+	Description       *string              `json:"description,omitempty"`
+	Name              string               `json:"name"`
+	OwnerUserId       *openapi_types.UUID  `json:"owner_user_id,omitempty"`
+	Status            *ProjectCreateStatus `json:"status,omitempty"`
+}
+
+// ProjectCreateStatus defines model for ProjectCreate.Status.
+type ProjectCreateStatus string
+
+// ProjectMember defines model for ProjectMember.
+type ProjectMember struct {
+	DisplayName string              `json:"display_name"`
+	JoinedAt    time.Time           `json:"joined_at"`
+	MemberId    openapi_types.UUID  `json:"member_id"`
+	Owner       bool                `json:"owner"`
+	RoleId      openapi_types.UUID  `json:"role_id"`
+	RoleName    string              `json:"role_name"`
+	Status      ProjectMemberStatus `json:"status"`
+	UserId      openapi_types.UUID  `json:"user_id"`
+	UserStatus  string              `json:"user_status"`
+	Username    string              `json:"username"`
+}
+
+// ProjectMemberStatus defines model for ProjectMember.Status.
+type ProjectMemberStatus string
+
+// ProjectMemberPage defines model for ProjectMemberPage.
+type ProjectMemberPage struct {
+	HasMore    bool            `json:"has_more"`
+	Items      []ProjectMember `json:"items"`
+	NextCursor *string         `json:"next_cursor"`
+}
+
+// ProjectMemberWrite defines model for ProjectMemberWrite.
+type ProjectMemberWrite struct {
+	RoleId openapi_types.UUID        `json:"role_id"`
+	Status *ProjectMemberWriteStatus `json:"status,omitempty"`
+	UserId *openapi_types.UUID       `json:"user_id,omitempty"`
+}
+
+// ProjectMemberWriteStatus defines model for ProjectMemberWrite.Status.
+type ProjectMemberWriteStatus string
+
+// ProjectRole defines model for ProjectRole.
+type ProjectRole struct {
+	Name        string             `json:"name"`
+	Permissions []string           `json:"permissions"`
+	RoleId      openapi_types.UUID `json:"role_id"`
+}
+
+// ProjectRolePage defines model for ProjectRolePage.
+type ProjectRolePage struct {
+	HasMore    bool          `json:"has_more"`
+	Items      []ProjectRole `json:"items"`
+	NextCursor *string       `json:"next_cursor"`
+}
+
+// ProjectUpdate defines model for ProjectUpdate.
+type ProjectUpdate struct {
+	CustomerName      *string             `json:"customer_name,omitempty"`
+	CustomerReference *string             `json:"customer_reference,omitempty"`
+	Description       *string             `json:"description,omitempty"`
+	Name              string              `json:"name"`
+	OwnerUserId       openapi_types.UUID  `json:"owner_user_id"`
+	Status            ProjectUpdateStatus `json:"status"`
+}
+
+// ProjectUpdateStatus defines model for ProjectUpdate.Status.
+type ProjectUpdateStatus string
 
 // Provider defines model for Provider.
 type Provider struct {
@@ -1047,6 +1549,11 @@ type ListUserTenantsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 }
 
+// SwitchEngineeringContextParams defines parameters for SwitchEngineeringContext.
+type SwitchEngineeringContextParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // LogoutParams defines parameters for Logout.
 type LogoutParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -1086,6 +1593,111 @@ type ListMyTenantsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
+// UpdateDeploymentParams defines parameters for UpdateDeployment.
+type UpdateDeploymentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+	IfMatch    string `json:"If-Match"`
+}
+
+// ArchiveDeploymentParams defines parameters for ArchiveDeployment.
+type ArchiveDeploymentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListProjectsParams defines parameters for ListProjects.
+type ListProjectsParams struct {
+	Q           *string                       `form:"q,omitempty" json:"q,omitempty"`
+	Cursor      *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit       *int                          `form:"limit,omitempty" json:"limit,omitempty"`
+	Status      *string                       `form:"status,omitempty" json:"status,omitempty"`
+	OwnerUserId *openapi_types.UUID           `form:"owner_user_id,omitempty" json:"owner_user_id,omitempty"`
+	Membership  *ListProjectsParamsMembership `form:"membership,omitempty" json:"membership,omitempty"`
+	Sort        *ListProjectsParamsSort       `form:"sort,omitempty" json:"sort,omitempty"`
+}
+
+// ListProjectsParamsMembership defines parameters for ListProjects.
+type ListProjectsParamsMembership string
+
+// ListProjectsParamsSort defines parameters for ListProjects.
+type ListProjectsParamsSort string
+
+// CreateProjectParams defines parameters for CreateProject.
+type CreateProjectParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListProjectOwnerCandidatesParams defines parameters for ListProjectOwnerCandidates.
+type ListProjectOwnerCandidatesParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// UpdateProjectParams defines parameters for UpdateProject.
+type UpdateProjectParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+	IfMatch    string `json:"If-Match"`
+}
+
+// ArchiveProjectParams defines parameters for ArchiveProject.
+type ArchiveProjectParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// GetDeliveryOverviewParams defines parameters for GetDeliveryOverview.
+type GetDeliveryOverviewParams struct {
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+}
+
+// ListDeploymentsParams defines parameters for ListDeployments.
+type ListDeploymentsParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateDeploymentParams defines parameters for CreateDeployment.
+type CreateDeploymentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListProjectMemberCandidatesParams defines parameters for ListProjectMemberCandidates.
+type ListProjectMemberCandidatesParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListProjectMembersParams defines parameters for ListProjectMembers.
+type ListProjectMembersParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// AddProjectMemberParams defines parameters for AddProjectMember.
+type AddProjectMemberParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// RemoveProjectMemberParams defines parameters for RemoveProjectMember.
+type RemoveProjectMemberParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// UpdateProjectMemberParams defines parameters for UpdateProjectMember.
+type UpdateProjectMemberParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+	IfMatch    string `json:"If-Match"`
+}
+
+// ListProjectRolesParams defines parameters for ListProjectRoles.
+type ListProjectRolesParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // PutTenantAIPolicyParams defines parameters for PutTenantAIPolicy.
@@ -1217,6 +1829,9 @@ type UpdateUserJSONRequestBody = UserWrite
 // LinkIdentityJSONRequestBody defines body for LinkIdentity for application/json ContentType.
 type LinkIdentityJSONRequestBody = IdentityLink
 
+// SwitchEngineeringContextJSONRequestBody defines body for SwitchEngineeringContext for application/json ContentType.
+type SwitchEngineeringContextJSONRequestBody = EngineeringContextWrite
+
 // AcceptInvitationJSONRequestBody defines body for AcceptInvitation for application/json ContentType.
 type AcceptInvitationJSONRequestBody = InvitationAccept
 
@@ -1228,6 +1843,24 @@ type ChangePasswordJSONRequestBody = PasswordChange
 
 // SwitchTenantJSONRequestBody defines body for SwitchTenant for application/json ContentType.
 type SwitchTenantJSONRequestBody = TenantSwitch
+
+// UpdateDeploymentJSONRequestBody defines body for UpdateDeployment for application/json ContentType.
+type UpdateDeploymentJSONRequestBody = DeploymentUpdate
+
+// CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
+type CreateProjectJSONRequestBody = ProjectCreate
+
+// UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
+type UpdateProjectJSONRequestBody = ProjectUpdate
+
+// CreateDeploymentJSONRequestBody defines body for CreateDeployment for application/json ContentType.
+type CreateDeploymentJSONRequestBody = DeploymentCreate
+
+// AddProjectMemberJSONRequestBody defines body for AddProjectMember for application/json ContentType.
+type AddProjectMemberJSONRequestBody = ProjectMemberWrite
+
+// UpdateProjectMemberJSONRequestBody defines body for UpdateProjectMember for application/json ContentType.
+type UpdateProjectMemberJSONRequestBody = ProjectMemberWrite
 
 // PutTenantAIPolicyJSONRequestBody defines body for PutTenantAIPolicy for application/json ContentType.
 type PutTenantAIPolicyJSONRequestBody = AIPolicyWrite
@@ -1429,6 +2062,12 @@ type ServerInterface interface {
 	// ListUserTenants listUserTenants
 	// (GET /admin/users/{user_id}/tenants)
 	ListUserTenants(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ListUserTenantsParams)
+	// GetEngineeringContext getEngineeringContext
+	// (GET /auth/engineering-context)
+	GetEngineeringContext(w http.ResponseWriter, r *http.Request)
+	// SwitchEngineeringContext switchEngineeringContext
+	// (POST /auth/engineering-context)
+	SwitchEngineeringContext(w http.ResponseWriter, r *http.Request, params SwitchEngineeringContextParams)
 	// AcceptInvitation acceptInvitation / 身份管理
 	// (POST /auth/invitations/accept)
 	AcceptInvitation(w http.ResponseWriter, r *http.Request)
@@ -1465,9 +2104,66 @@ type ServerInterface interface {
 	// ListMyTenants listMyTenants / 身份管理
 	// (GET /auth/tenants)
 	ListMyTenants(w http.ResponseWriter, r *http.Request, params ListMyTenantsParams)
+	// GetDeployment getDeployment
+	// (GET /deployments/{deployment_id})
+	GetDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID)
+	// UpdateDeployment updateDeployment
+	// (PATCH /deployments/{deployment_id})
+	UpdateDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID, params UpdateDeploymentParams)
+	// ArchiveDeployment archiveDeployment
+	// (POST /deployments/{deployment_id}/archive)
+	ArchiveDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID, params ArchiveDeploymentParams)
 	// GetHealth 存活检查 / Liveness
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// ListProjects listProjects
+	// (GET /projects)
+	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
+	// CreateProject createProject
+	// (POST /projects)
+	CreateProject(w http.ResponseWriter, r *http.Request, params CreateProjectParams)
+	// ListProjectOwnerCandidates listProjectOwnerCandidates
+	// (GET /projects/owner-candidates)
+	ListProjectOwnerCandidates(w http.ResponseWriter, r *http.Request, params ListProjectOwnerCandidatesParams)
+	// GetProject getProject
+	// (GET /projects/{project_id})
+	GetProject(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID)
+	// UpdateProject updateProject
+	// (PATCH /projects/{project_id})
+	UpdateProject(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params UpdateProjectParams)
+	// ArchiveProject archiveProject
+	// (POST /projects/{project_id}/archive)
+	ArchiveProject(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ArchiveProjectParams)
+	// GetProjectContext getProjectContext
+	// (GET /projects/{project_id}/context)
+	GetProjectContext(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID)
+	// GetDeliveryOverview getDeliveryOverview
+	// (GET /projects/{project_id}/delivery-overview)
+	GetDeliveryOverview(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params GetDeliveryOverviewParams)
+	// ListDeployments listDeployments
+	// (GET /projects/{project_id}/deployments)
+	ListDeployments(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListDeploymentsParams)
+	// CreateDeployment createDeployment
+	// (POST /projects/{project_id}/deployments)
+	CreateDeployment(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params CreateDeploymentParams)
+	// ListProjectMemberCandidates listProjectMemberCandidates
+	// (GET /projects/{project_id}/member-candidates)
+	ListProjectMemberCandidates(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectMemberCandidatesParams)
+	// ListProjectMembers listProjectMembers
+	// (GET /projects/{project_id}/members)
+	ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectMembersParams)
+	// AddProjectMember addProjectMember
+	// (POST /projects/{project_id}/members)
+	AddProjectMember(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params AddProjectMemberParams)
+	// RemoveProjectMember removeProjectMember
+	// (DELETE /projects/{project_id}/members/{member_id})
+	RemoveProjectMember(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, memberId openapi_types.UUID, params RemoveProjectMemberParams)
+	// UpdateProjectMember updateProjectMember
+	// (PATCH /projects/{project_id}/members/{member_id})
+	UpdateProjectMember(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, memberId openapi_types.UUID, params UpdateProjectMemberParams)
+	// ListProjectRoles listProjectRoles
+	// (GET /projects/{project_id}/roles)
+	ListProjectRoles(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectRolesParams)
 	// GetReadiness 就绪检查 / Readiness
 	// (GET /readiness)
 	GetReadiness(w http.ResponseWriter, r *http.Request)
@@ -4914,6 +5610,65 @@ func (siw *ServerInterfaceWrapper) ListUserTenants(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetEngineeringContext operation middleware
+func (siw *ServerInterfaceWrapper) GetEngineeringContext(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEngineeringContext(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SwitchEngineeringContext operation middleware
+func (siw *ServerInterfaceWrapper) SwitchEngineeringContext(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SwitchEngineeringContextParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SwitchEngineeringContext(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AcceptInvitation operation middleware
 func (siw *ServerInterfaceWrapper) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 
@@ -5371,11 +6126,1137 @@ func (siw *ServerInterfaceWrapper) ListMyTenants(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetDeployment operation middleware
+func (siw *ServerInterfaceWrapper) GetDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deployment_id" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deployment_id", r.PathValue("deployment_id"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDeployment(w, r, deploymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDeployment operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deployment_id" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deployment_id", r.PathValue("deployment_id"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDeploymentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDeployment(w, r, deploymentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveDeployment operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deployment_id" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deployment_id", r.PathValue("deployment_id"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchiveDeploymentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveDeployment(w, r, deploymentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "owner_user_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "owner_user_id", r.URL.Query(), &params.OwnerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "owner_user_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "owner_user_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "membership" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "membership", r.URL.Query(), &params.Membership, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "membership"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjects(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProject operation middleware
+func (siw *ServerInterfaceWrapper) CreateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProject(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectOwnerCandidates operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectOwnerCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectOwnerCandidatesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectOwnerCandidates(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProject operation middleware
+func (siw *ServerInterfaceWrapper) GetProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProject operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProject(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveProject operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchiveProjectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveProject(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProjectContext operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectContext(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectContext(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDeliveryOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetDeliveryOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDeliveryOverviewParams
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDeliveryOverview(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDeployments operation middleware
+func (siw *ServerInterfaceWrapper) ListDeployments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDeploymentsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDeployments(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDeployment operation middleware
+func (siw *ServerInterfaceWrapper) CreateDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDeploymentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDeployment(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectMemberCandidates operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectMemberCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectMemberCandidatesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectMemberCandidates(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectMembersParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectMembers(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddProjectMember operation middleware
+func (siw *ServerInterfaceWrapper) AddProjectMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AddProjectMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddProjectMember(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveProjectMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProjectMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "member_id" -------------
+	var memberId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "member_id", r.PathValue("member_id"), &memberId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "member_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveProjectMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProjectMember(w, r, projectId, memberId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProjectMember operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProjectMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "member_id" -------------
+	var memberId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "member_id", r.PathValue("member_id"), &memberId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "member_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProjectMember(w, r, projectId, memberId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectRoles operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectRoles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectRolesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectRoles(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6494,6 +8375,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/sessions", wrapper.ListUserSessions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/sessions/revoke", wrapper.SessionsRevokeUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/tenants", wrapper.ListUserTenants)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/engineering-context", wrapper.GetEngineeringContext)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/engineering-context", wrapper.SwitchEngineeringContext)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/invitations/accept", wrapper.AcceptInvitation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.Logout)
@@ -6506,7 +8389,26 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/auth/sessions/{session_id}", wrapper.RevokeSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/tenant/switch", wrapper.SwitchTenant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/tenants", wrapper.ListMyTenants)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/owner-candidates", wrapper.ListProjectOwnerCandidates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}", wrapper.GetProject)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}", wrapper.UpdateProject)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{project_id}/archive", wrapper.ArchiveProject)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/context", wrapper.GetProjectContext)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/delivery-overview", wrapper.GetDeliveryOverview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/deployments", wrapper.ListDeployments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{project_id}/deployments", wrapper.CreateDeployment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/member-candidates", wrapper.ListProjectMemberCandidates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/members", wrapper.ListProjectMembers)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{project_id}/members", wrapper.AddProjectMember)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.RemoveProjectMember)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.UpdateProjectMember)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/roles", wrapper.ListProjectRoles)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readiness", wrapper.GetReadiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}", wrapper.GetCurrentTenant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/ai-policy", wrapper.GetTenantAIPolicy)

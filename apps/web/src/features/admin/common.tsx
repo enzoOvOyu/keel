@@ -108,7 +108,11 @@ export function ErrorNotice({
     <Alert variant="destructive">
       <AlertCircle />
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>{t("p1." + (keys[code] || "failed"))}</span>
+        <span>
+          {code === "PROJECT_OWNER_REQUIRED"
+            ? t("p2.ownerConflict")
+            : t("p1." + (keys[code] || "failed"))}
+        </span>
         {retry && (
           <Button variant="outline" size="sm" onClick={retry}>
             {t("p1.retry")}

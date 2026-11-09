@@ -45,9 +45,10 @@ type Principal struct {
 type principalKey struct{}
 type auditKey struct{}
 type AuditChange struct {
-	Before, After map[string]any
-	Actor         *uuid.UUID
-	Target        string
+	Project, Deployment *uuid.UUID
+	Before, After       map[string]any
+	Actor               *uuid.UUID
+	Target              string
 }
 
 func Audit(r *http.Request, before, after map[string]any) {
@@ -57,16 +58,24 @@ func Audit(r *http.Request, before, after map[string]any) {
 	}
 }
 
+func EngineeringAudit(r *http.Request, project, deployment *uuid.UUID) {
+	if a, ok := r.Context().Value(auditKey{}).(*AuditChange); ok {
+		a.Project = project
+		a.Deployment = deployment
+	}
+}
+
 func Current(r *http.Request) *Principal {
 	p, _ := r.Context().Value(principalKey{}).(*Principal)
 	return p
 }
 
 type Service struct {
-	Pool          *pgxpool.Pool
-	Secure        bool
-	PublicURL     string
-	RegisterExtra func(*http.ServeMux)
+	Pool                     *pgxpool.Pool
+	Secure                   bool
+	PublicURL                string
+	RegisterExtra            func(*http.ServeMux)
+	CheckTenantMemberRemoval func(context.Context, pgx.Tx, uuid.UUID, uuid.UUID) error
 }
 type Handler func(http.ResponseWriter, *http.Request) error
 
@@ -163,8 +172,12 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 	return p, nil
 }
 func (s *Service) Allowed(ctx context.Context, user uuid.UUID, permission string, tenant, project, deployment *uuid.UUID) bool {
-	// P1 没有项目业务实体；不把平台/租户角色当作项目成员资格。
-	if project != nil || deployment != nil {
+	if project != nil {
+		var yes bool
+		e := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project.project p JOIN project.member m USING(project_id) JOIN iam.membership tm ON tm.tenant_id=p.tenant_id AND tm.user_id=m.user_id JOIN iam.tenant t ON t.tenant_id=p.tenant_id JOIN iam.app_user u ON u.user_id=m.user_id JOIN iam.role_binding b ON b.project_id=p.project_id AND b.user_id=m.user_id AND b.tenant_id=p.tenant_id JOIN iam.role ro USING(role_id) JOIN iam.role_permission rp USING(role_id) WHERE p.project_id=$1 AND p.tenant_id=$2 AND m.user_id=$3 AND m.status='active' AND u.status='active' AND t.status='active' AND ro.scope IN('project','deployment') AND rp.permission_code=$4 AND (b.deployment_id IS NULL OR b.deployment_id=$5) AND ($5::uuid IS NULL OR EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$5 AND project_id=p.project_id)))`, project, tenant, user, permission, deployment).Scan(&yes)
+		return e == nil && yes
+	}
+	if deployment != nil {
 		return false
 	}
 	var yes bool
@@ -265,13 +278,19 @@ func (s *Service) Transaction(r *http.Request, action, target string, fn func(pg
 	if change.After == nil {
 		change.After = map[string]any{}
 	}
+	if change.Project != nil {
+		scope = "project"
+	}
+	if change.Deployment != nil {
+		scope = "deployment"
+	}
 	if change.Actor != nil {
 		actor = *change.Actor
 	}
 	if change.Target != "" {
 		target = change.Target
 	}
-	_, e = tx.Exec(r.Context(), `INSERT INTO platform.audit_event(event_id,tenant_id,actor_user_id,action,target_type,target_id,scope,request_id,outcome,before_summary,after_summary) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'success',$9,$10)`, uuid.New(), tenant, actor, action, strings.Split(action, ".")[0], target, scope, r.Header.Get("X-Request-ID"), change.Before, change.After)
+	_, e = tx.Exec(r.Context(), `INSERT INTO platform.audit_event(event_id,tenant_id,actor_user_id,action,target_type,target_id,scope,request_id,outcome,before_summary,after_summary,project_id,deployment_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'success',$9,$10,$11,$12)`, uuid.New(), tenant, actor, action, strings.Split(action, ".")[0], target, scope, r.Header.Get("X-Request-ID"), change.Before, change.After, change.Project, change.Deployment)
 	if e != nil {
 		return e
 	}

@@ -1,3 +1,4 @@
+import { Projects, ProjectDetail } from "./features/project/Projects";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@keel/ui/components/skeleton";
@@ -64,6 +65,8 @@ export function App() {
     <Workspace>
       <Routes>
         <Route path="/" element={<Overview />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route path="/admin" element={<Navigate to={first} replace />} />
         <Route
           path="/admin/tenants"

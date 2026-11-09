@@ -4354,6 +4354,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        project_id:
+          type: [string, "null"]
+          format: uuid
+        deployment_id:
+          type: [string, "null"]
+          format: uuid
         event_id:
           type: string
           format: uuid

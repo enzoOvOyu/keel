@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # 仅在当前项目 PostgreSQL 新建随机测试库，不清理或重建开发库。
-database="keel_phase1_test_$(date +%s)_$RANDOM"
+database="keel_integration_test_$(date +%s)_$RANDOM"
 docker exec keel-v2-dev-postgres sh -c 'exec createdb -U "$POSTGRES_USER" "$1"' sh "$database"
 cleanup() { docker exec keel-v2-dev-postgres sh -c 'exec dropdb -U "$POSTGRES_USER" "$1"' sh "$database"; }
 trap cleanup EXIT
