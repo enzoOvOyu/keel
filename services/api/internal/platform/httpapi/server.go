@@ -16,6 +16,7 @@ type Server struct {
 	Logger                  *slog.Logger
 	Database, Storage, Logs Probe
 	Secrets                 bool
+	Register                func(*http.ServeMux)
 }
 type requestKey struct{}
 
@@ -63,7 +64,11 @@ type responseWriter struct {
 func (w *responseWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter.WriteHeader(code) }
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	HandlerFromMuxWithBaseURL(s, mux, "/api/v1")
+	mux.HandleFunc("GET /api/v1/health", s.GetHealth)
+	mux.HandleFunc("GET /api/v1/readiness", s.GetReadiness)
+	if s.Register != nil {
+		s.Register(mux)
+	}
 	mux.HandleFunc("GET /healthz", s.GetHealth)
 	mux.HandleFunc("GET /readyz", s.GetReadiness)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

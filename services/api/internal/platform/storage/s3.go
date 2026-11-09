@@ -12,10 +12,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"io"
+	"net/http"
 	"time"
 )
 
 type Config struct {
+	HTTPClient                                                 *http.Client
 	Endpoint, Region, Bucket, AccessKey, SecretKey, Encryption string
 	PathStyle                                                  bool
 	MaxBytes                                                   int64
@@ -49,7 +51,13 @@ func New(ctx context.Context, c Config) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{client: s3.NewFromConfig(cfg, func(o *s3.Options) { o.BaseEndpoint = aws.String(c.Endpoint); o.UsePathStyle = c.PathStyle }), cfg: c}, nil
+	return &Store{client: s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(c.Endpoint)
+		o.UsePathStyle = c.PathStyle
+		if c.HTTPClient != nil {
+			o.HTTPClient = c.HTTPClient
+		}
+	}), cfg: c}, nil
 }
 func (s *Store) Ping(ctx context.Context) error {
 	_, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &s.cfg.Bucket})

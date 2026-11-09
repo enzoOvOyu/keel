@@ -1,9 +1,9 @@
-name: foundation
+name: phase1
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  phase0:
+  phase1:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,6 +29,7 @@ jobs:
           exit 1
       - run: ./scripts/test-integration.sh
       - run: npx playwright install --with-deps chromium
+      - run: ./scripts/bootstrap-admin.py
       - run: npm run test:ui
       - run: python3 scripts/check-logs.py
       - uses: actions/upload-artifact@v4

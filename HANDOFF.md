@@ -54,3 +54,54 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 - 下一步在获得 Phase 1 授权后实施 Login/Admin/RBAC，并按依赖矩阵接入 SecretStore 与 AI Provider/Gateway。此任务到 Phase 0 停止。
 
 提交前发现用户新增阶段文档路径索引，保留为工作区改动，不混入 Phase 0 工程提交。原始规范文件作为新仓库的输入基线纳入版本控制。
+
+## Phase 1 进行中 — 2026-11-09
+
+已获得 Phase 1 开发授权；用户明确要求暂不启用外部 AI，仅完成实现与本地协议测试。继续使用 `keel-v2-dev` 环境，不涉及旧实现。
+
+- 已新增身份/RBAC、Admin 配置和 AI Gateway 的主体实现，以及迁移 `00003`–`00005`。这些工作仍待整体验收，不能标记 Phase 1 完成。
+- 空库迁移、Go race 集成测试通过：bootstrap/密码轮换、CSRF/Origin、租户隔离、最后管理员保护、审计不可修改、会话撤销；AI 默认禁用、策略撤销、回退、超时、输出 Schema 与预算拦截。
+- OIDC 本地模拟服务验证 PKCE、签名、nonce、受众、浏览器绑定、单次 state、显式身份映射及 Provider 禁用。测试使用合成凭证和临时数据库，没有访问真实 IdP 或模型服务。
+- 修正模型测试 Schema 的 Go typed slice 问题；Gateway 预算包含 Schema、系统提示词和消息开销，保留 Provider 上报的实际使用量。新增成员返回真实成功确认，不再返回虚构角色绑定 ID。
+- OpenAPI 生成工具升级至 oapi-codegen v2.8.2，以支持 3.1 nullable schema；生成成功。OIDC 的合法 302-only 响应仍触发生成器“缺少 2XX”提示。
+- 待完成：角色绑定查询/撤销和租户角色管理 UI 闭环、页面操作权限对齐、Admin 集成验收、登录后的浏览器验收、最终文档与可独立验收阶段提交。当前估算约 60%，以验收项为准。
+- 用户修改的 `AGENTS.md` 与阶段规范保留在工作区，不混入工程提交；`.env.bootstrap`、密钥和临时日志不纳入 Git。
+- 本轮补充验证：前端 lint/TypeScript 无错误（两个库兼容提示），production build 通过；Playwright 登录入口 3 条通过（两种宽度、未登录重定向、错误凭证）。原 Phase 0 shell 用例仍需迁移到认证后执行，尚未跑全套 UI。
+- 前端 workspace 的 `node_modules` 加入 `keel-v2-dev-web-node-modules` 独立卷，解决容器 root 写入宿主 Vite 缓存导致本机构建 EACCES。重新启动后 backend/frontend 及依赖健康。
+
+## Phase 1 实现与协议验收 — 2026-11-09
+
+本节取代上方进行中的百分比记录。按用户授权完成 Login/Admin/RBAC 和 AI Provider/Gateway 的实现与本地协议验收；外部 AI 保持关闭，不把真实外部服务联调计为已完成。
+
+### 交付范围
+
+- 身份：Argon2id 本地登录、一次性 bootstrap/强制改密、HttpOnly Cookie/CSRF/Origin、限流、退出和会话撤销、受控邀请接受/防重放、租户切换与查询缓存清理。
+- 权限：内置权限目录/保护角色、平台/租户角色 CRUD、作用域绑定查询/授予/撤销、最后管理员并发保护。Project/Deployment 仅提供授权边界和测试端口，真实业务实现留至 Phase 2，默认拒绝访问。
+- Admin：租户、用户、身份绑定、会话及成员关系、租户角色管理、审计筛选与安全差异、平台日志、分组设置、S3 配置/测试、OIDC 配置/测试/启停；所有集合接口使用游标分页，远程选项支持检索/翻页。
+- OIDC：发现、Code + PKCE、签名/issuer/audience/nonce/browser-state 校验、显式 subject 绑定；拒绝未绑定身份、回放和禁用 Provider。失败记录不包含回调凭证。
+- AI：Provider/Model 配置与加密凭证、能力测试、任务路由、租户默认关闭与主动授权、调用前策略/版本重查、保守预算预留、超时/单次协议降级/主备回退、严格 Schema 输出验证、使用追踪；无工具调用、文件直传或公共推理 API。
+
+### 文件与契约
+
+- `services/api/internal/iam`、`internal/auth/password.go`、`cmd/bootstrap`：身份/RBAC/OIDC/审计。
+- `services/api/internal/platform/admin`、`aigateway`、`egress`：配置、协议、策略及安全出站。
+- `apps/web/src/features/auth`、`features/admin` 和共享官方 shadcn primitives：真实管理流程与双语 UI。
+- `contracts/openapi/identity.yaml` 与根契约新增 Phase 1 API；TS client/Go DTO/sqlc 产物同步生成。
+- `00003_identity.sql`、`00004_permission_seed.sql`、`00005_admin_configuration.sql`；不修改已落地的 Phase 0 schema。
+- `scripts`、CI、Playwright、README：bootstrap、空库测试、认证后的页面验收、部署边界。开发依赖卷仍全部限定 `keel-v2-dev-*`。
+
+### 验证记录
+
+- `scripts/check.sh`：Prettier、ESLint/TypeScript、OpenAPI lint、生成漂移、gofmt、go vet、Go race、生产构建通过。
+- `scripts/test-integration.sh`：从随机空库运行全部 5 个迁移；身份、邀请防重放、跨租户/项目/部署授权、角色越权、并发最后管理员、会话撤销、审计不可变、OIDC 本地签名协议、Admin AI 测试/启用/失效、Gateway 超时/回退/预算/默认关闭等通过。
+- `npm run test:ui`：9 条通过，包括无登录重定向、错误凭证、双语和三种宽度、依赖故障恢复、全部 Admin 页面与用户安全信息、租户创建及租户角色授予/撤销。人工查看租户管理截图，未见溢出或不可用布局。
+- `scripts/check-logs.py`：API -> Collector -> Loki request_id 关联通过。
+- 非阻塞提示：TanStack Table 8 的 React Compiler 静态兼容提示（本项目未启用 Compiler）；OIDC 302-only 响应的 2XX 提示；前端 bundle 大小提示。
+
+### 限制与下一步
+
+- 真实模型服务、真实 IdP、SMTP 未配置/未联调；模型和 OIDC 验收使用本地合成协议服务。SMTP 邮件重置尚不可用，受控邀请替代邮件邀请。当前保留本地管理员恢复入口。
+- 密码最小长度/空闲会话时长固定；会话绝对时长可配置。保留策略字段仅记录部署策略引用，不假装执行 Loki/数据库历史清理。
+- Knowledge Pack/Skill、项目业务、基础设施执行不在本阶段。下一阶段为 Project/Deployment；开始前按阶段规范读取其文档。
+- UI 验收在开发库留下带 `UI` 前缀的测试租户/角色；会话文件仅保存在忽略的 `.keys/`。真实凭证、主密钥、环境文件不提交。
+- 用户自行修改的 `AGENTS.md` 和阶段规范保留在工作区，不纳入本次工程提交。未执行远端 CI 或推送。

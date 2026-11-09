@@ -9,6 +9,129 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type IamAiPolicy struct {
+	TenantID            uuid.UUID
+	AiProcessingEnabled bool
+	AllowedDataClasses  []string
+	PerImportBudget     int32
+	Revision            int64
+}
+
+type IamAppUser struct {
+	UserID             uuid.UUID
+	Username           string
+	DisplayName        string
+	Email              string
+	PasswordHash       pgtype.Text
+	Status             string
+	MustChangePassword bool
+	Revision           int64
+	CreatedAt          pgtype.Timestamptz
+	LastLoginAt        pgtype.Timestamptz
+}
+
+type IamBootstrapGuard struct {
+	Singleton   bool
+	CompletedAt pgtype.Timestamptz
+}
+
+type IamExternalIdentity struct {
+	IdentityID uuid.UUID
+	UserID     uuid.UUID
+	ProviderID uuid.UUID
+	Subject    string
+}
+
+type IamInvitation struct {
+	InvitationID uuid.UUID
+	UserID       uuid.UUID
+	TokenHash    []byte
+	ExpiresAt    pgtype.Timestamptz
+	Status       string
+}
+
+type IamMembership struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+}
+
+type IamOidcProvider struct {
+	ProviderID     uuid.UUID
+	DisplayName    string
+	IssuerUrl      string
+	ClientID       string
+	SecretRef      uuid.UUID
+	SecretOwner    string
+	Enabled        bool
+	TestStatus     string
+	AllowedTenants []uuid.UUID
+	Revision       int64
+}
+
+type IamOidcState struct {
+	StateHash        []byte
+	ProviderID       uuid.UUID
+	ProviderRevision int64
+	Nonce            string
+	Verifier         string
+	BrowserHash      []byte
+	ExpiresAt        pgtype.Timestamptz
+}
+
+type IamPermission struct {
+	Code  string
+	Scope string
+}
+
+type IamRateLimit struct {
+	Bucket      string
+	Attempts    int32
+	WindowStart pgtype.Timestamptz
+}
+
+type IamRole struct {
+	RoleID    uuid.UUID
+	Name      string
+	Scope     string
+	TenantID  pgtype.UUID
+	Protected bool
+	Revision  int64
+}
+
+type IamRoleBinding struct {
+	BindingID    uuid.UUID
+	UserID       pgtype.UUID
+	RoleID       pgtype.UUID
+	TenantID     pgtype.UUID
+	ProjectID    pgtype.UUID
+	DeploymentID pgtype.UUID
+}
+
+type IamRolePermission struct {
+	RoleID         uuid.UUID
+	PermissionCode string
+}
+
+type IamSession struct {
+	SessionID  uuid.UUID
+	UserID     uuid.UUID
+	TokenHash  []byte
+	CsrfToken  string
+	TenantID   pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+}
+
+type IamTenant struct {
+	TenantID  uuid.UUID
+	Name      string
+	Code      string
+	Status    string
+	Revision  int64
+	CreatedAt pgtype.Timestamptz
+}
+
 type KickoffJob struct {
 	JobID           uuid.UUID
 	TenantID        uuid.UUID
@@ -29,6 +152,89 @@ type KickoffJob struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+type PlatformAiModel struct {
+	ModelID                uuid.UUID
+	ProviderID             uuid.UUID
+	ProviderModelName      string
+	ContextLimit           int32
+	OutputLimit            int32
+	Enabled                bool
+	TestStatus             string
+	TestedProviderRevision pgtype.Int8
+	Revision               int64
+}
+
+type PlatformAiProvider struct {
+	ProviderID       uuid.UUID
+	DisplayName      string
+	Protocol         string
+	BaseUrl          string
+	Enabled          bool
+	SecretRef        uuid.UUID
+	SecretOwner      string
+	AllowedTenants   []uuid.UUID
+	PolicyReviewed   bool
+	Region           string
+	PolicyEvidence   string
+	RetentionTerms   string
+	TrainingTerms    string
+	TestStatus       string
+	TimeoutSeconds   int32
+	ConcurrencyLimit int32
+	Revision         int64
+}
+
+type PlatformAiTaskProfile struct {
+	TaskProfile           string
+	PrimaryModelID        pgtype.UUID
+	FallbackModelID       pgtype.UUID
+	RequiresKnowledgePack bool
+	MaxTokens             int32
+	TimeoutSeconds        int32
+	PerImportBudget       int32
+	AllowedDataClasses    []string
+	Revision              int64
+}
+
+type PlatformAiUsage struct {
+	UsageID           uuid.UUID
+	TenantID          uuid.UUID
+	ImportID          uuid.UUID
+	ProviderID        pgtype.UUID
+	ModelID           pgtype.UUID
+	TaskProfile       string
+	Status            string
+	Tokens            int32
+	ReservedTokens    int32
+	DurationMs        int64
+	RequestID         string
+	CreatedAt         pgtype.Timestamptz
+	LeaseUntil        pgtype.Timestamptz
+	ProfileRevision   int64
+	ModelRevision     int64
+	ProviderRevision  int64
+	SchemaVersion     string
+	PromptVersion     string
+	SkillVersion      string
+	KnowledgeRevision pgtype.Text
+}
+
+type PlatformAuditEvent struct {
+	EventID       uuid.UUID
+	TenantID      pgtype.UUID
+	ActorUserID   pgtype.UUID
+	Action        string
+	TargetType    string
+	TargetID      string
+	Scope         string
+	OccurredAt    pgtype.Timestamptz
+	RequestID     string
+	Outcome       string
+	Reason        string
+	BeforeSummary []byte
+	AfterSummary  []byte
+}
+
 type PlatformSecretRecord struct {
 	SecretRef  uuid.UUID
 	Purpose    string
@@ -40,4 +246,30 @@ type PlatformSecretRecord struct {
 	Metadata   []byte
 	CreatedAt  pgtype.Timestamptz
 	RotatedAt  pgtype.Timestamptz
+}
+
+type PlatformSetting struct {
+	Singleton               bool
+	PlatformName            string
+	DefaultLocale           string
+	Timezone                string
+	SessionHours            int32
+	UploadMaxBytes          int64
+	AuditRetentionReference string
+	LogRetentionReference   string
+	MaintenanceMessage      string
+	Revision                int64
+}
+
+type PlatformStorageConfig struct {
+	Singleton       bool
+	Endpoint        string
+	Region          string
+	Bucket          string
+	PathStyle       bool
+	MaxBytes        int64
+	AccessSecretRef uuid.UUID
+	SecretSecretRef uuid.UUID
+	SecretOwner     string
+	Revision        int64
 }

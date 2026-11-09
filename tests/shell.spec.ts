@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+test.use({ storageState: ".keys/ui-session.json" });
 for (const width of [1440, 1280, 1024]) {
   test(`shell ${width}px and language persistence`, async ({ page }) => {
     const errors: string[] = [];

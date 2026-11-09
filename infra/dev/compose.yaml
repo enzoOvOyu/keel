@@ -72,6 +72,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/keel_dev?sslmode=disable
       KEEL_ENVIRONMENT: development
+      KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
+      KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}
       MIGRATIONS_DIR: /workspace/db/migrations
       S3_ENDPOINT: http://minio:9000
       S3_REGION: us-east-1
@@ -114,6 +116,7 @@ services:
     volumes:
       - ../..:/workspace
       - node-modules:/workspace/node_modules
+      - web-node-modules:/workspace/apps/web/node_modules
       - npm-cache:/root/.npm
     depends_on:
       backend: {condition: service_healthy}
@@ -169,4 +172,5 @@ volumes:
   go-mod-cache: {name: keel-v2-dev-go-mod-cache, labels: *keel-labels}
   go-build-cache: {name: keel-v2-dev-go-build-cache, labels: *keel-labels}
   node-modules: {name: keel-v2-dev-node-modules, labels: *keel-labels}
+  web-node-modules: {name: keel-v2-dev-web-node-modules, labels: *keel-labels}
   npm-cache: {name: keel-v2-dev-npm-cache, labels: *keel-labels}

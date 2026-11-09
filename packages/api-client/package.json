@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./index": "./src/index.ts"
+    "./index": "./src/index.ts",
+    "./schema": "./src/schema.d.ts"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"

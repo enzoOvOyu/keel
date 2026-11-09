@@ -14,6 +14,146 @@ tags:
     description: 平台基础 / Platform foundation
 paths:
   /health:
-    $ref: "./platform.yaml#/paths/~1health"
+    $ref: ./platform.yaml#/paths/~1health
   /readiness:
-    $ref: "./platform.yaml#/paths/~1readiness"
+    $ref: ./platform.yaml#/paths/~1readiness
+  /auth/providers:
+    $ref: ./identity.yaml#/paths/~1auth~1providers
+  /auth/login:
+    $ref: ./identity.yaml#/paths/~1auth~1login
+  /auth/session:
+    $ref: ./identity.yaml#/paths/~1auth~1session
+  /auth/logout:
+    $ref: ./identity.yaml#/paths/~1auth~1logout
+  /auth/password/change:
+    $ref: ./identity.yaml#/paths/~1auth~1password~1change
+  /auth/tenant/switch:
+    $ref: ./identity.yaml#/paths/~1auth~1tenant~1switch
+  /auth/tenants:
+    $ref: ./identity.yaml#/paths/~1auth~1tenants
+  /auth/sessions:
+    $ref: ./identity.yaml#/paths/~1auth~1sessions
+  /auth/sessions/{session_id}:
+    $ref: ./identity.yaml#/paths/~1auth~1sessions~1{session_id}
+  /auth/invitations/accept:
+    $ref: ./identity.yaml#/paths/~1auth~1invitations~1accept
+  /admin/tenants:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants
+  /admin/tenants/{tenant_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants~1{tenant_id}
+  /admin/users:
+    $ref: ./identity.yaml#/paths/~1admin~1users
+  /admin/users/{user_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}
+  /admin/roles:
+    $ref: ./identity.yaml#/paths/~1admin~1roles
+  /admin/roles/{role_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1roles~1{role_id}
+  /admin/permissions:
+    $ref: ./identity.yaml#/paths/~1admin~1permissions
+  /admin/audit-events:
+    $ref: ./identity.yaml#/paths/~1admin~1audit-events
+  /admin/audit-events/{event_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1audit-events~1{event_id}
+  /admin/tenants/{tenant_id}/suspend:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants~1{tenant_id}~1suspend
+  /admin/tenants/{tenant_id}/activate:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants~1{tenant_id}~1activate
+  /admin/users/invitations:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1invitations
+  /admin/users/{user_id}/activate:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1activate
+  /admin/users/{user_id}/deactivate:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1deactivate
+  /admin/users/{user_id}/sessions/revoke:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1sessions~1revoke
+  /admin/roles/{role_id}/bindings:
+    $ref: ./identity.yaml#/paths/~1admin~1roles~1{role_id}~1bindings
+  /admin/roles/{role_id}/bindings/{binding_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1roles~1{role_id}~1bindings~1{binding_id}
+  /admin/tenants/{tenant_id}/members:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants~1{tenant_id}~1members
+  /admin/tenants/{tenant_id}/members/{user_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1tenants~1{tenant_id}~1members~1{user_id}
+  /tenants/{tenant_id}/members:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1members
+  /tenants/{tenant_id}/members/{user_id}:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1members~1{user_id}
+  /tenants/{tenant_id}/roles:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1roles
+  /tenants/{tenant_id}/roles/{role_id}:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1roles~1{role_id}
+  /tenants/{tenant_id}/roles/{role_id}/bindings:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1roles~1{role_id}~1bindings
+  /tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id}:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1roles~1{role_id}~1bindings~1{binding_id}
+  /admin/settings:
+    $ref: ./identity.yaml#/paths/~1admin~1settings
+  /admin/storage:
+    $ref: ./identity.yaml#/paths/~1admin~1storage
+  /admin/storage/config:
+    $ref: ./identity.yaml#/paths/~1admin~1storage~1config
+  /admin/storage/test:
+    $ref: ./identity.yaml#/paths/~1admin~1storage~1test
+  /admin/storage/health:
+    $ref: ./identity.yaml#/paths/~1admin~1storage~1health
+  /admin/platform-logs:
+    $ref: ./identity.yaml#/paths/~1admin~1platform-logs
+  /admin/ai/providers:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers
+  /admin/ai/providers/{provider_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}
+  /admin/ai/providers/{provider_id}/test:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}~1test
+  /admin/ai/providers/{provider_id}/enable:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}~1enable
+  /admin/ai/providers/{provider_id}/disable:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}~1disable
+  /admin/ai/models:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1models
+  /admin/ai/models/{model_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1models~1{model_id}
+  /admin/auth/providers:
+    $ref: ./identity.yaml#/paths/~1admin~1auth~1providers
+  /admin/auth/providers/{provider_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1auth~1providers~1{provider_id}
+  /admin/auth/providers/{provider_id}/test:
+    $ref: ./identity.yaml#/paths/~1admin~1auth~1providers~1{provider_id}~1test
+  /admin/auth/providers/{provider_id}/enable:
+    $ref: ./identity.yaml#/paths/~1admin~1auth~1providers~1{provider_id}~1enable
+  /admin/auth/providers/{provider_id}/disable:
+    $ref: ./identity.yaml#/paths/~1admin~1auth~1providers~1{provider_id}~1disable
+  /admin/ai/providers/{provider_id}/models/test:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}~1models~1test
+  /admin/ai/task-profiles:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1task-profiles
+  /admin/ai/task-profiles/{task_profile}:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1task-profiles~1{task_profile}
+  /admin/ai/usage:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1usage
+  /tenants/{tenant_id}/ai-policy:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1ai-policy
+  /admin/users/{user_id}/identities:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1identities
+  /admin/users/{user_id}/identities/link:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1identities~1link
+  /admin/users/{user_id}/identities/{identity_id}:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1identities~1{identity_id}
+  /auth/oidc/{provider_id}/start:
+    $ref: ./identity.yaml#/paths/~1auth~1oidc~1{provider_id}~1start
+  /auth/oidc/{provider_id}/callback:
+    $ref: ./identity.yaml#/paths/~1auth~1oidc~1{provider_id}~1callback
+  /tenants/{tenant_id}/permissions:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1permissions
+  /tenants/{tenant_id}:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}
+  /admin/users/{user_id}/tenants:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1tenants
+  /admin/users/{user_id}/sessions:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1sessions
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: keel_session

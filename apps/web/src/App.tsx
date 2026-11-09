@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import {
   type LucideIcon,
   Activity,
@@ -11,7 +11,6 @@ import {
   Settings,
   Upload,
   Languages,
-  Building2,
   Server,
   RefreshCw,
 } from "lucide-react";
@@ -33,6 +32,10 @@ import {
   SidebarMenuButton,
   SidebarTrigger,
 } from "@keel/ui/components/sidebar";
+import { useSession } from "./features/auth/session";
+import { Login, CredentialPage } from "./features/auth/Login";
+import { ContextControls } from "./features/auth/ContextControls";
+import { Admin, adminNavigation } from "./features/admin/Admin";
 const groups: { title: string; items: [string, string, LucideIcon][] }[] = [
   {
     title: "workspace",
@@ -59,6 +62,27 @@ const groups: { title: string; items: [string, string, LucideIcon][] }[] = [
   { title: "administration", items: [["admin", "/admin", Settings]] },
 ];
 function AppSidebar() {
+  const { session } = useSession();
+  const visibleGroups = groups.map((g) =>
+    g.title !== "administration"
+      ? g
+      : {
+          ...g,
+          items: adminNavigation
+            .filter((n) => session?.permissions.includes(n[2]))
+            .map((n) => [n[0], n[1], Settings] as [string, string, LucideIcon]),
+        },
+  );
+  if (
+    session?.tenant_id &&
+    session.permissions.includes("tenant.settings.read")
+  ) {
+    visibleGroups[visibleGroups.length - 1].items.push([
+      "tenants",
+      `/admin/tenants/${session.tenant_id}`,
+      Settings,
+    ]);
+  }
   const { t } = useTranslation();
   const { pathname } = useLocation();
   return (
@@ -72,7 +96,7 @@ function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {groups.map((g) => (
+        {visibleGroups.map((g) => (
           <SidebarGroup key={g.title}>
             <SidebarGroupLabel>{t(g.title)}</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -88,7 +112,7 @@ function AppSidebar() {
                       <Link to={path}>
                         <Icon />
                         <span>{t(key)}</span>
-                        {path !== "/" && (
+                        {path !== "/" && !path.startsWith("/admin") && (
                           <span className="ml-auto text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
                             {t("planned")}
                           </span>
@@ -115,11 +139,7 @@ function Topbar() {
       <SidebarTrigger aria-label={t("navigation")} title={t("navigation")} />
       <Badge variant="outline">{t("environment")}</Badge>
       <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <Building2 className="size-4" />
-          {t("tenant")}
-        </span>
-        <span>{t("project")}</span>
+        <ContextControls />
         <Button
           variant="ghost"
           size="sm"
@@ -227,15 +247,16 @@ function Planned({ name }: { name: string }) {
     </>
   );
 }
-export function App() {
+function Workspace() {
   const { t } = useTranslation();
   return (
     <AppShell sidebar={<AppSidebar />} topbar={<Topbar />}>
       <Routes>
         <Route path="/" element={<Overview />} />
+        <Route path="/admin/*" element={<Admin />} />
         {groups
           .flatMap((g) => g.items)
-          .filter((i) => i[1] !== "/")
+          .filter((i) => i[1] !== "/" && i[1] !== "/admin")
           .map(([key, path]) => (
             <Route key={key} path={path} element={<Planned name={key} />} />
           ))}
@@ -251,4 +272,26 @@ export function App() {
       </Routes>
     </AppShell>
   );
+}
+
+export function App() {
+  const { session, pending } = useSession();
+  const location = useLocation();
+  const { t } = useTranslation();
+  if (pending)
+    return (
+      <p role="status" className="p-6">
+        {t("loading")}
+      </p>
+    );
+  if (location.pathname === "/accept-invitation")
+    return <CredentialPage invitation />;
+  if (location.pathname === "/login") return <Login />;
+  if (!session) return <Navigate to="/login" replace />;
+  if (
+    session.user.must_change_password ||
+    location.pathname === "/change-password"
+  )
+    return <CredentialPage />;
+  return <Workspace />;
 }
