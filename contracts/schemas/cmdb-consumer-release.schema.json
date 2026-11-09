@@ -1,0 +1,551 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keel.invalid/contracts/cmdb-consumer-release.schema.json",
+  "title": "Kickoff immutable scenario releases referencing CMDB facts",
+  "description": "Kickoff owns publication and receipt. Scope, exact revision/hash and asset membership must match the immutable CMDB manifest; JSON Schema cannot validate external referential integrity. No latest aliases.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/topology_input"
+    },
+    {
+      "$ref": "#/$defs/network_input"
+    },
+    {
+      "$ref": "#/$defs/provision_input"
+    }
+  ],
+  "$defs": {
+    "topology_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "release_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "release_type": {
+          "type": "string",
+          "const": "topology_input"
+        },
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deployment_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_module": {
+          "type": "string",
+          "const": "kickoff"
+        },
+        "source_object_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cmdb_revision_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "snapshot_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "provenance_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "readiness_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": ["ready", "ready_with_warnings"]
+            },
+            "warning_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["state", "warning_refs"]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "asset_set_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": ["asset_set_hash"]
+        }
+      },
+      "required": [
+        "release_id",
+        "release_type",
+        "schema_version",
+        "tenant_id",
+        "project_id",
+        "deployment_id",
+        "source_module",
+        "source_object_id",
+        "source_revision_ids",
+        "cmdb_revision_id",
+        "snapshot_hash",
+        "created_at",
+        "created_by",
+        "provenance_refs",
+        "readiness_summary",
+        "payload"
+      ]
+    },
+    "network_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "release_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "release_type": {
+          "type": "string",
+          "const": "network_input"
+        },
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deployment_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_module": {
+          "type": "string",
+          "const": "kickoff"
+        },
+        "source_object_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cmdb_revision_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "snapshot_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "provenance_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "readiness_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": ["ready", "ready_with_warnings"]
+            },
+            "warning_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["state", "warning_refs"]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "device_set_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "requires_ip_plan": {
+              "type": "boolean"
+            },
+            "ip_plan_revision_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "device_set_hash",
+            "requires_ip_plan",
+            "ip_plan_revision_id"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "requires_ip_plan": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "ip_plan_revision_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "ip_plan_revision_id": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "release_id",
+        "release_type",
+        "schema_version",
+        "tenant_id",
+        "project_id",
+        "deployment_id",
+        "source_module",
+        "source_object_id",
+        "source_revision_ids",
+        "cmdb_revision_id",
+        "snapshot_hash",
+        "created_at",
+        "created_by",
+        "provenance_refs",
+        "readiness_summary",
+        "payload"
+      ]
+    },
+    "provision_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "release_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "release_type": {
+          "type": "string",
+          "const": "provision_input"
+        },
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deployment_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_module": {
+          "type": "string",
+          "const": "kickoff"
+        },
+        "source_object_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cmdb_revision_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "snapshot_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "provenance_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "readiness_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": ["ready", "ready_with_warnings"]
+            },
+            "warning_refs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["state", "warning_refs"]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "device_set_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "profile_catalog_revision": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "compatibility_matrix_revision": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network_dependency_release_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "asset_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "resolved_config_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "resolved_config_revision": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "image_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "image_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "group_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "override_refs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "required": [
+                  "asset_id",
+                  "resolved_config_ref",
+                  "resolved_config_revision",
+                  "image_ref",
+                  "image_digest",
+                  "group_id",
+                  "override_refs"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "device_set_hash",
+            "profile_catalog_revision",
+            "compatibility_matrix_revision",
+            "network_dependency_release_ids",
+            "targets"
+          ]
+        }
+      },
+      "required": [
+        "release_id",
+        "release_type",
+        "schema_version",
+        "tenant_id",
+        "project_id",
+        "deployment_id",
+        "source_module",
+        "source_object_id",
+        "source_revision_ids",
+        "cmdb_revision_id",
+        "snapshot_hash",
+        "created_at",
+        "created_by",
+        "provenance_refs",
+        "readiness_summary",
+        "payload"
+      ]
+    },
+    "consumer_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "consumer_module": {
+          "type": "string",
+          "enum": ["topology", "fabric", "provision"]
+        },
+        "release_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "consumed_revision": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "consumed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "consumption_status": {
+          "type": "string",
+          "enum": ["accepted", "rejected", "stale", "partially_accepted"]
+        },
+        "rejection_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "consumer_module",
+        "release_id",
+        "consumed_revision",
+        "consumed_at",
+        "consumption_status",
+        "rejection_reasons"
+      ]
+    }
+  }
+}

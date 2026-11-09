@@ -90,3 +90,7 @@ A lower-priority document cannot override an accepted decision. If a real requir
 
 ## 11. Platform dependency authority
 `01-platform-foundation/TECHNICAL-FOUNDATION.md` freezes PostgreSQL extensions, SecretStore, log pipeline, parser/scanner dependencies and API toolchain. `00-master/PRODUCT-READINESS-AND-OPEN-DECISIONS.md` is the single consolidated external dependency/phase gate register.
+
+
+## Executable API contracts
+- CMDB/IPAM HTTP wire contract: `contracts/openapi/cmdb.yaml` (OpenAPI 3.1). It includes CMDB-owned fact APIs and read-only Topology/Fabric/Provision consumer projections. Kickoff Release APIs remain Kickoff-owned.

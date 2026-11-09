@@ -285,3 +285,7 @@ Knowledge-source and pack operations require `platform.ai.knowledge.*` permissio
 Tenant Admin may manage only the active tenant's opt-in policy; Platform Admin may inspect/disable any tenant policy. Every update is audited. Tenant policy defaults to disabled.
 
 No browser-facing inference endpoint is exposed. Kickoff calls the internal AI Gateway. Provider secrets are never returned.
+
+## CMDB V1.1 consumer contract additions
+
+The CMDB source now defines immutable revision capture/read, current/exact authority-policy read, typed observation receipts, draft upsert/recovery, and the three section-paged consumer projections. Repository root includes the `$ref`-only CMDB entry. OpenAPI operationIds use the `cmdb` prefix; generated consumer fields use shared `Cmdb*` schemas. Existing inventory lists are route coverage notes, not an alternative wire definition. Exact operation/Schema inventory is generated from `contracts/openapi/cmdb.yaml`.

@@ -1,0 +1,10 @@
+{
+  "provider": "dcgm",
+  "provider_instance": "hostengine-a",
+  "entity_family": "gpu",
+  "identifier_type": "dcgm_entity_id",
+  "identifier_value": "0",
+  "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+  "generation": "boot-a",
+  "parent_external_ref_id": null
+}

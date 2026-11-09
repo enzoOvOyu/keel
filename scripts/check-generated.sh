@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-paths=(packages/contracts/openapi.json packages/api-client/src/schema.d.ts services/api/internal/platform/httpapi/generated.go services/api/internal/platform/database)
+paths=(packages/contracts/cmdb.json services/api/internal/cmdbclient/generated.go packages/contracts/openapi.json packages/api-client/src/schema.d.ts services/api/internal/platform/httpapi/generated.go services/api/internal/platform/database)
 before=$(find "${paths[@]}" -type f -exec sha256sum {} + | sort)
 ./scripts/generate.sh
 after=$(find "${paths[@]}" -type f -exec sha256sum {} + | sort)

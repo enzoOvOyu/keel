@@ -14,6 +14,7 @@ Role names are templates. Authorization uses permission codes and scope, never h
 | Project settings/members | Full* | — | Manage | — | — | — | — | — | — |
 | CMDB asset read | Full* | Only if Project member | Authorized | Authorized | Authorized | Authorized | Authorized | Authorized | Read |
 | CMDB asset create/update | Full* | — | Authorized | Authorized | Scoped | Scoped | If granted | Authorized | — |
+| IPAM address-domain/prefix/assignment | Full* | — | If granted | If granted | Network scope | — | Read if granted | If granted | Read if granted |
 | Model Catalog manage | Full | — | — | — | — | If granted | — | If granted | — |
 | Kickoff import/review | Full* | — | Manage/approve | Execute/review | Network review | Server review | Read/triage | If granted | Read |
 | Kickoff publish | Full* | — | Approve | If granted | Network scope | Provision scope | — | If granted | — |
@@ -31,3 +32,7 @@ Mandatory: default deny; Platform/Tenant/Project scopes distinct; tenant isolati
 
 ## P2 creation boundary clarification
 `project.create` is tenant-scoped (ADR-KEEL-V2-005) and assigned to Platform Admin and Tenant Admin templates. Active membership in the selected tenant remains mandatory. Existing project access still requires explicit project membership and role binding; the creation permission does not grant project read/manage access. The DL project template no longer carries creation permission for unrelated projects. Project-owner membership cannot be removed from the project or its tenant before ownership transfer (or project archival). Account deactivation remains a separate security operation; no implicit break-glass access is introduced.
+
+## CMDB catalog permission clarification
+
+Global Catalog publication/mutation requires `platform.cmdb.models.manage`; it is distinct from tenant/project `cmdb.models.manage`. Model mutation endpoints select the permission by catalog_scope, not by a hardcoded role name and not by requiring both codes. Project grants only authorize that project's engineering associations; a caller cannot obtain tenant-wide asset visibility by omitting project_id. Tenant-wide inventory requires an explicit tenant-scoped engineering binding, never implicit Tenant Admin inheritance. CMDB implementation migrations must seed the new catalog permission and permitted binding scopes; this contract update does not silently alter deployed IAM grants.

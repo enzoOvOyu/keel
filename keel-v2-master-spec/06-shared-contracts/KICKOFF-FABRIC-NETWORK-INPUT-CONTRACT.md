@@ -117,3 +117,22 @@ Fabric workspace creation must not be blocked merely because Fabric-owned BGP/Qo
 4. ASN/BGP/QoS are absent; Kickoff does not force user to fill them; Fabric Blueprint remains editable and ConfigBuild stays blocked until its own required intent is complete.
 5. ASN/BGP/VLAN/VRF are already in approved source documents; Kickoff carries them with provenance; Fabric imports them without duplicate manual entry.
 6. IP plan changes after Fabric Blueprint exists; new input snapshot is created; dependent build/validation becomes STALE, old versions remain immutable.
+
+## 9. V1.1 executable mapping and commit/release recovery
+
+Read `/cmdb/projects/{projectId}/fabric-input` with exact kickoff_release_id + cmdb_revision_id + section. ip_plan_revision_id is mandatory when the published Network Release declares an IP dependency; otherwise omit and the response is null. The producer verifies that all supplied references belong to that published Release and authorized scope. No latest fallback.
+
+V1 aliases: kickoff_publish_id = Release.release_id = projection.kickoff_release_id; network_plan_revision_id = ip_plan_revision_id; cmdb_revision_id = projection.cmdb_revision.revision_id. source_snapshot_hash = cmdb_revision.snapshot_hash; device_set_hash is sorted Asset CI membership hash. All source model/connection versions are pinned in that revision manifest.
+
+Sections use canonical DTOs: devices→CmdbAsset, model_revisions→CmdbModelRevision, interfaces→CmdbInterface, ports→CmdbPort, termination_points→CmdbTopologyTerminationPoint, connections→CmdbConnection, address_domains→CmdbAddressDomain, prefixes→CmdbPrefix, ip_assignments→CmdbIPAssignment, source_backed_network_facts→CmdbSourceBackedNetworkFact, observed_facts→CmdbEngineeringFact. Interface MAC is nullable. Switch Port identities remain Port identities. IP assignment interface_id is the same UUID as that Interface CI. Address domain/prefix definitions are returned, not merely dangling IDs. Source-backed VLAN/VRF/ASN/BGP/QoS is input evidence, not authored Fabric intent.
+
+One section per cursor-paged response; fixed revision/Release/section binding across pages. Workspace readiness and freshness decisions remain Fabric/Kickoff-owned; CMDB returns facts and provenance, not a substitute Blueprint or readiness gate.
+
+Recovery sequence:
+1. Create draft (bounded items), validate. On conflict PATCH same mutable draft with expected_revision/If-Match; prior validation invalidated.
+2. Commit revalidates transactionally; conflict => 409 with typed per-item refs, no partial assignment/revision. Success stores immutable ip_plan_revision_id and matching cmdb_revision_id, draft state committed, idempotency receipt and outbox together.
+3. Lost response => same-key retry or GET draft + GET IP revision. Do not allocate again. Changed request with reused key => IDEMPOTENCY_CONFLICT.
+4. Kickoff publishes Network Input Release referencing the exact returned pair and asset set. Failure => retain commit, retry publication with original publish key; duplicate retry returns same Release. New plan => new draft/revision/Release.
+5. Fabric accepts only the published Release and exact pair, then records ConsumerReceipt. A committed but unpublished plan is not consumable through fabric-input. New upstream facts mark dependent work stale without changing old data.
+
+Direct assignment bulk is atomic but does not itself publish a plan/Release. Larger plans are built in one draft using bounded item_id upserts/removals; GET draft pages pin draft_revision. Commit covers the entire draft and produces one exact IP/CMDB revision pair. Commit returns counts and the first results page; remaining immutable assignments/results are read through GET IP revision with next_cursor. Validation/conflict responses cap representative details and expose conflict_count/truncated; no valid subset is committed when any conflict remains.

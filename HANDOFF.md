@@ -186,3 +186,11 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 约束与后续：P2 不新增 DeploymentWave、不另建物理站点目录、不开放部署独立角色编辑、不新增批量成员接口；现有 API 是明确的单成员操作。site_id 保留可空契约，UI 站点选择待 P3 CMDB；目标架构只是标签。账号停用仍可由平台执行，不增加阻止安全处置的额外规则。AI 外部调用继续关闭。下一阶段为 P3 CMDB，需用户安排，不自动开始。
 
 部署：当前 `keel-v2-dev` backend/frontend 已更新，迁移到 version 7，均 healthy；5174 原管理员凭证登录成功，项目列表/上下文 API 返回 200，创建项目表单可用且无预填数据，readiness 四项均 available。开发库未加入测试项目。独立 API 18083/Vite 15175 已停止，验收数据库已删除。当前约定 P2 范围完成，下一步为 P3 CMDB，等待用户安排。
+
+## 2026-11-09 — CMDB shared-fact API contract delivery
+
+User explicitly authorized fixing the supplied contract after a read-only review. CMDB acceptance is shared facts for Topology/Fabric/Provision, not five UI pages. The design-package OpenAPI is the only editable CMDB source; repository entry is $ref-only and integrated into the platform root. Generated Go CMDB HTTP client and TypeScript types now compile.
+
+Frozen: canonical typed consumer section pages; Release/revision/scope/cursor pinning; immutable CMDB manifest/member versions; source-authorized typed observations and policy discovery; large IP draft bounded upserts with whole-draft atomic commit and exact revision/publication recovery; GPU scoped/epoch identity and PostgreSQL constraint definitions. Shared Release Schema and normalized import aliases use the same contracts. New platform.cmdb.models.manage is contract-only until CMDB permission migrations. No deployed business routes, database or IAM grants were changed.
+
+Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/schema and recovery checks; CMDB OpenAPI lint and Go/TS generation; generated Go compile and TypeScript check; reproducible generation. Details and limitations: docs/CMDB-V2.1.8-IMPLEMENTATION-READINESS-REVIEW.md. Next: implement the first CMDB identity/revision vertical slice using these contracts; execute actual DB scope/exclusion/idempotency invariants, then consumer integration in its phase. Preserve unrelated user spec changes, especially the P2 ADR/project-create edits; do not infer they were part of this contract change.

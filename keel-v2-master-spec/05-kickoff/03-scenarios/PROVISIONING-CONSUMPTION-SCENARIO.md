@@ -182,3 +182,13 @@ Future Provision consumes this immutable release and executes installation. Auto
 ## Platform-wide engineering context
 
 This module MUST follow `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md` and `00-master/MODULE-TRACEABILITY-MATRIX.md`. Its data ownership, project/deployment scope, GPU/server/network coverage, stable identifiers and downstream contracts must remain consistent with those platform-wide specifications. UI must follow `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`.
+
+## V1.1 executable CMDB fact mapping
+
+`/cmdb/projects/{projectId}/provision-input` requires exact published kickoff_release_id, cmdb_revision_id and section; response is one discriminated cursor page. Old kickoff_publish_id means the same Release ID. Response cmdb_revision.revision_id equals the pinned input revision; source_snapshot_hash equals cmdb_revision.snapshot_hash. device_set_hash fixes the selected Asset CI set.
+
+Sections: devices→CmdbAsset, model_revisions→CmdbModelRevision, expected_components→CmdbTopologyExpectedComponent, components→CmdbHardwareComponent, realizations→CmdbComponentRealization, slots→CmdbTopologySlot, interfaces→CmdbInterface, ports→CmdbPort, external_refs→CmdbExternalRef, observed_facts→CmdbEngineeringFact, observed_software_facts→CmdbObservedSoftwareFact. Same CI/interface/model/connection facts are shared with Topology/Fabric; expected components remain nonphysical expectations and actual components retain their own CI.
+
+The Kickoff Provision Input Release separately supplies profile_catalog_revision, compatibility_matrix_revision, per-device resolved config references, group/override deltas, image digests and applicable network dependency release IDs. Their absence from CMDB fact pages is intentional ownership separation, not permission to fabricate them. No duplicate target configuration is stored in CMDB.
+
+Provision discoveries append typed ObservationItems (identity, inventory, installed software and observed relationships) through CMDB authority resolution. The producer identity is authenticated, source/evidence/order/policy revision are mandatory; returned candidate/conflict/historical states are not success at canonical acceptance. No observations overwrite planned/expected, model binding, target profiles, verified/locked facts or IPAM. An installation execution success is not an automatic verified fact.

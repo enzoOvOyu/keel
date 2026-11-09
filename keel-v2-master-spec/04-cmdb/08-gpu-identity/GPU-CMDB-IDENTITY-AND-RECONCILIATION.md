@@ -241,3 +241,9 @@ Canonical storage 只保留一张统一 `external_ref` 表。旧 Canonical Model
 5. 更换组件时关闭旧安装关系、创建新组件/安装关系，保留旧 CI 和历史。
 
 对已规划 GPU 通过 host + slot + 型号匹配到物理 GPU 的情况，若证据不充分则进入候选审核，不得仅凭 PCI BDF 或 slot 自动合并。
+
+## 13. Executable V1.1 identities and constraints
+
+Use CmdbIdentityKey/CmdbExternalRef and lookup parameters in CMDB OpenAPI. generation is opaque string consistently in query/request/response. MIG compute instance identity includes its parent GI reference in addition to physical GPU/config epoch/family; two GI parents can each contain CI=0. UUID/BDF normalization and nullable-scope rules are frozen in database contract §12; it supplies exclusion/check/FK semantics for migrations. CmdbGPUIdentityReference is referenced by lookup response and resolves host/model plus historical aliases; it is not an unused illustrative schema.
+
+Conditional schema rules require scope/epoch for DCGM, PCI BDF and MIG; provider_instance is mandatory for DCGM. Lookup missing required conditional fields returns IDENTITY_SCOPE_REQUIRED/422, not a global numeric match. History exposes valid_from/to and recorded_from/to. NVSwitch/HCA/IB relations use the typed relation/endpoint policies in database §12, never blanket one-link constraints or unverified hardware topology.

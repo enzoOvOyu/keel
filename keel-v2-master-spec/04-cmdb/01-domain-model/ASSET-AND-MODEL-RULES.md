@@ -54,7 +54,7 @@ Kickoff 不建设 CMDB 管理门户、独立数据质量中心、独立变更管
 位置规则：
 - 统一 U 位方向：从底部向顶部编号；项目若采用其他现场编号，必须显式记录坐标/编号约定，不能静默换算。
 - `u_start`、`u_height` 使用 Decimal；仅允许项目/机柜策略支持的粒度，默认整 U，只有真实设备/导轨支持时才允许 0.5U。
-- 占用范围为 `[u_start, u_start + u_height - 1]`（实现时使用统一半开区间或离散 U 单元，禁止混用边界算法）。
+- 占用范围统一为 numeric 半开区间 `[u_start, u_start + u_height)`；机柜上界为 `rack_height_u + 1`，整 U 与 0.5U 使用同一算法。
 - 同一 Rack、同一安装面、同一有效时间段不能出现 U 位重叠。
 - 设备 U 高度优先来自准确的 Model Revision；未知时不得凭设备名称推断，允许暂存规划记录，但阻止需要精确 Rack Elevation 的发布。
 - Front/Rear 是安装/观察面语义；不得将 `back`、`rear`、`both` 随意归一化为 `front`。

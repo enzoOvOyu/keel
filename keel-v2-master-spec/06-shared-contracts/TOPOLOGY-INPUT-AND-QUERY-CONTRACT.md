@@ -93,3 +93,18 @@ A stage can be requested before its producer exists. In that case the view remai
 
 ## 9. Snapshot consistency and stage selection
 Every Topology query requires `project_id`, explicit `stage` (`planning`, `network_implementation`, `installed`) and either an explicit `snapshot_id` or `latest_accepted_snapshot=true` for initial page entry. A long-running trace/detail interaction pins the snapshot ID. The response includes Kickoff release, CMDB revision, Fabric revision and Provision revision as applicable. If a dependency changes, return `STALE_SNAPSHOT`/409 or a visibly stale response; never mix revisions silently.
+
+## 10. V1.1 executable CMDB fact mapping (overrides earlier wire shorthand)
+
+The CMDB fact input endpoint is `/cmdb/projects/{projectId}/topology-input` in the CMDB OpenAPI. It requires published kickoff_release_id, cmdb_revision_id and section; stage/snapshot aggregation remains the Topology API's job. Old kickoff_publish_id means the same Kickoff release_id, not another identity. Response cmdb_revision.revision_id is the requested CMDB revision; source_snapshot_hash equals its snapshot_hash. asset_set_hash fixes membership. Placement/connectivity versions are pinned members of that manifest, not separately chosen latest versions.
+
+Section → canonical items:
+- assets → CmdbAsset; hierarchy → CmdbRackHierarchyNode; model_revisions → CmdbModelRevision.
+- expected_components → CmdbTopologyExpectedComponent (expectation_id, never a physical GPU CI); components → CmdbHardwareComponent; realizations → CmdbComponentRealization; slots → CmdbTopologySlot.
+- interfaces → CmdbInterface; ports → CmdbPort; termination_points → CmdbTopologyTerminationPoint.
+- placements → CmdbPlacement; cables → CmdbCable; connections → CmdbConnection; relationships → CmdbRelationship.
+- external_refs → CmdbExternalRef; observed_facts → CmdbEngineeringFact.
+
+Each response is a discriminated section page (items/next_cursor/has_more). Same identities and values are used by Fabric/Provision; endpoint_a_id/endpoint_b_id reference typed TerminationPoints and cannot be rewritten as interface-only IDs. Per-fact provenance/verification and valid+recorded times remain present. UI layout/coordinates cannot change these facts. Pagination never silently truncates a component graph.
+
+Topology's own stage-aware query contract (§5–9) remains distinct: planning versus observed overlays, stage readiness, aggregate-member queries and trace evidence are produced by Topology. An absent stage is unavailable; do not add fabricated actual facts to make the CMDB input look complete.

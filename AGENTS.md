@@ -49,3 +49,5 @@
 禁止 git push
 --force。
 禁止擅自 reset --hard、amend或覆盖已有提交。
+
+24. CMDB API 契约以 Topology/Fabric/Provision 持续共享同一套工程事实为验收目标，不以五个页面能调用为完成标准。固定 Revision 读取、Observation 字段权威、IPAM/Release 恢复、GPU 身份约束和 Go/TypeScript 实际生成/编译必须一起验证。

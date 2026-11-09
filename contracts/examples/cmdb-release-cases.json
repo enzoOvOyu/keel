@@ -1,0 +1,359 @@
+[
+  {
+    "name": "topology_input",
+    "schema": "",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "topology_input requires revision",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "topology_input rejects unsupported major",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "network_input",
+    "schema": "",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network_input requires revision",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network_input rejects unsupported major",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network exact IP dependency",
+    "schema": "",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": true,
+        "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+      }
+    }
+  },
+  {
+    "name": "network cannot omit required revision",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": true,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "provision_input",
+    "schema": "",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "provision_input requires revision",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "provision_input rejects unsupported major",
+    "schema": "",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  }
+]

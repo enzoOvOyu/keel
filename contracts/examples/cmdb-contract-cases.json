@@ -1,0 +1,1107 @@
+[
+  {
+    "name": "Topology asset facts",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "assets",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "asset_id": "10000000-0000-4000-8000-000000000010",
+          "tenant_id": "10000000-0000-4000-8000-000000000002",
+          "display_name": "Fixture planned host",
+          "asset_type": "device",
+          "lifecycle_state": "planned",
+          "revision": 1,
+          "fact_state": "planned",
+          "provenance": [],
+          "device_subtype": "server",
+          "device_role": "compute"
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Topology same interface",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Topology rejects unknown section",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "not-a-section",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Topology requires fixed revision",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Topology same connection endpoints",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "connections",
+      "items": [
+        {
+          "connection_id": "10000000-0000-4000-8000-000000000015",
+          "endpoint_a_id": "10000000-0000-4000-8000-000000000016",
+          "endpoint_b_id": "10000000-0000-4000-8000-000000000017",
+          "cable_id": null,
+          "connection_kind": "fixture",
+          "fact_state": "planned",
+          "verification_state": "unverified",
+          "valid_from": "2026-11-09T12:00:00Z",
+          "valid_to": null,
+          "recorded_from": "2026-11-09T12:00:00Z",
+          "recorded_to": null,
+          "revision": 1,
+          "provenance": [
+            {
+              "source_system": "kickoff",
+              "source_revision_id": "fixture",
+              "evidence_ref": "fixture",
+              "observed_at": "2026-11-09T12:00:00Z",
+              "received_at": "2026-11-09T12:00:00Z",
+              "authority_policy_revision": "10000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Topology rejects interface-only cable endpoint",
+    "schema": "CmdbTopologyInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "connections",
+      "items": [
+        {
+          "connection_id": "10000000-0000-4000-8000-000000000015",
+          "endpoint_b_id": "10000000-0000-4000-8000-000000000017",
+          "cable_id": null,
+          "connection_kind": "fixture",
+          "fact_state": "planned",
+          "verification_state": "unverified",
+          "valid_from": "2026-11-09T12:00:00Z",
+          "valid_to": null,
+          "recorded_from": "2026-11-09T12:00:00Z",
+          "recorded_to": null,
+          "revision": 1,
+          "provenance": [
+            {
+              "source_system": "kickoff",
+              "source_revision_id": "fixture",
+              "evidence_ref": "fixture",
+              "observed_at": "2026-11-09T12:00:00Z",
+              "received_at": "2026-11-09T12:00:00Z",
+              "authority_policy_revision": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "a_interface_ci_id": "10000000-0000-4000-8000-000000000016"
+        }
+      ],
+      "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Fabric asset facts",
+    "schema": "CmdbFabricInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "devices",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "asset_id": "10000000-0000-4000-8000-000000000010",
+          "tenant_id": "10000000-0000-4000-8000-000000000002",
+          "display_name": "Fixture planned host",
+          "asset_type": "device",
+          "lifecycle_state": "planned",
+          "revision": 1,
+          "fact_state": "planned",
+          "provenance": [],
+          "device_subtype": "server",
+          "device_role": "compute"
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Fabric same interface",
+    "schema": "CmdbFabricInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Fabric rejects unknown section",
+    "schema": "CmdbFabricInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "not-a-section",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Fabric requires fixed revision",
+    "schema": "CmdbFabricInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Fabric same connection endpoints",
+    "schema": "CmdbFabricInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "connections",
+      "items": [
+        {
+          "connection_id": "10000000-0000-4000-8000-000000000015",
+          "endpoint_a_id": "10000000-0000-4000-8000-000000000016",
+          "endpoint_b_id": "10000000-0000-4000-8000-000000000017",
+          "cable_id": null,
+          "connection_kind": "fixture",
+          "fact_state": "planned",
+          "verification_state": "unverified",
+          "valid_from": "2026-11-09T12:00:00Z",
+          "valid_to": null,
+          "recorded_from": "2026-11-09T12:00:00Z",
+          "recorded_to": null,
+          "revision": 1,
+          "provenance": [
+            {
+              "source_system": "kickoff",
+              "source_revision_id": "fixture",
+              "evidence_ref": "fixture",
+              "observed_at": "2026-11-09T12:00:00Z",
+              "received_at": "2026-11-09T12:00:00Z",
+              "authority_policy_revision": "10000000-0000-4000-8000-000000000001"
+            }
+          ]
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Fabric rejects interface-only cable endpoint",
+    "schema": "CmdbFabricInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "connections",
+      "items": [
+        {
+          "connection_id": "10000000-0000-4000-8000-000000000015",
+          "endpoint_b_id": "10000000-0000-4000-8000-000000000017",
+          "cable_id": null,
+          "connection_kind": "fixture",
+          "fact_state": "planned",
+          "verification_state": "unverified",
+          "valid_from": "2026-11-09T12:00:00Z",
+          "valid_to": null,
+          "recorded_from": "2026-11-09T12:00:00Z",
+          "recorded_to": null,
+          "revision": 1,
+          "provenance": [
+            {
+              "source_system": "kickoff",
+              "source_revision_id": "fixture",
+              "evidence_ref": "fixture",
+              "observed_at": "2026-11-09T12:00:00Z",
+              "received_at": "2026-11-09T12:00:00Z",
+              "authority_policy_revision": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "a_interface_ci_id": "10000000-0000-4000-8000-000000000016"
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+    }
+  },
+  {
+    "name": "Provision asset facts",
+    "schema": "CmdbProvisionInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "devices",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "asset_id": "10000000-0000-4000-8000-000000000010",
+          "tenant_id": "10000000-0000-4000-8000-000000000002",
+          "display_name": "Fixture planned host",
+          "asset_type": "device",
+          "lifecycle_state": "planned",
+          "revision": 1,
+          "fact_state": "planned",
+          "provenance": [],
+          "device_subtype": "server",
+          "device_role": "compute"
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Provision same interface",
+    "schema": "CmdbProvisionInputResponse",
+    "valid": true,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Provision rejects unknown section",
+    "schema": "CmdbProvisionInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "cmdb_revision": {
+        "revision_id": "10000000-0000-4000-8000-000000000021",
+        "revision": 1,
+        "schema_version": "fixture",
+        "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-11-09T12:00:00Z"
+      },
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "not-a-section",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "Provision requires fixed revision",
+    "schema": "CmdbProvisionInputResponse",
+    "valid": false,
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+      "schema_version": "cmdb.consumer.v1",
+      "generated_at": "2026-11-09T12:00:00Z",
+      "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "next_cursor": null,
+      "has_more": false,
+      "section": "interfaces",
+      "items": [
+        {
+          "ci_id": "10000000-0000-4000-8000-000000000011",
+          "interface_id": "10000000-0000-4000-8000-000000000011",
+          "owner_asset_id": "10000000-0000-4000-8000-000000000010",
+          "component_id": null,
+          "name": "eth0",
+          "interface_kind": "fixture",
+          "network_purpose": "fixture",
+          "mac_address": null,
+          "fact_state": "planned",
+          "provenance": []
+        }
+      ],
+      "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "DCGM scoped identity",
+    "schema": "CmdbIdentityKey",
+    "valid": true,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": "hostengine-a",
+      "entity_family": "gpu",
+      "identifier_type": "dcgm_entity_id",
+      "identifier_value": "0",
+      "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+      "generation": "boot-a",
+      "parent_external_ref_id": null
+    }
+  },
+  {
+    "name": "requires host",
+    "schema": "CmdbIdentityKey",
+    "valid": false,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": "hostengine-a",
+      "entity_family": "gpu",
+      "identifier_type": "dcgm_entity_id",
+      "identifier_value": "0",
+      "scope_ci_id": null,
+      "generation": "boot-a",
+      "parent_external_ref_id": null
+    }
+  },
+  {
+    "name": "requires epoch",
+    "schema": "CmdbIdentityKey",
+    "valid": false,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": "hostengine-a",
+      "entity_family": "gpu",
+      "identifier_type": "dcgm_entity_id",
+      "identifier_value": "0",
+      "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+      "generation": null,
+      "parent_external_ref_id": null
+    }
+  },
+  {
+    "name": "requires HostEngine",
+    "schema": "CmdbIdentityKey",
+    "valid": false,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": null,
+      "entity_family": "gpu",
+      "identifier_type": "dcgm_entity_id",
+      "identifier_value": "0",
+      "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+      "generation": "boot-a",
+      "parent_external_ref_id": null
+    }
+  },
+  {
+    "name": "MIG parent GI",
+    "schema": "CmdbIdentityKey",
+    "valid": true,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": "hostengine-a",
+      "entity_family": "compute_instance",
+      "identifier_type": "mig_ci_id",
+      "identifier_value": "0",
+      "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+      "generation": "boot-a",
+      "parent_external_ref_id": "10000000-0000-4000-8000-000000000030"
+    }
+  },
+  {
+    "name": "MIG CI missing GI scope",
+    "schema": "CmdbIdentityKey",
+    "valid": false,
+    "value": {
+      "provider": "dcgm",
+      "provider_instance": "hostengine-a",
+      "entity_family": "compute_instance",
+      "identifier_type": "mig_ci_id",
+      "identifier_value": "0",
+      "scope_ci_id": "10000000-0000-4000-8000-000000000010",
+      "generation": "boot-a",
+      "parent_external_ref_id": null
+    }
+  },
+  {
+    "name": "Provision observed software",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": true,
+    "value": {
+      "source_system": "provision",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "software.installed",
+          "value_state": "VALUE",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "os",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "Fabric cannot write host installed software",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": false,
+    "value": {
+      "source_system": "fabric",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "software.installed",
+          "value_state": "VALUE",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "os",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "missing collector provenance",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": false,
+    "value": {
+      "source_system": "provision",
+      "collector_id": "provision-fixture",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "software.installed",
+          "value_state": "VALUE",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "os",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "caller cannot assert verified without evidence",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": false,
+    "value": {
+      "source_system": "provision",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "software.installed",
+          "value_state": "VALUE",
+          "fact_state": "verified",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "os",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "unknown observation group",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": false,
+    "value": {
+      "source_system": "provision",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "project.ownership",
+          "value_state": "VALUE",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "os",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "clear requires reason",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": false,
+    "value": {
+      "source_system": "provision",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "software.installed",
+          "value_state": "EXPLICIT_CLEAR",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": null
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "Fabric NOS observation",
+    "schema": "CmdbObservationBulkCreate",
+    "valid": true,
+    "value": {
+      "source_system": "fabric",
+      "collector_id": "provision-fixture",
+      "collector_version": "1.0",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "source_revision_id": "discovery-1",
+      "evidence_ref": "fixture",
+      "items": [
+        {
+          "item_id": "row-1",
+          "ci_id": "10000000-0000-4000-8000-000000000010",
+          "field_path": "network.switch_software",
+          "value_state": "VALUE",
+          "fact_state": "observed",
+          "observed_at": "2026-11-09T12:00:00Z",
+          "evidence_ref": "fixture:discovery-1",
+          "value": {
+            "software_family": "nos",
+            "version": "fixture-os",
+            "component_ci_id": null
+          }
+        }
+      ],
+      "source_sequence": "1",
+      "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema_version": "cmdb.observation.v1",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "name": "IP planned interface no MAC",
+    "schema": "CmdbIPAssignmentCreate",
+    "valid": true,
+    "value": {
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "interface_id": "10000000-0000-4000-8000-000000000011",
+      "ip_address": "192.0.2.10",
+      "prefix_length": 24,
+      "address_family": "ipv4",
+      "assignment_state": "planned",
+      "fact_state": "planned",
+      "address_usage": "unicast_exclusive",
+      "shared_group_id": null
+    }
+  },
+  {
+    "name": "IPv4 prefix exceeds 32",
+    "schema": "CmdbIPAssignmentCreate",
+    "valid": false,
+    "value": {
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "interface_id": "10000000-0000-4000-8000-000000000011",
+      "ip_address": "192.0.2.10",
+      "prefix_length": 64,
+      "address_family": "ipv4",
+      "assignment_state": "planned",
+      "fact_state": "planned",
+      "address_usage": "unicast_exclusive",
+      "shared_group_id": null
+    }
+  },
+  {
+    "name": "family mismatch",
+    "schema": "CmdbIPAssignmentCreate",
+    "valid": false,
+    "value": {
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "interface_id": "10000000-0000-4000-8000-000000000011",
+      "ip_address": "2001:db8::1",
+      "prefix_length": 24,
+      "address_family": "ipv4",
+      "assignment_state": "planned",
+      "fact_state": "planned",
+      "address_usage": "unicast_exclusive",
+      "shared_group_id": null
+    }
+  },
+  {
+    "name": "anycast requires explicit group",
+    "schema": "CmdbIPAssignmentCreate",
+    "valid": false,
+    "value": {
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "interface_id": "10000000-0000-4000-8000-000000000011",
+      "ip_address": "192.0.2.10",
+      "prefix_length": 24,
+      "address_family": "ipv4",
+      "assignment_state": "planned",
+      "fact_state": "planned",
+      "address_usage": "anycast_shared",
+      "shared_group_id": null
+    }
+  },
+  {
+    "name": "legacy numeric family rejected",
+    "schema": "CmdbIPAssignmentCreate",
+    "valid": false,
+    "value": {
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "interface_id": "10000000-0000-4000-8000-000000000011",
+      "ip_address": "192.0.2.10",
+      "prefix_length": 24,
+      "address_family": 4,
+      "assignment_state": "planned",
+      "fact_state": "planned",
+      "address_usage": "unicast_exclusive",
+      "shared_group_id": null
+    }
+  },
+  {
+    "name": "Atomic IP commit",
+    "schema": "CmdbIPPlanCommitResponse",
+    "valid": true,
+    "value": {
+      "draft_id": "10000000-0000-4000-8000-000000000001",
+      "draft_revision": 1,
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000001",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted_count": 1,
+      "succeeded_count": 1,
+      "failed_count": 0,
+      "items": [],
+      "next_cursor": null,
+      "has_more": false
+    }
+  },
+  {
+    "name": "No successful partial IP plan",
+    "schema": "CmdbIPPlanCommitResponse",
+    "valid": false,
+    "value": {
+      "draft_id": "10000000-0000-4000-8000-000000000001",
+      "draft_revision": 1,
+      "ip_plan_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000001",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted_count": 1,
+      "succeeded_count": 1,
+      "failed_count": 1,
+      "items": [],
+      "next_cursor": null,
+      "has_more": false
+    }
+  },
+  {
+    "name": "prefix and assignment use same family",
+    "schema": "CmdbPrefix",
+    "valid": true,
+    "value": {
+      "prefix_id": "10000000-0000-4000-8000-000000000050",
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "prefix": "192.0.2.0/24",
+      "address_family": "ipv4"
+    }
+  },
+  {
+    "name": "prefix rejects legacy numeric family",
+    "schema": "CmdbPrefix",
+    "valid": false,
+    "value": {
+      "prefix_id": "10000000-0000-4000-8000-000000000050",
+      "address_domain_id": "10000000-0000-4000-8000-000000000005",
+      "prefix": "192.0.2.0/24",
+      "address_family": 4
+    }
+  }
+]

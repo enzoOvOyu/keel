@@ -100,3 +100,77 @@ The `platform` schema owns provider administration and global Knowledge Pack gov
 Global Knowledge Sources are platform-scoped and contain approved external reference documents only. Project files and human corrections remain tenant/project scoped in Kickoff/CMDB tables and are not inserted into `platform.knowledge_source` or global `knowledge_chunk`.
 
 `knowledge_chunk` uses PostgreSQL full-text search for English and `pg_trgm` for CJK/Chinese matching. V1 does not use pgvector. Source content is uploaded through Admin, scanned by ClamAV, extracted and approved before it can enter a Knowledge Pack.
+
+
+## 11. Three consumer projection read models
+
+CMDB exposes read projections over canonical CI/fact tables; it does not own consumer business resources or releases:
+- Topology input projection: stable CI IDs, model revisions, expected/observed components, slots, interfaces/ports, rack placements, physical connections, fact state and provenance at a pinned CMDB revision.
+- Fabric input projection: device/role facts, interface IDs and nullable MAC, physical connectivity, address domains, prefixes and IP assignments at the exact CMDB/IPAM revisions referenced by Kickoff Network Input Release.
+- Provision input projection: asset/model/hardware/interface identities and expected/observed facts at the CMDB revision referenced by Kickoff Provision Input Release. Resolved OS/image/firmware/driver target config remains Kickoff-owned release data.
+
+Use bounded projection queries/materialized views where justified. Never copy assets into a consumer-owned CMDB table; consumer snapshots reference `ci_id`, revision IDs and hashes.
+
+## 12. V1.1 constraint freeze for contract implementation
+
+These are required migration invariants, not a claim that production tables exist. Use pgx/sqlc + goose; no second identity store, EAV state store or graph database.
+
+### Revision membership
+- `cmdb.revision`: immutable revision_id, tenant_id, project_id, deployment_id, valid_at, known_at, schema_version, snapshot_hash, asset_set_hash, source revision references and section counts/hashes.
+- `cmdb.revision_member`: revision_id, section, stable object ID, exact typed row/fact/model/relationship version reference. Unique `(revision_id, section, object_id, version_ref)`; tenant-scoped foreign keys. Member references point to immutable history versions in the existing typed domains, not mutable current rows. No universal JSONB current-value table.
+- Capture manifest/membership in one consistent transaction; resolve all projection pages from that manifest. Pin referenced versions while Release references exist. Hash canonical manifest with stable ordered version tuples; exclude generated_at and other retrieval-time values.
+- IP commit stores source draft ID/revision, immutable IP revision and CMDB revision pair in the same transaction as assignment versions, receipt and outbox. `UNIQUE(tenant_id, source_draft_id, source_draft_revision)` prevents second commits. A committed draft points to that result; cannot be edited. Revision read pagination is pinned to the version, not live assignments.
+
+### External identity constraints
+Store normalized_value separately from raw evidence. Canonical GPU UUID normalization uses canonical GPU- prefix and lowercase UUID; PCI BDF is normalized to domain:bus:device.function; GUID/MAC have type-specific canonical formatting. Generation is an opaque text epoch, not a global counter. All rows have tenant_id and nonempty entity_family; parent_external_ref_id is a tenant-scoped FK for MIG CI→GI identity context. Require parent/epoch fields for runtime identifiers, not for unrelated serial aliases.
+
+Required PostgreSQL constraint forms (names/column spelling may follow the typed migration; semantics may not change):
+
+```sql
+CHECK (valid_to IS NULL OR valid_to > valid_from);
+CHECK (recorded_to IS NULL OR recorded_to > recorded_from);
+CHECK (identifier_type NOT IN ('dcgm_entity_id','pci_bdf','mig_uuid','mig_gi_id','mig_ci_id')
+       OR (scope_ci_id IS NOT NULL AND generation IS NOT NULL AND generation <> ''));
+CHECK (identifier_type <> 'dcgm_entity_id' OR
+       (provider_instance IS NOT NULL AND provider_instance <> '' AND entity_family <> ''));
+CHECK (identifier_type <> 'mig_ci_id' OR parent_external_ref_id IS NOT NULL);
+```
+
+Use `[from,to)` tstzrange with NULL upper as infinity, valid and recorded dimensions together. With btree_gist, exclude overlapping versions of an alias key:
+
+```sql
+EXCLUDE USING gist (
+ tenant_id WITH =, provider WITH =,
+ (coalesce(provider_instance, '')) WITH =, entity_family WITH =,
+ identifier_type WITH =, normalized_value WITH =,
+ (coalesce(scope_ci_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+ (coalesce(parent_external_ref_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =,
+ (coalesce(generation, '')) WITH =,
+ tstzrange(valid_from, valid_to, '[)') WITH &&,
+ tstzrange(recorded_from, recorded_to, '[)') WITH &&
+);
+```
+
+Reject nil UUIDs as actual CI/FK values; require nonempty optional strings when present so NULL normalization is unambiguous. Exclude conflicting physical GPU UUID ownership across providers, while allowing several provider mappings to the SAME physical CI:
+
+```sql
+EXCLUDE USING gist (
+ tenant_id WITH =, normalized_value WITH =, ci_id WITH <>,
+ tstzrange(valid_from, valid_to, '[)') WITH &&,
+ tstzrange(recorded_from, recorded_to, '[)') WITH &&
+) WHERE (identifier_type = 'gpu_uuid');
+```
+
+DCGM key includes HostEngine/host/epoch/family; a restart changes alias epoch, not GPU CI. PCI BDF uses host + enumeration epoch. MIG GI key includes parent GPU/config epoch/family/GI; MIG CI additionally includes parent GI (CI=0 under two GIs must not collide). MIG resource generation/parent are immutable; new generation creates new resource CIs and closes old hierarchy/allocations temporally. Out-of-order snapshots remain history and cannot reopen old resources as current.
+
+NVSwitch and HCA are independently identifiable physical CIs; IB node GUID and port GUID are separate identity kinds. NVLink links/domain membership are typed temporal relations, not fabricated UUID aliases. Allowed endpoint types/direction: pcie_parent hardware→hardware; nvlink_connected_to GPU/NVSwitch↔GPU/NVSwitch; nvlink_domain_member GPU/NVSwitch→declared domain CI; hca_port HCA→Port; ib_fabric_member Port/HCA→declared fabric CI. Unknown scope/evidence produces unresolved/candidate, never guessed links. No blanket one-peer exclusion on NVLink/IB connectivity.
+
+### Temporal ownership, placement and IP
+- Project/deployment references and all relation endpoints use same-tenant composite FKs. Deployment must belong to the selected project. Cross-project sharing requires explicit policy, never duplicate physical CIs. Close old association instead of mutating its project ID.
+- Exclusive slot installation and component realization exclude overlaps on slot and on physical component, within the same fact layer and overlapping valid+recorded ranges; corrections close the recorded range. Expected slots do not acquire physical CI identity through matching alone.
+- Rack U occupancy uses numeric `[u_start,u_start+u_height)`; capacity end is rack_height_u+1. 0.5U requires explicit rack/device support. `both`/full-depth occupies front and rear; expand occupancy into those faces within the same transaction. Exclude Rack+face+U-range+valid-time+recorded-time overlap within the same planned/observed fact layer. Planned versus observed mismatch is evidence, not a cross-layer uniqueness violation.
+- IPv4/IPv6 use native inet/cidr and a family/prefix CHECK (IPv4 ≤32, IPv6 ≤128). Domain/interface/FK/project relations must be authorized and tenant-consistent. Exclusive active address ownership key is tenant + address_domain_id + family + normalized host address; released/history rows cannot block reuse after valid-time closure. Planned/reserved/assigned active allocations reserve the address; fact-state changes cannot bypass exclusivity.
+- Anycast uses an explicit shared_group with authorized member interfaces. One canonical address reservation per domain/address/active time is either exclusive or shared; shared members reference that reservation/group. Concurrent unicast versus shared ownership conflicts. Never rely on `WHERE address_usage='unicast'` alone, which would let a shared record steal the same address. Multicast is explicit group membership, not an exclusive host allocation.
+- Validate/commit repeats uniqueness checks inside the write transaction; DB constraints are final authority. Conflict aborts ALL assignments/revision/outbox of that draft. Idempotency receipt and changes commit atomically; recovery reads stored result and never creates a second revision.
+
+Required implementation cases: two hosts gpu_id=0; restart same GPU; same BDF different hosts; same MIG CI number under different GIs/epochs; provider UUID conflict; historical correction; cross-tenant endpoint; duplicate/concurrent IP; unicast/shared collision; half-U adjacency; published Release still reads old values after live observations.

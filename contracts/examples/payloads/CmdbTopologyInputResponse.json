@@ -1,0 +1,34 @@
+{
+  "project_id": "10000000-0000-4000-8000-000000000003",
+  "deployment_id": null,
+  "kickoff_release_id": "10000000-0000-4000-8000-000000000020",
+  "cmdb_revision": {
+    "revision_id": "10000000-0000-4000-8000-000000000021",
+    "revision": 1,
+    "schema_version": "fixture",
+    "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "created_at": "2026-11-09T12:00:00Z"
+  },
+  "schema_version": "cmdb.consumer.v1",
+  "generated_at": "2026-11-09T12:00:00Z",
+  "source_snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "next_cursor": null,
+  "has_more": false,
+  "section": "assets",
+  "items": [
+    {
+      "ci_id": "10000000-0000-4000-8000-000000000010",
+      "asset_id": "10000000-0000-4000-8000-000000000010",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "display_name": "Fixture planned host",
+      "asset_type": "device",
+      "lifecycle_state": "planned",
+      "revision": 1,
+      "fact_state": "planned",
+      "provenance": [],
+      "device_subtype": "server",
+      "device_role": "compute"
+    }
+  ],
+  "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

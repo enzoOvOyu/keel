@@ -145,3 +145,7 @@ A graph database is a later option only if benchmarks show PostgreSQL cannot mee
 7. Failure impact follows approved edge types only.
 8. Graph view never infers an unrecorded physical cable.
 9. A topology query can be replayed against a named snapshot/revision.
+
+## 10. V1.1 revision query boundary
+
+Current aggregate_revision and immutable CMDB revision_id are distinct. Capture/read APIs and DB §12 define the immutable manifest/member-version transaction. A late observation may update recorded knowledge and future snapshots, but it cannot rewrite a captured revision. Bitemporal queries use explicit valid_at/known_at; current authorization applies even to historical facts. Each consumer section cursor pins the same manifest, scope and Release throughout traversal; invalid binding fails instead of re-reading current rows.

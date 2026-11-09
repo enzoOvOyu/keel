@@ -1,3 +1,5 @@
+> **Executable contract:** `contracts/openapi/cmdb.yaml` is the machine-readable HTTP API authority for this module. This Markdown explains domain intent; when a route/schema detail differs, resolve the discrepancy explicitly before implementation and update both, with OpenAPI remaining the wire-contract source.
+
 # CMDB API 契约设计
 
 ## 1. API 原则
@@ -120,6 +122,8 @@
 
 ## 7. IPAM API（唯一权威写入服务）
 
+IPAM permission codes: `cmdb.ipam.read` and `cmdb.ipam.manage`; both are registered in `02-login-admin-rbac/permission-catalog.json`.
+
 IPAM 由 CMDB/platform data domain 提供，Kickoff Fabric 场景是导入/补录入口，Fabric 是下游消费者。
 
 资源：
@@ -193,3 +197,55 @@ In addition to individual assignment endpoints, define:
 - `POST /api/v1/cmdb/ci/{ciId}/project-assignments/{assignmentId}/close`
 
 All project assignment writes are temporal and audited. A physical CI is Tenant-owned; project membership is represented by `project_ci_assignment`, not a mutable project_id on the CI row.
+
+
+## 14. Three consumer-specific CMDB fact projections (CMDB-owned read APIs)
+
+The OpenAPI contract exposes three read-only projections:
+- `GET /api/v1/cmdb/projects/{projectId}/topology-input`: planned/expected assets, component/slot/interface/port identities, rack placements and physical connection facts for the exact CMDB revision referenced by Kickoff Topology Release. Topology owns graph layout, trace, matrix and lifecycle-stage aggregation.
+- `GET /api/v1/cmdb/projects/{projectId}/fabric-input`: devices, interfaces (MAC nullable), physical connections and IP assignments for the exact Kickoff Network Input Release / IP Plan revision. Fabric owns Blueprint/Intent/ConfigBuild/ChangeSet; CMDB only supplies facts and IPAM.
+- `GET /api/v1/cmdb/projects/{projectId}/provision-input`: assets, model revisions, expected/observed hardware, interfaces and identity refs for the exact Kickoff Provision Input Release. Kickoff owns resolved target profile references; Provision owns discovery/install execution.
+
+These APIs do not create or manage Kickoff releases. Each consumer must pass exact release/revision references; CMDB returns revision/hash metadata and never silently mixes current data into a pinned snapshot.
+
+
+## 15. 三场景 CMDB 投影字段边界
+
+- Topology：返回空间层级、CI/型号、Expected Component/Slot、Observed Component、Interface/Port/TerminationPoint、RackPlacement、Cable/Connection、事实状态和来源。图布局、连线路由、Trace 算法由 Topology 自己负责。
+- Fabric：返回设备/型号/角色、接口（MAC 可空）、物理连接、Address Domain/Prefix/IP Assignment，以及项目资料中已存在且有证据的 VLAN/VRF/VNI/ASN/BGP/QoS 等输入事实。Blueprint/Intent/Plane/Tier/配置编译由 Fabric 负责。
+- Provision：返回资产/型号、预期与实际硬件、接口、已观测 BIOS/BMC/GPU/NIC/DPU 固件、OS/Driver/CUDA/OFED/DOCA 等事实。目标镜像、目标版本、兼容性决策和最终目标配置由 Kickoff Provision Release / Provision 负责。
+
+CMDB 只返回自身拥有的事实与固定 revision/hash；不创建或发布 Kickoff Release，不替代 Topology/Fabric/Provision 的业务对象。
+
+## 16. V1.1 executable consumer contract (supersedes earlier wire examples)
+
+The sole editable HTTP source is `keel-v2-master-spec/contracts/openapi/cmdb.yaml`; repository `contracts/openapi/cmdb.yaml` is a reference-only entry included by the platform root. `Cmdb*` schemas and `cmdb*` operationIds avoid collisions with IAM/AI. Generate both clients; parsing YAML or bundling alone does not pass acceptance.
+
+CMDB API acceptance is shared engineering facts for **Topology / Fabric / Provision**, not five UI pages. Consumers reuse canonical DTOs; they may not rename a Port CI into an Interface CI or infer missing actual facts. IDs such as asset_id/interface_id are typed aliases of ci_id, not separately generated keys. UUID equality and endpoint ownership are domain/database invariants.
+
+### Exact revision acquisition and reading
+1. Kickoff calls `POST /api/v1/cmdb/revisions` after reviewed domain writes. Request supplies project/deployment, valid_at and source revisions; optional asset_ids restrict the authorized set. An omitted asset set means all authorized assignments within that scope at valid_at. Response is an immutable manifest, not a Release.
+2. Capture in one repeatable-read transaction: server determines known_at, temporal assignment membership, canonical fact versions, model revisions and IP revisions; stores manifest/member references and snapshot hash before responding. Do not equate per-CI revision numbers with a project-wide revision.
+3. `GET /api/v1/cmdb/revisions/{revisionId}` returns that manifest. A pinned version is retained while any Release references it. No mutation of old manifests. Referenced model revisions and observation versions remain addressable. Unknown revision returns 404, never current/latest.
+4. Kickoff publishes its own immutable Release referencing this revision and asset-set hash. For network plans use the exact CMDB/IP revision pair returned by plan commit. A later identity, model, project assignment or observation change creates a new revision, never changes an old Release.
+5. All three `/cmdb/projects/{projectId}/*-input` reads require `kickoff_release_id`, `cmdb_revision_id`, and one `section`. Validate the published Release via Kickoff's published query service: type, tenant/project/deployment, asset set and revision must match. Failure is RELEASE_NOT_PUBLISHED / RELEASE_REVISION_MISMATCH; absent dependency service is unavailable, never bypass validation.
+6. One section per page: `items`, `next_cursor`, `has_more`, optional affordable `total`. Cursor binds actor-visible tenant/scope, Release, CMDB revision, section, limit, stable last ID. A changed binding returns CURSOR_SCOPE_MISMATCH/409. Do not paginate several independent arrays with one cursor. No unbounded nested interfaces/components. The root snapshot hash describes the complete immutable revision, not the page bytes; generated_at is retrieval time.
+7. Current permission checks still apply to historical reads. Revoked project access never becomes accessible by supplying an old Release. Tenant is always from authenticated context. A snapshot cannot reveal another project's association metadata.
+
+### Commands, observations and recovery
+- Ordinary browser HTTP uses the existing keel_session cookie and X-CSRF-Token for writes. Internal adapters call the domain service with authenticated producer/tenant/project context; no new JWT authentication architecture is introduced.
+- Idempotency is scoped by tenant + authenticated actor/producer + operation + key. Store normalized request hash and original result in the same transaction as domain change/outbox; same key/different request is 409 IDEMPOTENCY_CONFLICT. Replay resolution precedes stale If-Match checks.
+- `POST /cmdb/observations/bulk` is a bounded synchronous receipt (200, max 200), not an unqueryable 202 job. It returns accepted/candidate/conflict/historical/rejected/duplicate per item and the authority policy revision; accepted observation is not automatically verified fact. Invalid/untrusted request fails before any writes; valid batches can report item rejection without claiming total success.
+- `field_path` selects a frozen typed field group. It is not arbitrary JSON Patch. Source+collector are verified against the authenticated producer. Authority, locks, provenance and event ordering rules are in the field matrix; model binding, project assignment, planned facts and IP allocation are not observation-writable.
+- IP direct bulk create is all-or-nothing; use draft/validate/commit for publishable plans. Create/PATCH requests carry at most 200 entries; larger plans are assembled in the same draft through stable item_id upserts and explicit removals. Omitted items remain unchanged. PATCH uses If-Match and expected_revision and invalidates validation; commit is atomic for the complete draft, not one page. Committed drafts are immutable.
+- Commit revalidates under transaction/database constraints; on any conflict no assignments, revision or outbox are committed. 409 details.ipam_conflicts identifies item/address/domain and conflicting assignment/interface. Success has failed_count=0 and records draft → IP revision → CMDB revision atomically.
+- If commit response is lost, retry the same key or GET draft; it returns committed ip_plan_revision_id. GET IP revision is typed and cursor-paged. If Kickoff publication fails, retain committed facts, retry the **same publication** with its original idempotency key and exact version pair. Never rerun allocation or roll back committed facts merely because publication failed. Fabric only reads a published, matching Release. Changed plan needs a new draft/revision/Release.
+
+### Wire mappings and non-goals
+- `kickoff_publish_id` in old text maps to `kickoff_release_id` in the CMDB projection and `release_id` in Kickoff's envelope; no separate publication UUID. `cmdb_revision_id` maps to `cmdb_revision.revision_id`. `network_plan_revision_id` in V1 is the exact `ip_plan_revision_id`; do not generate another ID.
+- `source_snapshot_hash` is the referenced CMDB manifest hash and equals `cmdb_revision.snapshot_hash`; asset_set_hash/device_set_hash are the hash of sorted selected Asset CI IDs, not hashes of a page. Hashes use SHA-256 over the documented canonical snapshot manifest (stable key order, sorted member tuples; no retrieval timestamps).
+- address_family is `ipv4|ipv6`; address_usage is `unicast_exclusive|anycast_shared|multicast` in create/read/consumer payloads. A shared group is mandatory for anycast; it does not authorize arbitrary reuse.
+- GPU generation/epoch/source_sequence are opaque strings. Value states are VALUE/UNKNOWN/NOT_OBSERVED/EXPLICIT_CLEAR/SOURCE_UNAVAILABLE. No payload omission is interpreted as clear.
+- Topology owns stage aggregation/layout/trace; CMDB input does not duplicate these APIs. Fabric owns Intent/ConfigBuild; Provision/Kickoff owns target profile, image digest, compatibility and resolved target configuration. Such consumer-owned fields must not be added back to CMDB projections.
+
+This freezes contracts, not a claim that runtime endpoints, SQL migrations or future consumer products have already been implemented. Implementation acceptance must prove the negative cases as well as successful reads.

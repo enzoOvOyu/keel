@@ -1,0 +1,29 @@
+{
+  "source_system": "provision",
+  "collector_id": "provision-fixture",
+  "collector_version": "1.0",
+  "observed_at": "2026-11-09T12:00:00Z",
+  "source_revision_id": "discovery-1",
+  "evidence_ref": "fixture",
+  "items": [
+    {
+      "item_id": "row-1",
+      "ci_id": "10000000-0000-4000-8000-000000000010",
+      "field_path": "software.installed",
+      "value_state": "VALUE",
+      "fact_state": "observed",
+      "observed_at": "2026-11-09T12:00:00Z",
+      "evidence_ref": "fixture:discovery-1",
+      "value": {
+        "software_family": "os",
+        "version": "fixture-os",
+        "component_ci_id": null
+      }
+    }
+  ],
+  "source_sequence": "1",
+  "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema_version": "cmdb.observation.v1",
+  "project_id": "10000000-0000-4000-8000-000000000003",
+  "authority_policy_revision": "10000000-0000-4000-8000-000000000004"
+}

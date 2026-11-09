@@ -14,6 +14,26 @@ tags:
     description: 平台基础 / Platform foundation
   - name: project
     description: Engineering projects
+  - name: Assets
+    description: 资产与设备 / Assets and devices
+  - name: Model Catalog
+    description: 型号目录 / Model catalog
+  - name: Hardware
+    description: 硬件组成与接口 / Hardware composition and interfaces
+  - name: Connectivity
+    description: 物理连接 / Physical connectivity
+  - name: Placement
+    description: 机柜与位置 / Rack placement
+  - name: Queries
+    description: 查询投影 / Read projections
+  - name: Identity
+    description: 身份解析与观测 / Identity and observations
+  - name: IPAM
+    description: IP 地址管理 / IP address management
+  - name: Consumer Contracts
+    description:
+      CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
+      remain Kickoff-owned.
 paths:
   /health:
     $ref: ./platform.yaml#/paths/~1health
@@ -185,6 +205,110 @@ paths:
     $ref: ./project.yaml#/paths/~1auth~1engineering-context
   /projects/owner-candidates:
     $ref: ./project.yaml#/paths/~1projects~1owner-candidates
+  /cmdb/assets:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets
+  /cmdb/assets/{assetId}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}
+  /cmdb/assets/bulk-update:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1bulk-update
+  /cmdb/assets/{assetId}/retire:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1retire
+  /cmdb/manufacturers:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1manufacturers
+  /cmdb/models:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1models
+  /cmdb/models/{modelId}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1models~1{modelId}
+  /cmdb/models/{modelId}/revisions:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions
+  /cmdb/assets/{assetId}/model-binding:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1model-binding
+  /cmdb/assets/{assetId}/components:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1components
+  /cmdb/assets/{assetId}/interfaces:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces
+  /cmdb/assets/{assetId}/ports:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports
+  /cmdb/assets/{assetId}/component-installations:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-installations
+  /cmdb/connections:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1connections
+  /cmdb/termination-points/{id}/connections:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1termination-points~1{id}~1connections
+  /cmdb/cables/{id}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1cables~1{id}
+  /cmdb/racks/{rackId}/placements:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1racks~1{rackId}~1placements
+  /cmdb/placements:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1placements
+  /cmdb/placements/{id}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1placements~1{id}
+  /cmdb/assets/{assetId}/overview:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1overview
+  /cmdb/assets/{assetId}/360:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1360
+  /cmdb/assets/{assetId}/relationships:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1relationships
+  /cmdb/search:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1search
+  /cmdb/ci/{ciId}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}
+  /cmdb/ci/{ciId}/external-refs:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1external-refs
+  /cmdb/identity/lookup:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1identity~1lookup
+  /cmdb/identity/conflicts:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1identity~1conflicts
+  /cmdb/identity/conflicts/{conflictId}/decision:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1identity~1conflicts~1{conflictId}~1decision
+  /cmdb/observations/bulk:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1observations~1bulk
+  /cmdb/ci/{ciId}/history:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1history
+  /cmdb/ci/{ciId}/relationships:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relationships
+  /projects/{projectId}/cmdb/assets:
+    $ref: ./cmdb.yaml#/paths/~1projects~1{projectId}~1cmdb~1assets
+  /cmdb/ci/{ciId}/project-assignments:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1project-assignments
+  /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1project-assignments~1{assignmentId}~1close
+  /ipam/address-domains:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1address-domains
+  /ipam/prefixes:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1prefixes
+  /ipam/assignments:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1assignments
+  /ipam/assignments/bulk:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1assignments~1bulk
+  /ipam/assignments/{assignmentId}:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1assignments~1{assignmentId}
+  /ipam/assignments/{assignmentId}/release:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1assignments~1{assignmentId}~1release
+  /ipam/interfaces/{interfaceId}/assignments:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1interfaces~1{interfaceId}~1assignments
+  /ipam/plan-drafts:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1plan-drafts
+  /ipam/plan-drafts/{draftId}:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}
+  /ipam/plan-drafts/{draftId}/validate:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}~1validate
+  /ipam/plan-drafts/{draftId}/commit:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}~1commit
+  /ipam/revisions/{revisionId}:
+    $ref: ./cmdb.yaml#/paths/~1ipam~1revisions~1{revisionId}
+  /cmdb/projects/{projectId}/topology-input:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1topology-input
+  /cmdb/projects/{projectId}/fabric-input:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1fabric-input
+  /cmdb/projects/{projectId}/provision-input:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1provision-input
+  /cmdb/revisions:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions
+  /cmdb/revisions/{revisionId}:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}
+  /cmdb/authority-policy:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1authority-policy
 components:
   securitySchemes:
     sessionCookie:

@@ -53,3 +53,30 @@ Fields such as asset ownership, approved model binding, rack placement, lifecycl
 - Tombstone: source explicitly asserts deletion, subject to owner policy.
 
 Never interpret absence or source silence as removal.
+
+## V1 executable field groups
+
+The OpenAPI ObservationItem field_path is a group key; value is validated against its named typed Schema. Metadata required for every batch: source_system, collector_id/version, project_id, observed_at, source_revision_id, source_sequence (nullable when unordered), payload_hash, schema_version and authority_policy_revision. Each item requires its own evidence_ref and observation time. Caller-provided source_system never grants authority: the authenticated adapter/actor must be registered for that source and scope.
+
+| field_path | Typed value | Accepted producers | Canonical action / restrictions |
+|---|---|---|---|
+| identity.external_ref | CmdbIdentityKey | Fabric, Provision, Redfish, DCGM, NVML, authorized manual | IRE candidate; verified physical CIs never silently merge; DCGM/NVML GPU identity cannot overwrite project/model ownership |
+| hardware.inventory | CmdbInventoryObservation | Provision, Redfish, DCGM, NVML, authorized manual | Physical component identity required; DCGM/NVML only GPU-family inventory, never unrelated CPU/DIMM ownership |
+| gpu.mig_hierarchy | CmdbMIGHierarchyObservation | DCGM, NVML, authorized manual with captured source evidence | Same parent/family/epoch identity; complete new generation closes old hierarchy, partial collection never deletes missing children |
+| topology.relationship | CmdbRelationObservation | Fabric, Provision, Redfish, DCGM, NVML, authorized manual | Producer limited to its collected relation types; Fabric network relations, Provision/Redfish host hardware, DCGM/NVML GPU interconnect. New candidate requires typed endpoint validation; never overwrites planning |
+| network.adjacency | CmdbAdjacencyObservation | Fabric, LLDP, authorized manual evidence | Observed adjacency only; never synthesizes a cable or rewrites a planned connection |
+| network.interface_state | CmdbInterfaceStateObservation | Fabric, Provision, Redfish, authorized manual | Only observed interface state/MAC; IRE checks identity conflict; no IPAM assignments |
+| network.switch_software | CmdbSoftwareObservation | Fabric, authorized manual | NOS/device installed software; not target Blueprint or deployment success |
+| software.installed | CmdbSoftwareObservation | Provision, Redfish, authorized manual | Actual installed versions with evidence; never target configuration or compatibility approval |
+| runtime.allocation | CmdbAllocationObservation | Kubernetes, Slurm | Read-only external allocation assertion; no CMDB scheduling command |
+| health.summary | CmdbHealthObservation | No current producer; reserved for later approved Monitor adapter | Reject current writes; no metric samples or invented healthy state |
+
+Kickoff/procurement cannot use this observed-fact endpoint for planned existence or receipt; use their authorized planning/lifecycle domain commands. Manual is evidence-backed correction authority only; cannot fabricate scheduler/health assertions. A generic assets.update grant does not authorize every source/field combination.
+
+Resolution order (versioned policy recorded with each receipt): validate producer/scope/schema → idempotency/hash → retain source assertion → check manual lock and field owner → reject stale source ordering as current winner → accept eligible observation or return candidate/conflict/historical. Same source revision/sequence with changed payload is a conflict. Compare ordering only within the same producer instance; opaque sequences (e.g. Kubernetes resourceVersion) are not compared lexically/numerically across sources. An unordered source uses observed_at plus source revision; equal time with conflicting values requires resolution, not last-writer-wins. Higher freshness does not trump authority.
+
+V1 does not invent TTLs: persistent inventory facts have no automatic expiry unless an approved field policy specifies one; return observed/received times. Runtime source freshness is unavailable until an adapter's polling/retention policy is configured. Disconnect/NOT_OBSERVED/SOURCE_UNAVAILABLE never clears facts. EXPLICIT_CLEAR requires reason, authoritative writer and a clearable field; immutable identity keys are closed temporally by identity commands, not erased. `verified` requires a valid authorized verification record and evidence; self-declaring verified in JSON is insufficient. Locked/manual fields become candidates/conflicts until an authorized explicit resolution command.
+
+Authority policy revision is an immutable service-owned policy record; policy changes create a new revision. Historical observations retain their original policy/result. Replay must return the original receipt even if a newer policy is active.
+
+Discover the active immutable policy with `GET /api/v1/cmdb/authority-policy`; pass its revision in an observation batch. Supplying an obsolete revision returns POLICY_REVISION_MISMATCH/409 before writes (unless replaying a stored idempotency receipt). Historical policy reads accept revision_id. Cursor pins that policy revision; never combine rules from two policy versions.

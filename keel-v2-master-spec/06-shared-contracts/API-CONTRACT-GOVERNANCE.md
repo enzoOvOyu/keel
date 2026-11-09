@@ -119,3 +119,9 @@ Consumer receipt:
 - rejection_reasons[].
 
 Do not let Fabric/Provision/Topology silently consume `latest` during a long-running operation. A plan/change/execution records the exact Release ID it used. Upstream changes create a stale-input finding and require an explicit rebase or new plan.
+
+## 13. CMDB cross-consumer contract acceptance
+
+CMDB's contract gate is a shared fact lifecycle for Topology/Fabric/Provision, not page endpoint coverage. Use one editable CMDB OpenAPI in the design package and a `$ref`-only entry at repository contracts/openapi/cmdb.yaml, included in the platform root. CI must lint the root AND execute Go/TypeScript generation, compile generated code, check drift and validate typed positive/negative payload fixtures. The Go CMDB HTTP client is generated with oapi-codegen; TypeScript uses root-generated types with existing openapi-fetch.
+
+CMDB-owned fact projections reuse the same typed record schemas. Kickoff owns Release/ConsumerReceipt; CMDB owns the revision manifest and enforces exact authorized Release/revision bindings via published service/query contracts. Shared release payload shape is `contracts/schemas/cmdb-consumer-release.schema.json`; it does not implement Kickoff endpoints. Retained immutable revisions cannot silently resolve to latest. Consumer field mappings and source authority rules are part of this gate, even when syntactically valid OpenAPI can generate code.

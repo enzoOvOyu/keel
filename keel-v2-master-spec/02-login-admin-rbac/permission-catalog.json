@@ -24,7 +24,8 @@
     "platform.ai.knowledge.read",
     "platform.ai.knowledge.manage",
     "platform.ai.knowledge.publish",
-    "platform.ai.usage.read"
+    "platform.ai.usage.read",
+    "platform.cmdb.models.manage"
   ],
   "tenant": [
     "tenant.members.read",
@@ -56,7 +57,9 @@
     "kickoff.scenario.read",
     "kickoff.scenario.prepare",
     "kickoff.release.publish",
-    "topology.read"
+    "topology.read",
+    "cmdb.ipam.read",
+    "cmdb.ipam.manage"
   ],
   "future_reserved": [
     "fabric.read",

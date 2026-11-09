@@ -1,0 +1,13 @@
+{
+  "draft_id": "10000000-0000-4000-8000-000000000001",
+  "draft_revision": 1,
+  "ip_plan_revision_id": "10000000-0000-4000-8000-000000000001",
+  "cmdb_revision_id": "10000000-0000-4000-8000-000000000001",
+  "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "accepted_count": 1,
+  "succeeded_count": 1,
+  "failed_count": 0,
+  "items": [],
+  "next_cursor": null,
+  "has_more": false
+}

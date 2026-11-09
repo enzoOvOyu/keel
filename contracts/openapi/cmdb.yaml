@@ -1,12 +1,147 @@
 openapi: 3.1.0
 info:
-  title: Keel cmdb API
-  version: 0.1.0
-  description: 模块契约预留，业务接口尚未实现 / Reserved; no business endpoints in Phase 0.
+  title: Keel CMDB & IPAM Domain API
+  version: 1.1.0
+  description:
+    Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
+    owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
+    intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific
+    read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
   - url: /api/v1
-security: []
-paths: {}
+    description: Keel API v1 base path
+tags:
+  - name: Assets
+    description: 资产与设备 / Assets and devices
+  - name: Model Catalog
+    description: 型号目录 / Model catalog
+  - name: Hardware
+    description: 硬件组成与接口 / Hardware composition and interfaces
+  - name: Connectivity
+    description: 物理连接 / Physical connectivity
+  - name: Placement
+    description: 机柜与位置 / Rack placement
+  - name: Queries
+    description: 查询投影 / Read projections
+  - name: Identity
+    description: 身份解析与观测 / Identity and observations
+  - name: IPAM
+    description: IP 地址管理 / IP address management
+  - name: Consumer Contracts
+    description:
+      CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
+      remain Kickoff-owned.
+security:
+  - sessionCookie: []
+paths:
+  /cmdb/assets:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets
+  /cmdb/assets/{assetId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}
+  /cmdb/assets/bulk-update:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1bulk-update
+  /cmdb/assets/{assetId}/retire:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1retire
+  /cmdb/manufacturers:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1manufacturers
+  /cmdb/models:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models
+  /cmdb/models/{modelId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}
+  /cmdb/models/{modelId}/revisions:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions
+  /cmdb/assets/{assetId}/model-binding:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1model-binding
+  /cmdb/assets/{assetId}/components:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1components
+  /cmdb/assets/{assetId}/interfaces:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces
+  /cmdb/assets/{assetId}/ports:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports
+  /cmdb/assets/{assetId}/component-installations:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-installations
+  /cmdb/connections:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1connections
+  /cmdb/termination-points/{id}/connections:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1termination-points~1{id}~1connections
+  /cmdb/cables/{id}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1cables~1{id}
+  /cmdb/racks/{rackId}/placements:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1racks~1{rackId}~1placements
+  /cmdb/placements:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1placements
+  /cmdb/placements/{id}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1placements~1{id}
+  /cmdb/assets/{assetId}/overview:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1overview
+  /cmdb/assets/{assetId}/360:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1360
+  /cmdb/assets/{assetId}/relationships:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1relationships
+  /cmdb/search:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1search
+  /cmdb/ci/{ciId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}
+  /cmdb/ci/{ciId}/external-refs:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1external-refs
+  /cmdb/identity/lookup:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1identity~1lookup
+  /cmdb/identity/conflicts:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1identity~1conflicts
+  /cmdb/identity/conflicts/{conflictId}/decision:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1identity~1conflicts~1{conflictId}~1decision
+  /cmdb/observations/bulk:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1observations~1bulk
+  /cmdb/ci/{ciId}/history:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1history
+  /cmdb/ci/{ciId}/relationships:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relationships
+  /projects/{projectId}/cmdb/assets:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1projects~1{projectId}~1cmdb~1assets
+  /cmdb/ci/{ciId}/project-assignments:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1project-assignments
+  /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1project-assignments~1{assignmentId}~1close
+  /ipam/address-domains:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1address-domains
+  /ipam/prefixes:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1prefixes
+  /ipam/assignments:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1assignments
+  /ipam/assignments/bulk:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1assignments~1bulk
+  /ipam/assignments/{assignmentId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1assignments~1{assignmentId}
+  /ipam/assignments/{assignmentId}/release:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1assignments~1{assignmentId}~1release
+  /ipam/interfaces/{interfaceId}/assignments:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1interfaces~1{interfaceId}~1assignments
+  /ipam/plan-drafts:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1plan-drafts
+  /ipam/plan-drafts/{draftId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}
+  /ipam/plan-drafts/{draftId}/validate:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}~1validate
+  /ipam/plan-drafts/{draftId}/commit:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1plan-drafts~1{draftId}~1commit
+  /ipam/revisions/{revisionId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1revisions~1{revisionId}
+  /cmdb/projects/{projectId}/topology-input:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1topology-input
+  /cmdb/projects/{projectId}/fabric-input:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1fabric-input
+  /cmdb/projects/{projectId}/provision-input:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1provision-input
+  /cmdb/revisions:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions
+  /cmdb/revisions/{revisionId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}
+  /cmdb/authority-policy:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1authority-policy
+components:
+  securitySchemes:
+    sessionCookie:
+      $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/securitySchemes/sessionCookie

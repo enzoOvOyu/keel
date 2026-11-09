@@ -1,0 +1,11 @@
+{
+  "address_domain_id": "10000000-0000-4000-8000-000000000005",
+  "interface_id": "10000000-0000-4000-8000-000000000011",
+  "ip_address": "192.0.2.10",
+  "prefix_length": 24,
+  "address_family": "ipv4",
+  "assignment_state": "planned",
+  "fact_state": "planned",
+  "address_usage": "unicast_exclusive",
+  "shared_group_id": null
+}

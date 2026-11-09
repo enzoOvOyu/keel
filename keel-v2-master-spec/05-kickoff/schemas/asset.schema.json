@@ -1,35 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://keel.example/schemas/asset.schema.json",
-  "title": "Keel Asset",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["id", "asset_type", "name", "lifecycle_state"],
-  "properties": {
-    "id": {"type": "string", "format": "uuid"},
-    "asset_type": {"type": "string", "minLength": 1},
-    "name": {"type": "string", "minLength": 1},
-    "description": {"type": ["string", "null"]},
-    "lifecycle_state": {"enum": ["planned", "ordered", "received", "inventoried", "installed", "commissioned", "operational", "maintenance", "quarantined", "replaced", "retired", "decommissioned", "cancelled"]},
-    "project_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
-    "manufacturer_id": {"type": ["string", "null"], "format": "uuid"},
-    "model_id": {"type": ["string", "null"], "format": "uuid"},
-    "model_revision_id": {"type": ["string", "null"], "format": "uuid"},
-    "identifiers": {"type": "array", "items": {"$ref": "#/$defs/identifier"}},
-    "fact_state": {"enum": ["planned", "expected", "observed", "verified"]}
-  },
-  "$defs": {
-    "identifier": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["identifier_type", "namespace", "value"],
-      "properties": {
-        "identifier_type": {"type": "string"},
-        "namespace": {"type": "string"},
-        "value": {"type": "string", "minLength": 1},
-        "valid_from": {"type": ["string", "null"], "format": "date-time"},
-        "valid_to": {"type": ["string", "null"], "format": "date-time"}
-      }
-    }
-  }
+  "title": "Canonical normalized CmdbAsset",
+  "description": "Normalized domain payload, not raw uploaded row. Generated from the sole CMDB OpenAPI; run scripts/generate.sh. No independent legacy DTO.",
+  "$ref": "../../../packages/contracts/cmdb.json#/components/schemas/CmdbAsset"
 }
