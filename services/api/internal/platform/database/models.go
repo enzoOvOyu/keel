@@ -151,6 +151,22 @@ type CmdbExternalRef struct {
 	MatchMethod         pgtype.Text
 }
 
+type CmdbFactObservation struct {
+	ObservationID uuid.UUID
+	TenantID      uuid.UUID
+	BatchID       uuid.UUID
+	ItemID        string
+	CiID          uuid.UUID
+	FieldPath     string
+	ValueState    string
+	FactState     string
+	Assertion     []byte
+	ObservedAt    pgtype.Timestamptz
+	ReceivedAt    pgtype.Timestamptz
+	Status        string
+	ErrorCode     pgtype.Text
+}
+
 type CmdbFieldAuthorityPolicy struct {
 	RevisionID uuid.UUID
 	Policy     []byte
@@ -324,6 +340,46 @@ type CmdbModelVariant struct {
 	CatalogScope     string
 	TenantID         pgtype.UUID
 	OwnerScope       pgtype.UUID
+}
+
+type CmdbObservationBatch struct {
+	BatchID                 uuid.UUID
+	TenantID                uuid.UUID
+	ProducerID              uuid.UUID
+	SourceRevisionID        string
+	SourceSequence          pgtype.Text
+	SourceObjectID          pgtype.Text
+	RequestHash             []byte
+	Response                []byte
+	CollectorVersion        string
+	ObservedAt              pgtype.Timestamptz
+	ReceivedAt              pgtype.Timestamptz
+	PayloadHash             string
+	SchemaVersion           string
+	EvidenceRef             string
+	AuthorityPolicyRevision uuid.UUID
+}
+
+type CmdbObservationProducer struct {
+	ProducerID           uuid.UUID
+	TenantID             uuid.UUID
+	ActorID              uuid.UUID
+	ProjectID            uuid.UUID
+	DeploymentID         pgtype.UUID
+	SourceSystem         string
+	CollectorID          string
+	FieldPaths           []string
+	ApprovedEvidenceRefs []string
+	Enabled              bool
+	CreatedAt            pgtype.Timestamptz
+}
+
+type CmdbObservationSourceConflict struct {
+	ConflictID         uuid.UUID
+	TenantID           uuid.UUID
+	OriginalBatchID    uuid.UUID
+	ConflictingBatchID uuid.UUID
+	CreatedAt          pgtype.Timestamptz
 }
 
 type CmdbPendingAssetAccess struct {

@@ -528,4 +528,92 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(foreign, "GET", path, nil, "", 0, 404)
 	}
 
+	t.Run("observation receipts preserve authority and project isolation", func(t *testing.T) {
+		host := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Observation host", "asset_type": "server", "fact_state": "planned", "provenance": []any{map[string]any{"source_system": "manual", "source_revision_id": "observation-host", "evidence_ref": "fixture:host", "observed_at": now, "received_at": now, "authority_policy_revision": authorityRevision}}}, "obs-host", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		item := map[string]any{"item_id": "software-1", "ci_id": host, "field_path": "software.installed", "value_state": "VALUE", "fact_state": "observed", "observed_at": now, "evidence_ref": "fixture:discovery", "value": map[string]any{"software_family": "os", "version": "fixture-os", "component_ci_id": nil}}
+		batch := map[string]any{"source_system": "provision", "collector_id": "fixture-provision", "collector_version": "1", "observed_at": now, "source_revision_id": "discovery-1", "evidence_ref": "fixture:discovery", "items": []any{item}, "source_sequence": nil, "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "schema_version": "cmdb.observation.v1", "project_id": pr, "authority_policy_revision": authorityRevision}
+		path := "/cmdb/observations/bulk"
+		call(owner, "POST", path, batch, "obs-unregistered", 0, 403)
+		producer := uuid.New()
+		exec(`INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,source_system,collector_id,field_paths) VALUES($1,$2,$3,$4,'provision','fixture-provision',ARRAY['software.installed','hardware.inventory'])`, producer, tenant, owner, pr)
+		out := call(owner, "POST", path, batch, "obs-first", 0, 200)
+		first := out["items"].([]any)[0].(map[string]any)
+		if first["status"] != "candidate" || first["aggregate_revision"] != nil {
+			t.Fatal("observation promoted into canonical facts")
+		}
+		if call(owner, "POST", path, batch, "obs-first", 0, 200)["batch_id"] != out["batch_id"] {
+			t.Fatal("idempotency changed receipt")
+		}
+		if call(owner, "POST", path, batch, "obs-new-key", 0, 200)["batch_id"] != out["batch_id"] {
+			t.Fatal("source replay duplicated assertions")
+		}
+		previousPolicy := authorityRevision
+		authorityRevision = uuid.New()
+		replayPolicy := call(owner, "POST", path, batch, "obs-first", 0, 200)
+		authorityRevision = previousPolicy
+		if replayPolicy["batch_id"] != out["batch_id"] {
+			t.Fatal("policy change altered original receipt")
+		}
+		batch["payload_hash"] = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+		conflict := call(owner, "POST", path, batch, "obs-conflict", 0, 200)["items"].([]any)[0].(map[string]any)
+		if conflict["status"] != "conflict" || conflict["conflict_id"] == nil {
+			t.Fatal("source conflict was not retained")
+		}
+		batch["source_revision_id"] = "discovery-older"
+		item["observed_at"] = now.Add(-time.Hour)
+		if call(owner, "POST", path, batch, "obs-history", 0, 200)["items"].([]any)[0].(map[string]any)["status"] != "historical" {
+			t.Fatal("out of order assertion not historical")
+		}
+		batch["source_revision_id"] = "discovery-verified"
+		item["fact_state"] = "verified"
+		item["verification_evidence_ref"] = "fabricated:verification"
+		if call(owner, "POST", path, batch, "obs-verified", 0, 200)["items"].([]any)[0].(map[string]any)["status"] != "rejected" {
+			t.Fatal("self declared verified accepted")
+		}
+		item["fact_state"] = "observed"
+		delete(item, "verification_evidence_ref")
+		batch["authority_policy_revision"] = uuid.New()
+		batch["source_revision_id"] = "wrong-policy"
+		call(owner, "POST", path, batch, "obs-policy", 0, 409)
+		batch["authority_policy_revision"] = authorityRevision
+		batch["source_revision_id"] = "discovery-foreign"
+		item["ci_id"] = id
+		// The original host's assignment was closed earlier; registration never bypasses scope.
+		call(owner, "POST", path, batch, "obs-wrong-ci", 0, 404)
+		item["ci_id"] = host
+		batch["source_system"] = "dcgm"
+		call(owner, "POST", path, batch, "obs-source-impersonation", 0, 422)
+		batch["source_system"] = "redfish"
+		call(owner, "POST", path, batch, "obs-unregistered-compatible-source", 0, 403)
+		batch["source_system"] = "provision"
+		item["value"].(map[string]any)["extra_field"] = true
+		call(owner, "POST", path, batch, "obs-malformed", 0, 422)
+		var count int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1`, producer).Scan(&count); err != nil || count != 4 {
+			t.Fatalf("receipt count %d: %v", count, err)
+		}
+		proposed := uuid.New()
+		inventory := map[string]any{"item_id": "gpu-1", "ci_id": proposed, "field_path": "hardware.inventory", "value_state": "VALUE", "fact_state": "observed", "observed_at": now, "evidence_ref": "fixture:gpu", "value": map[string]any{"component_type": "gpu", "parent_ci_id": host, "model_revision_id": nil, "slot_id": nil, "external_refs": []any{map[string]any{"provider": "nvidia", "entity_family": "gpu", "identifier_type": "gpu_uuid", "identifier_value": "GPU-" + uuid.NewString(), "provider_instance": nil, "scope_ci_id": nil, "generation": nil, "parent_external_ref_id": nil}}}}
+		batch["items"] = []any{inventory}
+		batch["source_revision_id"] = "gpu-inventory"
+		if call(owner, "POST", path, batch, "obs-gpu", 0, 200)["items"].([]any)[0].(map[string]any)["status"] != "candidate" {
+			t.Fatal("GPU inventory not retained as candidate")
+		}
+		call(owner, "GET", "/cmdb/ci/"+proposed.String(), nil, "", 0, 404)
+		batch["items"] = []any{item}
+		if _, err := pool.Exec(ctx, `UPDATE cmdb.fact_observation SET status='rejected' WHERE batch_id=$1`, out["batch_id"]); err == nil {
+			t.Fatal("observation history mutable")
+		}
+		state := call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
+		if state["fact_state"] != "planned" || state["revision"] != float64(1) {
+			t.Fatal("candidate overwrote planned facts")
+		}
+		exec(`UPDATE cmdb.observation_producer SET enabled=false WHERE producer_id=$1`, producer)
+		delete(item["value"].(map[string]any), "extra_field")
+		batch["source_revision_id"] = "discovery-1"
+		batch["payload_hash"] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+		item["observed_at"] = now
+		call(owner, "POST", path, batch, "obs-first", 0, 403)
+	})
+
 }

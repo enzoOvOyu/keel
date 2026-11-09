@@ -309,3 +309,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 共享 UI 提供分组规格、渐进端口/来源编辑、Schema 选择/登记、项目来源、人审说明和生命周期动作；复用现有组件和权限，双语、移动端保留。Variant 可选交换机、机柜、PDU、UPS 类别。
 - 验证通过：空库 goose 1–13；CMDB 集成（候选不得直接发布、审核发布、66 个预期端口、52U 未知字段、扩展类型拒绝/接受、跨租户拒绝、发布不可变）；Go 契约/HTTP 编译及 vet；实际生成/漂移检查；TS/生产构建；浏览器新模板→审核→发布→绑定及既有型号复制/升级回归各通过，390px 无溢出。ESLint 无错误，保留既有 RHF/TanStack 提示。
 - 已部署 keel-v2-dev/schema 13，后端 readiness available，前端沿用 5174。用户预先存在的规范改动不纳入提交。后续继续 Observation 入口、生产者鉴权与身份协调；当前实际硬件仍只有已实现的读侧，不能宣称 GPU 专项全部完成。
+
+### 2026-11-09 — 已继续 Observation 批量接收与留痕子切片
+
+- 型号补充提交 `96c29df` 后继续原开发，接入既有 `POST /cmdb/observations/bulk`。OpenAPI operation/业务契约没有修改，也未重复生成 Go/TS 客户端。运行时校验从现有 OpenAPI 提取引用闭包，覆盖类型/条件字段/来源限制；生成脚本与漂移检查纳入该产物。
+- 新工程 schema 14：有身份/租户/项目/Deployment/来源/collector/字段边界的 producer 注册、不可变 batch/assertion、来源版本冲突记录；注册仅可启停，不可改写身份与授权历史。保留调用方 source payload hash，同时以服务端 request hash 校验请求一致性。批量 COPY 与幂等 receipt 同事务。
+- 命令复用 IAM/Project 与 CI 授权，引用必须属于生产者的工程范围，不能借用户拥有其他项目权限跨界。未注册来源拒绝；manual 需显式批准的 evidence；自报 verified 不获得验证资格；重复请求回原回执，重放先于策略版本检查且重新鉴权；来源版本内容冲突留存 conflict_id，旧观察保留 historical。
+- 验证通过：空库 1–14、既有 CMDB 集成，以及未注册/伪造来源、Schema 条件校验、重复 key/跨 key 源重放、政策变化后原回执、来源内容冲突、乱序、伪造 verified、错误 policy、越界 CI、immutable ledger、撤销注册后拒绝重放。GPU inventory 候选可留存，但不会创建真实 GPU CI；原 planned 资产 revision/fact_state 不变。运行时 Schema 与源契约逐 schema 比较和观察载荷正反例通过，新增产物无漂移；sqlc 已生成；Go vet/契约及 HTTP 包验证通过。
+- 准确边界：当前策略仍 candidate-only；本切片不等于 IRE、实际组件写入或三消费者已经完成。开发环境没有自动登记任何 producer，也没有启用外部 AI/采集适配器。生产者登记/验证记录的实际接入、人审调解、候选转物理身份/时态关系、canonical change + Outbox 是接下来的工作；不要用数据库手工插入替代将来的业务命令。本次测试注册仅存在隔离测试库。
+- 已部署至 `keel-v2-dev` / goose 14，readiness 各依赖 available；5174 保持现有前端。本步骤只新增后端接收能力，无新的前端任务，沿用型号闭环已通过的实际浏览器验收；隔离浏览器进程和测试数据库已清理。

@@ -140,3 +140,11 @@ This module MUST follow `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md` and `00
 - Use partial/unique/exclusion constraints only for relations with real non-overlap rules.
 
 Do not partition core CI tables by default. Partition append-only observation/event tables only after measured volume and retention justify it.
+
+### Observation intake implementation boundary (2026-11-09)
+
+The existing bounded bulk operation validates the exact OpenAPI 3.1 schema at runtime; `scripts/generate-observation-schema.py` extracts its reference closure without inventing another schema. Producer registration binds authenticated actor, tenant, project/deployment, source, collector and permitted fields. Registrations are immutable except revocation; manual evidence requires explicit approved references. No producer is automatically enrolled from a request or an ordinary asset-update grant.
+
+Schema 14 persists immutable batch metadata, append-only assertions and source-version conflict records. Server-computed request hashes protect replay independently of the caller's source-payload hash. COPY appends bounded items in the same transaction as the command receipt. Replays retain the original policy/result, recheck authorization, and precede active-policy validation. Cross-project references are not accepted merely because the actor has access to both projects.
+
+The current frozen policy remains candidate-only: intake does not create physical CIs, change planned/expected facts, or emit canonical-change Outbox events. Verification assertions without an authorized verification record are rejected. Source conflicts and out-of-order assertions remain readable audit evidence for subsequent reconciliation. Adapter enrollment/verification workflows and canonical identity reconciliation are subsequent work, not silently enabled by this intake implementation. Other modules must use CMDB services, never populate these tables directly.

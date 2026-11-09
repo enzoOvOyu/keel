@@ -1,0 +1,1870 @@
+{
+  "$ref": "#/components/schemas/CmdbObservationBulkCreate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "components": {
+    "schemas": {
+      "CmdbAdjacencyObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "local_port_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "lldp",
+              "ib_discovery"
+            ],
+            "type": "string"
+          },
+          "remote_port_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "local_port_id",
+          "remote_port_id",
+          "protocol",
+          "valid_from",
+          "valid_to"
+        ],
+        "type": "object"
+      },
+      "CmdbAllocationObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_ref": {
+            "type": "string"
+          },
+          "cluster_ref": {
+            "type": "string"
+          },
+          "resource_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "allocated",
+              "released",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workload_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_ci_id",
+          "cluster_ref",
+          "workload_ref",
+          "allocation_ref",
+          "state",
+          "valid_from",
+          "valid_to"
+        ],
+        "type": "object"
+      },
+      "CmdbHealthObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "unhealthy",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "incident_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "incident_ref",
+          "source_ref"
+        ],
+        "type": "object"
+      },
+      "CmdbIdentifierType": {
+        "enum": [
+          "serial_number",
+          "asset_tag",
+          "service_tag",
+          "gpu_uuid",
+          "mig_uuid",
+          "mig_gi_id",
+          "mig_ci_id",
+          "dcgm_entity_id",
+          "pci_bdf",
+          "mac_address",
+          "ib_guid",
+          "ib_port_guid",
+          "redfish_id",
+          "k8s_uid",
+          "external_id",
+          "hostname"
+        ],
+        "type": "string"
+      },
+      "CmdbIdentityKey": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "identifier_type": {
+                  "enum": [
+                    "dcgm_entity_id"
+                  ]
+                }
+              },
+              "required": [
+                "identifier_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "generation": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "provider_instance": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scope_ci_id": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "provider_instance",
+                "scope_ci_id",
+                "generation"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "identifier_type": {
+                  "enum": [
+                    "pci_bdf"
+                  ]
+                }
+              },
+              "required": [
+                "identifier_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "generation": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scope_ci_id": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope_ci_id",
+                "generation"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "identifier_type": {
+                  "enum": [
+                    "mig_uuid",
+                    "mig_gi_id"
+                  ]
+                }
+              },
+              "required": [
+                "identifier_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "generation": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scope_ci_id": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope_ci_id",
+                "generation"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "identifier_type": {
+                  "enum": [
+                    "mig_ci_id"
+                  ]
+                }
+              },
+              "required": [
+                "identifier_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "generation": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "parent_external_ref_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "scope_ci_id": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope_ci_id",
+                "generation",
+                "parent_external_ref_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "identifier_type": {
+                  "enum": [
+                    "ib_port_guid"
+                  ]
+                }
+              },
+              "required": [
+                "identifier_type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "scope_ci_id": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope_ci_id"
+              ]
+            }
+          }
+        ],
+        "description": "Normalized scoped key; conditional constraints in x-identity-rules are mandatory server-side and in database constraints. Epoch/generation is an opaque nonempty string, never ordered numerically across providers.",
+        "properties": {
+          "entity_family": {
+            "description": "Provider entity family; required for scoped runtime identifiers such as DCGM and MIG.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identifier_type": {
+            "$ref": "#/components/schemas/CmdbIdentifierType"
+          },
+          "identifier_value": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "parent_external_ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "description": "Source system or provider namespace, e.g. redfish, dcgm, nvml, kubernetes.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "provider_instance": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope_ci_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "provider",
+          "provider_instance",
+          "entity_family",
+          "identifier_type",
+          "identifier_value",
+          "scope_ci_id",
+          "generation",
+          "parent_external_ref_id"
+        ],
+        "type": "object",
+        "x-identity-rules": {
+          "dcgm_entity_id": {
+            "required": [
+              "provider_instance",
+              "entity_family",
+              "scope_ci_id",
+              "generation"
+            ],
+            "scope": "tenant + host + HostEngine instance + engine epoch + entity family + numeric ID"
+          },
+          "gpu_uuid": {
+            "normalization": "trim; canonical GPU- prefix and lowercase UUID; tenant-local physical correlation across providers",
+            "required": [
+              "identifier_value"
+            ],
+            "scope": "tenant physical GPU; conflicting verified CI produces CONFLICT, never auto-merge"
+          },
+          "ib_guid": {
+            "required": [
+              "entity_family"
+            ],
+            "scope": "tenant + GUID kind (node/port); not interchangeable"
+          },
+          "ib_port_guid": {
+            "required": [
+              "scope_ci_id",
+              "entity_family"
+            ],
+            "scope": "tenant + port GUID; parent HCA/switch context retained"
+          },
+          "mig_ci_id": {
+            "required": [
+              "scope_ci_id",
+              "generation",
+              "entity_family",
+              "parent_external_ref_id"
+            ],
+            "scope": "parent GPU + config epoch + compute_instance family + parent GI + CI"
+          },
+          "mig_gi_id": {
+            "required": [
+              "scope_ci_id",
+              "generation",
+              "entity_family"
+            ],
+            "scope": "parent GPU + config epoch + instance family + GI"
+          },
+          "mig_uuid": {
+            "required": [
+              "scope_ci_id",
+              "generation",
+              "entity_family"
+            ],
+            "scope": "tenant + parent physical GPU + MIG config epoch + family + UUID"
+          },
+          "pci_bdf": {
+            "required": [
+              "scope_ci_id",
+              "generation"
+            ],
+            "scope": "tenant + host + boot/enumeration epoch + normalized domain:bus:device.function"
+          }
+        }
+      },
+      "CmdbInterfaceStateObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "interface_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mac_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oper_speed_bps": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oper_state": {
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "interface_id",
+          "mac_address",
+          "oper_state",
+          "oper_speed_bps"
+        ],
+        "type": "object"
+      },
+      "CmdbInventoryObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "component_type": {
+            "enum": [
+              "cpu",
+              "gpu",
+              "memory",
+              "nic",
+              "hca",
+              "dpu",
+              "nvswitch",
+              "pcie_switch",
+              "drive",
+              "storage_controller",
+              "psu",
+              "fan",
+              "optic",
+              "board",
+              "tray_module",
+              "other"
+            ],
+            "type": "string"
+          },
+          "external_refs": {
+            "items": {
+              "$ref": "#/components/schemas/CmdbIdentityKey"
+            },
+            "type": "array"
+          },
+          "model_revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "component_type",
+          "parent_ci_id",
+          "model_revision_id",
+          "slot_id",
+          "external_refs"
+        ],
+        "type": "object"
+      },
+      "CmdbMIGHierarchyObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "complete_snapshot": {
+            "type": "boolean"
+          },
+          "generation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "parent_gpu_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/CmdbMIGResource"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "parent_gpu_ci_id",
+          "generation",
+          "complete_snapshot",
+          "resources"
+        ],
+        "type": "object"
+      },
+      "CmdbMIGResource": {
+        "additionalProperties": false,
+        "properties": {
+          "compute_instance_id": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entity_family": {
+            "enum": [
+              "instance",
+              "compute_instance"
+            ],
+            "type": "string"
+          },
+          "generation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "gi_id": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mig_uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_gi_ci_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_gpu_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "resource_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_ci_id",
+          "parent_gpu_ci_id",
+          "parent_gi_ci_id",
+          "entity_family",
+          "gi_id",
+          "compute_instance_id",
+          "generation",
+          "profile",
+          "mig_uuid"
+        ],
+        "type": "object"
+      },
+      "CmdbObservationBulkCreate": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "kickoff"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "not": {}
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "fabric"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "topology.relationship"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          },
+                          "required": [
+                            "field_path",
+                            "value_state"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "relation_type": {
+                                  "enum": [
+                                    "connected_to",
+                                    "ib_fabric_member",
+                                    "hca_port",
+                                    "depends_on"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "network.adjacency",
+                          "network.interface_state",
+                          "network.switch_software",
+                          "topology.relationship",
+                          "identity.external_ref"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "provision"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "topology.relationship"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          },
+                          "required": [
+                            "field_path",
+                            "value_state"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "relation_type": {
+                                  "enum": [
+                                    "component_of",
+                                    "installed_in_slot",
+                                    "connected_to",
+                                    "pcie_parent",
+                                    "numa_affinity",
+                                    "hca_port",
+                                    "powered_by",
+                                    "depends_on"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "identity.external_ref",
+                          "hardware.inventory",
+                          "topology.relationship",
+                          "software.installed",
+                          "network.interface_state"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "redfish"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "topology.relationship"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          },
+                          "required": [
+                            "field_path",
+                            "value_state"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "relation_type": {
+                                  "enum": [
+                                    "component_of",
+                                    "installed_in_slot",
+                                    "connected_to",
+                                    "pcie_parent",
+                                    "numa_affinity",
+                                    "hca_port",
+                                    "powered_by",
+                                    "depends_on"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "identity.external_ref",
+                          "hardware.inventory",
+                          "topology.relationship",
+                          "software.installed",
+                          "network.interface_state"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "dcgm"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "hardware.inventory"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "component_type": {
+                                  "const": "gpu"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "topology.relationship"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          },
+                          "required": [
+                            "field_path",
+                            "value_state"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "relation_type": {
+                                  "enum": [
+                                    "pcie_parent",
+                                    "nvlink_connected_to",
+                                    "nvlink_domain_member"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "identity.external_ref",
+                          "hardware.inventory",
+                          "gpu.mig_hierarchy",
+                          "topology.relationship"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "nvml"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "hardware.inventory"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "component_type": {
+                                  "const": "gpu"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "field_path": {
+                              "const": "topology.relationship"
+                            },
+                            "value_state": {
+                              "const": "VALUE"
+                            }
+                          },
+                          "required": [
+                            "field_path",
+                            "value_state"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "value": {
+                              "properties": {
+                                "relation_type": {
+                                  "enum": [
+                                    "pcie_parent",
+                                    "nvlink_connected_to",
+                                    "nvlink_domain_member"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "identity.external_ref",
+                          "hardware.inventory",
+                          "gpu.mig_hierarchy",
+                          "topology.relationship"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "lldp"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "network.adjacency"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "manual"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "identity.external_ref",
+                          "hardware.inventory",
+                          "gpu.mig_hierarchy",
+                          "topology.relationship",
+                          "network.adjacency",
+                          "network.interface_state",
+                          "network.switch_software",
+                          "software.installed"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "kubernetes"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "runtime.allocation"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "slurm"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "items": {
+                    "properties": {
+                      "field_path": {
+                        "enum": [
+                          "runtime.allocation"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source_system": {
+                  "const": "procurement"
+                }
+              },
+              "required": [
+                "source_system"
+              ]
+            },
+            "then": {
+              "not": {}
+            }
+          }
+        ],
+        "description": "Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes.",
+        "properties": {
+          "authority_policy_revision": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "collector_id": {
+            "type": "string"
+          },
+          "collector_version": {
+            "type": "string"
+          },
+          "deployment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservationItem"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "payload_hash": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schema_version": {
+            "enum": [
+              "cmdb.observation.v1"
+            ],
+            "type": "string"
+          },
+          "source_object_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_revision_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_sequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "$ref": "#/components/schemas/CmdbObservationSource"
+          }
+        },
+        "required": [
+          "source_system",
+          "collector_id",
+          "collector_version",
+          "observed_at",
+          "source_revision_id",
+          "evidence_ref",
+          "schema_version",
+          "source_sequence",
+          "payload_hash",
+          "project_id",
+          "authority_policy_revision",
+          "items"
+        ],
+        "type": "object",
+        "x-authority-policy": "04-cmdb/10-authority/GPU-CMDB-DATA-AUTHORITY-MATRIX.md#v1-executable-field-groups"
+      },
+      "CmdbObservationField": {
+        "enum": [
+          "identity.external_ref",
+          "hardware.inventory",
+          "gpu.mig_hierarchy",
+          "topology.relationship",
+          "network.adjacency",
+          "network.interface_state",
+          "network.switch_software",
+          "software.installed",
+          "health.summary",
+          "runtime.allocation"
+        ],
+        "type": "string"
+      },
+      "CmdbObservationItem": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "identity.external_ref"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbIdentityKey"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "hardware.inventory"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbInventoryObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "gpu.mig_hierarchy"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbMIGHierarchyObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "topology.relationship"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbRelationObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "network.adjacency"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbAdjacencyObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "network.interface_state"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbInterfaceStateObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "network.switch_software"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbSoftwareObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "software.installed"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbSoftwareObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "health.summary"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbHealthObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "runtime.allocation"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbAllocationObservation"
+                }
+              },
+              "required": [
+                "value"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "value_state": {
+                  "const": "EXPLICIT_CLEAR"
+                }
+              },
+              "required": [
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "clear_reason": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "value": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "clear_reason"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fact_state": {
+                  "const": "verified"
+                }
+              },
+              "required": [
+                "fact_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "verification_evidence_ref": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "verification_evidence_ref"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "value_state": {
+                  "enum": [
+                    "UNKNOWN",
+                    "NOT_OBSERVED",
+                    "SOURCE_UNAVAILABLE"
+                  ]
+                }
+              },
+              "required": [
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "network.switch_software"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": [
+                "field_path",
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "properties": {
+                    "software_family": {
+                      "const": "nos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "properties": {
+          "ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "clear_reason": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "fact_state": {
+            "enum": [
+              "observed",
+              "verified"
+            ],
+            "type": "string"
+          },
+          "field_path": {
+            "$ref": "#/components/schemas/CmdbObservationField"
+          },
+          "item_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "value": {},
+          "value_state": {
+            "$ref": "#/components/schemas/CmdbValueState"
+          },
+          "verification_evidence_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "ci_id",
+          "field_path",
+          "value_state",
+          "fact_state",
+          "observed_at",
+          "evidence_ref"
+        ],
+        "type": "object"
+      },
+      "CmdbObservationSource": {
+        "enum": [
+          "kickoff",
+          "fabric",
+          "provision",
+          "redfish",
+          "dcgm",
+          "nvml",
+          "lldp",
+          "manual",
+          "kubernetes",
+          "slurm",
+          "procurement"
+        ],
+        "type": "string"
+      },
+      "CmdbRelationObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "bandwidth_bps": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "enum": [
+              "directed",
+              "bidirectional"
+            ],
+            "type": "string"
+          },
+          "from_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "relation_type": {
+            "enum": [
+              "component_of",
+              "installed_in_slot",
+              "connected_to",
+              "pcie_parent",
+              "numa_affinity",
+              "nvlink_connected_to",
+              "nvlink_domain_member",
+              "ib_fabric_member",
+              "hca_port",
+              "powered_by",
+              "depends_on"
+            ],
+            "type": "string"
+          },
+          "technology": {
+            "enum": [
+              "pcie",
+              "nvlink",
+              "infiniband",
+              "ethernet",
+              "power",
+              "other"
+            ],
+            "type": "string"
+          },
+          "to_ci_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from_ci_id",
+          "to_ci_id",
+          "relation_type",
+          "direction",
+          "valid_from",
+          "valid_to",
+          "technology",
+          "bandwidth_bps"
+        ],
+        "type": "object"
+      },
+      "CmdbSoftwareObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "component_ci_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "software_family": {
+            "enum": [
+              "bios",
+              "bmc_firmware",
+              "gpu_firmware",
+              "nic_firmware",
+              "dpu_firmware",
+              "os",
+              "kernel",
+              "gpu_driver",
+              "cuda",
+              "nccl",
+              "nic_driver",
+              "ofed",
+              "doca",
+              "nos"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "software_family",
+          "version",
+          "component_ci_id"
+        ],
+        "type": "object"
+      },
+      "CmdbValueState": {
+        "enum": [
+          "VALUE",
+          "UNKNOWN",
+          "NOT_OBSERVED",
+          "EXPLICIT_CLEAR",
+          "SOURCE_UNAVAILABLE"
+        ],
+        "type": "string"
+      }
+    }
+  }
+}
