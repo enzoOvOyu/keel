@@ -28,9 +28,9 @@ export function CatalogRows<T>({
     getCoreRowModel: getCoreRowModel(),
   });
   return (
-    <div className="overflow-hidden rounded-lg border bg-surface">
+    <div className="overflow-hidden rounded-lg border bg-surface [&>[data-slot=table-container]]:max-h-[32rem]">
       <Table>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-surface">
           {table.getHeaderGroups().map((g) => (
             <TableRow key={g.id}>
               {g.headers.map((h) => (

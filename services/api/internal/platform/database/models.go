@@ -179,6 +179,32 @@ type CmdbHardwareComponentPeriod struct {
 	RecordedTo      pgtype.Timestamptz
 }
 
+type CmdbInfrastructureProfile struct {
+	ModelRevisionID     uuid.UUID
+	SchemaVersion       string
+	Category            string
+	SwitchAsic          pgtype.Text
+	SwitchCapacityBps   pgtype.Int8
+	RackHeightU         pgtype.Int4
+	MountingWidthInches pgtype.Numeric
+	UsableDepthMm       pgtype.Numeric
+	RailDepthMinMm      pgtype.Numeric
+	RailDepthMaxMm      pgtype.Numeric
+	StaticLoadKg        pgtype.Numeric
+	DynamicLoadKg       pgtype.Numeric
+	Airflow             pgtype.Text
+	InputVoltageMinV    pgtype.Numeric
+	InputVoltageMaxV    pgtype.Numeric
+	PhaseCount          pgtype.Int4
+	RatedPowerVa        pgtype.Numeric
+	OutputPowerW        pgtype.Numeric
+	OutletCount         pgtype.Int4
+	OutletType          pgtype.Text
+	TypicalPowerW       pgtype.Numeric
+	MaximumPowerW       pgtype.Numeric
+	PowerCondition      pgtype.Text
+}
+
 type CmdbInterfaceTemplate struct {
 	ModelRevisionID      uuid.UUID
 	TemplatePath         string
@@ -219,29 +245,44 @@ type CmdbModelBindingPeriod struct {
 	RecordedTo      pgtype.Timestamptz
 }
 
+type CmdbModelExtensionSchema struct {
+	SchemaID     uuid.UUID
+	Name         string
+	Version      string
+	CatalogScope string
+	TenantID     pgtype.UUID
+	Definition   []byte
+	SourceRef    string
+	CreatedAt    pgtype.Timestamptz
+}
+
 type CmdbModelRevision struct {
-	ModelRevisionID uuid.UUID
-	ModelID         uuid.UUID
-	VariantID       uuid.UUID
-	RevisionLabel   string
-	CatalogScope    string
-	TenantID        pgtype.UUID
-	OwnerScope      pgtype.UUID
-	State           string
-	UHeight         pgtype.Numeric
-	WidthMm         pgtype.Numeric
-	HeightMm        pgtype.Numeric
-	DepthMm         pgtype.Numeric
-	WeightKg        pgtype.Numeric
-	PowerW          pgtype.Numeric
-	GpuMemoryBytes  pgtype.Int8
-	GpuFormFactor   pgtype.Text
-	MigCapable      pgtype.Bool
-	Extensions      []byte
-	CreatedAt       pgtype.Timestamptz
-	CreatedBy       pgtype.UUID
-	PublishedAt     pgtype.Timestamptz
-	PublishedBy     pgtype.UUID
+	ModelRevisionID   uuid.UUID
+	ModelID           uuid.UUID
+	VariantID         uuid.UUID
+	RevisionLabel     string
+	CatalogScope      string
+	TenantID          pgtype.UUID
+	OwnerScope        pgtype.UUID
+	State             string
+	UHeight           pgtype.Numeric
+	WidthMm           pgtype.Numeric
+	HeightMm          pgtype.Numeric
+	DepthMm           pgtype.Numeric
+	WeightKg          pgtype.Numeric
+	PowerW            pgtype.Numeric
+	GpuMemoryBytes    pgtype.Int8
+	GpuFormFactor     pgtype.Text
+	MigCapable        pgtype.Bool
+	Extensions        []byte
+	CreatedAt         pgtype.Timestamptz
+	CreatedBy         pgtype.UUID
+	PublishedAt       pgtype.Timestamptz
+	PublishedBy       pgtype.UUID
+	ExtensionSchemaID pgtype.UUID
+	ReviewRequired    bool
+	OriginProjectID   pgtype.UUID
+	BasedOnRevisionID pgtype.UUID
 }
 
 type CmdbModelRevisionTransition struct {
@@ -295,6 +336,16 @@ type CmdbPendingAssetAccess struct {
 	PlannedAssetKey           string
 }
 
+type CmdbPortBreakoutMode struct {
+	ModelRevisionID               uuid.UUID
+	TemplatePath                  string
+	ModeName                      string
+	ChildCount                    int32
+	ChildSpeedBps                 int64
+	SourceSoftware                string
+	RequiresDisabledTemplatePaths []string
+}
+
 type CmdbPortTemplate struct {
 	ModelRevisionID      uuid.UUID
 	TemplatePath         string
@@ -305,6 +356,7 @@ type CmdbPortTemplate struct {
 	CatalogScope         string
 	TenantID             pgtype.UUID
 	OwnerScope           pgtype.UUID
+	Connector            pgtype.Text
 }
 
 type CmdbProductFamily struct {

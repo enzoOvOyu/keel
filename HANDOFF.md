@@ -299,3 +299,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实浏览器验收：UUID 精确匹配、历史时间未解析、恢复当前时间、Host 跳转、实际硬件 Tab、390px 查询 Sheet、桌面视觉及无页面异常；原规划资产创建/关联/编辑/查询/移动端回归通过。回归定位器改成唯一测试名称和目标行，避免与新硬件夹具混淆。夹具通过既有资产 API 建立 Host，并在独立数据库准备“已调解物理观察”的测试前置；这只证明读侧，绝不等同 Observation 业务入口已通过。
 - 已部署至 `keel-v2-dev`，开发数据库 goose 12，后端 readiness available，前端沿用 5174。未导入合成硬件至开发库；临时测试库/服务在收尾清理。用户已有未提交规范修改不纳入本次提交。
 - 明确未完成/紧接下一任务：`hardware.inventory` Observation 入库、authenticated producer/collector 校验、版本化权威策略与候选/冲突调解、事实变更事件/Outbox、实际槽位安装/替换和 Expected realization；随后 MIG epoch/父级、PCIe/NVLink/HCA/IB 关系与来源顺序。现阶段没有 UI/API 命令创建真实组件，开发库无已调解记录时应显示真实空状态。不得绕过上述入口，用型号模板/浏览器假数据填充，也不得将本次读侧子切片记为完整实际硬件写入闭环。
+
+### 2026-11-09 — 项目驱动型号候选与基础设施模板闭环
+
+- 将能力纳入当前 CMDB 交付：Global 预置路线保留，Tenant 型号支持项目来源、候选验证、提交人工审核、精确 Revision 发布、已有型号复用与资产绑定。未开发 Kickoff/Agent；项目来源不改变目录所有权或租户内复用边界。
+- 新工程 schema 13：强类型基础设施规格、端口 Breakout 能力、不可变扩展 Schema 注册及精确引用，候选审核要求和来源版本引用。交换机/机柜/PDU/UPS 规格按类别校验；扩展采用版本化 JSON Schema 验证与受控 JSONB，支持后续富化而非只允许固定字段。已发布工程内容不可变，来源和人审记录沿用现有流程。
+- OpenAPI 增加 extension-schema 列表/注册及类型化规格/Breakout/候选元数据；原 operation 保留，消费者引用同一精确 Model Revision 类型。后端、生成 Go/TS、共享前端与规范同步。消费端运行时仍待后续实现，不能将类型可生成等同消费场景已经交付。
+- SN5610 示例依据 NVIDIA 硬件/软件文档提供 64 OSFP + 2 SFP28 预期物理端口及 2×400/4×200 能力；不将所有 Breakout 模式同时实例化。需要邻端口禁用映射的 8×模式没有凭空录入。52U 示例仅确定 rack_height_u=52，不猜宽深/承重。两者仅供显式加载候选并人工审核，不自动作为全局正式种子。型号模板不保存设备实测状态或项目网络配置。
+- 共享 UI 提供分组规格、渐进端口/来源编辑、Schema 选择/登记、项目来源、人审说明和生命周期动作；复用现有组件和权限，双语、移动端保留。Variant 可选交换机、机柜、PDU、UPS 类别。
+- 验证通过：空库 goose 1–13；CMDB 集成（候选不得直接发布、审核发布、66 个预期端口、52U 未知字段、扩展类型拒绝/接受、跨租户拒绝、发布不可变）；Go 契约/HTTP 编译及 vet；实际生成/漂移检查；TS/生产构建；浏览器新模板→审核→发布→绑定及既有型号复制/升级回归各通过，390px 无溢出。ESLint 无错误，保留既有 RHF/TanStack 提示。
+- 已部署 keel-v2-dev/schema 13，后端 readiness available，前端沿用 5174。用户预先存在的规范改动不纳入提交。后续继续 Observation 入口、生产者鉴权与身份协调；当前实际硬件仍只有已实现的读侧，不能宣称 GPU 专项全部完成。

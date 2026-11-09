@@ -107,6 +107,9 @@ func (s *Service) previewRevision(w http.ResponseWriter, r *http.Request) error 
 		if err != nil {
 			return err
 		}
+		if p := data.Specification.Infrastructure; p != nil && p.Category != "other" && string(p.Category) != asset.AssetType {
+			out.Issues = append(out.Issues, contract.CmdbModelPreviewIssue{Code: "MODEL_CATEGORY_MISMATCH", FieldPath: "specification.infrastructure.category", Message: "Model category does not match asset", Blocking: true})
+		}
 		out.AssetId = &assetID
 		out.AssetRevision = &asset.Revision
 		if asset.ModelRevisionId != nil {

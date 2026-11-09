@@ -23,6 +23,8 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/model-extension-schemas":                              s.listExtensionSchemas,
+		"POST /cmdb/model-extension-schemas":                             s.createExtensionSchema,
 		"GET /cmdb/assets/{assetId}/components":                          s.listHardware,
 		"GET /cmdb/ci/{ciId}/relationships":                              s.hardwareRelationships,
 		"GET /cmdb/catalog":                                              s.catalogProjection,
@@ -53,7 +55,7 @@ func (s *Service) Register(m *http.ServeMux) {
 			i++
 		}
 		s.IAM.Route(m, path[:i]+" /api/v1"+path[i+1:], "", func(w http.ResponseWriter, r *http.Request) error {
-			if iam.Current(r).TenantID == nil && !strings.HasPrefix(r.URL.Path, "/api/v1/cmdb/models") && r.URL.Path != "/api/v1/cmdb/manufacturers" && r.URL.Path != "/api/v1/cmdb/catalog" {
+			if iam.Current(r).TenantID == nil && !strings.HasPrefix(r.URL.Path, "/api/v1/cmdb/models") && r.URL.Path != "/api/v1/cmdb/manufacturers" && r.URL.Path != "/api/v1/cmdb/catalog" && r.URL.Path != "/api/v1/cmdb/model-extension-schemas" {
 				return &iam.Failure{Status: 409, Code: "TENANT_CONTEXT_REQUIRED", Message: "Select a tenant first"}
 			}
 			err := h(w, r)

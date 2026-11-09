@@ -1202,5 +1202,72 @@
       "next_cursor": null,
       "asset_count_scope": "no_tenant_context"
     }
+  },
+  {
+    "name": "sn5610 infrastructure specification",
+    "schema": "CmdbModelSpecification",
+    "valid": true,
+    "value": {
+      "u_height": 2,
+      "height_mm": 88,
+      "width_mm": 438,
+      "depth_mm": 775,
+      "weight_kg": 26.9,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-4",
+        "switch_capacity_bps": 51200000000000,
+        "input_voltage_min_v": 200,
+        "input_voltage_max_v": 240,
+        "typical_power_w": 900,
+        "power_condition": "ATIS typical with passive cables; optical configuration consumption differs"
+      }
+    }
+  },
+  {
+    "name": "rack52u infrastructure specification",
+    "schema": "CmdbModelSpecification",
+    "valid": true,
+    "value": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "rack",
+        "rack_height_u": 52
+      }
+    }
+  },
+  {
+    "name": "Rack cannot carry switch capacity",
+    "schema": "CmdbInfrastructureProfile",
+    "valid": false,
+    "value": {
+      "schema_version": "cmdb.infrastructure.v1",
+      "category": "rack",
+      "rack_height_u": 52,
+      "switch_capacity_bps": 100
+    }
+  },
+  {
+    "name": "Model cannot carry device config",
+    "schema": "CmdbInfrastructureProfile",
+    "valid": false,
+    "value": {
+      "schema_version": "cmdb.infrastructure.v1",
+      "category": "switch",
+      "vlan": 100
+    }
+  },
+  {
+    "name": "Invalid zero breakout count",
+    "schema": "CmdbBreakoutMode",
+    "valid": false,
+    "value": {
+      "mode_name": "bad",
+      "child_count": 0,
+      "child_speed_bps": 400000000000,
+      "source_software": "5.18",
+      "requires_disabled_template_paths": []
+    }
   }
 ]

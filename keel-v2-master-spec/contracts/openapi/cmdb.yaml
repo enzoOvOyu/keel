@@ -37,6 +37,118 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/model-extension-schemas:
+    get:
+      operationId: cmdbListModelExtensionSchemas
+      summary: Versioned model extension schemas
+      tags:
+      - Model Catalog
+      x-permission-code: cmdb.models.read
+      x-scope: global catalog read for authenticated tenant members; global mutation
+        requires platform-scoped cmdb.models.manage; tenant catalog requires tenant-scoped
+        grant; request tenant_id is never authorization
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbModelExtensionSchemaPage'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            ETag:
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/XRequestId'
+      description: Register immutable typed low-frequency model schemas; ownership follows
+        catalog authorization. No remote schema resolution.
+      security:
+      - sessionCookie: []
+    post:
+      operationId: cmdbCreateModelExtensionSchema
+      summary: Versioned model extension schemas
+      tags:
+      - Model Catalog
+      x-permission-code: cmdb.models.manage
+      x-scope: global catalog read for authenticated tenant members; global mutation
+        requires platform-scoped cmdb.models.manage; tenant catalog requires tenant-scoped
+        grant; request tenant_id is never authorization
+      responses:
+        '201':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbModelExtensionSchemaResponse'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            ETag:
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbModelExtensionSchemaCreate'
+      x-transaction-boundary: Domain Service owns transaction; do not write CMDB tables
+        from other modules.
+      description: Register immutable typed low-frequency model schemas; ownership follows
+        catalog authorization. No remote schema resolution.
+      x-write-owner: CMDB Domain Service; callers must not write CMDB tables directly.
+      security:
+      - sessionCookie: []
+      x-conditional-permissions:
+        catalog_scope=global: platform.cmdb.models.manage
+        catalog_scope=tenant: cmdb.models.manage with explicit authorized tenant/project
+          binding
   /cmdb/catalog:
     get:
       operationId: cmdbListCatalog
@@ -4951,39 +5063,52 @@ components:
         revision_label:
           type: string
         specification:
-          $ref: "#/components/schemas/CmdbModelSpecification"
+          $ref: '#/components/schemas/CmdbModelSpecification'
         component_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbComponentTemplate"
+            $ref: '#/components/schemas/CmdbComponentTemplate'
         slot_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbSlotTemplate"
+            $ref: '#/components/schemas/CmdbSlotTemplate'
         interface_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbInterfaceTemplate"
+            $ref: '#/components/schemas/CmdbInterfaceTemplate'
         port_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbPortTemplate"
+            $ref: '#/components/schemas/CmdbPortTemplate'
         source_evidence:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbModelSourceEvidence"
+            $ref: '#/components/schemas/CmdbModelSourceEvidence'
         variant_id:
           type: string
           format: uuid
+        origin_project_id:
+          type: string
+          format: uuid
+          description: Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+        based_on_revision_id:
+          type: string
+          format: uuid
+          description: Readable source revision explicitly copied; no automatic updates.
+        initial_state:
+          type: string
+          enum:
+          - draft
+          - candidate
+          default: draft
       required:
-        - revision_label
-        - specification
-        - source_evidence
-        - variant_id
-      description:
-        Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level
-        evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core
-        identity/composition in extensions.
+      - revision_label
+      - specification
+      - source_evidence
+      - variant_id
+      description: Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence.
+        extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in
+        extensions.
     CmdbModelBindingCreate:
       type: object
       additionalProperties: false
@@ -11030,57 +11155,65 @@ components:
         catalog_scope:
           type: string
           enum:
-            - global
-            - tenant
+          - global
+          - tenant
         tenant_id:
           anyOf:
-            - type: string
-              format: uuid
-            - type: "null"
+          - type: string
+            format: uuid
+          - type: 'null'
         state:
           type: string
           enum:
-            - draft
-            - candidate
-            - pending_review
-            - published
-            - deprecated
+          - draft
+          - candidate
+          - pending_review
+          - published
+          - deprecated
         specification:
-          $ref: "#/components/schemas/CmdbModelSpecification"
+          $ref: '#/components/schemas/CmdbModelSpecification'
         source_evidence:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbModelSourceEvidence"
+            $ref: '#/components/schemas/CmdbModelSourceEvidence'
         created_at:
           type: string
           format: date-time
         component_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbComponentTemplate"
+            $ref: '#/components/schemas/CmdbComponentTemplate'
         slot_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbSlotTemplate"
+            $ref: '#/components/schemas/CmdbSlotTemplate'
         interface_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbInterfaceTemplate"
+            $ref: '#/components/schemas/CmdbInterfaceTemplate'
         port_templates:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbPortTemplate"
+            $ref: '#/components/schemas/CmdbPortTemplate'
+        origin_project_id:
+          type: string
+          format: uuid
+          description: Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+        based_on_revision_id:
+          type: string
+          format: uuid
+          description: Readable source revision explicitly copied; no automatic updates.
       required:
-        - model_revision_id
-        - model_id
-        - variant_id
-        - revision_label
-        - catalog_scope
-        - tenant_id
-        - state
-        - specification
-        - source_evidence
-        - created_at
+      - model_revision_id
+      - model_id
+      - variant_id
+      - revision_label
+      - catalog_scope
+      - tenant_id
+      - state
+      - specification
+      - source_evidence
+      - created_at
     CmdbModelBinding:
       type: object
       additionalProperties: false
@@ -11703,61 +11836,351 @@ components:
         - fields
         - next_cursor
         - has_more
+    CmdbModelExtensionSchemaCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        version:
+          type: string
+          minLength: 1
+        catalog_scope:
+          type: string
+          enum:
+          - global
+          - tenant
+        definition:
+          type: object
+          additionalProperties: true
+          description: Closed JSON Schema 2020-12 object; local references only; low-frequency
+            model extensions, never identity or observed/project intent.
+        source_ref:
+          type: string
+          minLength: 1
+      required:
+      - name
+      - version
+      - catalog_scope
+      - definition
+      - source_ref
+    CmdbModelExtensionSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        version:
+          type: string
+          minLength: 1
+        catalog_scope:
+          type: string
+          enum:
+          - global
+          - tenant
+        definition:
+          type: object
+          additionalProperties: true
+          description: Closed JSON Schema 2020-12 object; local references only; low-frequency
+            model extensions, never identity or observed/project intent.
+        source_ref:
+          type: string
+          minLength: 1
+        schema_id:
+          type: string
+          format: uuid
+        tenant_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - name
+      - version
+      - catalog_scope
+      - definition
+      - source_ref
+      - schema_id
+      - tenant_id
+      - created_at
+    CmdbModelExtensionSchemaResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CmdbModelExtensionSchema'
+      required:
+      - data
+    CmdbModelExtensionSchemaPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbModelExtensionSchema'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - next_cursor
+      - has_more
+    CmdbInfrastructureProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        schema_version:
+          type: string
+          enum:
+          - cmdb.infrastructure.v1
+        category:
+          type: string
+          enum:
+          - server
+          - gpu
+          - switch
+          - rack
+          - pdu
+          - ups
+          - other
+        switch_asic:
+          type: string
+          minLength: 1
+        airflow:
+          type: string
+          minLength: 1
+        power_condition:
+          type: string
+          minLength: 1
+        outlet_type:
+          type: string
+          minLength: 1
+        switch_capacity_bps:
+          type: integer
+          minimum: 1
+        rack_height_u:
+          type: integer
+          minimum: 1
+        phase_count:
+          type: integer
+          minimum: 1
+          enum:
+          - 1
+          - 3
+        outlet_count:
+          type: integer
+          minimum: 1
+        mounting_width_inches:
+          type: number
+          description: inches
+          exclusiveMinimum: 0
+        usable_depth_mm:
+          type: number
+          description: mm
+          exclusiveMinimum: 0
+        rail_depth_min_mm:
+          type: number
+          description: mm
+          exclusiveMinimum: 0
+        rail_depth_max_mm:
+          type: number
+          description: mm
+          exclusiveMinimum: 0
+        static_load_kg:
+          type: number
+          minimum: 0
+          description: kg
+        dynamic_load_kg:
+          type: number
+          minimum: 0
+          description: kg
+        input_voltage_min_v:
+          type: number
+          description: v
+          exclusiveMinimum: 0
+        input_voltage_max_v:
+          type: number
+          description: v
+          exclusiveMinimum: 0
+        rated_power_va:
+          type: number
+          description: va
+          exclusiveMinimum: 0
+        output_power_w:
+          type: number
+          description: w
+          exclusiveMinimum: 0
+        typical_power_w:
+          type: number
+          minimum: 0
+          description: w
+        maximum_power_w:
+          type: number
+          minimum: 0
+          description: w
+      required:
+      - schema_version
+      - category
+      allOf:
+      - if:
+          properties:
+            category:
+              not:
+                enum:
+                - switch
+          required:
+          - category
+        then:
+          not:
+            anyOf:
+            - required:
+              - switch_asic
+            - required:
+              - switch_capacity_bps
+      - if:
+          properties:
+            category:
+              not:
+                enum:
+                - rack
+          required:
+          - category
+        then:
+          not:
+            anyOf:
+            - required:
+              - rack_height_u
+            - required:
+              - mounting_width_inches
+            - required:
+              - usable_depth_mm
+            - required:
+              - rail_depth_min_mm
+            - required:
+              - rail_depth_max_mm
+            - required:
+              - static_load_kg
+            - required:
+              - dynamic_load_kg
+      - if:
+          properties:
+            category:
+              not:
+                enum:
+                - pdu
+                - ups
+          required:
+          - category
+        then:
+          not:
+            anyOf:
+            - required:
+              - phase_count
+            - required:
+              - rated_power_va
+            - required:
+              - output_power_w
+            - required:
+              - outlet_count
+            - required:
+              - outlet_type
+    CmdbBreakoutMode:
+      type: object
+      additionalProperties: false
+      properties:
+        mode_name:
+          type: string
+          minLength: 1
+        child_count:
+          type: integer
+          minimum: 2
+          maximum: 16
+        child_speed_bps:
+          type: integer
+          minimum: 1
+        source_software:
+          type: string
+          minLength: 1
+        requires_disabled_template_paths:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+      required:
+      - mode_name
+      - child_count
+      - child_speed_bps
+      - source_software
+      - requires_disabled_template_paths
     CmdbModelSpecification:
       type: object
       additionalProperties: false
       properties:
         u_height:
           anyOf:
-            - type: number
-              minimum: 0
-              multipleOf: 0.5
-            - type: "null"
+          - type: number
+            minimum: 0
+            multipleOf: 0.5
+          - type: 'null'
         width_mm:
           anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          - type: number
+            minimum: 0
+          - type: 'null'
         height_mm:
           anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          - type: number
+            minimum: 0
+          - type: 'null'
         depth_mm:
           anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          - type: number
+            minimum: 0
+          - type: 'null'
         weight_kg:
           anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          - type: number
+            minimum: 0
+          - type: 'null'
         power_w:
           anyOf:
-            - type: number
-              minimum: 0
-            - type: "null"
+          - type: number
+            minimum: 0
+          - type: 'null'
         gpu_memory_bytes:
           anyOf:
-            - type: integer
-              minimum: 0
-            - type: "null"
+          - type: integer
+            minimum: 0
+          - type: 'null'
         gpu_form_factor:
           anyOf:
-            - type: string
-              enum:
-                - sxm
-                - pcie
-                - other
-            - type: "null"
+          - type: string
+            enum:
+            - sxm
+            - pcie
+            - other
+          - type: 'null'
         mig_capable:
           anyOf:
-            - type: boolean
-            - type: "null"
+          - type: boolean
+          - type: 'null'
         extensions:
           type: object
           additionalProperties: true
+        infrastructure:
+          $ref: '#/components/schemas/CmdbInfrastructureProfile'
+        extension_schema_id:
+          type: string
+          format: uuid
       required: []
     CmdbComponentTemplate:
       type: object
@@ -11855,8 +12278,8 @@ components:
           type: string
         component_template_ref:
           anyOf:
-            - type: string
-            - type: "null"
+          - type: string
+          - type: 'null'
         name:
           type: string
         port_kind:
@@ -11866,12 +12289,22 @@ components:
           items:
             type: integer
             minimum: 0
+        connector:
+          type: string
+          minLength: 1
+        breakout_modes:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/CmdbBreakoutMode'
+          description: Supported capability alternatives, never configured state. Binding generates physical expected cages only,
+            not all alternatives simultaneously.
       required:
-        - template_path
-        - component_template_ref
-        - name
-        - port_kind
-        - supported_speed_bps
+      - template_path
+      - component_template_ref
+      - name
+      - port_kind
+      - supported_speed_bps
     CmdbModelSourceEvidence:
       type: object
       additionalProperties: false

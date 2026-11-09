@@ -445,4 +445,87 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if _, e := pool.Exec(ctx, `UPDATE cmdb.asset_version SET display_name='mutated' WHERE ci_id=$1`, id); e == nil {
 		t.Fatal("history mutation accepted")
 	}
+	// 项目驱动候选：SN5610 66 个物理端口，Breakout 仅为能力，不创建全部备选子端口。
+	samplesRaw, err := os.ReadFile("../../../../keel-v2-master-spec/04-cmdb/catalog-seed/infrastructure-model-examples.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var samples map[string]map[string]any
+	if err = json.Unmarshal(samplesRaw, &samples); err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []string{"sn5610", "rack52u"} {
+		sample := samples[kind]
+		newModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_name": kind, "catalog_scope": "tenant"}, "infra-model-"+kind, 0, 201)["data"].(map[string]any)["model_id"].(string)
+		variant := call(owner, "POST", "/cmdb/models/"+newModel+"/variants", map[string]any{"name": "evidence-backed", "entity_scope": "infrastructure"}, "infra-variant-"+kind, 0, 201)["data"].(map[string]any)["variant_id"].(string)
+		spec := sample["specification"].(map[string]any)
+		ports := sample["port_templates"].([]any)
+		evidence := []any{}
+		source := sample["sources"].([]any)[0].(map[string]any)
+		addEvidence := func(path string) {
+			evidence = append(evidence, map[string]any{"field_path": path, "source_url": source["url"], "source_title": source["title"], "source_revision": source["revision"], "applicable_variant_id": variant, "captured_at": now, "review_state": "pending_review"})
+		}
+		for k, v := range spec {
+			if k == "infrastructure" {
+				for f := range v.(map[string]any) {
+					if f != "schema_version" {
+						addEvidence("specification.infrastructure." + f)
+					}
+				}
+			} else {
+				addEvidence("specification." + k)
+			}
+		}
+		for _, p := range ports {
+			addEvidence("port_templates." + p.(map[string]any)["template_path"].(string))
+		}
+		candidate := map[string]any{"variant_id": variant, "revision_label": "C1", "initial_state": "candidate", "origin_project_id": pr, "specification": spec, "port_templates": ports, "source_evidence": evidence}
+		if kind == "rack52u" {
+			extension := call(owner, "POST", "/cmdb/model-extension-schemas", map[string]any{"name": "Rack finish", "version": "1", "catalog_scope": "tenant", "source_ref": "engineering specification fixture", "definition": map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{"paint_finish": map[string]any{"type": "string"}}, "required": []string{"paint_finish"}}}, "schema1", 0, 201)["data"].(map[string]any)
+			spec["extension_schema_id"] = extension["schema_id"]
+			spec["extensions"] = map[string]any{"paint_finish": 42}
+			call(owner, "POST", "/cmdb/models/"+newModel+"/revisions", candidate, "bad-extension", 0, 422)
+			spec["extensions"] = map[string]any{"paint_finish": "powder coated"}
+			addEvidence("specification.extensions.paint_finish")
+			candidate["source_evidence"] = evidence
+		}
+		rev := call(owner, "POST", "/cmdb/models/"+newModel+"/revisions", candidate, "infra-candidate-"+kind, 0, 201)["data"].(map[string]any)
+		if rev["state"] != "candidate" {
+			t.Fatal("candidate silently published")
+		}
+		path := "/cmdb/models/" + newModel + "/revisions/" + rev["model_revision_id"].(string)
+		call(owner, "GET", path, nil, "", 0, 200)
+		tag := lastETag
+		call(owner, "POST", path+"/transitions", map[string]any{"action": "publish", "confirmed": true, "approve_evidence": true}, "skip-review-"+kind, tag, 422)
+		call(owner, "POST", path+"/transitions", map[string]any{"action": "submit_review", "confirmed": true}, "review-"+kind, tag, 200)
+		tag = lastETag
+		call(owner, "POST", path+"/transitions", map[string]any{"action": "publish", "confirmed": true, "approve_evidence": true}, "publish-"+kind, tag, 200)
+		detail := call(owner, "GET", path, nil, "", 0, 200)["data"].(map[string]any)
+		cat := spec["infrastructure"].(map[string]any)["category"].(string)
+		asset := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "infrastructure fixture", "asset_type": cat, "fact_state": "planned", "provenance": body["provenance"]}, "infra-asset-"+kind, 0, 201)["data"].(map[string]any)
+		aid := asset["asset_id"].(string)
+		call(owner, "POST", "/cmdb/assets/"+aid+"/model-binding", map[string]any{"model_revision_id": rev["model_revision_id"]}, "infra-bind-"+kind, 1, 200)
+		if kind == "sn5610" {
+			var count int
+			_ = pool.QueryRow(ctx, `SELECT sum(quantity) FROM cmdb.expected_port WHERE asset_id=$1`, aid).Scan(&count)
+			if count != 66 {
+				t.Fatalf("expected physical cages %d", count)
+			}
+			p := detail["port_templates"].([]any)[0].(map[string]any)
+			if len(p["breakout_modes"].([]any)) != 2 {
+				t.Fatal("breakout capability dropped")
+			}
+		}
+		if kind == "rack52u" {
+			infra := detail["specification"].(map[string]any)["infrastructure"].(map[string]any)
+			if infra["rack_height_u"] != float64(52) || infra["usable_depth_mm"] != nil {
+				t.Fatal("52U geometry fabricated unknown dimensions")
+			}
+			if _, err := pool.Exec(ctx, `UPDATE cmdb.infrastructure_profile SET rack_height_u=54 WHERE model_revision_id=$1`, rev["model_revision_id"]); err == nil {
+				t.Fatal("published geometry mutable")
+			}
+		}
+		call(foreign, "GET", path, nil, "", 0, 404)
+	}
+
 }

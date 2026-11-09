@@ -38,9 +38,7 @@ func validateRevision(in contract.CmdbModelRevisionCreate) error {
 	if spec.GpuFormFactor != nil && *spec.GpuFormFactor != "sxm" && *spec.GpuFormFactor != "pcie" && *spec.GpuFormFactor != "other" {
 		return iam.Invalid
 	}
-	if spec.Extensions != nil && len(*spec.Extensions) > 0 {
-		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require an approved model extension schema")
-	}
+
 	paths := map[string]bool{}
 	path := func(v string) bool {
 		if strings.TrimSpace(v) == "" || paths[v] {
@@ -116,6 +114,11 @@ func validateRevision(in contract.CmdbModelRevisionCreate) error {
 			return iam.Invalid
 		}
 	}
+	for _, issue := range infrastructureIssues(contract.CmdbModelRevision{Specification: in.Specification, PortTemplates: in.PortTemplates}) {
+		if !strings.Contains(issue.Message, "required") {
+			return failure(422, issue.Code, issue.FieldPath+": "+issue.Message)
+		}
+	}
 	return nil
 }
 
@@ -174,6 +177,9 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 		if count != len(unique) {
 			return commandResult{}, failure(422, "MODEL_REVISION_UNAVAILABLE", "Component models must be published and visible in this catalog scope")
 		}
+		if e = s.validateModelExtensions(r, tx, in, tenant); e != nil {
+			return commandResult{}, e
+		}
 		id := uuid.New()
 		spec := in.Specification
 		var created time.Time
@@ -184,7 +190,16 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 		if e = s.copyTemplates(r, tx, id, tenant, string(model.CatalogScope), in); e != nil {
 			return commandResult{}, e
 		}
-		data := contract.CmdbModelRevision{ModelRevisionId: id, ModelId: modelID, VariantId: in.VariantId, RevisionLabel: in.RevisionLabel, CatalogScope: contract.CmdbModelRevisionCatalogScope(model.CatalogScope), TenantId: tenant, State: "draft", Specification: spec, SourceEvidence: in.SourceEvidence, CreatedAt: created, ComponentTemplates: in.ComponentTemplates, SlotTemplates: in.SlotTemplates, InterfaceTemplates: in.InterfaceTemplates, PortTemplates: in.PortTemplates}
+		if model.CatalogScope == "global" && in.OriginProjectId != nil {
+			return commandResult{}, failure(422, "TENANT_MODEL_REQUIRED", "Project evidence belongs to Tenant Catalog")
+		}
+		if e = s.saveInfrastructure(r, tx, id, in); e != nil {
+			return commandResult{}, e
+		}
+		data, e := readRevision(r, tx, modelID, id)
+		if e != nil {
+			return commandResult{}, e
+		}
 		raw, _ := json.Marshal(contract.CmdbModelRevisionResponse{Data: data})
 		return commandResult{ID: id, Body: raw, Status: 201}, nil
 	})
@@ -227,9 +242,9 @@ func (s *Service) copyTemplates(r *http.Request, tx pgx.Tx, id uuid.UUID, tenant
 	}
 	rows = [][]any{}
 	for _, v := range sliceOrEmpty(in.PortTemplates) {
-		rows = append(rows, []any{id, v.TemplatePath, v.ComponentTemplateRef, v.Name, v.PortKind, v.SupportedSpeedBps, scope, tenant})
+		rows = append(rows, []any{id, v.TemplatePath, v.ComponentTemplateRef, v.Name, v.PortKind, v.SupportedSpeedBps, scope, tenant, v.Connector})
 	}
-	if e := copyRows("port_template", []string{"model_revision_id", "template_path", "component_template_ref", "name", "port_kind", "supported_speed_bps", "catalog_scope", "tenant_id"}, rows); e != nil {
+	if e := copyRows("port_template", []string{"model_revision_id", "template_path", "component_template_ref", "name", "port_kind", "supported_speed_bps", "catalog_scope", "tenant_id", "connector"}, rows); e != nil {
 		return e
 	}
 	rows = [][]any{}

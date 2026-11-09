@@ -79,7 +79,7 @@ func (q *Queries) CMDBGetModel(ctx context.Context, arg CMDBGetModelParams) (Cmd
 }
 
 const cMDBGetModelRevision = `-- name: CMDBGetModelRevision :one
-SELECT model_revision_id, model_id, variant_id, revision_label, catalog_scope, tenant_id, owner_scope, state, u_height, width_mm, height_mm, depth_mm, weight_kg, power_w, gpu_memory_bytes, gpu_form_factor, mig_capable, extensions, created_at, created_by, published_at, published_by FROM cmdb.model_revision WHERE model_revision_id=$1 AND (tenant_id IS NULL OR tenant_id=$2::uuid)
+SELECT model_revision_id, model_id, variant_id, revision_label, catalog_scope, tenant_id, owner_scope, state, u_height, width_mm, height_mm, depth_mm, weight_kg, power_w, gpu_memory_bytes, gpu_form_factor, mig_capable, extensions, created_at, created_by, published_at, published_by, extension_schema_id, review_required, origin_project_id, based_on_revision_id FROM cmdb.model_revision WHERE model_revision_id=$1 AND (tenant_id IS NULL OR tenant_id=$2::uuid)
 `
 
 type CMDBGetModelRevisionParams struct {
@@ -113,6 +113,10 @@ func (q *Queries) CMDBGetModelRevision(ctx context.Context, arg CMDBGetModelRevi
 		&i.CreatedBy,
 		&i.PublishedAt,
 		&i.PublishedBy,
+		&i.ExtensionSchemaID,
+		&i.ReviewRequired,
+		&i.OriginProjectID,
+		&i.BasedOnRevisionID,
 	)
 	return i, err
 }

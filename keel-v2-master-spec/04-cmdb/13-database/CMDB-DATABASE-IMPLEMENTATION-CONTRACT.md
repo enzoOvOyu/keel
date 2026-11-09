@@ -174,3 +174,9 @@ NVSwitch and HCA are independently identifiable physical CIs; IB node GUID and p
 - Validate/commit repeats uniqueness checks inside the write transaction; DB constraints are final authority. Conflict aborts ALL assignments/revision/outbox of that draft. Idempotency receipt and changes commit atomically; recovery reads stored result and never creates a second revision.
 
 Required implementation cases: two hosts gpu_id=0; restart same GPU; same BDF different hosts; same MIG CI number under different GIs/epochs; provider UUID conflict; historical correction; cross-tenant endpoint; duplicate/concurrent IP; unicast/shared collision; half-U adjacency; published Release still reads old values after live observations.
+
+### Infrastructure catalog implementation
+
+Store typed model profile columns in `cmdb.infrastructure_profile` keyed by exact ModelRevision; store breakout modes in `cmdb.port_breakout_mode` with composite FK to the source PortTemplate. Enforce category, positive bounds, voltage/rail/power ranges and immutable published content. Revision origin project is a tenant-scoped FK; based-on Revision is a provenance link whose visibility is checked by the Domain Service. Existing Expected port rows reference the exact immutable source template and require no duplicate mutable capability store. Category mismatch must reject asset binding. Candidate validation/publication reuse the catalog service; no new workflow engine or arbitrary EAV fields.
+
+Low-frequency extensions use `model_extension_schema` (immutable closed JSON Schema, scope, source and version); `model_revision.extension_schema_id` references it, and the existing controlled `extensions JSONB` is validated by the domain service. Core switch/geometry/electrical values remain typed columns. Published revisions and registered schema definitions cannot be rewritten; no unconstrained schema-less enrichment path is introduced.

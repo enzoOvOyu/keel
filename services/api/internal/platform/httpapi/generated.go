@@ -1030,6 +1030,72 @@ func (e CmdbIdentityLookupResponseOutcome) Valid() bool {
 	}
 }
 
+// Defines values for CmdbInfrastructureProfileCategory.
+const (
+	CmdbInfrastructureProfileCategoryGpu    CmdbInfrastructureProfileCategory = "gpu"
+	CmdbInfrastructureProfileCategoryOther  CmdbInfrastructureProfileCategory = "other"
+	CmdbInfrastructureProfileCategoryPdu    CmdbInfrastructureProfileCategory = "pdu"
+	CmdbInfrastructureProfileCategoryRack   CmdbInfrastructureProfileCategory = "rack"
+	CmdbInfrastructureProfileCategoryServer CmdbInfrastructureProfileCategory = "server"
+	CmdbInfrastructureProfileCategorySwitch CmdbInfrastructureProfileCategory = "switch"
+	CmdbInfrastructureProfileCategoryUps    CmdbInfrastructureProfileCategory = "ups"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfileCategory enum.
+func (e CmdbInfrastructureProfileCategory) Valid() bool {
+	switch e {
+	case CmdbInfrastructureProfileCategoryGpu:
+		return true
+	case CmdbInfrastructureProfileCategoryOther:
+		return true
+	case CmdbInfrastructureProfileCategoryPdu:
+		return true
+	case CmdbInfrastructureProfileCategoryRack:
+		return true
+	case CmdbInfrastructureProfileCategoryServer:
+		return true
+	case CmdbInfrastructureProfileCategorySwitch:
+		return true
+	case CmdbInfrastructureProfileCategoryUps:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfilePhaseCount.
+const (
+	N1 CmdbInfrastructureProfilePhaseCount = 1
+	N3 CmdbInfrastructureProfilePhaseCount = 3
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfilePhaseCount enum.
+func (e CmdbInfrastructureProfilePhaseCount) Valid() bool {
+	switch e {
+	case N1:
+		return true
+	case N3:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfileSchemaVersion.
+const (
+	CmdbInfrastructureV1 CmdbInfrastructureProfileSchemaVersion = "cmdb.infrastructure.v1"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfileSchemaVersion enum.
+func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
+	switch e {
+	case CmdbInfrastructureV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbLifecycleState.
 const (
 	CmdbLifecycleStateCommissioned CmdbLifecycleState = "commissioned"
@@ -1102,6 +1168,42 @@ func (e CmdbModelCreateCatalogScope) Valid() bool {
 	case CmdbModelCreateCatalogScopeGlobal:
 		return true
 	case CmdbModelCreateCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelExtensionSchemaCatalogScope.
+const (
+	CmdbModelExtensionSchemaCatalogScopeGlobal CmdbModelExtensionSchemaCatalogScope = "global"
+	CmdbModelExtensionSchemaCatalogScopeTenant CmdbModelExtensionSchemaCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelExtensionSchemaCatalogScope enum.
+func (e CmdbModelExtensionSchemaCatalogScope) Valid() bool {
+	switch e {
+	case CmdbModelExtensionSchemaCatalogScopeGlobal:
+		return true
+	case CmdbModelExtensionSchemaCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelExtensionSchemaCreateCatalogScope.
+const (
+	CmdbModelExtensionSchemaCreateCatalogScopeGlobal CmdbModelExtensionSchemaCreateCatalogScope = "global"
+	CmdbModelExtensionSchemaCreateCatalogScopeTenant CmdbModelExtensionSchemaCreateCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelExtensionSchemaCreateCatalogScope enum.
+func (e CmdbModelExtensionSchemaCreateCatalogScope) Valid() bool {
+	switch e {
+	case CmdbModelExtensionSchemaCreateCatalogScopeGlobal:
+		return true
+	case CmdbModelExtensionSchemaCreateCatalogScopeTenant:
 		return true
 	default:
 		return false
@@ -1210,6 +1312,24 @@ func (e CmdbModelRevisionState) Valid() bool {
 	case CmdbModelRevisionStatePendingReview:
 		return true
 	case CmdbModelRevisionStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelRevisionCreateInitialState.
+const (
+	CmdbModelRevisionCreateInitialStateCandidate CmdbModelRevisionCreateInitialState = "candidate"
+	CmdbModelRevisionCreateInitialStateDraft     CmdbModelRevisionCreateInitialState = "draft"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelRevisionCreateInitialState enum.
+func (e CmdbModelRevisionCreateInitialState) Valid() bool {
+	switch e {
+	case CmdbModelRevisionCreateInitialStateCandidate:
+		return true
+	case CmdbModelRevisionCreateInitialStateDraft:
 		return true
 	default:
 		return false
@@ -1902,31 +2022,31 @@ func (e CmdbProvisionSlotsPageSection) Valid() bool {
 
 // Defines values for CmdbRackHierarchyNodeLevel.
 const (
-	Datacenter CmdbRackHierarchyNodeLevel = "datacenter"
-	Pod        CmdbRackHierarchyNodeLevel = "pod"
-	Rack       CmdbRackHierarchyNodeLevel = "rack"
-	Region     CmdbRackHierarchyNodeLevel = "region"
-	Room       CmdbRackHierarchyNodeLevel = "room"
-	Row        CmdbRackHierarchyNodeLevel = "row"
-	Site       CmdbRackHierarchyNodeLevel = "site"
+	CmdbRackHierarchyNodeLevelDatacenter CmdbRackHierarchyNodeLevel = "datacenter"
+	CmdbRackHierarchyNodeLevelPod        CmdbRackHierarchyNodeLevel = "pod"
+	CmdbRackHierarchyNodeLevelRack       CmdbRackHierarchyNodeLevel = "rack"
+	CmdbRackHierarchyNodeLevelRegion     CmdbRackHierarchyNodeLevel = "region"
+	CmdbRackHierarchyNodeLevelRoom       CmdbRackHierarchyNodeLevel = "room"
+	CmdbRackHierarchyNodeLevelRow        CmdbRackHierarchyNodeLevel = "row"
+	CmdbRackHierarchyNodeLevelSite       CmdbRackHierarchyNodeLevel = "site"
 )
 
 // Valid indicates whether the value is a known member of the CmdbRackHierarchyNodeLevel enum.
 func (e CmdbRackHierarchyNodeLevel) Valid() bool {
 	switch e {
-	case Datacenter:
+	case CmdbRackHierarchyNodeLevelDatacenter:
 		return true
-	case Pod:
+	case CmdbRackHierarchyNodeLevelPod:
 		return true
-	case Rack:
+	case CmdbRackHierarchyNodeLevelRack:
 		return true
-	case Region:
+	case CmdbRackHierarchyNodeLevelRegion:
 		return true
-	case Room:
+	case CmdbRackHierarchyNodeLevelRoom:
 		return true
-	case Row:
+	case CmdbRackHierarchyNodeLevelRow:
 		return true
-	case Site:
+	case CmdbRackHierarchyNodeLevelSite:
 		return true
 	default:
 		return false
@@ -3579,6 +3699,15 @@ type CmdbAuthorityPolicy struct {
 // CmdbAuthorityPolicySchemaVersion defines model for CmdbAuthorityPolicy.SchemaVersion.
 type CmdbAuthorityPolicySchemaVersion string
 
+// CmdbBreakoutMode defines model for CmdbBreakoutMode.
+type CmdbBreakoutMode struct {
+	ChildCount                    int      `json:"child_count"`
+	ChildSpeedBps                 int      `json:"child_speed_bps"`
+	ModeName                      string   `json:"mode_name"`
+	RequiresDisabledTemplatePaths []string `json:"requires_disabled_template_paths"`
+	SourceSoftware                string   `json:"source_software"`
+}
+
 // CmdbBulkItemResult defines model for CmdbBulkItemResult.
 type CmdbBulkItemResult struct {
 	ConflictRefs *[]openapi_types.UUID    `json:"conflict_refs,omitempty"`
@@ -4454,6 +4583,65 @@ type CmdbIdentityLookupResponse struct {
 // CmdbIdentityLookupResponseOutcome defines model for CmdbIdentityLookupResponse.Outcome.
 type CmdbIdentityLookupResponseOutcome string
 
+// CmdbInfrastructureProfile defines model for CmdbInfrastructureProfile.
+type CmdbInfrastructureProfile struct {
+	Airflow  *string                           `json:"airflow,omitempty"`
+	Category CmdbInfrastructureProfileCategory `json:"category"`
+
+	// DynamicLoadKg kg
+	DynamicLoadKg *float32 `json:"dynamic_load_kg,omitempty"`
+
+	// InputVoltageMaxV v
+	InputVoltageMaxV *float32 `json:"input_voltage_max_v,omitempty"`
+
+	// InputVoltageMinV v
+	InputVoltageMinV *float32 `json:"input_voltage_min_v,omitempty"`
+
+	// MaximumPowerW w
+	MaximumPowerW *float32 `json:"maximum_power_w,omitempty"`
+
+	// MountingWidthInches inches
+	MountingWidthInches *float32 `json:"mounting_width_inches,omitempty"`
+	OutletCount         *int     `json:"outlet_count,omitempty"`
+	OutletType          *string  `json:"outlet_type,omitempty"`
+
+	// OutputPowerW w
+	OutputPowerW   *float32                             `json:"output_power_w,omitempty"`
+	PhaseCount     *CmdbInfrastructureProfilePhaseCount `json:"phase_count,omitempty"`
+	PowerCondition *string                              `json:"power_condition,omitempty"`
+	RackHeightU    *int                                 `json:"rack_height_u,omitempty"`
+
+	// RailDepthMaxMm mm
+	RailDepthMaxMm *float32 `json:"rail_depth_max_mm,omitempty"`
+
+	// RailDepthMinMm mm
+	RailDepthMinMm *float32 `json:"rail_depth_min_mm,omitempty"`
+
+	// RatedPowerVa va
+	RatedPowerVa  *float32                               `json:"rated_power_va,omitempty"`
+	SchemaVersion CmdbInfrastructureProfileSchemaVersion `json:"schema_version"`
+
+	// StaticLoadKg kg
+	StaticLoadKg      *float32 `json:"static_load_kg,omitempty"`
+	SwitchAsic        *string  `json:"switch_asic,omitempty"`
+	SwitchCapacityBps *int     `json:"switch_capacity_bps,omitempty"`
+
+	// TypicalPowerW w
+	TypicalPowerW *float32 `json:"typical_power_w,omitempty"`
+
+	// UsableDepthMm mm
+	UsableDepthMm *float32 `json:"usable_depth_mm,omitempty"`
+}
+
+// CmdbInfrastructureProfileCategory defines model for CmdbInfrastructureProfile.Category.
+type CmdbInfrastructureProfileCategory string
+
+// CmdbInfrastructureProfilePhaseCount defines model for CmdbInfrastructureProfile.PhaseCount.
+type CmdbInfrastructureProfilePhaseCount int
+
+// CmdbInfrastructureProfileSchemaVersion defines model for CmdbInfrastructureProfile.SchemaVersion.
+type CmdbInfrastructureProfileSchemaVersion string
+
 // CmdbInterface defines model for CmdbInterface.
 type CmdbInterface struct {
 	CiId           openapi_types.UUID  `json:"ci_id"`
@@ -4557,6 +4745,49 @@ type CmdbModelCreate struct {
 // CmdbModelCreateCatalogScope defines model for CmdbModelCreate.CatalogScope.
 type CmdbModelCreateCatalogScope string
 
+// CmdbModelExtensionSchema defines model for CmdbModelExtensionSchema.
+type CmdbModelExtensionSchema struct {
+	CatalogScope CmdbModelExtensionSchemaCatalogScope `json:"catalog_scope"`
+	CreatedAt    time.Time                            `json:"created_at"`
+
+	// Definition Closed JSON Schema 2020-12 object; local references only; low-frequency model extensions, never identity or observed/project intent.
+	Definition map[string]interface{} `json:"definition"`
+	Name       string                 `json:"name"`
+	SchemaId   openapi_types.UUID     `json:"schema_id"`
+	SourceRef  string                 `json:"source_ref"`
+	TenantId   *openapi_types.UUID    `json:"tenant_id"`
+	Version    string                 `json:"version"`
+}
+
+// CmdbModelExtensionSchemaCatalogScope defines model for CmdbModelExtensionSchema.CatalogScope.
+type CmdbModelExtensionSchemaCatalogScope string
+
+// CmdbModelExtensionSchemaCreate defines model for CmdbModelExtensionSchemaCreate.
+type CmdbModelExtensionSchemaCreate struct {
+	CatalogScope CmdbModelExtensionSchemaCreateCatalogScope `json:"catalog_scope"`
+
+	// Definition Closed JSON Schema 2020-12 object; local references only; low-frequency model extensions, never identity or observed/project intent.
+	Definition map[string]interface{} `json:"definition"`
+	Name       string                 `json:"name"`
+	SourceRef  string                 `json:"source_ref"`
+	Version    string                 `json:"version"`
+}
+
+// CmdbModelExtensionSchemaCreateCatalogScope defines model for CmdbModelExtensionSchemaCreate.CatalogScope.
+type CmdbModelExtensionSchemaCreateCatalogScope string
+
+// CmdbModelExtensionSchemaPage defines model for CmdbModelExtensionSchemaPage.
+type CmdbModelExtensionSchemaPage struct {
+	HasMore    bool                       `json:"has_more"`
+	Items      []CmdbModelExtensionSchema `json:"items"`
+	NextCursor *string                    `json:"next_cursor"`
+}
+
+// CmdbModelExtensionSchemaResponse defines model for CmdbModelExtensionSchemaResponse.
+type CmdbModelExtensionSchemaResponse struct {
+	Data CmdbModelExtensionSchema `json:"data"`
+}
+
 // CmdbModelListResponse defines model for CmdbModelListResponse.
 type CmdbModelListResponse struct {
 	HasMore    bool        `json:"has_more"`
@@ -4615,20 +4846,25 @@ type CmdbModelResponse struct {
 
 // CmdbModelRevision defines model for CmdbModelRevision.
 type CmdbModelRevision struct {
+	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
+	BasedOnRevisionId  *openapi_types.UUID           `json:"based_on_revision_id,omitempty"`
 	CatalogScope       CmdbModelRevisionCatalogScope `json:"catalog_scope"`
 	ComponentTemplates *[]CmdbComponentTemplate      `json:"component_templates,omitempty"`
 	CreatedAt          time.Time                     `json:"created_at"`
 	InterfaceTemplates *[]CmdbInterfaceTemplate      `json:"interface_templates,omitempty"`
 	ModelId            openapi_types.UUID            `json:"model_id"`
 	ModelRevisionId    openapi_types.UUID            `json:"model_revision_id"`
-	PortTemplates      *[]CmdbPortTemplate           `json:"port_templates,omitempty"`
-	RevisionLabel      string                        `json:"revision_label"`
-	SlotTemplates      *[]CmdbSlotTemplate           `json:"slot_templates,omitempty"`
-	SourceEvidence     []CmdbModelSourceEvidence     `json:"source_evidence"`
-	Specification      CmdbModelSpecification        `json:"specification"`
-	State              CmdbModelRevisionState        `json:"state"`
-	TenantId           *openapi_types.UUID           `json:"tenant_id"`
-	VariantId          openapi_types.UUID            `json:"variant_id"`
+
+	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
+	RevisionLabel   string                    `json:"revision_label"`
+	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification   CmdbModelSpecification    `json:"specification"`
+	State           CmdbModelRevisionState    `json:"state"`
+	TenantId        *openapi_types.UUID       `json:"tenant_id"`
+	VariantId       openapi_types.UUID        `json:"variant_id"`
 }
 
 // CmdbModelRevisionCatalogScope defines model for CmdbModelRevision.CatalogScope.
@@ -4639,15 +4875,24 @@ type CmdbModelRevisionState string
 
 // CmdbModelRevisionCreate Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions.
 type CmdbModelRevisionCreate struct {
-	ComponentTemplates *[]CmdbComponentTemplate  `json:"component_templates,omitempty"`
-	InterfaceTemplates *[]CmdbInterfaceTemplate  `json:"interface_templates,omitempty"`
-	PortTemplates      *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
-	RevisionLabel      string                    `json:"revision_label"`
-	SlotTemplates      *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
-	SourceEvidence     []CmdbModelSourceEvidence `json:"source_evidence"`
-	Specification      CmdbModelSpecification    `json:"specification"`
-	VariantId          openapi_types.UUID        `json:"variant_id"`
+	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
+	BasedOnRevisionId  *openapi_types.UUID                  `json:"based_on_revision_id,omitempty"`
+	ComponentTemplates *[]CmdbComponentTemplate             `json:"component_templates,omitempty"`
+	InitialState       *CmdbModelRevisionCreateInitialState `json:"initial_state,omitempty"`
+	InterfaceTemplates *[]CmdbInterfaceTemplate             `json:"interface_templates,omitempty"`
+
+	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
+	RevisionLabel   string                    `json:"revision_label"`
+	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification   CmdbModelSpecification    `json:"specification"`
+	VariantId       openapi_types.UUID        `json:"variant_id"`
 }
+
+// CmdbModelRevisionCreateInitialState defines model for CmdbModelRevisionCreate.InitialState.
+type CmdbModelRevisionCreateInitialState string
 
 // CmdbModelRevisionListResponse defines model for CmdbModelRevisionListResponse.
 type CmdbModelRevisionListResponse struct {
@@ -4691,16 +4936,18 @@ type CmdbModelSourceEvidenceReviewState string
 
 // CmdbModelSpecification defines model for CmdbModelSpecification.
 type CmdbModelSpecification struct {
-	DepthMm        *float32                             `json:"depth_mm,omitempty"`
-	Extensions     *map[string]interface{}              `json:"extensions,omitempty"`
-	GpuFormFactor  *CmdbModelSpecificationGpuFormFactor `json:"gpu_form_factor,omitempty"`
-	GpuMemoryBytes *int                                 `json:"gpu_memory_bytes,omitempty"`
-	HeightMm       *float32                             `json:"height_mm,omitempty"`
-	MigCapable     *bool                                `json:"mig_capable,omitempty"`
-	PowerW         *float32                             `json:"power_w,omitempty"`
-	UHeight        *float32                             `json:"u_height,omitempty"`
-	WeightKg       *float32                             `json:"weight_kg,omitempty"`
-	WidthMm        *float32                             `json:"width_mm,omitempty"`
+	DepthMm           *float32                             `json:"depth_mm,omitempty"`
+	ExtensionSchemaId *openapi_types.UUID                  `json:"extension_schema_id,omitempty"`
+	Extensions        *map[string]interface{}              `json:"extensions,omitempty"`
+	GpuFormFactor     *CmdbModelSpecificationGpuFormFactor `json:"gpu_form_factor,omitempty"`
+	GpuMemoryBytes    *int                                 `json:"gpu_memory_bytes,omitempty"`
+	HeightMm          *float32                             `json:"height_mm,omitempty"`
+	Infrastructure    *CmdbInfrastructureProfile           `json:"infrastructure,omitempty"`
+	MigCapable        *bool                                `json:"mig_capable,omitempty"`
+	PowerW            *float32                             `json:"power_w,omitempty"`
+	UHeight           *float32                             `json:"u_height,omitempty"`
+	WeightKg          *float32                             `json:"weight_kg,omitempty"`
+	WidthMm           *float32                             `json:"width_mm,omitempty"`
 }
 
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
@@ -4908,11 +5155,14 @@ type CmdbPortListResponse struct {
 
 // CmdbPortTemplate defines model for CmdbPortTemplate.
 type CmdbPortTemplate struct {
-	ComponentTemplateRef *string `json:"component_template_ref"`
-	Name                 string  `json:"name"`
-	PortKind             string  `json:"port_kind"`
-	SupportedSpeedBps    []int   `json:"supported_speed_bps"`
-	TemplatePath         string  `json:"template_path"`
+	// BreakoutModes Supported capability alternatives, never configured state. Binding generates physical expected cages only, not all alternatives simultaneously.
+	BreakoutModes        *[]CmdbBreakoutMode `json:"breakout_modes,omitempty"`
+	ComponentTemplateRef *string             `json:"component_template_ref"`
+	Connector            *string             `json:"connector,omitempty"`
+	Name                 string              `json:"name"`
+	PortKind             string              `json:"port_kind"`
+	SupportedSpeedBps    []int               `json:"supported_speed_bps"`
+	TemplatePath         string              `json:"template_path"`
 }
 
 // CmdbPrefix defines model for CmdbPrefix.
@@ -7177,6 +7427,26 @@ type CmdbListManufacturersParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListModelExtensionSchemasParams defines parameters for CmdbListModelExtensionSchemas.
+type CmdbListModelExtensionSchemasParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbCreateModelExtensionSchemaParams defines parameters for CmdbCreateModelExtensionSchema.
+type CmdbCreateModelExtensionSchemaParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbListModelsParams defines parameters for CmdbListModels.
 type CmdbListModelsParams struct {
 	Cursor          *Cursor                           `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -7865,6 +8135,9 @@ type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
 
 // CmdbDecideIdentityConflictJSONRequestBody defines body for CmdbDecideIdentityConflict for application/json ContentType.
 type CmdbDecideIdentityConflictJSONRequestBody = CmdbIdentityConflictDecision
+
+// CmdbCreateModelExtensionSchemaJSONRequestBody defines body for CmdbCreateModelExtensionSchema for application/json ContentType.
+type CmdbCreateModelExtensionSchemaJSONRequestBody = CmdbModelExtensionSchemaCreate
 
 // CmdbCreateModelJSONRequestBody defines body for CmdbCreateModel for application/json ContentType.
 type CmdbCreateModelJSONRequestBody = CmdbModelCreate
@@ -9722,6 +9995,12 @@ type ServerInterface interface {
 	// CmdbListManufacturers 厂商列表 / List manufacturers
 	// (GET /cmdb/manufacturers)
 	CmdbListManufacturers(w http.ResponseWriter, r *http.Request, params CmdbListManufacturersParams)
+	// CmdbListModelExtensionSchemas Versioned model extension schemas
+	// (GET /cmdb/model-extension-schemas)
+	CmdbListModelExtensionSchemas(w http.ResponseWriter, r *http.Request, params CmdbListModelExtensionSchemasParams)
+	// CmdbCreateModelExtensionSchema Versioned model extension schemas
+	// (POST /cmdb/model-extension-schemas)
+	CmdbCreateModelExtensionSchema(w http.ResponseWriter, r *http.Request, params CmdbCreateModelExtensionSchemaParams)
 	// CmdbListModels 型号列表 / List models
 	// (GET /cmdb/models)
 	CmdbListModels(w http.ResponseWriter, r *http.Request, params CmdbListModelsParams)
@@ -16569,6 +16848,160 @@ func (siw *ServerInterfaceWrapper) CmdbListManufacturers(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListModelExtensionSchemas operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListModelExtensionSchemas(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListModelExtensionSchemasParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListModelExtensionSchemas(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbCreateModelExtensionSchema operation middleware
+func (siw *ServerInterfaceWrapper) CmdbCreateModelExtensionSchema(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbCreateModelExtensionSchemaParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbCreateModelExtensionSchema(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbListModels operation middleware
 func (siw *ServerInterfaceWrapper) CmdbListModels(w http.ResponseWriter, r *http.Request) {
 
@@ -22288,6 +22721,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/identity/conflicts/{conflictId}/decision", wrapper.CmdbDecideIdentityConflict)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/identity/lookup", wrapper.CmdbLookupIdentity)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/manufacturers", wrapper.CmdbListManufacturers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/model-extension-schemas", wrapper.CmdbListModelExtensionSchemas)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/model-extension-schemas", wrapper.CmdbCreateModelExtensionSchema)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models", wrapper.CmdbListModels)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models", wrapper.CmdbCreateModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}", wrapper.CmdbGetModel)

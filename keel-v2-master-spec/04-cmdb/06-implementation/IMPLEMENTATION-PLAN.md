@@ -130,3 +130,7 @@
 
 
 GPU P0 acceptance is required before DCGM/Kubernetes adapters: input any GPU UUID and resolve the same physical GPU CI, host asset, model and current/historical aliases. Runtime allocation ingestion is read-only and does not place CMDB in scheduler write path.
+
+## 当前 P3/P4 必须包含：项目驱动基础设施型号
+
+在 CMDB 首版验收前贯通 Tenant Model Candidate → 类型/来源校验 → 人工审核 → 不可变 Revision 发布 → 已有型号复用与项目资产绑定。复用现有目录状态机与 UI，不另建审批产品；Global 标准服务器/GPU 种子路线保留。实现 switch Port/Breakout capabilities、rack Geometry、PDU/UPS typed profile，SN5610 与仅已知 52U 的机柜作为示例；验证 Expected 端口与精确型号引用，无实际状态/项目配置混入。对应治理 §11、OpenAPI 的 infrastructure/Breakout schemas。此任务属于主计划 P3/P4，与 GPU 专项 P0–P3 编号无关；不开发 Kickoff Agent/页面。

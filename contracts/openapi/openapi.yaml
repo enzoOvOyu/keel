@@ -35,6 +35,8 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
       remain Kickoff-owned.
 paths:
+  /cmdb/model-extension-schemas:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1model-extension-schemas
   /cmdb/catalog:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1catalog
   /health:

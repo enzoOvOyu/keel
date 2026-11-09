@@ -13,7 +13,7 @@ import (
 
 // 每个实际填写的规格或模板都要有精确来源；未知字段不要求编造值。
 func modelEvidenceIssues(v contract.CmdbModelRevision, approving bool) []contract.CmdbModelPreviewIssue {
-	issues := []contract.CmdbModelPreviewIssue{}
+	issues := infrastructureIssues(v)
 	covered := map[string]bool{}
 	pending := map[string]bool{}
 	for _, e := range v.SourceEvidence {
@@ -33,10 +33,32 @@ func modelEvidenceIssues(v contract.CmdbModelRevision, approving bool) []contrac
 	_ = json.Unmarshal(raw, &spec)
 	fields := []string{}
 	for name, value := range spec {
+		if name == "extension_schema_id" {
+			continue
+		}
+		if name == "extensions" {
+			if obj, ok := value.(map[string]any); ok {
+				for k := range obj {
+					fields = append(fields, "specification.extensions."+k)
+				}
+			}
+			continue
+		}
 		if name == "extensions" {
 			if obj, ok := value.(map[string]any); ok && len(obj) == 0 {
 				continue
 			}
+		}
+		if name == "infrastructure" {
+			if obj, ok := value.(map[string]any); ok {
+				for k := range obj {
+					if k == "schema_version" {
+						continue
+					}
+					fields = append(fields, "specification.infrastructure."+k)
+				}
+			}
+			continue
 		}
 		fields = append(fields, "specification."+name)
 	}
@@ -129,7 +151,21 @@ func (s *Service) transitionRevision(w http.ResponseWriter, r *http.Request) err
 		if next == "" {
 			return commandResult{}, failure(409, "MODEL_STATE_CONFLICT", "This revision does not allow the requested transition")
 		}
+		if next == "pending_review" {
+			for _, issue := range modelEvidenceIssues(data, false) {
+				if issue.Blocking {
+					return commandResult{}, failure(422, issue.Code, issue.FieldPath+": "+issue.Message)
+				}
+			}
+		}
 		if next == "published" {
+			var reviewRequired bool
+			if err = tx.QueryRow(r.Context(), `SELECT review_required FROM cmdb.model_revision WHERE model_revision_id=$1`, id).Scan(&reviewRequired); err != nil {
+				return commandResult{}, err
+			}
+			if reviewRequired && data.State != "pending_review" {
+				return commandResult{}, failure(422, "MODEL_REVIEW_REQUIRED", "Submit candidate for human review before publication")
+			}
 			if in.ApproveEvidence == nil || !*in.ApproveEvidence {
 				return commandResult{}, failure(422, "EVIDENCE_CONFIRMATION_REQUIRED", "Confirm the displayed source evidence")
 			}

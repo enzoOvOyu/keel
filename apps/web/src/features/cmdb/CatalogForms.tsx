@@ -1,3 +1,11 @@
+import { ModelExtensions } from "./ModelExtensions";
+import "./infrastructure-i18n";
+import examples from "../../../../../keel-v2-master-spec/04-cmdb/catalog-seed/infrastructure-model-examples.json";
+import {
+  InfrastructureProfile,
+  BreakoutEditor,
+  type Infrastructure,
+} from "./InfrastructureProfile";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { useRef, useState } from "react";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
@@ -216,9 +224,13 @@ export function CatalogIdentityForm({
                           "baseboard",
                           "server_system",
                           "rack_scale_system",
+                          "switch_system",
+                          "rack",
+                          "pdu",
+                          "ups",
                         ].map((v) => (
                           <SelectItem key={v} value={v}>
-                            {t("catalog." + v)}
+                            {t(["infra.scope_" + v, "catalog." + v])}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -341,6 +353,18 @@ const revisionSchema = z.object({
   ),
   ports: z.array(
     z.object({
+      connector: z.string().optional(),
+      breakouts: z
+        .array(
+          z.object({
+            mode_name: z.string().min(1),
+            child_count: z.number().int().min(2).max(16),
+            child_speed_bps: z.number().int().positive(),
+            source_software: z.string().min(1),
+            requires_disabled_template_paths: z.array(z.string()),
+          }),
+        )
+        .optional(),
       path: z.string().trim().min(1),
       name: z.string().trim().min(1),
       kind: z.string().trim().min(1),
@@ -415,6 +439,18 @@ export function CatalogRevisionForm({
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const [infrastructure, setInfrastructure] = useState<
+    Infrastructure | undefined
+  >(base?.specification.infrastructure);
+  const [extensionSchema, setExtensionSchema] = useState(
+    base?.specification.extension_schema_id || "",
+  );
+  const [extensionValues, setExtensionValues] = useState(
+    JSON.stringify(base?.specification.extensions || {}, null, 2),
+  );
+  const [originProject, setOriginProject] = useState(false);
+  const [portPage, setPortPage] = useState(0);
+  const [sourceLimit, setSourceLimit] = useState(10);
   const form = useForm<RevisionValues>({
     resolver: zodResolver(revisionSchema),
     defaultValues: {
@@ -467,6 +503,8 @@ export function CatalogRevisionForm({
           name: c.name,
           kind: c.port_kind,
           parent: c.component_template_ref || "",
+          connector: c.connector || "",
+          breakouts: c.breakout_modes || [],
           speeds: c.supported_speed_bps.map((n) => n / 1e9).join(", "),
         })) || [],
       sources:
@@ -492,6 +530,48 @@ export function CatalogRevisionForm({
     .watch("slots")
     .map((c) => c.path)
     .filter(Boolean);
+  const applyExample = (kind: "sn5610" | "rack52u") => {
+    const ex = examples[kind];
+    componentRows.replace([]);
+    slots.replace([]);
+    interfaces.replace([]);
+    form.setValue("gpu_form_factor", "");
+    form.setValue("mig_capable", "");
+    setInfrastructure(ex.specification.infrastructure as Infrastructure);
+    setPortPage(0);
+    for (const k of numericFields)
+      form.setValue(
+        k,
+        String((ex.specification as Record<string, unknown>)[k] ?? ""),
+      );
+    ports.replace(
+      ex.port_templates.map((p) => ({
+        path: p.template_path,
+        name: p.name,
+        kind: p.port_kind,
+        parent: "",
+        connector: p.connector,
+        breakouts: p.breakout_modes,
+        speeds: p.supported_speed_bps.map((n) => n / 1e9).join(", "),
+      })),
+    );
+    form.setValue("source_url", ex.sources[0].url);
+    form.setValue("source_title", ex.sources[0].title);
+    form.setValue("source_revision", ex.sources[0].revision);
+    sources.replace(
+      ex.port_templates.flatMap((p) =>
+        ex.sources
+          .filter((_, i) => i === 0 || i === 2)
+          .map((src) => ({
+            field_path: "port_templates." + p.template_path,
+            source_url: src.url,
+            source_title: src.title,
+            source_revision: src.revision,
+            unit: "",
+          })),
+      ),
+    );
+  };
   const save = useMutation({
     mutationFn: async (v: RevisionValues) => {
       const specification: components["schemas"]["CmdbModelSpecification"] = {};
@@ -500,6 +580,15 @@ export function CatalogRevisionForm({
       }
       if (v.gpu_form_factor) specification.gpu_form_factor = v.gpu_form_factor;
       if (v.mig_capable) specification.mig_capable = v.mig_capable === "true";
+      if (infrastructure) specification.infrastructure = infrastructure;
+      if (extensionSchema) {
+        specification.extension_schema_id = extensionSchema;
+        try {
+          specification.extensions = JSON.parse(extensionValues);
+        } catch {
+          throw new APIError("EXTENSION_VALUE_INVALID");
+        }
+      }
       const components = v.components.map((c) => ({
         template_path: c.path,
         component_type: c.type,
@@ -526,12 +615,26 @@ export function CatalogRevisionForm({
         name: c.name,
         port_kind: c.kind,
         component_template_ref: c.parent || null,
+        connector: c.connector || undefined,
+        breakout_modes: c.breakouts || [],
         supported_speed_bps: c.speeds
           ? c.speeds.split(",").map((n) => Number(n) * 1e9)
           : [],
       }));
       const paths = [
-        ...Object.keys(specification).map((k) => "specification." + k),
+        ...Object.keys(specification).flatMap((k) =>
+          k === "extension_schema_id"
+            ? []
+            : k === "infrastructure"
+              ? Object.keys(infrastructure || {})
+                  .filter((k) => k !== "schema_version")
+                  .map((k) => "specification.infrastructure." + k)
+              : k === "extensions"
+                ? Object.keys(specification.extensions || {}).map(
+                    (k) => "specification.extensions." + k,
+                  )
+                : ["specification." + k],
+        ),
         ...components.map((c) => "component_templates." + c.template_path),
         ...slot_templates.map((c) => "slot_templates." + c.template_path),
         ...interface_templates.map(
@@ -583,6 +686,11 @@ export function CatalogRevisionForm({
           });
       }
       const body = {
+        initial_state: infrastructure
+          ? ("candidate" as const)
+          : ("draft" as const),
+        origin_project_id: originProject ? scope[1] || undefined : undefined,
+        based_on_revision_id: base?.model_revision_id,
         variant_id: v.variant_id,
         revision_label: v.revision_label,
         specification,
@@ -668,6 +776,46 @@ export function CatalogRevisionForm({
           onSubmit={form.handleSubmit((v) => save.mutate(v))}
         >
           <fieldset disabled={save.isPending} className="space-y-7">
+            <section className="space-y-3 rounded-lg border p-4">
+              <p className="text-sm text-muted-foreground">
+                {t("infra.exampleHelp")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => applyExample("sn5610")}
+                >
+                  NVIDIA SN5610
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => applyExample("rack52u")}
+                >
+                  52U
+                </Button>
+              </div>
+              {scope[1] && (
+                <label className="flex gap-2 text-sm">
+                  <Checkbox
+                    checked={originProject}
+                    onCheckedChange={(v) => setOriginProject(v === true)}
+                  />
+                  {t("infra.projectOrigin")}
+                </label>
+              )}
+            </section>
+            <ModelExtensions
+              schemaId={extensionSchema}
+              value={extensionValues}
+              onSchema={setExtensionSchema}
+              onValue={setExtensionValues}
+            />
+            <InfrastructureProfile
+              value={infrastructure}
+              onChange={setInfrastructure}
+            />
             <section className="grid gap-4 sm:grid-cols-2">
               <Field
                 label={t("catalog.variant")}
@@ -1035,27 +1183,68 @@ export function CatalogRevisionForm({
                   {t("catalog.addPort")}
                 </Button>
               </div>
-              {ports.fields.map((row, i) => (
-                <div key={row.id} className="rounded-lg border p-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {(["path", "name", "kind", "speeds"] as const).map((k) => (
-                      <Field
-                        key={k}
-                        label={t("catalog." + k)}
-                        error={!!form.formState.errors.ports?.[i]?.[k]}
-                      >
-                        <Input {...form.register(`ports.${i}.${k}`)} />
-                      </Field>
-                    ))}
-                    {reference(
-                      `ports.${i}.parent`,
-                      componentPaths,
-                      t("catalog.parentComponent"),
-                    )}
-                  </div>
-                  {remove(() => ports.remove(i))}
-                </div>
-              ))}
+              {ports.fields
+                .slice(portPage * 10, portPage * 10 + 10)
+                .map((row, localIndex) => {
+                  const i = portPage * 10 + localIndex;
+                  return (
+                    <div
+                      key={row.id}
+                      className="space-y-3 rounded-lg border p-4"
+                    >
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {(["path", "name", "kind", "speeds"] as const).map(
+                          (k) => (
+                            <Field
+                              key={k}
+                              label={t("catalog." + k)}
+                              error={!!form.formState.errors.ports?.[i]?.[k]}
+                            >
+                              <Input {...form.register(`ports.${i}.${k}`)} />
+                            </Field>
+                          ),
+                        )}
+                        {reference(
+                          `ports.${i}.parent`,
+                          componentPaths,
+                          t("catalog.parentComponent"),
+                        )}
+                        <Field label={t("infra.connector")}>
+                          <Input {...form.register(`ports.${i}.connector`)} />
+                        </Field>
+                      </div>
+                      <Controller
+                        name={`ports.${i}.breakouts`}
+                        control={form.control}
+                        render={({ field }) => (
+                          <BreakoutEditor
+                            value={field.value || []}
+                            onChange={field.onChange}
+                          />
+                        )}
+                      />
+                      {remove(() => ports.remove(i))}
+                    </div>
+                  );
+                })}
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={portPage === 0}
+                  onClick={() => setPortPage((p) => p - 1)}
+                >
+                  {t("cm.first")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={(portPage + 1) * 10 >= ports.fields.length}
+                  onClick={() => setPortPage((p) => p + 1)}
+                >
+                  {t("cm.next")}
+                </Button>
+              </div>
             </section>
             <section className="space-y-4 border-t pt-5">
               <h3 className="font-semibold">{t("catalog.sources")}</h3>
@@ -1092,7 +1281,7 @@ export function CatalogRevisionForm({
               <p className="text-xs text-muted-foreground">
                 {t("catalog.fieldEvidenceHelp")}
               </p>
-              {sources.fields.map((row, i) => (
+              {sources.fields.slice(0, sourceLimit).map((row, i) => (
                 <div key={row.id} className="rounded-lg border p-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     {(
@@ -1134,6 +1323,16 @@ export function CatalogRevisionForm({
                 <p role="alert" className="text-sm text-destructive">
                   {t("catalog.confirmApplicability")}
                 </p>
+              )}
+              {sources.fields.length > sourceLimit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setSourceLimit((n) => n + 10)}
+                >
+                  {t("catalog.loadMore")} · {t("catalog.sources")} (
+                  {sources.fields.length})
+                </Button>
               )}
             </section>
           </fieldset>

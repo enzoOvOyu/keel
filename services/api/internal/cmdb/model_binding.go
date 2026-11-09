@@ -68,6 +68,15 @@ func (s *Service) bindModel(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return commandResult{}, err
 		}
+		if p := model.Specification.Infrastructure; p != nil && p.Category != "other" {
+			var kind string
+			if err = tx.QueryRow(r.Context(), `SELECT asset_type FROM cmdb.asset WHERE ci_id=$1 AND tenant_id=$2`, assetID, tenant).Scan(&kind); err != nil {
+				return commandResult{}, err
+			}
+			if kind != string(p.Category) {
+				return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Choose a model matching the asset category")
+			}
+		}
 		items := expectedTemplates(model)
 		var recorded time.Time
 		if err = tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&recorded); err != nil {

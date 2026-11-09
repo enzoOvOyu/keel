@@ -1,3 +1,9 @@
+import { Input } from "@keel/ui/components/input";
+import "./infrastructure-i18n";
+import {
+  InfrastructureProfile,
+  BreakoutDetails,
+} from "./InfrastructureProfile";
 import { CatalogRows, CatalogStatus } from "./CatalogTables";
 import {
   TemplateDetails,
@@ -97,7 +103,12 @@ export function ModelCatalog({
               cursor: list.cursor,
               limit: 50,
               state: (params.get("state") || undefined) as
-                "draft" | "published" | "deprecated" | undefined,
+                | "draft"
+                | "candidate"
+                | "pending_review"
+                | "published"
+                | "deprecated"
+                | undefined,
             },
           },
         }),
@@ -260,7 +271,14 @@ export function ModelCatalog({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {["all", "draft", "published", "deprecated"].map((v) => (
+            {[
+              "all",
+              "draft",
+              "candidate",
+              "pending_review",
+              "published",
+              "deprecated",
+            ].map((v) => (
               <SelectItem value={v} key={v}>
                 {t("catalog." + v)}
               </SelectItem>
@@ -359,8 +377,9 @@ export function ModelDetail() {
   const engineering = useEngineering();
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const [reviewReason, setReviewReason] = useState("");
   const [confirmation, setConfirmation] = useState<{
-    action: "publish" | "deprecate";
+    action: "publish" | "deprecate" | "submit_review" | "return_to_draft";
     key: string;
     etag: string;
   } | null>(null);
@@ -421,6 +440,7 @@ export function ModelDetail() {
               action: confirmation.action,
               confirmed: true,
               approve_evidence: confirmation.action === "publish",
+              reason: reviewReason.trim() || undefined,
             },
           },
         ),
@@ -579,6 +599,41 @@ export function ModelDetail() {
             {t("catalog.loadMore")} · {t("catalog.variant")}
           </Button>
         )}
+        {data?.state === "pending_review" && allowed && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              transition.reset();
+              setReviewReason("");
+              setConfirmation({
+                action: "return_to_draft",
+                key: crypto.randomUUID(),
+                etag: revision.data!.etag,
+              });
+            }}
+          >
+            {t("infra.return_to_draft")}
+          </Button>
+        )}
+        {data?.state === "draft" &&
+          !data.specification.infrastructure &&
+          allowed && (
+            <Button
+              variant="outline"
+              disabled={blocked || preview.isPending || preview.isError}
+              onClick={() => {
+                transition.reset();
+                setReviewReason("");
+                setConfirmation({
+                  action: "submit_review",
+                  key: crypto.randomUUID(),
+                  etag: revision.data!.etag,
+                });
+              }}
+            >
+              {t("infra.submit_review")}
+            </Button>
+          )}
         <div className="flex-1" />
         {data && allowed && data.state !== "deprecated" && (
           <Button
@@ -591,8 +646,17 @@ export function ModelDetail() {
             }
             onClick={() => {
               transition.reset();
+              setReviewReason("");
               setConfirmation({
-                action: data.state === "published" ? "deprecate" : "publish",
+                action:
+                  data.state === "published"
+                    ? "deprecate"
+                    : data.state === "pending_review"
+                      ? "publish"
+                      : data.state === "candidate" ||
+                          data.specification.infrastructure
+                        ? "submit_review"
+                        : "publish",
                 key: crypto.randomUUID(),
                 etag: revision.data!.etag,
               });
@@ -601,7 +665,11 @@ export function ModelDetail() {
             {t(
               data.state === "published"
                 ? "catalog.deprecate"
-                : "catalog.publish",
+                : data.state !== "pending_review" &&
+                    (data.state === "candidate" ||
+                      data.specification.infrastructure)
+                  ? "infra.submit_review"
+                  : "catalog.publish",
             )}
           </Button>
         )}
@@ -656,6 +724,17 @@ export function ModelDetail() {
             <TabsTrigger value="assets">{t("catalog.assets")}</TabsTrigger>
           </TabsList>
           <TabsContent value="specs" className="mt-6">
+            <InfrastructureProfile value={data.specification.infrastructure} />
+            {data.specification.extensions &&
+              Object.keys(data.specification.extensions).length > 0 && (
+                <section className="my-5 space-y-3">
+                  <h3 className="font-semibold">{t("infra.extensions")}</h3>
+                  <pre className="overflow-x-auto rounded-lg border bg-surface p-4 text-sm">
+                    {JSON.stringify(data.specification.extensions, null, 2)}
+                  </pre>
+                </section>
+              )}
+
             <dl className="grid gap-x-12 gap-y-5 rounded-lg border bg-surface p-6 sm:grid-cols-2 lg:grid-cols-3">
               {(
                 [
@@ -669,28 +748,41 @@ export function ModelDetail() {
                   "gpu_form_factor",
                   "mig_capable",
                 ] as const
-              ).map((k) => (
-                <div key={k}>
-                  <dt className="text-xs text-muted-foreground">
-                    {t("catalog." + k)}
-                  </dt>
-                  <dd className="mt-1.5 text-sm font-medium tabular-nums">
-                    {data.specification[k] == null
-                      ? t("catalog.unknown")
-                      : typeof data.specification[k] === "boolean"
-                        ? t(
-                            data.specification[k]
-                              ? "catalog.yes"
-                              : "catalog.no",
-                          )
-                        : String(data.specification[k])}
-                  </dd>
-                </div>
-              ))}
+              )
+                .filter(
+                  (k) =>
+                    !data.specification.infrastructure ||
+                    ["gpu", "server", "other"].includes(
+                      data.specification.infrastructure.category,
+                    ) ||
+                    (!k.startsWith("gpu_") &&
+                      k !== "mig_capable" &&
+                      (k !== "u_height" ||
+                        data.specification.infrastructure.category !== "rack")),
+                )
+                .map((k) => (
+                  <div key={k}>
+                    <dt className="text-xs text-muted-foreground">
+                      {t("catalog." + k)}
+                    </dt>
+                    <dd className="mt-1.5 text-sm font-medium tabular-nums">
+                      {data.specification[k] == null
+                        ? t("catalog.unknown")
+                        : typeof data.specification[k] === "boolean"
+                          ? t(
+                              data.specification[k]
+                                ? "catalog.yes"
+                                : "catalog.no",
+                            )
+                          : String(data.specification[k])}
+                    </dd>
+                  </div>
+                ))}
             </dl>
           </TabsContent>
           <TabsContent value="templates" className="mt-6">
             <TemplateDetails data={data} />
+            <BreakoutDetails ports={data.port_templates || []} />
           </TabsContent>
           <TabsContent value="capabilities" className="mt-6">
             <CapabilityDetails data={data} />
@@ -759,20 +851,18 @@ export function ModelDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {t(
-                confirmation?.action === "deprecate"
-                  ? "catalog.deprecate"
-                  : "catalog.publish",
-              )}
+              {t("infra." + (confirmation?.action || "publish"))}
             </DialogTitle>
             <DialogDescription>
-              {t(
-                confirmation?.action === "deprecate"
-                  ? "catalog.deprecateHelp"
-                  : "catalog.publishHelp",
-              )}
+              {t("infra." + (confirmation?.action || "publish") + "Help")}
             </DialogDescription>
           </DialogHeader>
+          <Input
+            aria-label={t("infra.reviewReason")}
+            placeholder={t("infra.reviewReason")}
+            value={reviewReason}
+            onChange={(e) => setReviewReason(e.target.value)}
+          />
           <ErrorNotice error={transition.error} />
           {transition.isError && (
             <Button
@@ -798,11 +888,7 @@ export function ModelDetail() {
               onClick={() => transition.mutate()}
             >
               {transition.isPending && <Loader2 className="animate-spin" />}
-              {t(
-                confirmation?.action === "deprecate"
-                  ? "catalog.deprecate"
-                  : "catalog.publish",
-              )}
+              {t("infra." + (confirmation?.action || "publish"))}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -288,3 +288,7 @@ The database implementation contract `04-cmdb/13-database/CMDB-DATABASE-IMPLEMEN
 - Asset `asset_id`, component `component_id`, interface `interface_id`, port `port_id` are API/domain aliases of the same CI UUID, not separate generated IDs.
 - One `external_ref` table stores all external identities for every CI type. Do not create a second `AssetIdentifier` table.
 - A model-generated Expected Component is a `ComponentExpectation`, not a physical CI. A discovered component gets its own CI and a realization relation.
+
+### Infrastructure model profiles and candidates (CMDB first delivery)
+
+ModelRevision may carry `specification.infrastructure` (`cmdb.infrastructure.v1`): switch ASIC/capacity, rack usable U/mounting width/depth/rails/load or PDU/UPS electrical ratings. The closed OpenAPI schema defines units and category restrictions. These are model capabilities, not device observations or project intent. PortTemplate adds connector and conditional breakout alternatives; Expected port identity remains the exact source template path, never every breakout child at once. Rack usable U is distinct from chassis external height. Candidate, optional origin project and based-on revision belong to the existing versioned catalog identity; approved publication never changes already bound revisions. See catalog governance §11 for workflow and evidence semantics.
