@@ -103,12 +103,12 @@ func (h *HTTP) SetCookie(w http.ResponseWriter, raw string) {
 	http.SetCookie(w, &http.Cookie{Name: "keel_session", Value: raw, Path: "/", HttpOnly: true, Secure: h.Secure, SameSite: http.SameSiteLaxMode, MaxAge: age})
 }
 func (h *HTTP) origin(r *http.Request) bool {
-	o := r.Header.Get("Origin")
-	u, err := url.Parse(h.PublicURL)
-	if err != nil {
+	u, err := url.Parse(r.Header.Get("Origin"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
 		return false
 	}
-	return o == u.Scheme+"://"+u.Host
+	// 跟随浏览器实际访问的 Host，不限制部署地址；代理须保留 Host，不能信任任意转发头。
+	return strings.EqualFold(u.Host, r.Host)
 }
 func (h *HTTP) Route(mux *http.ServeMux, pattern, permission string, fn func(http.ResponseWriter, *http.Request) error) {
 	mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {

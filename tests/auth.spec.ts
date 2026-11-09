@@ -43,3 +43,24 @@ test("invalid credentials remain on login without exposing account details", asy
     await page.evaluate(() => localStorage.getItem("csrf_token")),
   ).toBeNull();
 });
+
+test("security rejection explains access policy instead of blaming credentials", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        code: "FORBIDDEN",
+        message: "FORBIDDEN",
+        details: {},
+        request_id: "origin-regression",
+      },
+    }),
+  );
+  await page.goto("/login");
+  await page.getByLabel("用户名", { exact: true }).fill("synthetic-user");
+  await page.getByLabel("密码", { exact: true }).fill("synthetic-password");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("安全策略拒绝");
+});

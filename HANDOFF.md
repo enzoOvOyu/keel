@@ -105,3 +105,13 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 - Knowledge Pack/Skill、项目业务、基础设施执行不在本阶段。下一阶段为 Project/Deployment；开始前按阶段规范读取其文档。
 - UI 验收在开发库留下带 `UI` 前缀的测试租户/角色；会话文件仅保存在忽略的 `.keys/`。真实凭证、主密钥、环境文件不提交。
 - 用户自行修改的 `AGENTS.md` 和阶段规范保留在工作区，不纳入本次工程提交。未执行远端 CI 或推送。
+
+## 登录访问地址修复 — 2026-11-09
+
+用户要求不配置访问地址限制。原先 0.0.0.0 监听与固定 localhost Origin 校验不一致，导致通过其他地址登录时返回 403；Vite 字符串代理配置还会默认改写 Host。
+
+- 登录同源校验改为匹配实际请求 Host，不使用 `KEEL_PUBLIC_URL` 白名单；保留 CSRF、Cookie 和跨站请求拒绝。
+- Vite 允许任意访问 Host，并显式 `changeOrigin: false` 保留原 Host。
+- 登录页面分别提示安全策略拒绝、频率限制和凭证失败。API/数据库契约无变化。
+- 空库集成/race、静态检查通过；通过代理模拟 IP/域名 Host 的真实登录与退出均为 200；127.0.0.1 地址下 4 条浏览器登录测试通过。容器已更新，密码未修改。
+- `KEEL_PUBLIC_URL` 仍用于可选 OIDC 回调和邀请链接的规范地址，不再限制登录访问地址。

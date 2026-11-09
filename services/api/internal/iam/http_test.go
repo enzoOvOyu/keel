@@ -16,6 +16,7 @@ func exerciseHTTP(t *testing.T, s *Service, password string, ta, tb uuid.UUID) {
 	mux := http.NewServeMux()
 	h.Register(mux)
 	server := httptest.NewServer(mux)
+	h.PublicURL = server.URL
 	defer server.Close()
 	client := server.Client()
 	var cookie *http.Cookie
@@ -147,5 +148,32 @@ func exerciseHTTP(t *testing.T, s *Service, password string, ta, tb uuid.UUID) {
 	roleBody["permissions"] = []string{"platform.roles.manage"}
 	if status, _ = request("POST", "/api/v1/tenants/"+ta.String()+"/roles", roleBody, h.PublicURL, csrf); status != 403 {
 		t.Fatal("tenant permission escalation")
+	}
+}
+
+func TestOriginFollowsAccessHost(t *testing.T) {
+	h := &HTTP{PublicURL: "http://localhost:5174"}
+	for _, test := range []struct {
+		host, origin string
+		want         bool
+	}{
+		{"localhost:5174", "http://localhost:5174", true},
+		{"127.0.0.1:5174", "http://127.0.0.1:5174", true},
+		{"192.0.2.10:5174", "http://192.0.2.10:5174", true},
+		{"keel.example.test:5174", "http://keel.example.test:5174", true},
+		{"keel.example.test", "https://keel.example.test", true},
+		{"[2001:db8::1]:5174", "http://[2001:db8::1]:5174", true},
+		{"192.0.2.10:5174", "http://evil.test", false},
+		{"192.0.2.10:5174", "http://192.0.2.10:9999", false},
+		{"192.0.2.10:5174", "", false},
+		{"192.0.2.10:5174", "null", false},
+		{"192.0.2.10:5174", "http://evil@192.0.2.10:5174", false},
+	} {
+		r := httptest.NewRequest("POST", "http://"+test.host+"/api/v1/auth/login", nil)
+		r.Header.Set("Origin", test.origin)
+		r.Header.Set("X-Forwarded-Host", "evil.test")
+		if got := h.origin(r); got != test.want {
+			t.Errorf("host=%s origin=%s got=%v", test.host, test.origin, got)
+		}
 	}
 }

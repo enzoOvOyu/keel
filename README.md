@@ -87,4 +87,4 @@ UI 测试首次运行会完成开发管理员的强制改密，并同步更新�
 
 OIDC 使用发现、Authorization Code + PKCE、签名/issuer/audience/nonce/state 校验及显式 subject 绑定；不根据同名邮箱自动关联。没有配置真实 IdP/SMTP，不声称完成其部署联调。邮件重置依赖 SMTP，当前使用本地登录、主动改密和受控邀请。密码策略固定至少 12 字符、Argon2id，session 默认 8 小时（可配置 1–24 小时）、空闲 30 分钟。保留本地恢复入口。
 
-`KEEL_PUBLIC_URL` 必须与浏览器使用的 origin 完全相同（开发默认 `http://localhost:5174`）；生产启用 HTTPS/安全 Cookie。出站仅允许 HTTPS，禁用重定向和代理，DNS 解析后检查地址；私有 Provider/IdP 必须由部署显式设置 `KEEL_TRUSTED_EGRESS_HOSTS`。MinIO 的 HTTP 仅限开发栈内受信主机。
+登录不限制固定 IP/域名；同源校验比较浏览器 Origin 与实际请求 Host，反向代理须保留原 Host。`KEEL_PUBLIC_URL` 用于 OIDC 回调及邀请链接的规范地址，不作为登录地址白名单。生产启用 HTTPS/安全 Cookie。出站仅允许 HTTPS，禁用重定向和代理，DNS 解析后检查地址；私有 Provider/IdP 必须由部署显式设置 `KEEL_TRUSTED_EGRESS_HOSTS`。MinIO 的 HTTP 仅限开发栈内受信主机。

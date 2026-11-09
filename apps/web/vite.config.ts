@@ -14,7 +14,13 @@ export default defineConfig({
   },
   server: {
     host: "0.0.0.0",
+    allowedHosts: true,
     port: 5173,
-    proxy: { "/api": process.env.API_PROXY_TARGET || "http://localhost:8082" },
+    proxy: {
+      "/api": {
+        target: process.env.API_PROXY_TARGET || "http://localhost:8082",
+        changeOrigin: false,
+      },
+    },
   },
 });

@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { api, unwrap } from "@keel/api-client/index";
+import { api, unwrap, APIError } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import {
@@ -63,8 +63,17 @@ export function Login() {
                   navigate(
                     data.user.must_change_password ? "/change-password" : "/",
                   );
-                } catch {
-                  setError(t("loginFailed"));
+                } catch (error) {
+                  const code = error instanceof APIError ? error.code : "";
+                  setError(
+                    t(
+                      code === "FORBIDDEN"
+                        ? "loginDenied"
+                        : code === "RATE_LIMITED"
+                          ? "loginRateLimited"
+                          : "loginFailed",
+                    ),
+                  );
                 }
               })}
             >

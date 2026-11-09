@@ -24,6 +24,14 @@ const pairs: Record<string, [string, string]> = {
   loginDescription: ["Keel 工程交付平台", "Keel engineering delivery"],
   username: ["用户名", "Username"],
   password: ["密码", "Password"],
+  loginDenied: [
+    "登录请求被安全策略拒绝，请核对访问地址或联系管理员。",
+    "Sign-in was denied by security policy. Check the access URL or contact your administrator.",
+  ],
+  loginRateLimited: [
+    "登录尝试过于频繁，请稍后重试。",
+    "Too many sign-in attempts. Please try again later.",
+  ],
   loginFailed: [
     "无法登录，请检查凭据或稍后重试",
     "Unable to sign in. Check credentials or try again later.",
