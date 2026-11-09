@@ -160,6 +160,17 @@ type CmdbModelRevision struct {
 	PublishedBy     pgtype.UUID
 }
 
+type CmdbModelRevisionTransition struct {
+	TransitionID    uuid.UUID
+	ModelRevisionID uuid.UUID
+	FromState       string
+	ToState         string
+	ActorID         uuid.UUID
+	Reason          string
+	RecordedAt      pgtype.Timestamptz
+	ContentEtag     string
+}
+
 type CmdbModelSourceEvidence struct {
 	EvidenceID          uuid.UUID
 	ModelRevisionID     uuid.UUID

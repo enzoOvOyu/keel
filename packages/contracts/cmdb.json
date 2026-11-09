@@ -1191,6 +1191,104 @@
       }
     },
     "/cmdb/models/{modelId}/revisions": {
+      "get": {
+        "operationId": "cmdbListModelRevisions",
+        "summary": "List exact model revisions",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.read",
+        "x-scope": "Parent Model determines catalog scope. Global reads require active tenant membership or platform.cmdb.models.manage; tenant reads require cmdb.models.read. Writes require platform.cmdb.models.manage for global or cmdb.models.manage in authorized tenant/project context for tenant. Never trust request tenant IDs.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelRevisionListResponse"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque revision state/content token; pass unchanged to If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "variant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "candidate",
+                "pending_review",
+                "published",
+                "deprecated"
+              ]
+            }
+          }
+        ],
+        "description": "List exact model revisions",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
       "post": {
         "operationId": "cmdbCreateModelRevision",
         "summary": "创建型号修订 / Create model revision",
@@ -1289,6 +1387,286 @@
           "catalog_scope=global": "platform.cmdb.models.manage",
           "catalog_scope=tenant": "cmdb.models.manage with explicit authorized tenant/project binding"
         }
+      }
+    },
+    "/cmdb/models/{modelId}/revisions/{revisionId}": {
+      "get": {
+        "operationId": "cmdbGetModelRevision",
+        "summary": "Read an exact model revision",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.read",
+        "x-scope": "Parent Model determines catalog scope. Global reads require active tenant membership or platform.cmdb.models.manage; tenant reads require cmdb.models.read. Writes require platform.cmdb.models.manage for global or cmdb.models.manage in authorized tenant/project context for tenant. Never trust request tenant IDs.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelRevisionResponse"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque revision state/content token; pass unchanged to If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Read this exact Revision, including typed templates and evidence. Never resolve latest. ETag pins content and lifecycle state.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/cmdb/models/{modelId}/revisions/{revisionId}/transitions": {
+      "post": {
+        "operationId": "cmdbTransitionModelRevision",
+        "summary": "Confirm a model revision lifecycle transition",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.manage",
+        "x-scope": "Parent Model determines catalog scope. Global reads require active tenant membership or platform.cmdb.models.manage; tenant reads require cmdb.models.read. Writes require platform.cmdb.models.manage for global or cmdb.models.manage in authorized tenant/project context for tenant. Never trust request tenant IDs.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelRevisionResponse"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque revision state/content token; pass unchanged to If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbModelRevisionTransition"
+              }
+            }
+          }
+        },
+        "x-transaction-boundary": "Domain Service owns transaction; do not write CMDB tables from other modules.",
+        "description": "Explicit human confirmation. draft/candidate -> pending_review (submit_review); pending_review -> draft (return_to_draft); draft/candidate/pending_review -> published (publish); published -> deprecated (deprecate). publish requires confirmed=true and approve_evidence=true; reject rejected evidence, missing field/template source coverage or nonpublished referenced component models. Record actor/time/reason and approved evidence. Published engineering content is immutable; deprecation only changes availability for future bindings, never existing bindings or frozen consumer facts. Revalidate permission on idempotent replay; compare If-Match after replay lookup; wrong state=409, stale ETag=412, missing evidence=422.",
+        "x-write-owner": "CMDB Domain Service; callers must not write CMDB tables directly.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-conditional-permissions": {
+          "catalog_scope=global": "platform.cmdb.models.manage",
+          "catalog_scope=tenant": "cmdb.models.manage with explicit authorized tenant/project binding"
+        }
+      }
+    },
+    "/cmdb/models/{modelId}/revisions/{revisionId}/preview": {
+      "get": {
+        "operationId": "cmdbPreviewModelRevision",
+        "summary": "Preview expected structure and optional asset binding impact without writes",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.read",
+        "x-scope": "Parent Model determines catalog scope. Global reads require active tenant membership or platform.cmdb.models.manage; tenant reads require cmdb.models.read. Writes require platform.cmdb.models.manage for global or cmdb.models.manage in authorized tenant/project context for tenant. Never trust request tenant IDs.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbModelPreviewResponse"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque revision state/content token; pass unchanged to If-Match."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "description": "Read-only paginated expansion using the same Domain Service logic as binding. Without asset_id, preview templates for publication. With asset_id, require cmdb.assets.update on the asset plus catalog read, compare against its current expected binding, and report create/update/retain/remove without altering observed/verified facts or creating physical CIs. Return asset_revision for binding If-Match and model_etag for publication If-Match. Cursor pins model content/lifecycle, asset revision and authorization/filter scope; changes return 409. quantity is expanded instance count; interfaces/ports under component templates multiply by component quantity. Publication requires field-level approved evidence; report concrete issues without filling unknown facts. Preview never reserves identifiers or writes data.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/cmdb/assets/{assetId}/model-binding": {
@@ -7145,6 +7523,57 @@
         },
         "required": []
       },
+      "CmdbModelSourceEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_path": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "source_title": {
+            "type": "string"
+          },
+          "source_revision": {
+            "type": "string"
+          },
+          "applicable_variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review_state": {
+            "type": "string",
+            "enum": ["draft", "pending_review", "approved", "rejected"]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "field_path",
+          "source_url",
+          "source_title",
+          "source_revision",
+          "applicable_variant_id",
+          "captured_at",
+          "review_state",
+          "unit"
+        ]
+      },
       "CmdbComponentTemplate": {
         "type": "object",
         "additionalProperties": false,
@@ -7313,110 +7742,6 @@
           "supported_speed_bps"
         ]
       },
-      "CmdbModelSourceEvidence": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_path": {
-            "type": "string"
-          },
-          "source_url": {
-            "type": "string",
-            "format": "uri"
-          },
-          "source_title": {
-            "type": "string"
-          },
-          "source_revision": {
-            "type": "string"
-          },
-          "applicable_variant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "captured_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "review_state": {
-            "type": "string",
-            "enum": ["draft", "pending_review", "approved", "rejected"]
-          },
-          "unit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "field_path",
-          "source_url",
-          "source_title",
-          "source_revision",
-          "applicable_variant_id",
-          "captured_at",
-          "review_state",
-          "unit"
-        ]
-      },
-      "CmdbModelRevisionCreate": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "revision_label": {
-            "type": "string"
-          },
-          "specification": {
-            "$ref": "#/components/schemas/CmdbModelSpecification"
-          },
-          "component_templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbComponentTemplate"
-            }
-          },
-          "slot_templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbSlotTemplate"
-            }
-          },
-          "interface_templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbInterfaceTemplate"
-            }
-          },
-          "port_templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbPortTemplate"
-            }
-          },
-          "source_evidence": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbModelSourceEvidence"
-            }
-          },
-          "variant_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "revision_label",
-          "specification",
-          "source_evidence",
-          "variant_id"
-        ],
-        "description": "Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions."
-      },
       "CmdbModelRevision": {
         "type": "object",
         "additionalProperties": false,
@@ -7512,6 +7837,78 @@
           "created_at"
         ]
       },
+      "CmdbModelRevisionListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbModelRevision"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": ["items", "next_cursor", "has_more"]
+      },
+      "CmdbModelRevisionCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision_label": {
+            "type": "string"
+          },
+          "specification": {
+            "$ref": "#/components/schemas/CmdbModelSpecification"
+          },
+          "component_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbComponentTemplate"
+            }
+          },
+          "slot_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbSlotTemplate"
+            }
+          },
+          "interface_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbInterfaceTemplate"
+            }
+          },
+          "port_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPortTemplate"
+            }
+          },
+          "source_evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbModelSourceEvidence"
+            }
+          },
+          "variant_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "revision_label",
+          "specification",
+          "source_evidence",
+          "variant_id"
+        ],
+        "description": "Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions."
+      },
       "CmdbModelRevisionResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -7521,6 +7918,149 @@
           }
         },
         "required": ["data"]
+      },
+      "CmdbModelRevisionTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["submit_review", "return_to_draft", "publish", "deprecate"]
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "approve_evidence": {
+            "type": "boolean",
+            "description": "Explicit confirmation of the exact current evidence. Required true when action=publish; never approves rejected evidence."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["action", "confirmed"]
+      },
+      "CmdbModelPreviewItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "template_path": {
+            "type": "string"
+          },
+          "template_kind": {
+            "type": "string",
+            "enum": ["component", "slot", "interface", "port"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["create", "update", "retain", "remove"]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "previous_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_template": {
+            "$ref": "#/components/schemas/CmdbComponentTemplate"
+          },
+          "slot_template": {
+            "$ref": "#/components/schemas/CmdbSlotTemplate"
+          },
+          "interface_template": {
+            "$ref": "#/components/schemas/CmdbInterfaceTemplate"
+          },
+          "port_template": {
+            "$ref": "#/components/schemas/CmdbPortTemplate"
+          }
+        },
+        "required": [
+          "template_path",
+          "template_kind",
+          "action",
+          "quantity",
+          "previous_quantity",
+          "source_model_revision_id"
+        ]
+      },
+      "CmdbModelPreviewIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "field_path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          }
+        },
+        "required": ["code", "field_path", "message", "blocking"]
+      },
+      "CmdbModelPreviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_etag": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "asset_revision": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": ["expected"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbModelPreviewItem"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbModelPreviewIssue"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model_revision_id",
+          "model_etag",
+          "asset_id",
+          "asset_revision",
+          "fact_state",
+          "items",
+          "issues",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "CmdbModelBindingCreate": {
         "type": "object",

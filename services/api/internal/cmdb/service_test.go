@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strconv"
 	"testing"
 	"time"
 
@@ -58,16 +58,18 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	identity.RegisterExtra = svc.Register
 	mux := http.NewServeMux()
 	identity.Register(mux)
-	call := func(user uuid.UUID, method, path string, body any, key string, revision int, status int) map[string]any {
+	lastETag := ""
+	call := func(user uuid.UUID, method, path string, body any, key string, revision any, status int) map[string]any {
 		t.Helper()
 		b, _ := json.Marshal(body)
 		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(b))
 		r.AddCookie(&http.Cookie{Name: "keel_session", Value: tokens[user]})
 		r.Header.Set("X-CSRF-Token", "test")
 		r.Header.Set("Idempotency-Key", key)
-		r.Header.Set("If-Match", strconv.Itoa(revision))
+		r.Header.Set("If-Match", fmt.Sprint(revision))
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
+		lastETag = w.Header().Get("ETag")
 		if w.Code != status {
 			t.Fatalf("%s %s: %d want %d: %s", method, path, w.Code, status, w.Body.String())
 		}
@@ -200,7 +202,50 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatal("template COPY/replay failed")
 	}
 
-	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, revisionID, owner)
+	revisionPath := "/cmdb/models/" + modelID + "/revisions/" + revisionID.String()
+	exact := call(owner, "GET", revisionPath, nil, "", 0, 200)["data"].(map[string]any)
+	draftTag := lastETag
+	if len(exact["component_templates"].([]any)) != 1 {
+		t.Fatal("exact revision omitted templates")
+	}
+	call(foreign, "GET", revisionPath, nil, "", 0, 404)
+	revisions := call(owner, "GET", "/cmdb/models/"+modelID+"/revisions?variant_id="+variant.String(), nil, "", 0, 200)
+	if len(revisions["items"].([]any)) != 1 {
+		t.Fatal("revision history missing")
+	}
+	publish := map[string]any{"action": "publish", "confirmed": true, "approve_evidence": true}
+	call(owner, "POST", revisionPath+"/transitions", publish, "publish-stale", "stale", 412)
+	call(owner, "POST", revisionPath+"/transitions", publish, "publish-missing-source", draftTag, 422)
+	// 补齐模板来源作为草稿夹具，发布必须走正式 API。
+	exec(`INSERT INTO cmdb.model_source_evidence(evidence_id,model_revision_id,catalog_scope,tenant_id,field_path,source_url,source_title,source_revision,applicable_variant_id,captured_at,review_state)
+ SELECT gen_random_uuid(),$1,'tenant',$2,path,'urn:keel:test-template','Confirmed OEM BOM','r1',$3,now(),'pending_review' FROM unnest(ARRAY['component_templates.hardware/gpu','slot_templates.slots/gpu']) path`, revisionID, tenant, variant)
+	call(owner, "GET", revisionPath, nil, "", 0, 200)
+	draftTag = lastETag
+	published := call(owner, "POST", revisionPath+"/transitions", publish, "publish-1", draftTag, 200)["data"].(map[string]any)
+	publishedTag := lastETag
+	preview := call(owner, "GET", revisionPath+"/preview?limit=1", nil, "", 0, 200)
+	if !preview["has_more"].(bool) || len(preview["items"].([]any)) != 1 {
+		t.Fatal("preview pagination failed")
+	}
+	previewCursor := preview["next_cursor"].(string)
+	call(owner, "GET", revisionPath+"/preview?limit=1&cursor="+previewCursor, nil, "", 0, 200)
+	call(foreign, "GET", revisionPath+"/preview", nil, "", 0, 404)
+
+	if published["state"] != "published" {
+		t.Fatal("publish did not transition")
+	}
+	call(owner, "POST", revisionPath+"/transitions", publish, "publish-1", draftTag, 200)
+	call(owner, "POST", revisionPath+"/transitions", map[string]any{"action": "return_to_draft", "confirmed": true}, "published-reset", publishedTag, 409)
+	call(owner, "POST", revisionPath+"/transitions", map[string]any{"action": "deprecate", "confirmed": true}, "deprecate-1", publishedTag, 200)
+	call(owner, "GET", revisionPath, nil, "", 0, 200)
+	call(owner, "GET", revisionPath+"/preview?limit=1&cursor="+previewCursor, nil, "", 0, 409)
+	if lastETag == publishedTag {
+		t.Fatal("lifecycle ETag did not change")
+	}
+	var transitions int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.model_revision_transition WHERE model_revision_id=$1`, revisionID).Scan(&transitions); err != nil || transitions != 2 {
+		t.Fatalf("transition audit/replay: %d %v", transitions, err)
+	}
 	if _, e := pool.Exec(ctx, `UPDATE cmdb.model_revision SET power_w=700 WHERE model_revision_id=$1`, revisionID); e == nil {
 		t.Fatal("published specification was overwritten")
 	}

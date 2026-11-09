@@ -55,6 +55,12 @@ paths:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1variants
   /cmdb/models/{modelId}/revisions:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions
+  /cmdb/models/{modelId}/revisions/{revisionId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions~1{revisionId}
+  /cmdb/models/{modelId}/revisions/{revisionId}/transitions:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions~1{revisionId}~1transitions
+  /cmdb/models/{modelId}/revisions/{revisionId}/preview:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1models~1{modelId}~1revisions~1{revisionId}~1preview
   /cmdb/assets/{assetId}/model-binding:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1model-binding
   /cmdb/assets/{assetId}/components:

@@ -250,3 +250,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 服务端从父型号继承目录作用域，提供显式授权、游标分页、幂等创建及数据库唯一约束；创建 Revision 的集成用例已改为通过 Variant API 获得 variant_id，不再直接插入 Variant 测试夹具。型号草稿 API 是独立可验证子闭环，不等于完整目录 UI/发布/绑定验收。
 - 用户授权后已实际重新生成 Go 客户端、Go 服务类型、TypeScript 类型及 bundles；OpenAPI lint、Go 契约/生成包测试与编译、TypeScript 编译、独立空库 1–9 和 CMDB 集成通过。按结构对比确认原有 CMDB operations/schemas（含三个消费者）未改变，仅增补 Variant 契约。生成时仅出现既有 OIDC 跳转接口没有 2XX 的提示。
 - 本轮没有新增前端页面或部署 schema 9。下步继续 Revision 精确读取/历史列表、发布与预览，然后完成目录前端和资产绑定闭环。
+
+### 2026-11-09 — 目录剩余契约补齐，继续业务实现
+
+- 用户明确要求补齐契约后继续原 CMDB 开发，不等待第二次授权。已在单一源 cmdb.yaml 增补 Revision 分页列表、精确详情、确认状态转换和 Expected/可选资产影响预览；Variant 补充已在 `047c2d9`。旧 operation/schema 逐项结构比较保持不变，包含三个消费者；不重设已有跨模块事实契约。
+- 已实现上述目录读取/转换/预览服务。发布要求精确 ETag、人为确认及字段/模板来源覆盖；记录 actor/time/reason。新工程 schema 10 保存不可变转换记录，允许 published→deprecated 仅改变可用状态，禁止改动已发布工程内容。预览使用共享纯函数计算 expected 数量、父组件接口倍数和 create/update/retain/remove，不创建物理 CI。
+- 验证通过：空库 1–10、CMDB 集成（读取完整模板、越权隔离、旧 ETag、来源缺失、发布幂等、不可逆退回草稿、停用、预览分页和过期游标）、展开/差异单测；新增 6 个契约载荷案例；OpenAPI lint、Go 契约/生成包、Go vet、TypeScript 编译；实际生成及 check-generated 漂移检查。测试修复了 BEFORE trigger 中生成列尚未计算导致合法停用被拒绝的问题。
+- 明确剩余：资产绑定写入与 Expected 持久化尚未接入，当前资产尚无型号绑定，预览有资产参数时只涉及当前未绑定资产。虽然差异算法已验证，升级已有绑定的端到端验收必须在绑定实现后补做。目录前端、完整硬件/Observation/时态消费者/IPAM 等仍未完成。运行环境仍为 `9f381e1` / schema 8，本轮尚未部署。

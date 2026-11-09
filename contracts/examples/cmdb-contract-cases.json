@@ -1103,5 +1103,72 @@
       "prefix": "192.0.2.0/24",
       "address_family": 4
     }
+  },
+  {
+    "name": "Catalog explicit publication",
+    "schema": "CmdbModelRevisionTransition",
+    "valid": true,
+    "value": {
+      "action": "publish",
+      "confirmed": true,
+      "approve_evidence": true
+    }
+  },
+  {
+    "name": "Catalog unknown lifecycle action",
+    "schema": "CmdbModelRevisionTransition",
+    "valid": false,
+    "value": {
+      "action": "overwrite_published",
+      "confirmed": true
+    }
+  },
+  {
+    "name": "Catalog confirmation required",
+    "schema": "CmdbModelRevisionTransition",
+    "valid": false,
+    "value": {
+      "action": "publish"
+    }
+  },
+  {
+    "name": "Catalog variant has no client ownership",
+    "schema": "CmdbModelVariantCreate",
+    "valid": false,
+    "value": {
+      "name": "SXM",
+      "entity_scope": "gpu_component",
+      "tenant_id": "10000000-0000-4000-8000-000000000002"
+    }
+  },
+  {
+    "name": "Catalog expected preview is not physical identity",
+    "schema": "CmdbModelPreviewItem",
+    "valid": false,
+    "value": {
+      "template_path": "hardware/gpu",
+      "template_kind": "component",
+      "action": "create",
+      "quantity": 8,
+      "previous_quantity": 0,
+      "source_model_revision_id": "10000000-0000-4000-8000-000000000021",
+      "ci_id": "10000000-0000-4000-8000-000000000010"
+    }
+  },
+  {
+    "name": "Catalog expected preview",
+    "schema": "CmdbModelPreviewResponse",
+    "valid": true,
+    "value": {
+      "model_revision_id": "10000000-0000-4000-8000-000000000021",
+      "model_etag": "\"fixture\"",
+      "asset_id": null,
+      "asset_revision": null,
+      "fact_state": "expected",
+      "items": [],
+      "issues": [],
+      "next_cursor": null,
+      "has_more": false
+    }
   }
 ]

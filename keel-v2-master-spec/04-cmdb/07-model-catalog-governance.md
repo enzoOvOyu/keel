@@ -86,6 +86,26 @@ Executable definitions remain in `contracts/openapi/cmdb.yaml`.
 
 ### Revision lifecycle
 
+The executable catalog operations are:
+
+- `GET /api/v1/cmdb/models/{modelId}/revisions`: cursor-paginated exact revisions, optionally filtered by Variant and state.
+- `GET /api/v1/cmdb/models/{modelId}/revisions/{revisionId}`: exact specifications, typed templates and evidence; returns an opaque ETag. It never silently reads the latest revision.
+- `POST .../{revisionId}/transitions`: explicit confirmation with If-Match and Idempotency-Key. `submit_review` moves draft/candidate to pending_review; `return_to_draft` moves pending_review to draft. `publish` moves draft/candidate/pending_review to published and requires `confirmed=true`, `approve_evidence=true`, applicable source coverage and available component-model references. `deprecate` changes published availability only. These are catalog lifecycle commands, not a new approval workflow engine.
+- `GET .../{revisionId}/preview`: paginated Expected templates without writes. An optional `asset_id` requests binding impact and requires asset update authorization. Return the exact model ETag and asset revision; cursors reject changed source/scope. Templates under a component multiply by its quantity. The same expansion/diff implementation must be used by binding.
+
+Evidence `field_path` uses `specification.<field>` for populated specifications and
+`component_templates.<template_path>`, `slot_templates.<template_path>`,
+`interface_templates.<template_path>` or `port_templates.<template_path>` for a complete
+template record. No blanket source approves unrelated fields. Publication records the
+confirming user/time and cannot approve rejected evidence. Unknown specifications stay absent.
+Published engineering content and evidence stay immutable; deprecation preserves existing
+bindings and historical consumer facts. A new specification requires a new Revision.
+
+The preview reports `create/update/retain/remove` for Expected records only. It must never
+delete observed hardware, rewrite verified facts or allocate physical CI IDs. The existing
+binding command uses the preview's asset revision as If-Match and a specific published
+model_revision_id; concurrent asset changes require a new preview.
+
 - draft
 - candidate
 - pending_review

@@ -1928,13 +1928,77 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List exact model revisions
+         * @description List exact model revisions
+         */
+        get: operations["cmdbListModelRevisions"];
         put?: never;
         /**
          * 创建型号修订 / Create model revision
          * @description 创建型号修订 / Create model revision
          */
         post: operations["cmdbCreateModelRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/models/{modelId}/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an exact model revision
+         * @description Read this exact Revision, including typed templates and evidence. Never resolve latest. ETag pins content and lifecycle state.
+         */
+        get: operations["cmdbGetModelRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/models/{modelId}/revisions/{revisionId}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a model revision lifecycle transition
+         * @description Explicit human confirmation. draft/candidate -> pending_review (submit_review); pending_review -> draft (return_to_draft); draft/candidate/pending_review -> published (publish); published -> deprecated (deprecate). publish requires confirmed=true and approve_evidence=true; reject rejected evidence, missing field/template source coverage or nonpublished referenced component models. Record actor/time/reason and approved evidence. Published engineering content is immutable; deprecation only changes availability for future bindings, never existing bindings or frozen consumer facts. Revalidate permission on idempotent replay; compare If-Match after replay lookup; wrong state=409, stale ETag=412, missing evidence=422.
+         */
+        post: operations["cmdbTransitionModelRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/models/{modelId}/revisions/{revisionId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview expected structure and optional asset binding impact without writes
+         * @description Read-only paginated expansion using the same Domain Service logic as binding. Without asset_id, preview templates for publication. With asset_id, require cmdb.assets.update on the asset plus catalog read, compare against its current expected binding, and report create/update/retain/remove without altering observed/verified facts or creating physical CIs. Return asset_revision for binding If-Match and model_etag for publication If-Match. Cursor pins model content/lifecycle, asset revision and authorization/filter scope; changes return 409. quantity is expanded instance count; interfaces/ports under component templates multiply by component quantity. Publication requires field-level approved evidence; report concrete issues without filling unknown facts. Preview never reserves identifiers or writes data.
+         */
+        get: operations["cmdbPreviewModelRevision"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3801,6 +3865,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        CmdbModelSourceEvidence: {
+            field_path: string;
+            /** Format: uri */
+            source_url: string;
+            source_title: string;
+            source_revision: string;
+            /** Format: uuid */
+            applicable_variant_id: string;
+            /** Format: date-time */
+            captured_at: string;
+            /** @enum {string} */
+            review_state: "draft" | "pending_review" | "approved" | "rejected";
+            unit: string | null;
+        };
         CmdbComponentTemplate: {
             template_path: string;
             /** @enum {string} */
@@ -3830,32 +3908,6 @@ export interface components {
             port_kind: string;
             supported_speed_bps: number[];
         };
-        CmdbModelSourceEvidence: {
-            field_path: string;
-            /** Format: uri */
-            source_url: string;
-            source_title: string;
-            source_revision: string;
-            /** Format: uuid */
-            applicable_variant_id: string;
-            /** Format: date-time */
-            captured_at: string;
-            /** @enum {string} */
-            review_state: "draft" | "pending_review" | "approved" | "rejected";
-            unit: string | null;
-        };
-        /** @description Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions. */
-        CmdbModelRevisionCreate: {
-            revision_label: string;
-            specification: components["schemas"]["CmdbModelSpecification"];
-            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
-            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
-            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
-            port_templates?: components["schemas"]["CmdbPortTemplate"][];
-            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
-            /** Format: uuid */
-            variant_id: string;
-        };
         CmdbModelRevision: {
             /** Format: uuid */
             model_revision_id: string;
@@ -3878,8 +3930,68 @@ export interface components {
             interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
             port_templates?: components["schemas"]["CmdbPortTemplate"][];
         };
+        CmdbModelRevisionListResponse: {
+            items: components["schemas"]["CmdbModelRevision"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @description Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions. */
+        CmdbModelRevisionCreate: {
+            revision_label: string;
+            specification: components["schemas"]["CmdbModelSpecification"];
+            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
+            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
+            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
+            port_templates?: components["schemas"]["CmdbPortTemplate"][];
+            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
+            /** Format: uuid */
+            variant_id: string;
+        };
         CmdbModelRevisionResponse: {
             data: components["schemas"]["CmdbModelRevision"];
+        };
+        CmdbModelRevisionTransition: {
+            /** @enum {string} */
+            action: "submit_review" | "return_to_draft" | "publish" | "deprecate";
+            confirmed: boolean;
+            /** @description Explicit confirmation of the exact current evidence. Required true when action=publish; never approves rejected evidence. */
+            approve_evidence?: boolean;
+            reason?: string;
+        };
+        CmdbModelPreviewItem: {
+            template_path: string;
+            /** @enum {string} */
+            template_kind: "component" | "slot" | "interface" | "port";
+            /** @enum {string} */
+            action: "create" | "update" | "retain" | "remove";
+            quantity: number;
+            previous_quantity: number;
+            /** Format: uuid */
+            source_model_revision_id: string;
+            component_template?: components["schemas"]["CmdbComponentTemplate"];
+            slot_template?: components["schemas"]["CmdbSlotTemplate"];
+            interface_template?: components["schemas"]["CmdbInterfaceTemplate"];
+            port_template?: components["schemas"]["CmdbPortTemplate"];
+        };
+        CmdbModelPreviewIssue: {
+            code: string;
+            field_path: string;
+            message: string;
+            blocking: boolean;
+        };
+        CmdbModelPreviewResponse: {
+            /** Format: uuid */
+            model_revision_id: string;
+            model_etag: string;
+            /** Format: uuid */
+            asset_id: string | null;
+            asset_revision: number | null;
+            /** @enum {string} */
+            fact_state: "expected";
+            items: components["schemas"]["CmdbModelPreviewItem"][];
+            issues: components["schemas"]["CmdbModelPreviewIssue"][];
+            next_cursor: string | null;
+            has_more: boolean;
         };
         CmdbModelBindingCreate: {
             /** Format: uuid */
@@ -9859,6 +9971,43 @@ export interface operations {
             500: components["responses"]["Error500"];
         };
     };
+    cmdbListModelRevisions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                variant_id?: string;
+                state?: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
+            };
+            header?: never;
+            path: {
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description Opaque revision state/content token; pass unchanged to If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelRevisionListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     cmdbCreateModelRevision: {
         parameters: {
             query?: never;
@@ -9891,6 +10040,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbModelRevisionResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbGetModelRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelId: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description Opaque revision state/content token; pass unchanged to If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelRevisionResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbTransitionModelRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                modelId: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbModelRevisionTransition"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description Opaque revision state/content token; pass unchanged to If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelRevisionResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbPreviewModelRevision: {
+        parameters: {
+            query?: {
+                asset_id?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                modelId: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description Opaque revision state/content token; pass unchanged to If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelPreviewResponse"];
                 };
             };
             400: components["responses"]["Error400"];

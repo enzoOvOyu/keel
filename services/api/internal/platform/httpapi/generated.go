@@ -1060,6 +1060,69 @@ func (e CmdbModelCreateCatalogScope) Valid() bool {
 	}
 }
 
+// Defines values for CmdbModelPreviewItemAction.
+const (
+	Create CmdbModelPreviewItemAction = "create"
+	Remove CmdbModelPreviewItemAction = "remove"
+	Retain CmdbModelPreviewItemAction = "retain"
+	Update CmdbModelPreviewItemAction = "update"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelPreviewItemAction enum.
+func (e CmdbModelPreviewItemAction) Valid() bool {
+	switch e {
+	case Create:
+		return true
+	case Remove:
+		return true
+	case Retain:
+		return true
+	case Update:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelPreviewItemTemplateKind.
+const (
+	CmdbModelPreviewItemTemplateKindComponent CmdbModelPreviewItemTemplateKind = "component"
+	CmdbModelPreviewItemTemplateKindInterface CmdbModelPreviewItemTemplateKind = "interface"
+	CmdbModelPreviewItemTemplateKindPort      CmdbModelPreviewItemTemplateKind = "port"
+	CmdbModelPreviewItemTemplateKindSlot      CmdbModelPreviewItemTemplateKind = "slot"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelPreviewItemTemplateKind enum.
+func (e CmdbModelPreviewItemTemplateKind) Valid() bool {
+	switch e {
+	case CmdbModelPreviewItemTemplateKindComponent:
+		return true
+	case CmdbModelPreviewItemTemplateKindInterface:
+		return true
+	case CmdbModelPreviewItemTemplateKindPort:
+		return true
+	case CmdbModelPreviewItemTemplateKindSlot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelPreviewResponseFactState.
+const (
+	CmdbModelPreviewResponseFactStateExpected CmdbModelPreviewResponseFactState = "expected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelPreviewResponseFactState enum.
+func (e CmdbModelPreviewResponseFactState) Valid() bool {
+	switch e {
+	case CmdbModelPreviewResponseFactStateExpected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbModelRevisionCatalogScope.
 const (
 	CmdbModelRevisionCatalogScopeGlobal CmdbModelRevisionCatalogScope = "global"
@@ -1099,6 +1162,30 @@ func (e CmdbModelRevisionState) Valid() bool {
 	case CmdbModelRevisionStatePendingReview:
 		return true
 	case CmdbModelRevisionStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelRevisionTransitionAction.
+const (
+	Deprecate     CmdbModelRevisionTransitionAction = "deprecate"
+	Publish       CmdbModelRevisionTransitionAction = "publish"
+	ReturnToDraft CmdbModelRevisionTransitionAction = "return_to_draft"
+	SubmitReview  CmdbModelRevisionTransitionAction = "submit_review"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelRevisionTransitionAction enum.
+func (e CmdbModelRevisionTransitionAction) Valid() bool {
+	switch e {
+	case Deprecate:
+		return true
+	case Publish:
+		return true
+	case ReturnToDraft:
+		return true
+	case SubmitReview:
 		return true
 	default:
 		return false
@@ -2911,6 +2998,33 @@ func (e CmdbListModelsParamsCatalogScope) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListModelRevisionsParamsState.
+const (
+	CmdbListModelRevisionsParamsStateCandidate     CmdbListModelRevisionsParamsState = "candidate"
+	CmdbListModelRevisionsParamsStateDeprecated    CmdbListModelRevisionsParamsState = "deprecated"
+	CmdbListModelRevisionsParamsStateDraft         CmdbListModelRevisionsParamsState = "draft"
+	CmdbListModelRevisionsParamsStatePendingReview CmdbListModelRevisionsParamsState = "pending_review"
+	CmdbListModelRevisionsParamsStatePublished     CmdbListModelRevisionsParamsState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListModelRevisionsParamsState enum.
+func (e CmdbListModelRevisionsParamsState) Valid() bool {
+	switch e {
+	case CmdbListModelRevisionsParamsStateCandidate:
+		return true
+	case CmdbListModelRevisionsParamsStateDeprecated:
+		return true
+	case CmdbListModelRevisionsParamsStateDraft:
+		return true
+	case CmdbListModelRevisionsParamsStatePendingReview:
+		return true
+	case CmdbListModelRevisionsParamsStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbGetFabricInputSnapshotParamsSection.
 const (
 	CmdbGetFabricInputSnapshotParamsSectionAddressDomains           CmdbGetFabricInputSnapshotParamsSection = "address_domains"
@@ -4321,6 +4435,50 @@ type CmdbModelListResponse struct {
 	NextCursor *string     `json:"next_cursor"`
 }
 
+// CmdbModelPreviewIssue defines model for CmdbModelPreviewIssue.
+type CmdbModelPreviewIssue struct {
+	Blocking  bool   `json:"blocking"`
+	Code      string `json:"code"`
+	FieldPath string `json:"field_path"`
+	Message   string `json:"message"`
+}
+
+// CmdbModelPreviewItem defines model for CmdbModelPreviewItem.
+type CmdbModelPreviewItem struct {
+	Action                CmdbModelPreviewItemAction       `json:"action"`
+	ComponentTemplate     *CmdbComponentTemplate           `json:"component_template,omitempty"`
+	InterfaceTemplate     *CmdbInterfaceTemplate           `json:"interface_template,omitempty"`
+	PortTemplate          *CmdbPortTemplate                `json:"port_template,omitempty"`
+	PreviousQuantity      int                              `json:"previous_quantity"`
+	Quantity              int                              `json:"quantity"`
+	SlotTemplate          *CmdbSlotTemplate                `json:"slot_template,omitempty"`
+	SourceModelRevisionId openapi_types.UUID               `json:"source_model_revision_id"`
+	TemplateKind          CmdbModelPreviewItemTemplateKind `json:"template_kind"`
+	TemplatePath          string                           `json:"template_path"`
+}
+
+// CmdbModelPreviewItemAction defines model for CmdbModelPreviewItem.Action.
+type CmdbModelPreviewItemAction string
+
+// CmdbModelPreviewItemTemplateKind defines model for CmdbModelPreviewItem.TemplateKind.
+type CmdbModelPreviewItemTemplateKind string
+
+// CmdbModelPreviewResponse defines model for CmdbModelPreviewResponse.
+type CmdbModelPreviewResponse struct {
+	AssetId         *openapi_types.UUID               `json:"asset_id"`
+	AssetRevision   *int                              `json:"asset_revision"`
+	FactState       CmdbModelPreviewResponseFactState `json:"fact_state"`
+	HasMore         bool                              `json:"has_more"`
+	Issues          []CmdbModelPreviewIssue           `json:"issues"`
+	Items           []CmdbModelPreviewItem            `json:"items"`
+	ModelEtag       string                            `json:"model_etag"`
+	ModelRevisionId openapi_types.UUID                `json:"model_revision_id"`
+	NextCursor      *string                           `json:"next_cursor"`
+}
+
+// CmdbModelPreviewResponseFactState defines model for CmdbModelPreviewResponse.FactState.
+type CmdbModelPreviewResponseFactState string
+
 // CmdbModelResponse defines model for CmdbModelResponse.
 type CmdbModelResponse struct {
 	Data CmdbModel `json:"data"`
@@ -4362,10 +4520,30 @@ type CmdbModelRevisionCreate struct {
 	VariantId          openapi_types.UUID        `json:"variant_id"`
 }
 
+// CmdbModelRevisionListResponse defines model for CmdbModelRevisionListResponse.
+type CmdbModelRevisionListResponse struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []CmdbModelRevision `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
 // CmdbModelRevisionResponse defines model for CmdbModelRevisionResponse.
 type CmdbModelRevisionResponse struct {
 	Data CmdbModelRevision `json:"data"`
 }
+
+// CmdbModelRevisionTransition defines model for CmdbModelRevisionTransition.
+type CmdbModelRevisionTransition struct {
+	Action CmdbModelRevisionTransitionAction `json:"action"`
+
+	// ApproveEvidence Explicit confirmation of the exact current evidence. Required true when action=publish; never approves rejected evidence.
+	ApproveEvidence *bool   `json:"approve_evidence,omitempty"`
+	Confirmed       bool    `json:"confirmed"`
+	Reason          *string `json:"reason,omitempty"`
+}
+
+// CmdbModelRevisionTransitionAction defines model for CmdbModelRevisionTransition.Action.
+type CmdbModelRevisionTransitionAction string
 
 // CmdbModelSourceEvidence defines model for CmdbModelSourceEvidence.
 type CmdbModelSourceEvidence struct {
@@ -6887,8 +7065,39 @@ type CmdbGetModelParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListModelRevisionsParams defines parameters for CmdbListModelRevisions.
+type CmdbListModelRevisionsParams struct {
+	Cursor    *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit                             `form:"limit,omitempty" json:"limit,omitempty"`
+	VariantId *openapi_types.UUID                `form:"variant_id,omitempty" json:"variant_id,omitempty"`
+	State     *CmdbListModelRevisionsParamsState `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// CmdbListModelRevisionsParamsState defines parameters for CmdbListModelRevisions.
+type CmdbListModelRevisionsParamsState string
+
 // CmdbCreateModelRevisionParams defines parameters for CmdbCreateModelRevision.
 type CmdbCreateModelRevisionParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbPreviewModelRevisionParams defines parameters for CmdbPreviewModelRevision.
+type CmdbPreviewModelRevisionParams struct {
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	Cursor  *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbTransitionModelRevisionParams defines parameters for CmdbTransitionModelRevision.
+type CmdbTransitionModelRevisionParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
@@ -7517,6 +7726,9 @@ type CmdbCreateModelJSONRequestBody = CmdbModelCreate
 
 // CmdbCreateModelRevisionJSONRequestBody defines body for CmdbCreateModelRevision for application/json ContentType.
 type CmdbCreateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
+
+// CmdbTransitionModelRevisionJSONRequestBody defines body for CmdbTransitionModelRevision for application/json ContentType.
+type CmdbTransitionModelRevisionJSONRequestBody = CmdbModelRevisionTransition
 
 // CmdbCreateModelVariantJSONRequestBody defines body for CmdbCreateModelVariant for application/json ContentType.
 type CmdbCreateModelVariantJSONRequestBody = CmdbModelVariantCreate
@@ -9371,9 +9583,21 @@ type ServerInterface interface {
 	// CmdbGetModel 获取型号 / Get model
 	// (GET /cmdb/models/{modelId})
 	CmdbGetModel(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbGetModelParams)
+	// CmdbListModelRevisions List exact model revisions
+	// (GET /cmdb/models/{modelId}/revisions)
+	CmdbListModelRevisions(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbListModelRevisionsParams)
 	// CmdbCreateModelRevision 创建型号修订 / Create model revision
 	// (POST /cmdb/models/{modelId}/revisions)
 	CmdbCreateModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbCreateModelRevisionParams)
+	// CmdbGetModelRevision Read an exact model revision
+	// (GET /cmdb/models/{modelId}/revisions/{revisionId})
+	CmdbGetModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID)
+	// CmdbPreviewModelRevision Preview expected structure and optional asset binding impact without writes
+	// (GET /cmdb/models/{modelId}/revisions/{revisionId}/preview)
+	CmdbPreviewModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID, params CmdbPreviewModelRevisionParams)
+	// CmdbTransitionModelRevision Confirm a model revision lifecycle transition
+	// (POST /cmdb/models/{modelId}/revisions/{revisionId}/transitions)
+	CmdbTransitionModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID, params CmdbTransitionModelRevisionParams)
 	// CmdbListModelVariants 列出型号变体 / List model variants
 	// (GET /cmdb/models/{modelId}/variants)
 	CmdbListModelVariants(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbListModelVariantsParams)
@@ -16355,6 +16579,87 @@ func (siw *ServerInterfaceWrapper) CmdbGetModel(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListModelRevisions operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListModelRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListModelRevisionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "variant_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "variant_id", r.URL.Query(), &params.VariantId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "variant_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "variant_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListModelRevisions(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbCreateModelRevision operation middleware
 func (siw *ServerInterfaceWrapper) CmdbCreateModelRevision(w http.ResponseWriter, r *http.Request) {
 
@@ -16442,6 +16747,246 @@ func (siw *ServerInterfaceWrapper) CmdbCreateModelRevision(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbCreateModelRevision(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbGetModelRevision operation middleware
+func (siw *ServerInterfaceWrapper) CmdbGetModelRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbGetModelRevision(w, r, modelId, revisionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbPreviewModelRevision operation middleware
+func (siw *ServerInterfaceWrapper) CmdbPreviewModelRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbPreviewModelRevisionParams
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbPreviewModelRevision(w, r, modelId, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbTransitionModelRevision operation middleware
+func (siw *ServerInterfaceWrapper) CmdbTransitionModelRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbTransitionModelRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbTransitionModelRevision(w, r, modelId, revisionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21499,7 +22044,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models", wrapper.CmdbListModels)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models", wrapper.CmdbCreateModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}", wrapper.CmdbGetModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions", wrapper.CmdbListModelRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions", wrapper.CmdbCreateModelRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}", wrapper.CmdbGetModelRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}/preview", wrapper.CmdbPreviewModelRevision)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}/transitions", wrapper.CmdbTransitionModelRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbListModelVariants)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbCreateModelVariant)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observations/bulk", wrapper.CmdbIngestObservations)
