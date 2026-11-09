@@ -1,3 +1,4 @@
+import { ModelBinding } from "./ModelBinding";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -144,6 +145,7 @@ export function AssetDetail() {
   const query = useAsset(assetId);
   const cache = useQueryClient();
   const [edit, setEdit] = useState(false);
+  const [binding, setBinding] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const [associationKey] = useState(() => crypto.randomUUID());
   const [validFrom] = useState(() => new Date().toISOString());
@@ -228,15 +230,28 @@ export function AssetDetail() {
                   </div>
                 </div>
               </div>
-              <Button
-                variant="outline"
-                disabled={!canEdit}
-                onClick={() => setEdit(true)}
-              >
-                <Pencil />
-                {t("cm.editing")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={!canEdit} onClick={() => setBinding(true)}>
+                  <Link2 />
+                  {t("catalog.bind")}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!canEdit}
+                  onClick={() => setEdit(true)}
+                >
+                  <Pencil />
+                  {t("cm.editing")}
+                </Button>
+              </div>
             </header>
+            {binding && (
+              <ModelBinding
+                key={a.asset_id}
+                asset={a}
+                onClose={() => setBinding(false)}
+              />
+            )}
             {a.project_assignments?.length === 0 && scope.data?.project_id && (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-warning/30 bg-warning/5 p-4">
                 <p className="text-sm">{t("cm.pendingHelp")}</p>

@@ -90,7 +90,7 @@ export function ErrorNotice({
   error: unknown;
   retry?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!error) return null;
   const code = error instanceof APIError ? error.code : "";
   const keys: Record<string, string> = {
@@ -109,9 +109,11 @@ export function ErrorNotice({
       <AlertCircle />
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>
-          {code === "PROJECT_OWNER_REQUIRED"
-            ? t("p2.ownerConflict")
-            : t("p1." + (keys[code] || "failed"))}
+          {code && i18n.exists("errors." + code)
+            ? t("errors." + code)
+            : code === "PROJECT_OWNER_REQUIRED"
+              ? t("p2.ownerConflict")
+              : t("p1." + (keys[code] || "failed"))}
         </span>
         {retry && (
           <Button variant="outline" size="sm" onClick={retry}>

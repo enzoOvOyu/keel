@@ -1,3 +1,4 @@
+import "./catalog-i18n";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -114,6 +115,7 @@ export function Assets() {
               project_id: project!,
               q: queryText || undefined,
               asset_type: type || undefined,
+              model_id: params.get("model_id") || undefined,
               lifecycle_state: state || undefined,
               sort,
               order: sort === "updated_at" ? "desc" : "asc",
@@ -208,6 +210,14 @@ export function Assets() {
   });
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <Button variant="ghost" asChild>
+          <Link to="/cmdb/models">
+            {t("catalog.title")}
+            <ArrowUpRight />
+          </Link>
+        </Button>
+      </div>
       <PageHeader
         title={t("cm.assets")}
         description={t("cm.subtitle")}

@@ -266,3 +266,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 资产详情/列表读取当前精确型号与厂商，型号/厂商列表筛选已接入；AssetVersion 保存当时型号引用。预览复用实际展开逻辑，游标绑定源型号、资产 revision 和现有 Expected 结构。
 - 已通过独立空库 1–11 和 CMDB 集成：首次绑定、旧版本拒绝、幂等不重复、跨租户拒绝、Expected 不伪造物理 CI、型号筛选、停用后已有绑定仍有效/新绑定拒绝、R1→R2 数量差异预览、升级写入、旧 known_at 读取与历史 Expected 保留。已生成新增 SQL 类型。
 - 此项替代上条“绑定尚未接入”的状态；目录前端仍待开发，端到端浏览器验收、完整硬件与消费者等仍未完成。开发环境尚未部署 schema 9–11，不能将 API 集成验收当作整阶段 UI/消费者验收。
+
+### 2026-11-09 — 基础型号目录与绑定前端已部署
+
+- 页面契约：目录面向工程人员查找 Global/Tenant 型号；精确 Revision 详情区分规格、Expected 模板、来源；只对有目录写权限者提供新建/发布/停用。资产绑定沿用项目授权，通过型号→带 Variant 名称的已发布版本→差异预览→确认流程，不改写 Observed。路由为 `/cmdb/models`、`/cmdb/models/:modelId`，资产详情新增绑定 Sheet，原路由保留。
+- 复用现有 PageHeader、TanStack/shadcn 表格、Radix Select/Sheet/Dialog、RHF/Zod、共享 API Client 和 CSS tokens。新增手工型号/变体创建；草稿录入 U/功耗及组件模板；可从原版本复制并保留槽位/接口/端口模板。未知字段不填默认数值，来源待确认，发布需显式确认与精确 ETag。写入保留幂等 key；错误与冲突支持双语提示及重新读取。
+- 浏览器真实验收通过：手工新建型号→变体→带来源草稿→核对模板/来源→发布→规划资产绑定；原资产创建/关联/编辑/查询未回归；390px 详情和复制表单、1440px 页面、实际切换中英文、无页面异常。合成 BOM 明确标记测试用途，测试数据通过真实 API/UI 创建，只放独立数据库，结束后测试服务和数据库已清理。
+- TypeScript、生产构建、目标 ESLint 通过；仍有 RHF/TanStack React Compiler 兼容性提示和既有 bundle 体积提示，没有新增依赖或第二套基础控件。实际桌面页面做了视觉检查，未把截图当成交付目标。
+- 已部署到 `keel-v2-dev`：后端健康，开发数据库 goose version 11；前端源码由现有开发服务加载。本条替代上文“尚未部署 schema 9–11”。未向开发库导入合成测试业务数据。
+- 仍非完整目录/Phase 3 验收：目录列表尚缺批量可读厂商/Variant/Revision/实例数聚合；草稿编辑目前只有 U/功耗/组件，完整规格及槽位/接口/端口编辑待补；资产详情尚非完整 360。后续继续补齐目录表达与编辑，再做实际硬件、Observation、全局固定 Revision、IPAM、三个消费者及性能验收，不能将此基础闭环宣称为整体完成。
