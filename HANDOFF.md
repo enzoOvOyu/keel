@@ -194,3 +194,14 @@ User explicitly authorized fixing the supplied contract after a read-only review
 Frozen: canonical typed consumer section pages; Release/revision/scope/cursor pinning; immutable CMDB manifest/member versions; source-authorized typed observations and policy discovery; large IP draft bounded upserts with whole-draft atomic commit and exact revision/publication recovery; GPU scoped/epoch identity and PostgreSQL constraint definitions. Shared Release Schema and normalized import aliases use the same contracts. New platform.cmdb.models.manage is contract-only until CMDB permission migrations. No deployed business routes, database or IAM grants were changed.
 
 Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/schema and recovery checks; CMDB OpenAPI lint and Go/TS generation; generated Go compile and TypeScript check; reproducible generation. Details and limitations: docs/CMDB-V2.1.8-IMPLEMENTATION-READINESS-REVIEW.md. Next: implement the first CMDB identity/revision vertical slice using these contracts; execute actual DB scope/exclusion/idempotency invariants, then consumer integration in its phase. Preserve unrelated user spec changes, especially the P2 ADR/project-create edits; do not infer they were part of this contract change.
+
+## 2026-11-09 — CMDB-00 Implementation Bootstrap：READY
+
+- 已确认开始检查时 HEAD 为 `6323d06`。冻结的 CMDB 源契约、平台入口、bundle、Go/TypeScript 生成文件及生成脚本与该提交逐字节一致；本次没有重新审查或生成 OpenAPI，没有修改业务代码、API 或数据库 schema。
+- 当前环境为 `keel-v2-dev`：PostgreSQL 17.6，开发库 goose version 7，`btree_gist`/`pg_trgm` 可用；未发现 CMDB 历史表。随机独立数据库从空库执行 goose 迁移 1–7 成功，完成后删除；确认没有遗留 `keel_cmdb00_*` 数据库，没有向开发库写入测试业务数据。
+- pgx/v5、goose、sqlc 配置与共享数据库包可复用。sqlc v1.29.0 在临时目录生成成功，输出与现有数据库代码一致；临时验证首次使用绝对 schema 路径触发工具路径解析错误，改用临时目录内相对路径后通过，无需修改工程配置。
+- 现有 Go CMDB client/HTTP 契约编译、Go server build、前端 TypeScript 编译通过。冻结基线的客户端生成验收沿用原记录，本次只校验文件一致性与编译，不重复运行生成器或 49 个契约样例。
+- 在独立数据库通过 `TestIdentityLifecycleAndTenantBoundary` 和 `TestProjectLifecycleIsolationAndContext`：身份生命周期、Tenant/Project 隔离与工程上下文可复用。CMDB 接入时仍需在服务端验证资源归属，并向 `IAM.Allowed` 传入经验证的 project/deployment；通用 Route 鉴权不替代项目作用域校验。
+- 真实浏览器打开现有 5174 Login，渲染正常、无页面运行异常；直接调用实际共享 API Client：health/readiness 为 200，database/storage/secrets/logs 均 available；匿名 session 为 401，`unwrap` 正确产生 APIError。共享 UI/tokens、API Client、CSRF 与错误处理基础可复用，未重建 Login/RBAC 或重启部署。
+- CMDB 当前只有领域包边界预留，业务 Service/Repository、CMDB 表与权限种子属于后续正式实现，不伪称已完成，也不是 CMDB-00 基础设施阻塞。GPU 专项路线文件实际位于 `04-cmdb/12-implementation/GPU-CMDB-IMPLEMENTATION-ROADMAP.md`。
+- 真正启动阻塞：无。本次仅追加本 HANDOFF 记录；保留全部用户已有未提交文件（包括设计规范修改和 ADR 删除）。CMDB-00 完成，停止并等待用户下达 CMDB-01，不自动开发业务功能。
