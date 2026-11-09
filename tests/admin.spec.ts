@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 test.use({ storageState: ".keys/ui-session.json" });
 
 test("admin pages load real collections and configuration", async ({
@@ -89,4 +90,38 @@ test("tenant create, detail and scoped roles", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "撤销角色", exact: true }),
   ).toHaveCount(0);
+});
+
+test("logout clears the visible session and survives reload", async ({
+  page,
+  baseURL,
+}) => {
+  // 独立会话避免退出时撤销其他并发页面测试共享的 fixture。
+  const credentials = Object.fromEntries(
+    readFileSync("infra/dev/.env.bootstrap", "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const i = line.indexOf("=");
+        return [line.slice(0, i), line.slice(i + 1)];
+      }),
+  );
+  const response = await page
+    .context()
+    .request.post("/api/v1/auth/login", {
+      headers: { Origin: baseURL! },
+      data: {
+        username: credentials.KEEL_BOOTSTRAP_USERNAME,
+        password: credentials.KEEL_BOOTSTRAP_PASSWORD,
+      },
+    });
+  expect(response.ok()).toBeTruthy();
+  await page.goto("/");
+  await page.getByRole("button", { name: "退出登录", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("button", { name: "登录", exact: true }),
+  ).toBeVisible();
 });

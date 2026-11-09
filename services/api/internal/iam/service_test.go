@@ -33,6 +33,12 @@ func TestIdentityBoundaries(t *testing.T) {
 	if e != nil || !p.User.MustChange || !p.Has("platform.roles.manage") {
 		t.Fatal("bootstrap login", e)
 	}
+	// 成功登录超过旧账号阈值后仍可登录，不累计为失败锁定。
+	for range 12 {
+		if _, _, e := s.Login(ctx, "phase1-admin", password, "success-regression", "request"); e != nil {
+			t.Fatal("successful logins consumed failure quota", e)
+		}
+	}
 	if _, _, e = s.Login(ctx, "phase1-admin", "wrong", "test", "request"); !errors.Is(e, ErrCredentials) {
 		t.Fatal("credentials", e)
 	}

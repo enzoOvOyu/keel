@@ -192,7 +192,7 @@ func (s *Service) RateLimit(ctx context.Context, bucket string, max int) error {
 }
 func (s *Service) Login(ctx context.Context, username, password, ip, requestID string) (string, Principal, error) {
 	username = strings.ToLower(strings.TrimSpace(username))
-	if err := s.RateLimit(ctx, "login-ip:"+ip, 30); err != nil {
+	if err := s.RateLimit(ctx, "login-ip:"+ip, 120); err != nil {
 		return "", Principal{}, err
 	}
 	if err := s.RateLimit(ctx, "login-user:"+base64.RawURLEncoding.EncodeToString(auth.Digest(username)), 10); err != nil {
@@ -213,7 +213,14 @@ func (s *Service) Login(ctx context.Context, username, password, ip, requestID s
 		}
 		return "", Principal{}, ErrCredentials
 	}
-	return s.NewSession(ctx, id, requestID)
+	raw, principal, err := s.NewSession(ctx, id, requestID)
+	if err == nil {
+		// 成功登录清除账号失败计数；IP 总请求限流仍保留，防止消耗密码哈希资源。
+		if _, clearErr := s.Pool.Exec(ctx, `DELETE FROM iam.rate_limit WHERE bucket=$1`, "login-user:"+base64.RawURLEncoding.EncodeToString(auth.Digest(username))); clearErr != nil {
+			return "", Principal{}, clearErr
+		}
+	}
+	return raw, principal, err
 }
 
 const dummyHash = "$argon2id$v=19$m=65536,t=3,p=2$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"

@@ -51,6 +51,7 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 		code, status = "CONFLICT", 409
 	case errors.Is(err, ErrRateLimit):
 		code, status = "RATE_LIMITED", 429
+		w.Header().Set("Retry-After", "900")
 	case errors.Is(err, ErrUnavailable):
 		code, status = "DEPENDENCY_UNAVAILABLE", 503
 	case errors.Is(err, pgx.ErrNoRows):

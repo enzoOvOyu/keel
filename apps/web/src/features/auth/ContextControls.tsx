@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
 import { useSession } from "./session";
 import {
   Select,
@@ -91,8 +91,15 @@ export function ContextControls() {
               }),
             );
             await replace();
-          } catch {
-            setError(t("saveFailed"));
+          } catch (error) {
+            if (
+              error instanceof APIError &&
+              error.code === "INVALID_CREDENTIALS"
+            ) {
+              await replace();
+            } else {
+              setError(t("saveFailed"));
+            }
           }
         }}
       >

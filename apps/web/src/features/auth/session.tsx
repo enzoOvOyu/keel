@@ -27,7 +27,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   });
   async function replace(session?: Session) {
     await client.cancelQueries();
-    client.clear();
+    client.removeQueries({
+      predicate: (query) => query.queryKey[0] !== "session",
+    });
     setCSRF(session?.csrf_token || "");
     client.setQueryData(["session"], session || null);
   }
