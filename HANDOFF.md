@@ -141,3 +141,30 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 本次仅为删除里程碑，**不代表 Phase 1 重写完成**。前端明确显示重建状态；后端回到基础服务入口，旧管理/登录接口应为 404。原有 Phase 1 完成/21 项回归记录属于已移除版本，不能作为新版验收依据。下一步从登录/会话/租户上下文垂直切片重建，再完成租户/用户、角色定义/权限目录/成员授权、SSO、审计/日志、配置及 Provider/Model/Task Routing。外部 AI 仍不启用。新规范与用户其他文档修改保持原样。
 
 删除里程碑验证：ESLint/TypeScript、前端 build、Go test ./... 通过；keel-v2-dev 前后端已重建且健康；基础接口/旧接口移除测试 1 项通过（readiness 200、原 session/users/AI providers 路由 404）。没有执行数据库重置或迁移回滚。新版 Phase 1 的功能与协议验收尚未开始，不能沿用旧版完成状态。
+
+
+## P1 重建完成与部署 — 2026-11-09
+
+本节描述 `4c6dba7` 删除里程碑之后的新实现；前面的旧版完成记录不作为本次证据。新代码未从旧提交恢复。
+
+### 已实现与契约
+- `services/api/internal/iam`：本地登录/会话/改密/退出、租户与成员、用户邀请、角色定义与显式授权、最后管理员保护、OIDC 配置及官方库协议校验、不可变审计。租户边界在服务端校验；平台身份不自动获得项目数据权限。
+- `services/api/internal/platform/admin`：系统设置、S3 配置/读写测试、Loki 日志适配、AI Provider 必要连接字段；凭证通过既有 SecretStore 加密存储。后台只读健康检查不产生测试对象，显式连接测试才执行 Put/Head/Delete。
+- `apps/web/src/features`：Login/AppShell/Overview 与租户、用户、角色、SSO、Provider、设置、存储、审计/日志页面；共享官方 shadcn Command/Popover、TanStack、RHF/Zod，统一 tokens。修复租户创建时条件读取 RHF dirty 状态导致保存按钮不能启用的问题。
+- OpenAPI 仍是唯一接口源；同步生成 TS/Go DTO/sqlc。补充租户角色详情、用户/成员授权列表；租户修改不再要求初始管理员；Role/Binding/User/Tenant 补齐可读名称、说明、数量与实际时间；Audit 增加可读名称、时间倒序及既有筛选参数；ProviderWrite 收敛为名称/地址/key/协议。
+- 增量迁移 `00006_phase1_interaction.sql` 增加角色说明、授权时间、配置测试时间及模型未知限制表达。历史授权时间保留 NULL，不伪造。既有数据、凭证和前五份迁移保留，未做重置/回滚。
+
+### 已通过验证
+- ESLint/TypeScript、Prettier、OpenAPI lint、生成产物一致性；Go vet、Go race tests；前端 production build。现有 RHF/TanStack React Compiler 提示与 bundle 大小提示为非阻塞警告；OIDC 302 响应导致生成工具的 2XX 提示不应改成虚假 200。
+- 随机一次性数据库从零迁移到 version 6，并通过全套 Go 集成测试：登录退出/CSRF/强制改密、失败计数清除、跨租户拒绝、平台不隐式继承项目权限、最后管理员保护、角色版本冲突、审计不可变；本地签名 OIDC/PKCE/nonce/回调重放测试，无外部身份或 AI 调用。
+- 审计专项验证 actor 筛选、可读名称、最新优先游标和无效日期；Loki 适配验证原始文本消息及结构化 metadata，不再丢弃非 JSON body。
+- 独立验收库 `keel_p1_acceptance_20261109` + 独立 API 18082/Vite 15174：真实浏览器验证登录/首次改密/退出、现有管理路由、四档宽度、英文登录与移动布局；验证 Provider 创建/编辑空 key 保留/禁止启用、角色创建、租户创建初始管理员、邀请接受及重复 token 拒绝。测试数据未写入开发库。
+
+### 用户确认的简化与待补充项
+- **AI**：当前 P1 只要求客户填写显示名称、API 地址、API key、协议。V1 固定 OpenAI-compatible Chat Completions；创建后不启用，不发送外部 AI 请求。模型能力、Task Routing、租户 AI 策略与实际 Gateway/Skill 调用，按用户明确指示留到 Kickoff Skill 阶段。本次范围调整已写入 Phase 执行文档及唯一全局设计规范。
+- **租户**：扁平数据隔离边界＋成员关系＋显式角色授权；不做租户嵌套、跨租户继承、共享工程上下文或自动项目授权。Project/Deployment 在 P2 实现。
+- Tenant Admin 管理本租户已有成员及授权。当前新增成员选择依赖平台用户目录权限，避免向租户暴露全平台用户；后续由用户补充租户自主邀请/用户发现规则，不能绕过边界临时开放目录。
+- 邀请采用一次性链接，24 小时有效；不假装发送邮件。邮件投递、邀请重发/撤销界面没有新增契约，后续明确需求后补充。真实企业 OIDC 需客户配置并完成联调；本轮仅完成本地协议验证。
+- 仅修改当前 P1 与共享设计系统；用户其他模块设计文件修改保持原样。上传的实施标准保留作为输入，唯一持续维护的规范仍是 `KEEL-GLOBAL-DESIGN-SYSTEM.md`。
+
+部署状态：现有 `keel-v2-dev` backend/frontend 已更新且均 healthy，前端继续监听 `0.0.0.0:5174`，没有增加访问地址白名单。原有管理员凭证登录 200；退出后 session 401。readiness 的 database/storage/secrets/logs 均 available；现有管理只读接口均 200。部署版本已核对 1920×1080、1440×900、1280×800、390×844 及英文 Overview。独立验收 API/Vite 已停止，验收库已删除；没有清理或改写开发业务数据。当前用户约定的 P1 范围完成，后续进入 P2 需按用户安排，不自动开展。

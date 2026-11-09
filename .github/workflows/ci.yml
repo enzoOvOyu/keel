@@ -28,8 +28,17 @@ jobs:
           done
           exit 1
       - run: ./scripts/test-integration.sh
+      - name: Bootstrap disposable CI administrator
+        working-directory: services/api
+        env:
+          KEEL_BOOTSTRAP_USERNAME: ci-admin
+          KEEL_BOOTSTRAP_PASSWORD: Keel-ci-disposable-password-2026
+        run: ../../scripts/with-dev-env.py go run ./cmd/bootstrap
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+        env:
+          UI_TEST_USERNAME: ci-admin
+          UI_TEST_PASSWORD: Keel-ci-disposable-password-2026
       - run: python3 scripts/check-logs.py
       - uses: actions/upload-artifact@v4
         if: always()

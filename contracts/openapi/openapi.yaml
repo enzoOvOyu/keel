@@ -151,6 +151,10 @@ paths:
     $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1tenants
   /admin/users/{user_id}/sessions:
     $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1sessions
+  /admin/users/{user_id}/role-bindings:
+    $ref: ./identity.yaml#/paths/~1admin~1users~1{user_id}~1role-bindings
+  /tenants/{tenant_id}/members/{user_id}/role-bindings:
+    $ref: ./identity.yaml#/paths/~1tenants~1{tenant_id}~1members~1{user_id}~1role-bindings
 components:
   securitySchemes:
     sessionCookie:

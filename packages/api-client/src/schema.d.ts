@@ -727,7 +727,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * getRole / 身份管理
+         * @description 服务端授权并校验作用域 / Server-authorized scope. platform.roles.read
+         */
+        get: operations["getTenantRole"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1456,6 +1460,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users/{user_id}/role-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPlatformRoleBindings
+         * @description Server-authorized member role assignments
+         */
+        get: operations["listUserRoleBindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{tenant_id}/members/{user_id}/role-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPlatformRoleBindings
+         * @description Server-authorized member role assignments
+         */
+        get: operations["listMemberRoleBindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1530,6 +1574,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             revision: number;
+            /** Format: date-time */
+            last_login_at: string | null;
         };
         Session: {
             user: components["schemas"]["User"];
@@ -1559,6 +1605,7 @@ export interface components {
             revision: number;
             /** Format: date-time */
             created_at: string;
+            member_count: number;
         };
         TenantPage: {
             items: components["schemas"]["Tenant"][];
@@ -1589,6 +1636,10 @@ export interface components {
             /** Format: uuid */
             admin_user_id: string;
         };
+        TenantUpdate: {
+            name: string;
+            code: string;
+        };
         UserPage: {
             items: components["schemas"]["User"][];
             next_cursor: string | null;
@@ -1610,6 +1661,8 @@ export interface components {
             protected: boolean;
             permissions: string[];
             revision: number;
+            description: string;
+            binding_count: number;
         };
         RolePage: {
             items: components["schemas"]["Role"][];
@@ -1621,6 +1674,7 @@ export interface components {
             /** @enum {string} */
             scope: "platform" | "tenant" | "project" | "deployment";
             permissions: string[];
+            description?: string;
         };
         Permission: {
             code: string;
@@ -1653,6 +1707,8 @@ export interface components {
             after_summary: {
                 [key: string]: unknown;
             };
+            actor_name?: string | null;
+            target_name?: string | null;
         };
         AuditEventPage: {
             items: components["schemas"]["AuditEvent"][];
@@ -1688,6 +1744,11 @@ export interface components {
             project_id: string | null;
             /** Format: uuid */
             deployment_id: string | null;
+            user_name: string | null;
+            role_name: string | null;
+            tenant_name: string | null;
+            /** Format: date-time */
+            created_at: string | null;
         };
         BindingPage: {
             items: components["schemas"]["Binding"][];
@@ -1779,6 +1840,8 @@ export interface components {
             timeout_seconds: number;
             concurrency_limit: number;
             revision: number;
+            /** Format: date-time */
+            last_test_at: string | null;
         };
         ProviderPage: {
             items: components["schemas"]["Provider"][];
@@ -1789,14 +1852,11 @@ export interface components {
             display_name: string;
             base_url: string;
             api_key: string;
-            allowed_tenants: string[];
-            policy_reviewed: boolean;
-            region: string;
-            policy_evidence: string;
-            retention_terms: string;
-            training_terms: string;
-            timeout_seconds: number;
-            concurrency_limit: number;
+            /**
+             * @default openai_chat_completions
+             * @enum {string}
+             */
+            protocol: "openai_chat_completions";
         };
         Model: {
             /** Format: uuid */
@@ -1804,11 +1864,14 @@ export interface components {
             /** Format: uuid */
             provider_id: string;
             provider_model_name: string;
-            context_limit: number;
-            output_limit: number;
+            context_limit: number | null;
+            output_limit: number | null;
             enabled: boolean;
             test_status: string;
             revision: number;
+            display_name: string;
+            /** Format: date-time */
+            last_test_at: string | null;
         };
         ModelPage: {
             items: components["schemas"]["Model"][];
@@ -1819,9 +1882,10 @@ export interface components {
             /** Format: uuid */
             provider_id: string;
             provider_model_name: string;
-            context_limit: number;
-            output_limit: number;
+            context_limit: number | null;
+            output_limit: number | null;
             enabled: boolean;
+            display_name?: string;
         };
         OIDCProvider: {
             /** Format: uuid */
@@ -1834,6 +1898,8 @@ export interface components {
             test_status: string;
             allowed_tenants: string[];
             revision: number;
+            /** Format: date-time */
+            last_test_at: string | null;
         };
         OIDCProviderPage: {
             items: components["schemas"]["OIDCProvider"][];
@@ -2393,7 +2459,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TenantWrite"];
+                "application/json": components["schemas"]["TenantUpdate"];
             };
         };
         responses: {
@@ -3250,6 +3316,35 @@ export interface operations {
                 "application/json": components["schemas"]["RoleWrite"];
             };
         };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getTenantRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description 成功 / Success */
             200: {
@@ -4646,6 +4741,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfoPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listUserRoleBindings: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listMemberRoleBindings: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BindingPage"];
                 };
             };
             400: components["responses"]["Error"];

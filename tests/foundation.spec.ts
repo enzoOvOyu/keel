@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("foundation remains available and removed identity/admin routes are not exposed", async ({
+test("foundation reports real capabilities and admin requires authentication", async ({
   request,
 }) => {
   const ready = await request.get("/api/v1/readiness");
@@ -11,5 +11,5 @@ test("foundation remains available and removed identity/admin routes are not exp
     "/api/v1/admin/users",
     "/api/v1/admin/ai/providers",
   ])
-    expect((await request.get(path)).status()).toBe(404);
+    expect((await request.get(path)).status()).toBe(401);
 });

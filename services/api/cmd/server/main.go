@@ -6,8 +6,11 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/platform/admin"
 	"keel/services/api/internal/platform/database"
+	"keel/services/api/internal/platform/egress"
 	"keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/platform/storage"
@@ -16,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -129,9 +133,34 @@ func run() error {
 		return nil
 	}
 	app := &httpapi.Server{Logger: logger, Database: check, Storage: storageProbe, Logs: logsProbe, Secrets: secrets.Available()}
+	publicURL := os.Getenv("KEEL_PUBLIC_URL")
+	if publicURL == "" {
+		publicURL = "http://localhost:5174"
+	}
+	identity := &iam.Service{Pool: pool, Secure: os.Getenv("KEEL_ENVIRONMENT") != "development", PublicURL: publicURL}
+	policy := egress.Policy{TrustedHosts: map[string]bool{"minio": true}}
+	for _, host := range strings.Split(os.Getenv("KEEL_TRUSTED_EGRESS_HOSTS"), ",") {
+		if host != "" {
+			policy.TrustedHosts[host] = true
+		}
+	}
+	configuration := &admin.Admin{IAM: identity, Secrets: secrets, Policy: policy, LokiURL: os.Getenv("LOKI_URL"), InitialStorage: storage.Config{Endpoint: os.Getenv("S3_ENDPOINT"), Region: os.Getenv("S3_REGION"), Bucket: os.Getenv("S3_BUCKET"), PathStyle: true, AccessKey: access, SecretKey: secret}}
+	oidc := &iam.OIDC{IAM: identity, Secrets: secrets, Policy: policy}
+	identity.RegisterExtra = func(mux *http.ServeMux) { configuration.Register(mux); oidc.Register(mux) }
+	app.Register = identity.Register
+	if accessErr == nil && secretErr == nil {
+		if err := configuration.BootstrapStorage(ctx); err != nil {
+			return err
+		}
+	}
+	app.Storage = configuration.StorageHealth
 	worker := &jobs.Worker{Pool: pool, Concurrency: 2, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{}}
 	go func() { _ = worker.Run(ctx) }()
-	server := &http.Server{Addr: ":8080", Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 130 * time.Second, IdleTimeout: 60 * time.Second}
+	address := os.Getenv("KEEL_HTTP_ADDR")
+	if address == "" {
+		address = ":8080"
+	}
+	server := &http.Server{Addr: address, Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 130 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.ListenAndServe() }()
 	logger.Info("server_started", "module", "platform", "operation", "startup", "result", "success")

@@ -934,7 +934,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TenantWrite"
+                "$ref": "#/components/schemas/TenantUpdate"
               }
             }
           }
@@ -3011,6 +3011,70 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "getTenantRole",
+        "summary": "getRole / 身份管理",
+        "description": "服务端授权并校验作用域 / Server-authorized scope. platform.roles.read",
+        "tags": [
+          "platform"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "tenant.roles.read",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/tenants/{tenant_id}/roles/{role_id}/bindings": {
@@ -6049,6 +6113,177 @@
           }
         ]
       }
+    },
+    "/admin/users/{user_id}/role-bindings": {
+      "get": {
+        "operationId": "listUserRoleBindings",
+        "summary": "listPlatformRoleBindings",
+        "description": "Server-authorized member role assignments",
+        "tags": [
+          "platform"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BindingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "platform.users.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/tenants/{tenant_id}/members/{user_id}/role-bindings": {
+      "get": {
+        "operationId": "listMemberRoleBindings",
+        "summary": "listPlatformRoleBindings",
+        "description": "Server-authorized member role assignments",
+        "tags": [
+          "platform"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BindingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "tenant.members.read",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6235,6 +6470,13 @@
           },
           "revision": {
             "type": "integer"
+          },
+          "last_login_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -6245,7 +6487,8 @@
           "status",
           "must_change_password",
           "created_at",
-          "revision"
+          "revision",
+          "last_login_at"
         ]
       },
       "Session": {
@@ -6349,6 +6592,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -6357,7 +6604,8 @@
           "code",
           "status",
           "revision",
-          "created_at"
+          "created_at",
+          "member_count"
         ]
       },
       "TenantPage": {
@@ -6481,6 +6729,25 @@
           "admin_user_id"
         ]
       },
+      "TenantUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,62}$"
+          }
+        },
+        "required": [
+          "name",
+          "code"
+        ]
+      },
       "UserPage": {
         "type": "object",
         "additionalProperties": false,
@@ -6564,6 +6831,13 @@
           },
           "revision": {
             "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "binding_count": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -6573,7 +6847,9 @@
           "tenant_id",
           "protected",
           "permissions",
-          "revision"
+          "revision",
+          "description",
+          "binding_count"
         ]
       },
       "RolePage": {
@@ -6625,6 +6901,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "description": {
+            "type": "string"
           }
         },
         "required": [
@@ -6729,6 +7008,18 @@
           "after_summary": {
             "type": "object",
             "additionalProperties": true
+          },
+          "actor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -6867,6 +7158,31 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "user_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -6875,7 +7191,11 @@
           "role_id",
           "tenant_id",
           "project_id",
-          "deployment_id"
+          "deployment_id",
+          "user_name",
+          "role_name",
+          "tenant_name",
+          "created_at"
         ]
       },
       "BindingPage": {
@@ -7240,6 +7560,13 @@
           },
           "revision": {
             "type": "integer"
+          },
+          "last_test_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -7258,7 +7585,8 @@
           "test_status",
           "timeout_seconds",
           "concurrency_limit",
-          "revision"
+          "revision",
+          "last_test_at"
         ]
       },
       "ProviderPage": {
@@ -7300,51 +7628,19 @@
           "api_key": {
             "type": "string"
           },
-          "allowed_tenants": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "policy_reviewed": {
-            "type": "boolean"
-          },
-          "region": {
-            "type": "string"
-          },
-          "policy_evidence": {
-            "type": "string"
-          },
-          "retention_terms": {
-            "type": "string"
-          },
-          "training_terms": {
-            "type": "string"
-          },
-          "timeout_seconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 120
-          },
-          "concurrency_limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 8
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "openai_chat_completions"
+            ],
+            "default": "openai_chat_completions"
           }
         },
         "required": [
           "display_name",
           "base_url",
           "api_key",
-          "allowed_tenants",
-          "policy_reviewed",
-          "region",
-          "policy_evidence",
-          "retention_terms",
-          "training_terms",
-          "timeout_seconds",
-          "concurrency_limit"
+          "protocol"
         ]
       },
       "Model": {
@@ -7363,10 +7659,16 @@
             "type": "string"
           },
           "context_limit": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "output_limit": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "enabled": {
             "type": "boolean"
@@ -7376,6 +7678,16 @@
           },
           "revision": {
             "type": "integer"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "last_test_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -7386,7 +7698,9 @@
           "output_limit",
           "enabled",
           "test_status",
-          "revision"
+          "revision",
+          "display_name",
+          "last_test_at"
         ]
       },
       "ModelPage": {
@@ -7427,17 +7741,26 @@
             "type": "string"
           },
           "context_limit": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 256,
             "maximum": 1000000
           },
           "output_limit": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 16,
             "maximum": 32768
           },
           "enabled": {
             "type": "boolean"
+          },
+          "display_name": {
+            "type": "string"
           }
         },
         "required": [
@@ -7483,6 +7806,13 @@
           },
           "revision": {
             "type": "integer"
+          },
+          "last_test_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -7494,7 +7824,8 @@
           "enabled",
           "test_status",
           "allowed_tenants",
-          "revision"
+          "revision",
+          "last_test_at"
         ]
       },
       "OIDCProviderPage": {

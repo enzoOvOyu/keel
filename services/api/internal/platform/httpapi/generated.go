@@ -51,6 +51,21 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProviderWriteProtocol.
+const (
+	OpenaiChatCompletions ProviderWriteProtocol = "openai_chat_completions"
+)
+
+// Valid indicates whether the value is a known member of the ProviderWriteProtocol enum.
+func (e ProviderWriteProtocol) Valid() bool {
+	switch e {
+	case OpenaiChatCompletions:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadinessCapabilities.
 const (
 	Available   ReadinessCapabilities = "available"
@@ -230,6 +245,7 @@ type AIUsagePage struct {
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
 	Action        string                 `json:"action"`
+	ActorName     *string                `json:"actor_name,omitempty"`
 	ActorUserId   *openapi_types.UUID    `json:"actor_user_id"`
 	AfterSummary  map[string]interface{} `json:"after_summary"`
 	BeforeSummary map[string]interface{} `json:"before_summary"`
@@ -240,6 +256,7 @@ type AuditEvent struct {
 	RequestId     string                 `json:"request_id"`
 	Scope         string                 `json:"scope"`
 	TargetId      string                 `json:"target_id"`
+	TargetName    *string                `json:"target_name,omitempty"`
 	TargetType    string                 `json:"target_type"`
 	TenantId      *openapi_types.UUID    `json:"tenant_id"`
 }
@@ -263,11 +280,15 @@ type AuthMethods struct {
 // Binding defines model for Binding.
 type Binding struct {
 	BindingId    openapi_types.UUID  `json:"binding_id"`
+	CreatedAt    *time.Time          `json:"created_at"`
 	DeploymentId *openapi_types.UUID `json:"deployment_id"`
 	ProjectId    *openapi_types.UUID `json:"project_id"`
 	RoleId       openapi_types.UUID  `json:"role_id"`
+	RoleName     *string             `json:"role_name"`
 	TenantId     *openapi_types.UUID `json:"tenant_id"`
+	TenantName   *string             `json:"tenant_name"`
 	UserId       openapi_types.UUID  `json:"user_id"`
+	UserName     *string             `json:"user_name"`
 }
 
 // BindingPage defines model for BindingPage.
@@ -385,10 +406,12 @@ type MemberPage struct {
 
 // Model defines model for Model.
 type Model struct {
-	ContextLimit      int                `json:"context_limit"`
+	ContextLimit      *int               `json:"context_limit"`
+	DisplayName       string             `json:"display_name"`
 	Enabled           bool               `json:"enabled"`
+	LastTestAt        *time.Time         `json:"last_test_at"`
 	ModelId           openapi_types.UUID `json:"model_id"`
-	OutputLimit       int                `json:"output_limit"`
+	OutputLimit       *int               `json:"output_limit"`
 	ProviderId        openapi_types.UUID `json:"provider_id"`
 	ProviderModelName string             `json:"provider_model_name"`
 	Revision          int                `json:"revision"`
@@ -409,9 +432,10 @@ type ModelTest struct {
 
 // ModelWrite defines model for ModelWrite.
 type ModelWrite struct {
-	ContextLimit      int                `json:"context_limit"`
+	ContextLimit      *int               `json:"context_limit"`
+	DisplayName       *string            `json:"display_name,omitempty"`
 	Enabled           bool               `json:"enabled"`
-	OutputLimit       int                `json:"output_limit"`
+	OutputLimit       *int               `json:"output_limit"`
 	ProviderId        openapi_types.UUID `json:"provider_id"`
 	ProviderModelName string             `json:"provider_model_name"`
 }
@@ -423,6 +447,7 @@ type OIDCProvider struct {
 	DisplayName      string               `json:"display_name"`
 	Enabled          bool                 `json:"enabled"`
 	IssuerUrl        string               `json:"issuer_url"`
+	LastTestAt       *time.Time           `json:"last_test_at"`
 	ProviderId       openapi_types.UUID   `json:"provider_id"`
 	Revision         int                  `json:"revision"`
 	SecretConfigured bool                 `json:"secret_configured"`
@@ -476,6 +501,7 @@ type Provider struct {
 	ConcurrencyLimit int                  `json:"concurrency_limit"`
 	DisplayName      string               `json:"display_name"`
 	Enabled          bool                 `json:"enabled"`
+	LastTestAt       *time.Time           `json:"last_test_at"`
 	PolicyEvidence   string               `json:"policy_evidence"`
 	PolicyReviewed   bool                 `json:"policy_reviewed"`
 	Protocol         string               `json:"protocol"`
@@ -498,18 +524,14 @@ type ProviderPage struct {
 
 // ProviderWrite defines model for ProviderWrite.
 type ProviderWrite struct {
-	AllowedTenants   []openapi_types.UUID `json:"allowed_tenants"`
-	ApiKey           string               `json:"api_key"`
-	BaseUrl          string               `json:"base_url"`
-	ConcurrencyLimit int                  `json:"concurrency_limit"`
-	DisplayName      string               `json:"display_name"`
-	PolicyEvidence   string               `json:"policy_evidence"`
-	PolicyReviewed   bool                 `json:"policy_reviewed"`
-	Region           string               `json:"region"`
-	RetentionTerms   string               `json:"retention_terms"`
-	TimeoutSeconds   int                  `json:"timeout_seconds"`
-	TrainingTerms    string               `json:"training_terms"`
+	ApiKey      string                `json:"api_key"`
+	BaseUrl     string                `json:"base_url"`
+	DisplayName string                `json:"display_name"`
+	Protocol    ProviderWriteProtocol `json:"protocol"`
 }
+
+// ProviderWriteProtocol defines model for ProviderWrite.Protocol.
+type ProviderWriteProtocol string
 
 // Readiness defines model for Readiness.
 type Readiness struct {
@@ -526,13 +548,15 @@ type ReadinessStatus string
 
 // Role defines model for Role.
 type Role struct {
-	Name        string              `json:"name"`
-	Permissions []string            `json:"permissions"`
-	Protected   bool                `json:"protected"`
-	Revision    int                 `json:"revision"`
-	RoleId      openapi_types.UUID  `json:"role_id"`
-	Scope       RoleScope           `json:"scope"`
-	TenantId    *openapi_types.UUID `json:"tenant_id"`
+	BindingCount int                 `json:"binding_count"`
+	Description  string              `json:"description"`
+	Name         string              `json:"name"`
+	Permissions  []string            `json:"permissions"`
+	Protected    bool                `json:"protected"`
+	Revision     int                 `json:"revision"`
+	RoleId       openapi_types.UUID  `json:"role_id"`
+	Scope        RoleScope           `json:"scope"`
+	TenantId     *openapi_types.UUID `json:"tenant_id"`
 }
 
 // RoleScope defines model for Role.Scope.
@@ -547,6 +571,7 @@ type RolePage struct {
 
 // RoleWrite defines model for RoleWrite.
 type RoleWrite struct {
+	Description *string        `json:"description,omitempty"`
 	Name        string         `json:"name"`
 	Permissions []string       `json:"permissions"`
 	Scope       RoleWriteScope `json:"scope"`
@@ -655,12 +680,13 @@ type TaskProfileWriteAllowedDataClasses string
 
 // Tenant defines model for Tenant.
 type Tenant struct {
-	Code      string             `json:"code"`
-	CreatedAt time.Time          `json:"created_at"`
-	Name      string             `json:"name"`
-	Revision  int                `json:"revision"`
-	Status    string             `json:"status"`
-	TenantId  openapi_types.UUID `json:"tenant_id"`
+	Code        string             `json:"code"`
+	CreatedAt   time.Time          `json:"created_at"`
+	MemberCount int                `json:"member_count"`
+	Name        string             `json:"name"`
+	Revision    int                `json:"revision"`
+	Status      string             `json:"status"`
+	TenantId    openapi_types.UUID `json:"tenant_id"`
 }
 
 // TenantPage defines model for TenantPage.
@@ -675,6 +701,12 @@ type TenantSwitch struct {
 	TenantId openapi_types.UUID `json:"tenant_id"`
 }
 
+// TenantUpdate defines model for TenantUpdate.
+type TenantUpdate struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
 // TenantWrite defines model for TenantWrite.
 type TenantWrite struct {
 	AdminUserId openapi_types.UUID `json:"admin_user_id"`
@@ -687,6 +719,7 @@ type User struct {
 	CreatedAt          time.Time          `json:"created_at"`
 	DisplayName        string             `json:"display_name"`
 	Email              string             `json:"email"`
+	LastLoginAt        *time.Time         `json:"last_login_at"`
 	MustChangePassword bool               `json:"must_change_password"`
 	Revision           int                `json:"revision"`
 	Status             string             `json:"status"`
@@ -988,6 +1021,13 @@ type UnlinkIdentityParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// ListUserRoleBindingsParams defines parameters for ListUserRoleBindings.
+type ListUserRoleBindingsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
 // ListUserSessionsParams defines parameters for ListUserSessions.
 type ListUserSessionsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -1069,6 +1109,13 @@ type AddTenantMemberParams struct {
 // RemoveTenantMemberParams defines parameters for RemoveTenantMember.
 type RemoveTenantMemberParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListMemberRoleBindingsParams defines parameters for ListMemberRoleBindings.
+type ListMemberRoleBindingsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 }
 
 // ListTenantPermissionsParams defines parameters for ListTenantPermissions.
@@ -1156,7 +1203,7 @@ type SaveStorageJSONRequestBody = StorageWrite
 type CreateTenantJSONRequestBody = TenantWrite
 
 // UpdateTenantJSONRequestBody defines body for UpdateTenant for application/json ContentType.
-type UpdateTenantJSONRequestBody = TenantWrite
+type UpdateTenantJSONRequestBody = TenantUpdate
 
 // AddAdminMemberJSONRequestBody defines body for AddAdminMember for application/json ContentType.
 type AddAdminMemberJSONRequestBody = BindingWrite
@@ -1370,6 +1417,9 @@ type ServerInterface interface {
 	// UnlinkIdentity unlinkIdentity / 平台管理
 	// (DELETE /admin/users/{user_id}/identities/{identity_id})
 	UnlinkIdentity(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, identityId openapi_types.UUID, params UnlinkIdentityParams)
+	// ListUserRoleBindings listPlatformRoleBindings
+	// (GET /admin/users/{user_id}/role-bindings)
+	ListUserRoleBindings(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ListUserRoleBindingsParams)
 	// ListUserSessions listUserSessions
 	// (GET /admin/users/{user_id}/sessions)
 	ListUserSessions(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ListUserSessionsParams)
@@ -1439,6 +1489,9 @@ type ServerInterface interface {
 	// RemoveTenantMember removeTenantMember / 身份管理
 	// (DELETE /tenants/{tenant_id}/members/{user_id})
 	RemoveTenantMember(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, userId openapi_types.UUID, params RemoveTenantMemberParams)
+	// ListMemberRoleBindings listPlatformRoleBindings
+	// (GET /tenants/{tenant_id}/members/{user_id}/role-bindings)
+	ListMemberRoleBindings(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, userId openapi_types.UUID, params ListMemberRoleBindingsParams)
 	// ListTenantPermissions listPermissions / 身份管理
 	// (GET /tenants/{tenant_id}/permissions)
 	ListTenantPermissions(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, params ListTenantPermissionsParams)
@@ -1448,6 +1501,9 @@ type ServerInterface interface {
 	// CreateTenantRole createTenantRole / 身份管理
 	// (POST /tenants/{tenant_id}/roles)
 	CreateTenantRole(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, params CreateTenantRoleParams)
+	// GetTenantRole getRole / 身份管理
+	// (GET /tenants/{tenant_id}/roles/{role_id})
+	GetTenantRole(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, roleId openapi_types.UUID)
 	// UpdateTenantRole updateTenantRole / 身份管理
 	// (PATCH /tenants/{tenant_id}/roles/{role_id})
 	UpdateTenantRole(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, roleId openapi_types.UUID, params UpdateTenantRoleParams)
@@ -4600,6 +4656,74 @@ func (siw *ServerInterfaceWrapper) UnlinkIdentity(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListUserRoleBindings operation middleware
+func (siw *ServerInterfaceWrapper) ListUserRoleBindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "user_id" -------------
+	var userId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "user_id", r.PathValue("user_id"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListUserRoleBindingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUserRoleBindings(w, r, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUserSessions operation middleware
 func (siw *ServerInterfaceWrapper) ListUserSessions(w http.ResponseWriter, r *http.Request) {
 
@@ -5589,6 +5713,83 @@ func (siw *ServerInterfaceWrapper) RemoveTenantMember(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListMemberRoleBindings operation middleware
+func (siw *ServerInterfaceWrapper) ListMemberRoleBindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", r.PathValue("tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "user_id" -------------
+	var userId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "user_id", r.PathValue("user_id"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMemberRoleBindingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMemberRoleBindings(w, r, tenantId, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTenantPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListTenantPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -5770,6 +5971,41 @@ func (siw *ServerInterfaceWrapper) CreateTenantRole(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateTenantRole(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTenantRole operation middleware
+func (siw *ServerInterfaceWrapper) GetTenantRole(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenant_id" -------------
+	var tenantId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenant_id", r.PathValue("tenant_id"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenant_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "role_id" -------------
+	var roleId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "role_id", r.PathValue("role_id"), &roleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "role_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTenantRole(w, r, tenantId, roleId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6254,6 +6490,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/identities", wrapper.ListIdentities)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/identities/link", wrapper.LinkIdentity)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/users/{user_id}/identities/{identity_id}", wrapper.UnlinkIdentity)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/role-bindings", wrapper.ListUserRoleBindings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/sessions", wrapper.ListUserSessions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/sessions/revoke", wrapper.SessionsRevokeUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/users/{user_id}/tenants", wrapper.ListUserTenants)
@@ -6277,9 +6514,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/members", wrapper.ListTenantMembers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tenants/{tenant_id}/members", wrapper.AddTenantMember)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/tenants/{tenant_id}/members/{user_id}", wrapper.RemoveTenantMember)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/members/{user_id}/role-bindings", wrapper.ListMemberRoleBindings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/permissions", wrapper.ListTenantPermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/roles", wrapper.ListTenantRoles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tenants/{tenant_id}/roles", wrapper.CreateTenantRole)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}", wrapper.GetTenantRole)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}", wrapper.UpdateTenantRole)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings", wrapper.ListTenantRoleBindings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings", wrapper.GrantTenantRole)

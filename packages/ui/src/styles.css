@@ -16,25 +16,25 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 :root {
-  --background: #f8f9fb;
-  --foreground: #19202e;
+  --background: #f7f8fa;
+  --foreground: #101828;
   --surface: #fff;
   --surface-subtle: #f2f4f7;
   --surface-muted: #e9eef6;
-  --foreground-secondary: #687386;
-  --foreground-muted: #687386;
+  --foreground-secondary: #667085;
+  --foreground-muted: #667085;
   --border: #e4e7ec;
-  --border-strong: #cfd5df;
-  --primary: #465bd8;
-  --primary-hover: #394dc3;
+  --border-strong: #d0d5dd;
+  --primary: #315eab;
+  --primary-hover: #274f95;
   --primary-foreground: #fff;
-  --success: #18734d;
+  --success: #16835d;
   --success-subtle: #eaf6ef;
-  --warning: #95620b;
+  --warning: #b7791f;
   --warning-subtle: #fff5e0;
-  --destructive: #c53545;
+  --destructive: #c44747;
   --info: #3563e9;
-  --ring: #7394ef;
+  --ring: #6b9ce5;
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
@@ -55,11 +55,11 @@
   --sidebar-accent-foreground: #fff;
   --sidebar-muted: #8996ad;
   --sidebar-border: #273247;
-  --sidebar-ring: #7394ef;
+  --sidebar-ring: #6b9ce5;
   --brand-highlight: #b1c2ff;
-  --shadow-card: 0 1px 2px #19202e05;
+  --shadow-card: 0 1px 2px #10182805;
   --shadow-overlay: 0 16px 48px #101c301f, 0 2px 8px #101c300a;
-  --shadow-illustration: 0 4px 10px #19202e06, 0 12px 24px #19202e04;
+  --shadow-illustration: 0 4px 10px #10182806, 0 12px 24px #10182804;
   --text-page: 1.75rem;
   --text-login: 2rem;
   --text-brand: 2.75rem;
@@ -216,7 +216,7 @@
 .login-input {
   height: 48px;
   background: var(--surface);
-  box-shadow: 0 1px 2px #19202e03;
+  box-shadow: 0 1px 2px #10182803;
 }
 .workspace-illustration {
   position: relative;

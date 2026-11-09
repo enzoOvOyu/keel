@@ -66,6 +66,7 @@ type IamOidcProvider struct {
 	TestStatus     string
 	AllowedTenants []uuid.UUID
 	Revision       int64
+	LastTestAt     pgtype.Timestamptz
 }
 
 type IamOidcState struct {
@@ -90,12 +91,13 @@ type IamRateLimit struct {
 }
 
 type IamRole struct {
-	RoleID    uuid.UUID
-	Name      string
-	Scope     string
-	TenantID  pgtype.UUID
-	Protected bool
-	Revision  int64
+	RoleID      uuid.UUID
+	Name        string
+	Scope       string
+	TenantID    pgtype.UUID
+	Protected   bool
+	Revision    int64
+	Description string
 }
 
 type IamRoleBinding struct {
@@ -105,6 +107,7 @@ type IamRoleBinding struct {
 	TenantID     pgtype.UUID
 	ProjectID    pgtype.UUID
 	DeploymentID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type IamRolePermission struct {
@@ -156,12 +159,14 @@ type PlatformAiModel struct {
 	ModelID                uuid.UUID
 	ProviderID             uuid.UUID
 	ProviderModelName      string
-	ContextLimit           int32
-	OutputLimit            int32
+	ContextLimit           pgtype.Int4
+	OutputLimit            pgtype.Int4
 	Enabled                bool
 	TestStatus             string
 	TestedProviderRevision pgtype.Int8
 	Revision               int64
+	DisplayName            string
+	LastTestAt             pgtype.Timestamptz
 }
 
 type PlatformAiProvider struct {
@@ -182,6 +187,7 @@ type PlatformAiProvider struct {
 	TimeoutSeconds   int32
 	ConcurrencyLimit int32
 	Revision         int64
+	LastTestAt       pgtype.Timestamptz
 }
 
 type PlatformAiTaskProfile struct {

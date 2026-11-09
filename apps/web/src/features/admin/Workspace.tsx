@@ -1,0 +1,543 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  Building2,
+  Users,
+  ShieldCheck,
+  KeyRound,
+  ScrollText,
+  Terminal,
+  Settings,
+  HardDrive,
+  BrainCircuit,
+  Folder,
+  Box,
+  Network,
+  Server,
+  Upload,
+  Clock3,
+  Search,
+  Bell,
+  LogOut,
+  ChevronDown,
+  ArrowRight,
+  Database,
+  RefreshCw,
+  Layers,
+} from "lucide-react";
+import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
+import { AppShell, PageHeader } from "@keel/ui/app-shell";
+import { Brand } from "@keel/ui/brand";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { Badge } from "@keel/ui/components/badge";
+import { Card } from "@keel/ui/components/card";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarTrigger,
+  useSidebar,
+} from "@keel/ui/components/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@keel/ui/components/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@keel/ui/components/dialog";
+import { useSession, useCan } from "../auth/session";
+import { Language } from "../auth/Login";
+import { Choice } from "./Choice";
+import { ErrorNotice, Status } from "./common";
+export const adminPages = [
+  ["tenants", "/admin/tenants", "platform.tenants.read", Building2],
+  ["users", "/admin/users", "platform.users.read", Users],
+  ["roles", "/admin/roles", "platform.roles.read", ShieldCheck],
+  ["sso", "/admin/auth/providers", "platform.auth.providers.read", KeyRound],
+  [
+    "providers",
+    "/admin/ai/providers",
+    "platform.ai.providers.read",
+    BrainCircuit,
+  ],
+  ["storage", "/admin/storage", "platform.storage.read", HardDrive],
+  ["settings", "/admin/settings", "platform.settings.read", Settings],
+  ["audit", "/admin/audit", "platform.audit.read", ScrollText],
+  ["logs", "/admin/logs", "platform.logs.read", Terminal],
+] as const;
+const planned = [
+  ["projects", "/projects", Folder],
+  ["cmdb", "/cmdb", Box],
+  ["kickoff", "/kickoff", Upload],
+  ["topology", "/topology", Network],
+  ["fabric", "/fabric", Network],
+  ["provision", "/provision", Server],
+] as const;
+function Navigation() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { session } = useSession();
+  const can = useCan();
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const links = adminPages.filter((x) => can(x[2]));
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-5 group-data-[collapsible=icon]:px-3">
+        <Brand dark compact={state === "collapsed" && !isMobile} />
+      </SidebarHeader>
+      <SidebarContent className="gap-1 px-2 py-4">
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("p1.workspace")}</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === "/"}
+                tooltip={t("p1.overview")}
+              >
+                <Link to="/" onClick={() => setOpenMobile(false)}>
+                  <Activity />
+                  <span>{t("p1.overview")}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            {planned.map(([key, path, Icon]) => (
+              <SidebarMenuItem key={path}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname === path}
+                  tooltip={{
+                    children: t(key) + " · " + t("p1.phaseLater"),
+                    hidden: isMobile,
+                  }}
+                >
+                  <Link to={path} onClick={() => setOpenMobile(false)}>
+                    <Icon />
+                    <span>{t(key)}</span>
+                    <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        {[
+          [
+            "organization",
+            links.filter((x) => ["tenants", "users", "roles"].includes(x[0])),
+          ],
+          [
+            "connections",
+            links.filter((x) =>
+              ["sso", "providers", "storage", "settings"].includes(x[0]),
+            ),
+          ],
+          ["activity", links.filter((x) => ["audit", "logs"].includes(x[0]))],
+        ].map(([group, items]) => {
+          const rows = items as typeof links;
+          return rows.length ? (
+            <SidebarGroup key={String(group)}>
+              <SidebarGroupLabel>{t("p1." + String(group))}</SidebarGroupLabel>
+              <SidebarMenu>
+                {rows.map(([key, path, , Icon]) => (
+                  <SidebarMenuItem key={path}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={
+                        pathname === path || pathname.startsWith(path + "/")
+                      }
+                      tooltip={t("p1." + key)}
+                    >
+                      <Link to={path} onClick={() => setOpenMobile(false)}>
+                        <Icon />
+                        <span>{t("p1." + key)}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ) : null;
+        })}
+        {!can("platform.tenants.read") &&
+          session?.tenant_id &&
+          can("tenant.settings.read") && (
+            <SidebarGroup>
+              <SidebarGroupLabel>{t("p1.organization")}</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link to={"/admin/tenants/" + session.tenant_id}>
+                      <Building2 />
+                      <span>{t("p1.tenant")}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
+      </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border p-4 text-xs text-sidebar-muted">
+        <div className="flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-current" />
+          <span className="group-data-[collapsible=icon]:hidden">
+            {t("environment")}
+          </span>
+          <span className="ml-auto group-data-[collapsible=icon]:hidden">
+            V2
+          </span>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+function Topbar() {
+  const { t } = useTranslation();
+  const { session, replace } = useSession();
+  const can = useCan();
+  const navigate = useNavigate();
+  const [search, setSearch] = useState(false);
+  const [notice, setNotice] = useState(false);
+  const [q, setQ] = useState("");
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const tenants = useQuery({
+    queryKey: ["my-tenants"],
+    queryFn: async () => unwrap(await api.GET("/auth/tenants")),
+  });
+  const [currentName, setCurrentName] = useState("");
+  const name =
+    currentName ||
+    tenants.data?.items.find((x) => x.tenant_id === session?.tenant_id)?.name;
+  return (
+    <>
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-surface px-3 md:px-6">
+        <div className="flex min-w-0 items-center gap-2 md:gap-4">
+          <SidebarTrigger aria-label={t("navigation")} />
+          <Building2 className="hidden size-4 text-muted-foreground sm:block" />
+          <div className="w-28 sm:w-44">
+            {(session?.tenant_count || 0) > 1 ? (
+              <Choice
+                kind="my-tenants"
+                value={session?.tenant_id || ""}
+                label={name || t("p1.chooseTenant")}
+                disabled={busy}
+                onChange={(id, label) => {
+                  setBusy(true);
+                  setError(undefined);
+                  void api
+                    .POST("/auth/tenant/switch", {
+                      params: { header: csrfHeaders() },
+                      body: { tenant_id: id },
+                    })
+                    .then(unwrap)
+                    .then((next) => {
+                      replace(next);
+                      setCurrentName(label);
+                      navigate("/");
+                    })
+                    .catch(setError)
+                    .finally(() => setBusy(false));
+                }}
+              />
+            ) : (
+              <span className="block truncate text-xs font-medium">
+                {name || t("p1.platform")}
+              </span>
+            )}
+          </div>
+          <div className="hidden items-center gap-4 border-l pl-4 text-xs text-muted-foreground xl:flex">
+            <span
+              className="flex items-center gap-2"
+              title={t("p1.phaseLater")}
+            >
+              <Folder className="size-3.5" />
+              {t("p1.project")}
+              <ChevronDown className="size-3" />
+            </span>
+            <span
+              className="flex items-center gap-2"
+              title={t("p1.phaseLater")}
+            >
+              <Layers className="size-3.5" />
+              {t("p1.deployment")}
+              <ChevronDown className="size-3" />
+            </span>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("p1.findPage")}
+            onClick={() => setSearch(true)}
+          >
+            <Search className="size-4" />
+          </Button>
+          <Language compact />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("p1.notification")}
+            onClick={() => setNotice(true)}
+          >
+            <Bell className="size-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="ml-1 size-9 rounded-full bg-primary/10 p-0 text-xs text-primary"
+                aria-label={t("p1.account")}
+              >
+                {session?.user.display_name.slice(0, 2).toUpperCase()}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <p>{session?.user.display_name}</p>
+                <p className="mt-1 text-xs font-normal text-muted-foreground">
+                  {session?.user.username}
+                </p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/change-password">
+                  <KeyRound />
+                  {t("p1.changePassword")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={busy}
+                onSelect={() => {
+                  setBusy(true);
+                  setError(undefined);
+                  void api
+                    .POST("/auth/logout", { params: { header: csrfHeaders() } })
+                    .then(unwrap)
+                    .then(() => replace(null))
+                    .catch((e) => {
+                      if (
+                        e instanceof APIError &&
+                        e.code === "INVALID_CREDENTIALS"
+                      )
+                        replace(null);
+                      else setError(e);
+                    })
+                    .finally(() => setBusy(false));
+                }}
+              >
+                <LogOut />
+                {t("p1.logout")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+      <ErrorNotice error={error} />
+      <Dialog open={search} onOpenChange={setSearch}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("p1.findPage")}</DialogTitle>
+            <DialogDescription>{t("p1.administration")}</DialogDescription>
+          </DialogHeader>
+          <Input
+            aria-label={t("p1.search")}
+            placeholder={t("p1.search")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <div className="max-h-80 overflow-auto">
+            {adminPages
+              .filter(
+                (x) =>
+                  can(x[2]) &&
+                  t("p1." + x[0])
+                    .toLowerCase()
+                    .includes(q.toLowerCase()),
+              )
+              .map(([key, path, , Icon]) => (
+                <Button
+                  key={path}
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    navigate(path);
+                    setSearch(false);
+                  }}
+                >
+                  <Icon />
+                  {t("p1." + key)}
+                </Button>
+              ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={notice} onOpenChange={setNotice}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("p1.notification")}</DialogTitle>
+            <DialogDescription>{t("p1.notificationHelp")}</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+export function Workspace({ children }: { children: React.ReactNode }) {
+  return (
+    <AppShell sidebar={<Navigation />} topbar={<Topbar />}>
+      {children}
+    </AppShell>
+  );
+}
+export function Overview() {
+  const { t, i18n } = useTranslation();
+  const can = useCan();
+  const query = useQuery({
+    queryKey: ["readiness"],
+    queryFn: async () => unwrap(await api.GET("/readiness")),
+    refetchInterval: 30000,
+    retry: 1,
+  });
+  const services = [
+    ["database", Database],
+    ["storage", HardDrive],
+    ["secrets", KeyRound],
+    ["logs", ScrollText],
+  ] as const;
+  return (
+    <div className="mx-auto max-w-[1440px]">
+      <PageHeader
+        title={t("p1.overview")}
+        description={t("p1.overviewHelp")}
+        action={
+          <Button
+            variant="outline"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw className={query.isFetching ? "animate-spin" : ""} />
+            {t("p1.retry")}
+          </Button>
+        }
+      />
+      <section>
+        <h2 className="mb-4">{t("p1.services")}</h2>
+        <ErrorNotice error={query.error} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {services.map(([key, Icon]) => (
+            <Card key={key} className="gap-4 p-5">
+              <div className="flex items-center gap-3">
+                <Icon className="size-5 text-muted-foreground" />
+                <h3 className="text-sm font-medium">{t(key)}</h3>
+              </div>
+              {query.isPending ? (
+                <Skeleton className="h-5 w-20" />
+              ) : (
+                <div>
+                  <Status
+                    value={
+                      query.isError
+                        ? "unknown"
+                        : query.data?.capabilities[key] || "unknown"
+                    }
+                  />
+                </div>
+              )}
+              <p className="mt-auto border-t pt-3 text-xs text-muted-foreground">
+                {t("p1.lastCheck")} ·{" "}
+                {query.dataUpdatedAt
+                  ? new Date(query.dataUpdatedAt).toLocaleTimeString(
+                      i18n.language,
+                    )
+                  : "—"}
+              </p>
+            </Card>
+          ))}
+        </div>
+      </section>
+      <section className="mt-9">
+        <h2>{t("p1.nextSteps")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("p1.nextStepsHelp")}
+        </p>
+        <div className="mt-5 divide-y rounded-xl border bg-surface">
+          {adminPages
+            .filter((x) => can(x[2]))
+            .slice(0, 3)
+            .map(([key, path, , Icon]) => (
+              <Link
+                key={path}
+                to={path}
+                className="flex items-center gap-4 px-5 py-5 transition-colors hover:bg-muted/40"
+              >
+                <span className="flex size-10 items-center justify-center rounded-lg border bg-background">
+                  <Icon className="size-5 text-muted-foreground" />
+                </span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{t("p1." + key)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t(
+                      "p1." +
+                        ((
+                          {
+                            tenants: "tenantHelp",
+                            users: "usersHelp",
+                            roles: "rolesHelp",
+                          } as Record<string, string>
+                        )[key] || "overviewHelp"),
+                    )}
+                  </p>
+                </div>
+                <ArrowRight className="size-4 text-muted-foreground" />
+              </Link>
+            ))}
+        </div>
+      </section>
+      <section className="mt-8 flex items-center gap-3 text-sm text-muted-foreground">
+        <Clock3 className="size-4" />
+        <span>
+          {t("p1.project")} / {t("p1.deployment")} · {t("p1.phaseLater")}
+        </span>
+      </section>
+    </div>
+  );
+}
+export function Planned() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const item = planned.find((x) => x[1] === pathname);
+  return (
+    <>
+      <PageHeader
+        title={item ? t(item[0]) : t("p1.notFound")}
+        action={<Badge variant="secondary">{t("p1.phaseLater")}</Badge>}
+      />
+      <p className="text-sm text-muted-foreground">{t("plannedHelp")}</p>
+      <Button asChild variant="outline" className="mt-6">
+        <Link to="/">{t("home")}</Link>
+      </Button>
+    </>
+  );
+}
