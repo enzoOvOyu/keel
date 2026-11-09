@@ -133,3 +133,11 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 - 验收：Prettier、ESLint/TypeScript、production build；21 项真实浏览器回归覆盖登录、退出、Admin 页面、租户/角色操作、4 种宽度、中英切换、移动侧栏、密码显隐、页面搜索、通知/用户菜单、服务 loading/error/ready。内部截图检查桌面与手机布局。保留既有 TanStack Compiler 提示和 bundle 大小提示，不将其当作本轮业务改造理由。
 - 限制：通知源、项目/部署仍按既有阶段未接入，未伪造功能、指标或业务实体；既有管理业务页面只继承共享组件，本轮没有扩展其业务。用户先前修改的阶段规范和 AGENTS 其他段落保留为未提交工作区内容。
 - 下一步：在当前部署进行产品使用反馈，后续模块继续继承此唯一设计规范与运行基准。
+
+## Phase 1 删除重建：旧实现移除 — 2026-11-09
+
+用户明确要求删除 Phase 1 前后端后按新规范重写。已删除原有 auth/admin/workspace 页面、IAM/RBAC/OIDC、平台 Admin、AI Gateway/出站策略、bootstrap 及其实现绑定测试；移除服务器和前端接入。保留共享 UI、Phase 0 服务、正式 OpenAPI、生成契约、已执行迁移及开发数据库，不删除凭证或业务数据。
+
+本次仅为删除里程碑，**不代表 Phase 1 重写完成**。前端明确显示重建状态；后端回到基础服务入口，旧管理/登录接口应为 404。原有 Phase 1 完成/21 项回归记录属于已移除版本，不能作为新版验收依据。下一步从登录/会话/租户上下文垂直切片重建，再完成租户/用户、角色定义/权限目录/成员授权、SSO、审计/日志、配置及 Provider/Model/Task Routing。外部 AI 仍不启用。新规范与用户其他文档修改保持原样。
+
+删除里程碑验证：ESLint/TypeScript、前端 build、Go test ./... 通过；keel-v2-dev 前后端已重建且健康；基础接口/旧接口移除测试 1 项通过（readiness 200、原 session/users/AI providers 路由 404）。没有执行数据库重置或迁移回滚。新版 Phase 1 的功能与协议验收尚未开始，不能沿用旧版完成状态。

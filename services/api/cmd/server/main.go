@@ -6,12 +6,8 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
-	"keel/services/api/internal/platform/admin"
-	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/platform/database"
-	"keel/services/api/internal/platform/egress"
 	"keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/platform/storage"
@@ -20,7 +16,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 )
@@ -134,36 +129,6 @@ func run() error {
 		return nil
 	}
 	app := &httpapi.Server{Logger: logger, Database: check, Storage: storageProbe, Logs: logsProbe, Secrets: secrets.Available()}
-	publicURL := os.Getenv("KEEL_PUBLIC_URL")
-	if publicURL == "" {
-		publicURL = "http://localhost:5174"
-	}
-	identity := &iam.Service{Pool: pool}
-	identityHTTP := &iam.HTTP{Service: identity, PublicURL: publicURL, Secure: os.Getenv("KEEL_ENVIRONMENT") != "development"}
-	policy := egress.Policy{TrustedHosts: map[string]bool{}}
-	for _, host := range strings.Split(os.Getenv("KEEL_TRUSTED_EGRESS_HOSTS"), ",") {
-		if host != "" {
-			policy.TrustedHosts[host] = true
-		}
-	}
-	oidcAdmin := &iam.OIDC{HTTP: identityHTTP, Secrets: secrets, Policy: policy}
-	gateway := &aigateway.Gateway{Pool: pool, Secrets: secrets, Policy: policy}
-	platformAdmin := &admin.Admin{HTTP: identityHTTP, Secrets: secrets, Gateway: gateway, Policy: policy, LokiURL: os.Getenv("LOKI_URL"), Development: os.Getenv("KEEL_ENVIRONMENT") == "development", StorageHosts: map[string]bool{"minio": true}}
-	identityHTTP.Extra = func(mux *http.ServeMux, _ *iam.HTTP) { oidcAdmin.Register(mux); platformAdmin.Register(mux) }
-	app.Register = identityHTTP.Register
-	// 开发 bootstrap 仅初始化平台配置；后续保存的 Admin 配置优先并即时生效。
-	if accessErr == nil && secretErr == nil {
-		var accessRef, secretRef uuid.UUID
-		_ = pool.QueryRow(ctx, `SELECT secret_ref FROM platform.secret_record WHERE purpose='s3_access_key' AND scope='platform' AND owner='storage'`).Scan(&accessRef)
-		_ = pool.QueryRow(ctx, `SELECT secret_ref FROM platform.secret_record WHERE purpose='s3_secret_key' AND scope='platform' AND owner='storage'`).Scan(&secretRef)
-		if accessRef != uuid.Nil && secretRef != uuid.Nil {
-			_, err = pool.Exec(ctx, `INSERT INTO platform.storage_config(singleton,endpoint,region,bucket,path_style,max_bytes,access_secret_ref,secret_secret_ref,secret_owner) VALUES(true,$1,$2,$3,true,67108864,$4,$5,'storage') ON CONFLICT(singleton) DO NOTHING`, os.Getenv("S3_ENDPOINT"), os.Getenv("S3_REGION"), os.Getenv("S3_BUCKET"), accessRef, secretRef)
-			if err != nil {
-				return err
-			}
-		}
-	}
-	app.Storage = platformAdmin.StorageHealth
 	worker := &jobs.Worker{Pool: pool, Concurrency: 2, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{}}
 	go func() { _ = worker.Run(ctx) }()
 	server := &http.Server{Addr: ":8080", Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 130 * time.Second, IdleTimeout: 60 * time.Second}
