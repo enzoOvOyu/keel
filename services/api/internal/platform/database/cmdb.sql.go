@@ -296,8 +296,9 @@ func (q *Queries) CMDBLockCI(ctx context.Context, arg CMDBLockCIParams) (CmdbCi,
 }
 
 const cMDBRecordAssetVersion = `-- name: CMDBRecordAssetVersion :exec
-INSERT INTO cmdb.asset_version(tenant_id,ci_id,revision,ci_type,display_name,lifecycle_state,asset_type,device_subtype,fact_state,planned_asset_key,provenance,attributes,created_at,updated_at)
-SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at
+INSERT INTO cmdb.asset_version(tenant_id,ci_id,revision,ci_type,display_name,lifecycle_state,asset_type,device_subtype,fact_state,planned_asset_key,provenance,attributes,created_at,updated_at,model_revision_id)
+SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at,
+(SELECT model_revision_id FROM cmdb.model_binding_period WHERE tenant_id=c.tenant_id AND asset_id=c.ci_id AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> c.updated_at)
 FROM cmdb.ci c JOIN cmdb.asset a USING(ci_id,tenant_id) WHERE c.tenant_id=$1 AND c.ci_id=$2
 `
 

@@ -258,3 +258,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证通过：空库 1–10、CMDB 集成（读取完整模板、越权隔离、旧 ETag、来源缺失、发布幂等、不可逆退回草稿、停用、预览分页和过期游标）、展开/差异单测；新增 6 个契约载荷案例；OpenAPI lint、Go 契约/生成包、Go vet、TypeScript 编译；实际生成及 check-generated 漂移检查。测试修复了 BEFORE trigger 中生成列尚未计算导致合法停用被拒绝的问题。
 - 明确剩余：资产绑定写入与 Expected 持久化尚未接入，当前资产尚无型号绑定，预览有资产参数时只涉及当前未绑定资产。虽然差异算法已验证，升级已有绑定的端到端验收必须在绑定实现后补做。目录前端、完整硬件/Observation/时态消费者/IPAM 等仍未完成。运行环境仍为 `9f381e1` / schema 8，本轮尚未部署。
 - 收尾修正：首次严格 YAML 结构对比因分段生成的重名锚点失败（Redocly 校验/生成此前通过），已将锚点全局唯一化。随后严格解析及相对 `047c2d9` 的逐 operation/schema 比较通过；再次生成的文件与修正前逐字节相同。此修正单独提交，不改写已有提交。
+
+### 2026-11-09 — 恢复资产型号绑定与 Expected 持久化
+
+- 契约补齐后已继续原业务开发：实现既有 `POST /cmdb/assets/{assetId}/model-binding`，只绑定有权读取的已发布精确 Revision，复用资产写入作用域、If-Match、幂等及事务事件/Outbox。没有新增消费者 API 或旧系统迁移。
+- 新工程 schema 11：绑定身份、双时态绑定区间、四类独立 Expected 表（component/slot/interface/port），直接 FK 到强类型来源模板；批量 COPY，Expected ID 不进入 CI 表。改绑关闭旧 recorded 区间并保留有效时间左段，旧 known_at 可还原历史；旧 Expected 保留。数据库校验目录租户边界及历史不可变性。
+- 资产详情/列表读取当前精确型号与厂商，型号/厂商列表筛选已接入；AssetVersion 保存当时型号引用。预览复用实际展开逻辑，游标绑定源型号、资产 revision 和现有 Expected 结构。
+- 已通过独立空库 1–11 和 CMDB 集成：首次绑定、旧版本拒绝、幂等不重复、跨租户拒绝、Expected 不伪造物理 CI、型号筛选、停用后已有绑定仍有效/新绑定拒绝、R1→R2 数量差异预览、升级写入、旧 known_at 读取与历史 Expected 保留。已生成新增 SQL 类型。
+- 此项替代上条“绑定尚未接入”的状态；目录前端仍待开发，端到端浏览器验收、完整硬件与消费者等仍未完成。开发环境尚未部署 schema 9–11，不能将 API 集成验收当作整阶段 UI/消费者验收。

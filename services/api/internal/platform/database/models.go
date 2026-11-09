@@ -35,6 +35,7 @@ type CmdbAssetVersion struct {
 	Attributes      []byte
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
+	ModelRevisionID pgtype.UUID
 }
 
 type CmdbCi struct {
@@ -85,6 +86,46 @@ type CmdbComponentTemplate struct {
 	OwnerScope               pgtype.UUID
 }
 
+type CmdbExpectedComponent struct {
+	ExpectationID   uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	BindingID       uuid.UUID
+	ModelRevisionID uuid.UUID
+	TemplatePath    string
+	Quantity        int32
+}
+
+type CmdbExpectedInterface struct {
+	ExpectationID   uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	BindingID       uuid.UUID
+	ModelRevisionID uuid.UUID
+	TemplatePath    string
+	Quantity        int32
+}
+
+type CmdbExpectedPort struct {
+	ExpectationID   uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	BindingID       uuid.UUID
+	ModelRevisionID uuid.UUID
+	TemplatePath    string
+	Quantity        int32
+}
+
+type CmdbExpectedSlot struct {
+	ExpectationID   uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	BindingID       uuid.UUID
+	ModelRevisionID uuid.UUID
+	TemplatePath    string
+	Quantity        int32
+}
+
 type CmdbExternalRef struct {
 	ExternalRefID       uuid.UUID
 	TenantID            uuid.UUID
@@ -133,6 +174,27 @@ type CmdbManufacturer struct {
 	Name           string
 	NormalizedName string
 	Website        pgtype.Text
+}
+
+type CmdbModelBinding struct {
+	BindingID       uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	ModelRevisionID uuid.UUID
+	CreatedBy       uuid.UUID
+	Reason          string
+}
+
+type CmdbModelBindingPeriod struct {
+	PeriodID        uuid.UUID
+	BindingID       uuid.UUID
+	TenantID        uuid.UUID
+	AssetID         uuid.UUID
+	ModelRevisionID uuid.UUID
+	ValidFrom       pgtype.Timestamptz
+	ValidTo         pgtype.Timestamptz
+	RecordedFrom    pgtype.Timestamptz
+	RecordedTo      pgtype.Timestamptz
 }
 
 type CmdbModelRevision struct {

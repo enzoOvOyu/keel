@@ -37,6 +37,11 @@ func (s *Service) asset(r *http.Request, db database.DBTX, id uuid.UUID) (contra
 	var assignments []uuid.UUID
 	e = db.QueryRow(r.Context(), `SELECT coalesce(array_agg(assignment_id),'{}'::uuid[]) FROM cmdb.project_ci_assignment WHERE tenant_id=$1 AND ci_id=$2 AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, c.TenantID, id).Scan(&assignments)
 	value.ProjectAssignments = &assignments
+	if e != nil {
+		return value, e
+	}
+	e = db.QueryRow(r.Context(), `SELECT mb.model_revision_id,pm.manufacturer_id FROM (SELECT 1) anchor LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=$1 AND mb.asset_id=$2 AND mb.recorded_to IS NULL AND tstzrange(mb.valid_from,mb.valid_to,'[)') @> now() LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model pm ON pm.model_id=mr.model_id`, c.TenantID, id).Scan(&value.ModelRevisionId, &value.ManufacturerId)
+
 	return value, e
 }
 func (s *Service) getAsset(w http.ResponseWriter, r *http.Request) error {
@@ -220,7 +225,7 @@ type listCursor struct {
 	ID    uuid.UUID `json:"id"`
 }
 
-const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
+const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
 
 func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	scope, e := s.scope(r, "cmdb.assets.read")
@@ -269,12 +274,12 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	// 尚未接入的筛选不能悄悄忽略，否则 UI 会把未过滤结果误认为真实答案。
-	for _, key := range []string{"manufacturer_id", "model_id", "rack_id"} {
+	for _, key := range []string{"rack_id"} {
 		if q.Get(key) != "" {
 			return failure(422, "FILTER_UNAVAILABLE", "This filter requires its domain slice")
 		}
 	}
-	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit})
+	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit, q.Get("model_id"), q.Get("manufacturer_id")})
 	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(fingerprint)))
 	cursor := listCursor{}
 	if raw := q.Get("cursor"); raw != "" {
@@ -287,13 +292,16 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	sql := `SELECT ` + column + `,c.ci_id,` + assetJSON + ` FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id)
+ LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=c.tenant_id AND mb.asset_id=c.ci_id AND mb.recorded_to IS NULL AND tstzrange(mb.valid_from,mb.valid_to,'[)') @> now()
+ LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model pm ON pm.model_id=mr.model_id
  WHERE c.tenant_id=$1 AND ` + visibleCI + `
  AND ($6='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.project_id::text=$6 AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id::text=$6))
  AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.ci_id=c.ci_id AND er.normalized_value=$7 AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now()))
+ AND ($15='' OR pm.model_id::text=$15) AND ($16='' OR pm.manufacturer_id::text=$16)
  AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
  AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` ($12,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
-	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1)
+	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"))
 	if e != nil {
 		return e
 	}

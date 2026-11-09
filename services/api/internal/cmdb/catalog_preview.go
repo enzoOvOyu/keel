@@ -125,7 +125,7 @@ func (s *Service) previewRevision(w http.ResponseWriter, r *http.Request) error 
 		}
 	}
 	items := templateDiff(current, expectedTemplates(data))
-	filter, _ := json.Marshal([]any{id, out.ModelEtag, out.AssetId, out.AssetRevision})
+	filter, _ := json.Marshal([]any{id, out.ModelEtag, out.AssetId, out.AssetRevision, current})
 	cursor, binding, limit, err := catalogCursor(r, "preview:"+string(filter))
 	if err != nil {
 		return err

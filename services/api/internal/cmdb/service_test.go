@@ -236,7 +236,44 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	}
 	call(owner, "POST", revisionPath+"/transitions", publish, "publish-1", draftTag, 200)
 	call(owner, "POST", revisionPath+"/transitions", map[string]any{"action": "return_to_draft", "confirmed": true}, "published-reset", publishedTag, 409)
+
+	bindAsset := call(owner, "POST", "/cmdb/assets", body, "binding-asset", 0, 201)["data"].(map[string]any)
+	bindID := bindAsset["asset_id"].(string)
+	bindBody := map[string]any{"model_revision_id": revisionID}
+	call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-stale", 99, 412)
+	bound := call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-1", 1, 200)["data"].(map[string]any)
+	if len(bound["expected_component_ids"].([]any)) != 1 {
+		t.Fatal("binding did not materialize component expectation")
+	}
+	call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-1", 1, 200)
+	call(foreign, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-foreign", 2, 404)
+	boundAsset := call(owner, "GET", "/cmdb/assets/"+bindID, nil, "", 0, 200)["data"].(map[string]any)
+	filtered := call(owner, "GET", "/cmdb/assets?model_id="+modelID, nil, "", 0, 200)
+	if len(filtered["items"].([]any)) != 1 || filtered["items"].([]any)[0].(map[string]any)["model_revision_id"] != revisionID.String() {
+		t.Fatal("model-filtered asset list lost binding")
+	}
+	if boundAsset["model_revision_id"] != revisionID.String() {
+		t.Fatal("asset did not read exact model binding")
+	}
+	impact := call(owner, "GET", revisionPath+"/preview?asset_id="+bindID, nil, "", 0, 200)
+	for _, item := range impact["items"].([]any) {
+		if item.(map[string]any)["action"] != "retain" {
+			t.Fatal("same model binding preview changed structure")
+		}
+	}
+	var expected, physical int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.expected_component WHERE asset_id=$1`, bindID).Scan(&expected); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci WHERE ci_id IN(SELECT expectation_id FROM cmdb.expected_component WHERE asset_id=$1)`, bindID).Scan(&physical); err != nil || expected != 1 || physical != 0 {
+		t.Fatal("expected structure created physical CIs or duplicated on replay")
+	}
 	call(owner, "POST", revisionPath+"/transitions", map[string]any{"action": "deprecate", "confirmed": true}, "deprecate-1", publishedTag, 200)
+	call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-deprecated", 2, 422)
+	retained := call(owner, "GET", "/cmdb/assets/"+bindID, nil, "", 0, 200)["data"].(map[string]any)
+	if retained["model_revision_id"] != revisionID.String() {
+		t.Fatal("deprecation broke existing binding")
+	}
 	call(owner, "GET", revisionPath, nil, "", 0, 200)
 	call(owner, "GET", revisionPath+"/preview?limit=1&cursor="+previewCursor, nil, "", 0, 409)
 	if lastETag == publishedTag {
@@ -251,6 +288,43 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	}
 	if _, e := pool.Exec(ctx, `INSERT INTO cmdb.component_template(model_revision_id,template_path,component_type,quantity,catalog_scope,tenant_id) VALUES($1,'gpu','gpu',8,'tenant',$2)`, revisionID, tenant); e == nil {
 		t.Fatal("published BOM was mutated")
+	}
+
+	revisionBody["revision_label"] = "R2"
+	evidence := revisionBody["source_evidence"].([]any)
+	for _, path := range []string{"component_templates.hardware/gpu", "slot_templates.slots/gpu"} {
+		evidence = append(evidence, map[string]any{"field_path": path, "source_url": "urn:keel:revised-oem-bom", "source_title": "Revised OEM BOM", "source_revision": "r2", "applicable_variant_id": variant, "captured_at": now, "review_state": "pending_review"})
+	}
+	revisionBody["source_evidence"] = evidence
+	revisionBody["component_templates"].([]any)[0].(map[string]any)["quantity"] = 4
+	nextRevision := call(owner, "POST", "/cmdb/models/"+modelID+"/revisions", revisionBody, "revision-2", 0, 201)["data"].(map[string]any)["model_revision_id"].(string)
+	nextPath := "/cmdb/models/" + modelID + "/revisions/" + nextRevision
+	call(owner, "GET", nextPath, nil, "", 0, 200)
+	nextTag := lastETag
+	call(owner, "POST", nextPath+"/transitions", publish, "publish-2", nextTag, 200)
+	upgradePreview := call(owner, "GET", nextPath+"/preview?asset_id="+bindID, nil, "", 0, 200)
+	for _, item := range upgradePreview["items"].([]any) {
+		v := item.(map[string]any)
+		if v["template_kind"] == "component" && (v["action"] != "update" || v["quantity"].(float64) != 4 || v["previous_quantity"].(float64) != 8) {
+			t.Fatal("upgrade preview lost expected difference")
+		}
+	}
+	var previousKnown time.Time
+	if err := pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&previousKnown); err != nil {
+		t.Fatal(err)
+	}
+	upgrade := map[string]any{"model_revision_id": nextRevision, "effective_at": bound["effective_at"], "reason": "Confirmed revised OEM BOM"}
+	call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", upgrade, "bind-upgrade", 2, 200)
+	upgraded := call(owner, "GET", "/cmdb/assets/"+bindID, nil, "", 0, 200)["data"].(map[string]any)
+	if upgraded["model_revision_id"] != nextRevision {
+		t.Fatal("upgrade did not read new revision")
+	}
+	var historical uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT model_revision_id FROM cmdb.model_binding_period WHERE asset_id=$1 AND tstzrange(valid_from,valid_to,'[)') @> $2::timestamptz AND tstzrange(recorded_from,recorded_to,'[)') @> $3::timestamptz`, bindID, bound["effective_at"], previousKnown).Scan(&historical); err != nil || historical != revisionID {
+		t.Fatalf("binding history lost: %v %v", historical, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.expected_component WHERE asset_id=$1`, bindID).Scan(&expected); err != nil || expected != 2 {
+		t.Fatal("upgrade overwrote old expectations")
 	}
 	var events, outbox int
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci_change_event WHERE ci_id=$1`, id).Scan(&events)
