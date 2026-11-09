@@ -42,3 +42,10 @@
 - 禁止提交 .env、密钥、凭证及临时文件。
 - 禁止 git push --force。
 - 禁止擅自 reset --hard、amend 或覆盖已有提交。
+
+## 全局 UI/UX 强制约束
+
+- 所有模块必须继承 `keel-v2-master-spec/01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`，该文件是唯一视觉与交互规范，不得另建第二套设计体系。
+- 统一复用 `packages/ui` 的 CSS Variables、Tokens、shadcn/Radix 基础组件及 AppShell；模块仅组合业务布局，不重写基础控件或自定颜色、字体、间距和状态规则。
+- Login、AppShell、Overview 是可运行视觉基准。后续 UI 必须按规范进行中英、桌面/移动、交互状态和截图人工验收，不能仅凭编译通过宣告 UI 完成。
+- 视觉重构必须保留现有 API、业务逻辑、RBAC、路由与功能，不借机变更业务架构。

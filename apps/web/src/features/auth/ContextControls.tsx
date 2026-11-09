@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
+import { Building2, ChevronDown, Folder, Layers } from "lucide-react";
+import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import { useSession } from "./session";
 import {
   Select,
@@ -11,9 +12,15 @@ import {
   SelectValue,
 } from "@keel/ui/components/select";
 import { Button } from "@keel/ui/components/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@keel/ui/components/tooltip";
 export function ContextControls() {
   const { session, replace } = useSession();
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [cursor, setCursor] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,12 +30,13 @@ export function ContextControls() {
       unwrap(await api.GET("/auth/tenants", { params: { query: { cursor } } })),
     enabled: !!session,
   });
-  const current = tenants.data?.items.find(
-    (v) => v.tenant_id === session?.tenant_id,
-  );
+  const current = queryClient
+    .getQueriesData<typeof tenants.data>({ queryKey: ["my-tenants"] })
+    .flatMap(([, data]) => data?.items || [])
+    .find((v) => v.tenant_id === session?.tenant_id);
   return (
-    <>
-      <span className="hidden lg:inline">{session?.user.display_name}</span>
+    <div className="flex min-w-0 items-center gap-1 md:gap-2">
+      <Building2 className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
       {(session?.tenant_count || 0) > 1 ? (
         <Select
           value={session?.tenant_id || ""}
@@ -51,8 +59,18 @@ export function ContextControls() {
             }
           }}
         >
-          <SelectTrigger className="w-44" aria-label={t("tenantSelect")}>
-            <SelectValue placeholder={t("tenantSelect")} />
+          <SelectTrigger
+            aria-label={t("tenantSelect")}
+            className="h-8 w-28 border-transparent bg-transparent px-2 shadow-none sm:w-40"
+          >
+            <SelectValue>
+              {current?.name ||
+                t(
+                  session?.tenant_id
+                    ? "design.currentTenant"
+                    : "design.chooseTenant",
+                )}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {tenants.data?.items.map((v) => (
@@ -64,6 +82,11 @@ export function ContextControls() {
                 {v.name}
               </SelectItem>
             ))}
+            {cursor && (
+              <Button variant="ghost" onClick={() => setCursor(undefined)}>
+                {t("firstPage")}
+              </Button>
+            )}
             {tenants.data?.has_more && (
               <Button
                 variant="ghost"
@@ -77,39 +100,38 @@ export function ContextControls() {
           </SelectContent>
         </Select>
       ) : (
-        <span>{current?.name || t("tenant")}</span>
+        <span className="max-w-28 truncate text-xs font-medium sm:max-w-40">
+          {current?.name || t("design.chooseTenant")}
+        </span>
       )}
-      <span>{t("project")}</span>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={async () => {
-          try {
-            unwrap(
-              await api.POST("/auth/logout", {
-                params: { header: csrfHeaders() },
-              }),
-            );
-            await replace();
-          } catch (error) {
-            if (
-              error instanceof APIError &&
-              error.code === "INVALID_CREDENTIALS"
-            ) {
-              await replace();
-            } else {
-              setError(t("saveFailed"));
-            }
-          }
-        }}
-      >
-        {t("logout")}
-      </Button>
+      {(
+        [
+          ["design.projectLabel", Folder],
+          ["design.deploymentLabel", Layers],
+        ] as const
+      ).map(([label, Icon]) => (
+        <Tooltip key={label}>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              className="hidden items-center gap-2 border-l pl-3 text-muted-foreground lg:flex"
+              aria-label={`${t(label)} · ${t("design.nextPhase")}`}
+            >
+              <Button disabled variant="ghost" size="sm" className="gap-2 px-1">
+                <Icon className="size-3.5" />
+                {t(label)}
+                <ChevronDown className="size-3" />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{t("design.nextPhase")}</TooltipContent>
+        </Tooltip>
+      ))}
       {error && (
-        <span role="alert" className="text-destructive">
+        <span role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}
-    </>
+    </div>
   );
 }

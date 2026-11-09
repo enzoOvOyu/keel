@@ -106,18 +106,17 @@ test("logout clears the visible session and survives reload", async ({
         return [line.slice(0, i), line.slice(i + 1)];
       }),
   );
-  const response = await page
-    .context()
-    .request.post("/api/v1/auth/login", {
-      headers: { Origin: baseURL! },
-      data: {
-        username: credentials.KEEL_BOOTSTRAP_USERNAME,
-        password: credentials.KEEL_BOOTSTRAP_PASSWORD,
-      },
-    });
+  const response = await page.context().request.post("/api/v1/auth/login", {
+    headers: { Origin: baseURL! },
+    data: {
+      username: credentials.KEEL_BOOTSTRAP_USERNAME,
+      password: credentials.KEEL_BOOTSTRAP_PASSWORD,
+    },
+  });
   expect(response.ok()).toBeTruthy();
   await page.goto("/");
-  await page.getByRole("button", { name: "退出登录", exact: true }).click();
+  await page.getByRole("button", { name: "用户菜单", exact: true }).click();
+  await page.getByRole("menuitem", { name: "退出登录", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);

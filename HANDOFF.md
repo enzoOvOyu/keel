@@ -121,3 +121,15 @@ docker run --rm --network none --name keel-v2-dev-minio-buildcheck keel-v2-dev-m
 - 账号限流原本累计所有成功登录，开发验收与人工操作共享 admin 的 15 分钟 10 次额度，导致真实用户被 429 拦截。本轮仅清除开发库登录限流记录，恢复访问；成功登录现在清除账号失败计数，保留账号失败保护，代理共享 IP 的总量阈值调整为 15 分钟 120 次，429 返回 Retry-After。
 - 退出原本清空整个 QueryCache，导致 SessionProvider 的活动订阅无法及时收到退出状态。现在保留 session 查询并更新为 null，同时移除其他上下文缓存；过期会话收到 401 时也清理前端登录状态。
 - 空库集成/race 通过，覆盖连续 12 次成功登录；浏览器真实点击退出、重定向登录页、刷新仍未登录通过；静态检查无错误。退出用例使用独立会话，避免影响并行页面测试。服务端已部署至 keel-v2-dev，密码未修改。无 API/数据库 schema 变化。
+
+## 全局 UI/UX 重建与部署 — 2026-11-09
+
+- 按用户最新要求直接部署到 `keel-v2-dev` 的现有 5174；截图只用于内部视觉检查，不作为最终交付。前端容器健康，监听 `0.0.0.0:5174`，沿用现有访问方式。
+- 原有 `KEEL-GLOBAL-DESIGN-SYSTEM.md` 原位升级至 2.0.0；记录公开参考、视觉质量标准、实际 tokens、自托管中英文字体、布局、全部基础组件约束、状态、双语/响应式和验收标准。根 AGENTS.md 增加强制继承，不创建第二份规范。
+- 首轮视觉反馈不通过后，重新调整构图、导航密度、字体字重、主次动作、卡片边界与空态。Login 采用 45/55 双栏、等轴工程分层品牌图形、400px 表单和移动单栏；AppShell 使用 248px Sidebar / 64px Topbar；Overview 保持真实 readiness 和工程阶段状态。
+- 字体通过实际浏览器定位到系统 fallback 后，改为随工程自托管 Inter / Noto Sans SC 可变 WOFF2、Unicode 按需分片，OFL 许可证随附；无运行时外部字体请求，登录页实测字体传输约 0.4 MiB。
+- 共享 primitives 继续基于官方 shadcn/Radix；补齐 DropdownMenu / Alert / Sonner。页面导航搜索、未接入通知源说明、用户改密/退出菜单均可用。租户切换使用既有 API，并从已有查询缓存保留分页中的租户名称。
+- 变更范围：`apps/web/src` 的 Login/AppShell/Overview、`packages/ui` 的 tokens/组件/字体、相关依赖锁、UI 回归、全局规范、AGENTS 与本记录。没有 API、OpenAPI、数据库 schema、RBAC 或后端业务架构变更；外部 AI 继续关闭。
+- 验收：Prettier、ESLint/TypeScript、production build；21 项真实浏览器回归覆盖登录、退出、Admin 页面、租户/角色操作、4 种宽度、中英切换、移动侧栏、密码显隐、页面搜索、通知/用户菜单、服务 loading/error/ready。内部截图检查桌面与手机布局。保留既有 TanStack Compiler 提示和 bundle 大小提示，不将其当作本轮业务改造理由。
+- 限制：通知源、项目/部署仍按既有阶段未接入，未伪造功能、指标或业务实体；既有管理业务页面只继承共享组件，本轮没有扩展其业务。用户先前修改的阶段规范和 AGENTS 其他段落保留为未提交工作区内容。
+- 下一步：在当前部署进行产品使用反馈，后续模块继续继承此唯一设计规范与运行基准。

@@ -1,24 +1,27 @@
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import {
   type LucideIcon,
   Activity,
-  Anchor,
   Box,
   Folder,
   Network,
   Settings,
   Upload,
-  Languages,
   Server,
-  RefreshCw,
+  Building2,
+  Users,
+  ShieldCheck,
+  KeyRound,
+  ScrollText,
+  Terminal,
+  HardDrive,
+  BrainCircuit,
+  Clock3,
 } from "lucide-react";
-import { api } from "@keel/api-client/index";
 import { AppShell, PageHeader } from "@keel/ui/app-shell";
-import { Button } from "@keel/ui/components/button";
+import { Brand } from "@keel/ui/brand";
 import { Badge } from "@keel/ui/components/badge";
-import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Sidebar,
   SidebarContent,
@@ -30,12 +33,13 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarTrigger,
+  useSidebar,
 } from "@keel/ui/components/sidebar";
 import { useSession } from "./features/auth/session";
 import { Login, CredentialPage } from "./features/auth/Login";
-import { ContextControls } from "./features/auth/ContextControls";
 import { Admin, adminNavigation } from "./features/admin/Admin";
+import { Topbar } from "./features/workspace/Topbar";
+import { Overview } from "./features/workspace/Overview";
 const groups: { title: string; items: [string, string, LucideIcon][] }[] = [
   {
     title: "workspace",
@@ -61,8 +65,23 @@ const groups: { title: string; items: [string, string, LucideIcon][] }[] = [
   },
   { title: "administration", items: [["admin", "/admin", Settings]] },
 ];
+
+const adminIcons: Record<string, LucideIcon> = {
+  tenants: Building2,
+  users: Users,
+  roles: ShieldCheck,
+  authProviders: KeyRound,
+  audit: ScrollText,
+  platformLogs: Terminal,
+  settings: Settings,
+  objectStorage: HardDrive,
+  aiProviders: BrainCircuit,
+};
 function AppSidebar() {
   const { session } = useSession();
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { state, setOpenMobile, isMobile } = useSidebar();
   const visibleGroups = groups.map((g) =>
     g.title !== "administration"
       ? g
@@ -70,169 +89,97 @@ function AppSidebar() {
           ...g,
           items: adminNavigation
             .filter((n) => session?.permissions.includes(n[2]))
-            .map((n) => [n[0], n[1], Settings] as [string, string, LucideIcon]),
+            .map(
+              (n) =>
+                [n[0], n[1], adminIcons[n[0]] || Settings] as [
+                  string,
+                  string,
+                  LucideIcon,
+                ],
+            ),
         },
   );
   if (
     session?.tenant_id &&
-    session.permissions.includes("tenant.settings.read")
-  ) {
+    session.permissions.includes("tenant.settings.read") &&
+    !session.permissions.includes("platform.tenants.read")
+  )
     visibleGroups[visibleGroups.length - 1].items.push([
       "tenants",
       `/admin/tenants/${session.tenant_id}`,
-      Settings,
+      Building2,
     ]);
-  }
-  const { t } = useTranslation();
-  const { pathname } = useLocation();
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b">
-        <div className="flex items-center gap-3 px-2 font-semibold text-foreground">
-          <Anchor className="size-5 shrink-0 text-primary" />
+    <Sidebar collapsible="icon" className="border-sidebar-border">
+      <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-5 group-data-[collapsible=icon]:px-3">
+        <Brand dark compact={state === "collapsed" && !isMobile} />
+      </SidebarHeader>
+      <SidebarContent className="gap-0 px-2 py-4">
+        {visibleGroups
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <SidebarGroup key={g.title} className="px-1 pb-4">
+              <SidebarGroupLabel className="mb-1 h-7 px-3">
+                {t(g.title)}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  {g.items.map(([key, path, Icon]) => {
+                    const planned = path !== "/" && !path.startsWith("/admin");
+                    return (
+                      <SidebarMenuItem key={path}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={
+                            path === "/"
+                              ? pathname === "/"
+                              : pathname === path ||
+                                pathname.startsWith(path + "/")
+                          }
+                          tooltip={
+                            planned
+                              ? {
+                                  children: `${t(key)} · ${t("design.stageHint")}`,
+                                  hidden: isMobile,
+                                }
+                              : t(key)
+                          }
+                          className="h-9 px-3 text-[13px]"
+                        >
+                          <Link to={path} onClick={() => setOpenMobile(false)}>
+                            <Icon strokeWidth={1.6} />
+                            <span>{t(key)}</span>
+                            {planned && (
+                              <Clock3
+                                className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden"
+                                aria-label={t("design.stageHint")}
+                              />
+                            )}
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+      </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border p-4 group-data-[collapsible=icon]:px-3">
+        <div className="flex items-center gap-2 text-xs text-sidebar-foreground">
+          <span className="size-2 shrink-0 rounded-full bg-sidebar-muted" />
           <span className="group-data-[collapsible=icon]:hidden">
-            {t("brand")}
+            {t("environment")}
+          </span>
+          <span className="ml-auto font-mono text-[10px] text-sidebar-muted group-data-[collapsible=icon]:hidden">
+            V2
           </span>
         </div>
-      </SidebarHeader>
-      <SidebarContent>
-        {visibleGroups.map((g) => (
-          <SidebarGroup key={g.title}>
-            <SidebarGroupLabel>{t(g.title)}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {g.items.map(([key, path, Icon]) => (
-                  <SidebarMenuItem key={key}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname === path}
-                      tooltip={t(key)}
-                      className="h-9"
-                    >
-                      <Link to={path}>
-                        <Icon />
-                        <span>{t(key)}</span>
-                        {path !== "/" && !path.startsWith("/admin") && (
-                          <span className="ml-auto text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-                            {t("planned")}
-                          </span>
-                        )}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-      </SidebarContent>
-      <SidebarFooter className="border-t p-4 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-        {t("phase")} · {t("foundation")}
+        <p className="mt-2 text-[11px] text-sidebar-muted group-data-[collapsible=icon]:hidden">
+          {t("design.navFoot")}
+        </p>
       </SidebarFooter>
     </Sidebar>
-  );
-}
-function Topbar() {
-  const { t, i18n } = useTranslation();
-  return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-surface px-4">
-      <SidebarTrigger aria-label={t("navigation")} title={t("navigation")} />
-      <Badge variant="outline">{t("environment")}</Badge>
-      <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-        <ContextControls />
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={t("language")}
-          onClick={() =>
-            void i18n.changeLanguage(
-              i18n.language === "zh-CN" ? "en-US" : "zh-CN",
-            )
-          }
-        >
-          <Languages className="size-4" />
-          {i18n.language === "zh-CN" ? "English" : "简体中文"}
-        </Button>
-      </div>
-    </header>
-  );
-}
-function Overview() {
-  const { t } = useTranslation();
-  const state = useQuery({
-    queryKey: ["platform", "readiness"],
-    queryFn: async () => {
-      const { data, error } = await api.GET("/readiness");
-      if (error || !data) throw new Error("unavailable");
-      return data;
-    },
-    retry: 1,
-    refetchInterval: 30000,
-  });
-  return (
-    <>
-      <PageHeader
-        title={t("overview")}
-        description={t("subtitle")}
-        action={
-          <Button
-            variant="outline"
-            disabled={state.isFetching}
-            onClick={() => void state.refetch()}
-          >
-            <RefreshCw className="size-4" />
-            {t("retry")}
-          </Button>
-        }
-      />
-      <section
-        className="rounded-lg border bg-surface p-5"
-        aria-labelledby="services"
-      >
-        <h2 id="services">{t("health")}</h2>
-        {state.isPending ? (
-          <div role="status" className="mt-4">
-            <span>{t("loading")}</span>
-            <Skeleton className="mt-2 h-16 w-full" />
-          </div>
-        ) : state.isError ? (
-          <p role="alert" className="mt-4 text-destructive">
-            {t("error")}
-          </p>
-        ) : (
-          <>
-            <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {Object.entries(state.data.capabilities).map(([key, value]) => (
-                <div key={key} className="rounded-md bg-muted p-4">
-                  <dt className="text-muted-foreground">{t(key)}</dt>
-                  <dd className="mt-2">
-                    <Badge
-                      variant="outline"
-                      className={
-                        value === "available" ? "text-success" : "text-warning"
-                      }
-                    >
-                      {t(value)}
-                    </Badge>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-xs text-muted-foreground">
-              {t("request")}:{" "}
-              <span className="font-mono">{state.data.request_id}</span>
-            </p>
-          </>
-        )}
-      </section>
-      <section className="mt-6 rounded-lg border bg-surface p-5">
-        <h2>{t("context")}</h2>
-        <p className="mt-2 text-muted-foreground">{t("contextHelp")}</p>
-        <p className="mt-4 text-xs text-muted-foreground">
-          {t("tenant")} / {t("project")} / {t("deployment")}
-        </p>
-      </section>
-    </>
   );
 }
 function Planned({ name }: { name: string }) {

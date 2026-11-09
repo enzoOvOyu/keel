@@ -14,7 +14,7 @@ export function AppShell({
       {sidebar}
       <SidebarInset className="bg-background">
         {topbar}
-        <main className="min-w-0 flex-1 p-4 xl:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-5 md:p-6 xl:p-8">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );
@@ -29,11 +29,13 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1>{title}</h1>
         {description && (
-          <p className="mt-1 text-muted-foreground">{description}</p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
       {action}

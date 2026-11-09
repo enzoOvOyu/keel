@@ -1,3 +1,13 @@
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Languages,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+import { Alert, AlertDescription } from "@keel/ui/components/alert";
+import { BrandPanel } from "./BrandPanel";
 import { useState } from "react";
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -21,12 +31,13 @@ const schema = z.object({
   username: z.string().min(1).max(254),
   password: z.string().min(1).max(1024),
 });
-// 官方 login-03 的 Card/Field 结构，移除示例社交登录，绑定真实已启用 Provider。
+// 保留 RHF/Zod 和原有会话流程；布局组合沿用官方双栏登录 Block。
 export function Login() {
   const { t, i18n } = useTranslation();
   const { session, replace } = useSession();
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [visible, setVisible] = useState(false);
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: { username: "", password: "" },
@@ -44,14 +55,32 @@ export function Login() {
       />
     );
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle>{t("signIn")}</CardTitle>
-            <CardDescription>{t("loginDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+    <div className="login-layout">
+      <BrandPanel />
+      <div className="login-content">
+        <div className="flex justify-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t("language")}
+            onClick={() =>
+              void i18n.changeLanguage(
+                i18n.language === "zh-CN" ? "en-US" : "zh-CN",
+              )
+            }
+          >
+            <Languages />
+            {i18n.language === "zh-CN" ? "English" : "简体中文"}
+          </Button>
+        </div>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[400px]">
+            <div className="mb-9">
+              <h1 className="login-heading">{t("design.welcome")}</h1>
+              <p className="mt-3 text-muted-foreground">
+                {t("design.loginIntro")}
+              </p>
+            </div>
             <form
               onSubmit={form.handleSubmit(async (values) => {
                 setError("");
@@ -77,61 +106,105 @@ export function Login() {
                 }
               })}
             >
-              <FieldGroup>
+              <FieldGroup className="gap-5">
                 <Field>
                   <FieldLabel htmlFor="username">{t("username")}</FieldLabel>
                   <Input
+                    className="login-input"
                     id="username"
                     autoComplete="username"
+                    placeholder={t("design.usernamePlaceholder")}
                     {...form.register("username")}
                     required
+                    aria-invalid={!!form.formState.errors.username}
                   />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
-                  <Input
-                    id="password"
-                    type="password"
-                    autoComplete="current-password"
-                    {...form.register("password")}
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      className="login-input pr-12"
+                      id="password"
+                      type={visible ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder={t("design.passwordPlaceholder")}
+                      {...form.register("password")}
+                      required
+                      aria-describedby={error ? "login-error" : undefined}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-1 right-1 text-muted-foreground"
+                      aria-pressed={visible}
+                      aria-label={t(
+                        visible ? "design.hidePassword" : "design.showPassword",
+                      )}
+                      onClick={() => setVisible(!visible)}
+                    >
+                      {visible ? <EyeOff /> : <Eye />}
+                    </Button>
+                  </div>
                 </Field>
                 {error && (
-                  <p role="alert" className="text-destructive">
-                    {error}
-                  </p>
+                  <Alert variant="destructive" id="login-error">
+                    <AlertCircle />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 )}
-                <Button disabled={form.formState.isSubmitting} type="submit">
-                  {t("signIn")}
+                <Button
+                  className="mt-2 h-12 w-full gap-3 text-sm"
+                  type="submit"
+                  disabled={form.formState.isSubmitting}
+                >
+                  {form.formState.isSubmitting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : null}
+                  {t(
+                    form.formState.isSubmitting ? "design.signingIn" : "signIn",
+                  )}
+                  {!form.formState.isSubmitting && (
+                    <ArrowRight className="size-4" />
+                  )}
                 </Button>
               </FieldGroup>
             </form>
-            {methods.data?.providers.map((p) => (
-              <Button
-                key={p.provider_id}
-                variant="outline"
-                className="mt-3 w-full"
-                asChild
-              >
-                <a href={`/api/v1/auth/oidc/${p.provider_id}/start`}>
-                  {t("ssoWith", { name: p.display_name })}
-                </a>
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
-        <Button
-          className="mt-3"
-          variant="ghost"
-          onClick={() =>
-            void i18n.changeLanguage(
-              i18n.language === "zh-CN" ? "en-US" : "zh-CN",
-            )
-          }
-        >
-          {t("language")}
-        </Button>
+            {!!methods.data?.providers.length && (
+              <div className="mt-6">
+                <div className="mb-5 flex items-center gap-4 text-xs text-muted-foreground">
+                  <div className="h-px flex-1 bg-border" />
+                  {t("design.orSSO")}
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+                {methods.data.providers.map((p) => (
+                  <Button
+                    key={p.provider_id}
+                    variant="outline"
+                    className="mt-3 h-11 w-full"
+                    asChild
+                  >
+                    <a href={`/api/v1/auth/oidc/${p.provider_id}/start`}>
+                      {t("ssoWith", { name: p.display_name })}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            )}
+            {methods.isError && (
+              <p role="status" className="mt-4 text-xs text-muted-foreground">
+                {t("design.providerError")}
+              </p>
+            )}
+            <p className="mt-8 text-center text-xs leading-6 text-muted-foreground">
+              {t("design.accessHelp")}
+            </p>
+          </div>
+        </main>
+        <footer className="flex justify-between gap-4 border-t pt-5 text-xs text-muted-foreground">
+          <span>{t("design.loginFooter")}</span>
+          <span>Keel V2</span>
+        </footer>
       </div>
     </div>
   );
