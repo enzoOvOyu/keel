@@ -289,3 +289,12 @@ No browser-facing inference endpoint is exposed. Kickoff calls the internal AI G
 ## CMDB V1.1 consumer contract additions
 
 The CMDB source now defines immutable revision capture/read, current/exact authority-policy read, typed observation receipts, draft upsert/recovery, and the three section-paged consumer projections. Repository root includes the `$ref`-only CMDB entry. OpenAPI operationIds use the `cmdb` prefix; generated consumer fields use shared `Cmdb*` schemas. Existing inventory lists are route coverage notes, not an alternative wire definition. Exact operation/Schema inventory is generated from `contracts/openapi/cmdb.yaml`.
+
+### CMDB inventory review increment (schema 17)
+
+- `cmdbListObservationProducers`: `GET /api/v1/cmdb/observation-producers` — own actor, exact authorized project/deployment, cursor page.
+- `cmdbRegisterManualObservationProducer`: `POST /api/v1/cmdb/observation-producers` — privileged manual-source/evidence approval; does not register external adapters.
+- `cmdbListAssetObservations`: `GET /api/v1/cmdb/assets/{assetId}/observations` — original hardware evidence and separate review state.
+- Existing identity conflict list/decision operations are now implemented for inventory candidates; list is asset-scoped, decision requires reason/evidence, exact revision and idempotency. Actual component/alias/Host projections become readable only after successful reconciliation.
+
+Wire definitions and generated client types remain in the single CMDB OpenAPI. These additions do not create consumer-owned facts or claim downstream Release/snapshot exporters are implemented.

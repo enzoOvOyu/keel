@@ -272,3 +272,13 @@ Model extension registration uses `GET/POST /cmdb/model-extension-schemas`, the 
 ### 2026-11-09 — Catalog type ownership and configuration editing
 
 `CmdbModel` and `CmdbModelCreate` now require `model_type` (`CmdbModelType`). It owns configuration classification and must be preserved by consumers; manufacturer is independent. `CmdbInfrastructureProfile.category` additionally supports baseboard and rack_scale_system. PUT on the existing model/revision resource replaces only draft/candidate contents using `CmdbModelRevisionCreate`, If-Match and Idempotency-Key; published/deprecated revisions are immutable, and the variant identity cannot change. Go/TypeScript clients and fixtures are updated from the authoritative OpenAPI, not hand-maintained types.
+
+### Inventory review API increment (schema 17)
+
+OpenAPI `contracts/openapi/cmdb.yaml` remains authoritative:
+
+- `GET /cmdb/observation-producers`: own actor's sources in an authorized exact project/deployment; cursor page. `POST` registers a manual `hardware.inventory` source with explicit evidence approval and `cmdb.sources.manage`; never enrolls an external adapter. Producer identity/grants are immutable.
+- `GET /cmdb/assets/{assetId}/observations`: direct-Host hardware observations, original assertion/provenance/status plus separate resolution, candidate and resolved-CI references. No unsupported observation is represented as accepted.
+- `GET /cmdb/identity/conflicts`: requires `asset_id`, supports status/cursor; returns only eligible inventory candidates and authorized scoped matches. `POST .../{conflictId}/decision`: revision 1 → immutable decision/revision 2, nonempty reason and evidence; acceptance must reference the observation evidence. `separate_ci` creates a genuinely new physical CI; `same_ci` requires the unique exact match and an authorized existing physical component; `reject_candidate` preserves the original observation. Same-key replay reauthorizes and returns the original receipt; another decision fails 412.
+- Explicit newer epochs preserve CI identity and temporal history. Physical GPU prefers GPU UUID; serial plus explicit physical Host context is secondary evidence requiring human review. Runtime/position identifiers alone are insufficient. Source conflicts, historical assertions, unknown values, MIG/resource-family facts, nested components, installation/Host moves and verified-fact replacement cannot be silently materialized through this command.
+- Canonical inventory is available through existing components, GPU identity and relationship projections after review. This increment does not claim immutable cross-module snapshot/Release export, Expected realization, or consumers themselves are implemented.

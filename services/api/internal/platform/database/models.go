@@ -195,6 +195,25 @@ type CmdbHardwareComponentPeriod struct {
 	RecordedTo      pgtype.Timestamptz
 }
 
+type CmdbIdentityCandidate struct {
+	CandidateID  uuid.UUID
+	TenantID     uuid.UUID
+	ProposedCiID uuid.UUID
+	ParentCiID   uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
+type CmdbIdentityDecision struct {
+	ObservationID uuid.UUID
+	TenantID      uuid.UUID
+	TargetCiID    pgtype.UUID
+	Decision      string
+	Reason        string
+	EvidenceRefs  []string
+	ActorID       uuid.UUID
+	DecidedAt     pgtype.Timestamptz
+}
+
 type CmdbInfrastructureProfile struct {
 	ModelRevisionID     uuid.UUID
 	SchemaVersion       string

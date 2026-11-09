@@ -23,6 +23,11 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/observation-producers":                                s.listProducers,
+		"POST /cmdb/observation-producers":                               s.registerManualProducer,
+		"GET /cmdb/assets/{assetId}/observations":                        s.listAssetObservations,
+		"GET /cmdb/identity/conflicts":                                   s.listIdentityConflicts,
+		"POST /cmdb/identity/conflicts/{conflictId}/decision":            s.decideInventoryIdentity,
 		"PUT /cmdb/models/{modelId}/revisions/{revisionId}":              s.createModelRevision,
 		"POST /cmdb/observations/bulk":                                   s.ingestObservations,
 		"GET /cmdb/model-extension-schemas":                              s.listExtensionSchemas,
@@ -150,6 +155,9 @@ func (s *Service) change(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int6
 	if e := database.New(tx).CMDBRecordAssetVersion(r.Context(), database.CMDBRecordAssetVersionParams{TenantID: *iam.Current(r).TenantID, CiID: id}); e != nil {
 		return e
 	}
+	return s.componentChange(r, tx, id, revision, kind, fields)
+}
+func (s *Service) componentChange(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, kind string, fields []string) error {
 	eventID := uuid.New()
 	_, e := tx.Exec(r.Context(), `INSERT INTO cmdb.ci_change_event(event_id,tenant_id,ci_id,aggregate_revision,event_type,changed_fields,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7)`, eventID, iam.Current(r).TenantID, id, revision, kind, fields, iam.Current(r).UserID)
 	if e != nil {

@@ -47,6 +47,7 @@
     "cmdb.assets.read",
     "cmdb.assets.create",
     "cmdb.assets.update",
+    "cmdb.sources.manage",
     "cmdb.assets.retire",
     "cmdb.models.read",
     "cmdb.models.manage",

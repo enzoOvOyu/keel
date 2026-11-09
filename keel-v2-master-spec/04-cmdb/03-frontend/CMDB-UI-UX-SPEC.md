@@ -226,3 +226,11 @@ Tab 按资产类型动态显示：例如 Switch 不显示 GPU 组件 Tab 的空�
 ## Platform-wide engineering context
 
 This module MUST follow `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md` and `00-master/MODULE-TRACEABILITY-MATRIX.md`. Its data ownership, project/deployment scope, GPU/server/network coverage, stable identifiers and downstream contracts must remain consistent with those platform-wide specifications. UI must follow `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`.
+
+### Asset 360 inventory review slice (schema 17)
+
+Within **actual hardware**, place a compact “Observations & identity review” table beneath physical inventory. Columns are physical type/identifier, source and observation time, separate review status, evidence, and contextual review action. Use the shared table, tokens, Sheet, Select, Form, error and loading components; no new data-quality management page.
+
+Manual-source registration requires `cmdb.sources.manage` in the active project; display the evidence-approval meaning explicitly. Observation entry requires `cmdb.assets.update`, selects a registered own-actor source/evidence, captures physical identity and observed time, and progressively reveals scoped runtime identifiers. Unknown component model/slot are disclosed; never infer them from Expected templates. Review shows evidence and all identity keys, offers an authorized exact existing-CI match or a new physical CI, and requires a rationale. New-CI acceptance is disabled when a visible exact match exists; backend also catches inaccessible or concurrent matches.
+
+Required states: loading, empty, unavailable/retry, disabled permission/scope, submitting, candidate, historical/source conflict/rejected, resolved, stale/concurrent decision and readable domain errors. Success refreshes both actual inventory and observations. Cursor pagination applies to all lists; source/candidate selectors can load additional pages. Chinese/English and 390px layouts use the global Design System. Real-browser acceptance must register a source, submit an observation, prove submission alone creates no physical CI, review it, then verify actual inventory and GPU→Host lookup using real APIs.

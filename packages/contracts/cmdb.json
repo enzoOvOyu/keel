@@ -3966,9 +3966,18 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
-        "description": "身份冲突列表 / List identity conflicts",
+        "description": "Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.",
         "security": [
           {
             "sessionCookie": []
@@ -6954,6 +6963,254 @@
             "$ref": "#/components/responses/Error500"
           }
         }
+      }
+    },
+    "/cmdb/observation-producers": {
+      "get": {
+        "operationId": "cmdbListObservationProducers",
+        "summary": "cmdbListObservationProducers",
+        "tags": ["Identity"],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "Server-authorized tenant/project/deployment; producer actor bound to authenticated identity.",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbObservationProducerPage"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "cmdbRegisterManualObservationProducer",
+        "summary": "cmdbRegisterManualObservationProducer",
+        "tags": ["Identity"],
+        "x-permission-code": "cmdb.sources.manage",
+        "x-scope": "Server-authorized tenant/project/deployment; producer actor bound to authenticated identity.",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbObservationProducerResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbManualProducerCreate"
+              }
+            }
+          }
+        },
+        "description": "Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies."
+      }
+    },
+    "/cmdb/assets/{assetId}/observations": {
+      "get": {
+        "operationId": "cmdbListAssetObservations",
+        "summary": "cmdbListAssetObservations",
+        "tags": ["Identity"],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "Server-authorized tenant/project/deployment; producer actor bound to authenticated identity.",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbAssetObservationPage"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
   },
@@ -11096,12 +11353,13 @@
           },
           "evidence_refs": {
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "string"
             }
           }
         },
-        "required": ["decision", "reason"]
+        "required": ["decision", "reason", "evidence_refs"]
       },
       "CmdbIdentityConflictResponse": {
         "type": "object",
@@ -18044,6 +18302,260 @@
           "next_cursor",
           "has_more"
         ]
+      },
+      "CmdbObservationProducer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "producer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "$ref": "#/components/schemas/CmdbObservationSource"
+          },
+          "collector_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field_paths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservationField"
+            }
+          },
+          "approved_evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "producer_id",
+          "actor_id",
+          "project_id",
+          "deployment_id",
+          "source_system",
+          "collector_id",
+          "field_paths",
+          "approved_evidence_refs",
+          "enabled"
+        ]
+      },
+      "CmdbObservationProducerPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbObservationProducer"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": ["items", "next_cursor", "has_more"]
+      },
+      "CmdbManualProducerCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "collector_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approved_evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "project_id",
+          "deployment_id",
+          "collector_id",
+          "approved_evidence_refs"
+        ]
+      },
+      "CmdbObservationProducerResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbObservationProducer"
+          }
+        },
+        "required": ["data"]
+      },
+      "CmdbAssetObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "inventory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbInventoryObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assertion": {
+            "$ref": "#/components/schemas/CmdbObservationItem"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CmdbProvenanceRef"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["candidate", "historical", "rejected", "conflict"]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": ["pending", "resolved", "rejected"]
+          },
+          "conflict_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_ci_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inventory",
+          "observation_id",
+          "assertion",
+          "provenance",
+          "status",
+          "error_code",
+          "resolution",
+          "conflict_id",
+          "resolved_ci_id",
+          "review_reason"
+        ]
+      },
+      "CmdbAssetObservationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAssetObservation"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": ["items", "next_cursor", "has_more"]
       }
     },
     "responses": {

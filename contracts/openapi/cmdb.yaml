@@ -153,6 +153,10 @@ paths:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}
   /cmdb/authority-policy:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1authority-policy
+  /cmdb/observation-producers:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1observation-producers
+  /cmdb/assets/{assetId}/observations:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1observations
 components:
   securitySchemes:
     sessionCookie:

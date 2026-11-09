@@ -94,6 +94,51 @@ func (e CmdbAssetCreateFactState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbAssetObservationResolution.
+const (
+	CmdbAssetObservationResolutionPending  CmdbAssetObservationResolution = "pending"
+	CmdbAssetObservationResolutionRejected CmdbAssetObservationResolution = "rejected"
+	CmdbAssetObservationResolutionResolved CmdbAssetObservationResolution = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetObservationResolution enum.
+func (e CmdbAssetObservationResolution) Valid() bool {
+	switch e {
+	case CmdbAssetObservationResolutionPending:
+		return true
+	case CmdbAssetObservationResolutionRejected:
+		return true
+	case CmdbAssetObservationResolutionResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbAssetObservationStatus.
+const (
+	CmdbAssetObservationStatusCandidate  CmdbAssetObservationStatus = "candidate"
+	CmdbAssetObservationStatusConflict   CmdbAssetObservationStatus = "conflict"
+	CmdbAssetObservationStatusHistorical CmdbAssetObservationStatus = "historical"
+	CmdbAssetObservationStatusRejected   CmdbAssetObservationStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetObservationStatus enum.
+func (e CmdbAssetObservationStatus) Valid() bool {
+	switch e {
+	case CmdbAssetObservationStatusCandidate:
+		return true
+	case CmdbAssetObservationStatusConflict:
+		return true
+	case CmdbAssetObservationStatusHistorical:
+		return true
+	case CmdbAssetObservationStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAssignmentState.
 const (
 	CmdbAssignmentStateAssigned CmdbAssignmentState = "assigned"
@@ -1078,6 +1123,66 @@ const (
 func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 	switch e {
 	case CmdbInfrastructureV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInventoryObservationComponentType.
+const (
+	CmdbInventoryObservationComponentTypeBoard             CmdbInventoryObservationComponentType = "board"
+	CmdbInventoryObservationComponentTypeCpu               CmdbInventoryObservationComponentType = "cpu"
+	CmdbInventoryObservationComponentTypeDpu               CmdbInventoryObservationComponentType = "dpu"
+	CmdbInventoryObservationComponentTypeDrive             CmdbInventoryObservationComponentType = "drive"
+	CmdbInventoryObservationComponentTypeFan               CmdbInventoryObservationComponentType = "fan"
+	CmdbInventoryObservationComponentTypeGpu               CmdbInventoryObservationComponentType = "gpu"
+	CmdbInventoryObservationComponentTypeHca               CmdbInventoryObservationComponentType = "hca"
+	CmdbInventoryObservationComponentTypeMemory            CmdbInventoryObservationComponentType = "memory"
+	CmdbInventoryObservationComponentTypeNic               CmdbInventoryObservationComponentType = "nic"
+	CmdbInventoryObservationComponentTypeNvswitch          CmdbInventoryObservationComponentType = "nvswitch"
+	CmdbInventoryObservationComponentTypeOptic             CmdbInventoryObservationComponentType = "optic"
+	CmdbInventoryObservationComponentTypeOther             CmdbInventoryObservationComponentType = "other"
+	CmdbInventoryObservationComponentTypePcieSwitch        CmdbInventoryObservationComponentType = "pcie_switch"
+	CmdbInventoryObservationComponentTypePsu               CmdbInventoryObservationComponentType = "psu"
+	CmdbInventoryObservationComponentTypeStorageController CmdbInventoryObservationComponentType = "storage_controller"
+	CmdbInventoryObservationComponentTypeTrayModule        CmdbInventoryObservationComponentType = "tray_module"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInventoryObservationComponentType enum.
+func (e CmdbInventoryObservationComponentType) Valid() bool {
+	switch e {
+	case CmdbInventoryObservationComponentTypeBoard:
+		return true
+	case CmdbInventoryObservationComponentTypeCpu:
+		return true
+	case CmdbInventoryObservationComponentTypeDpu:
+		return true
+	case CmdbInventoryObservationComponentTypeDrive:
+		return true
+	case CmdbInventoryObservationComponentTypeFan:
+		return true
+	case CmdbInventoryObservationComponentTypeGpu:
+		return true
+	case CmdbInventoryObservationComponentTypeHca:
+		return true
+	case CmdbInventoryObservationComponentTypeMemory:
+		return true
+	case CmdbInventoryObservationComponentTypeNic:
+		return true
+	case CmdbInventoryObservationComponentTypeNvswitch:
+		return true
+	case CmdbInventoryObservationComponentTypeOptic:
+		return true
+	case CmdbInventoryObservationComponentTypeOther:
+		return true
+	case CmdbInventoryObservationComponentTypePcieSwitch:
+		return true
+	case CmdbInventoryObservationComponentTypePsu:
+		return true
+	case CmdbInventoryObservationComponentTypeStorageController:
+		return true
+	case CmdbInventoryObservationComponentTypeTrayModule:
 		return true
 	default:
 		return false
@@ -3129,6 +3234,33 @@ type CmdbAssetListResponse struct {
 	NextCursor *string     `json:"next_cursor"`
 }
 
+// CmdbAssetObservation defines model for CmdbAssetObservation.
+type CmdbAssetObservation struct {
+	Assertion     CmdbObservationItem            `json:"assertion"`
+	ConflictId    *openapi_types.UUID            `json:"conflict_id"`
+	ErrorCode     *string                        `json:"error_code"`
+	Inventory     *CmdbInventoryObservation      `json:"inventory"`
+	ObservationId openapi_types.UUID             `json:"observation_id"`
+	Provenance    CmdbProvenanceRef              `json:"provenance"`
+	Resolution    CmdbAssetObservationResolution `json:"resolution"`
+	ResolvedCiId  *openapi_types.UUID            `json:"resolved_ci_id"`
+	ReviewReason  *string                        `json:"review_reason"`
+	Status        CmdbAssetObservationStatus     `json:"status"`
+}
+
+// CmdbAssetObservationResolution defines model for CmdbAssetObservation.Resolution.
+type CmdbAssetObservationResolution string
+
+// CmdbAssetObservationStatus defines model for CmdbAssetObservation.Status.
+type CmdbAssetObservationStatus string
+
+// CmdbAssetObservationPage defines model for CmdbAssetObservationPage.
+type CmdbAssetObservationPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []CmdbAssetObservation `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
 // CmdbAssetOverviewResponse defines model for CmdbAssetOverviewResponse.
 type CmdbAssetOverviewResponse struct {
 	Asset                  CmdbAsset `json:"asset"`
@@ -4025,7 +4157,7 @@ type CmdbIdentityConflictState string
 // CmdbIdentityConflictDecision defines model for CmdbIdentityConflictDecision.
 type CmdbIdentityConflictDecision struct {
 	Decision     CmdbIdentityConflictDecisionDecision `json:"decision"`
-	EvidenceRefs *[]string                            `json:"evidence_refs,omitempty"`
+	EvidenceRefs []string                             `json:"evidence_refs"`
 	Reason       string                               `json:"reason"`
 	TargetCiId   *openapi_types.UUID                  `json:"target_ci_id,omitempty"`
 }
@@ -4163,6 +4295,18 @@ type CmdbInterfaceTemplate struct {
 	TemplatePath         string  `json:"template_path"`
 }
 
+// CmdbInventoryObservation defines model for CmdbInventoryObservation.
+type CmdbInventoryObservation struct {
+	ComponentType   CmdbInventoryObservationComponentType `json:"component_type"`
+	ExternalRefs    []CmdbIdentityKey                     `json:"external_refs"`
+	ModelRevisionId *openapi_types.UUID                   `json:"model_revision_id"`
+	ParentCiId      openapi_types.UUID                    `json:"parent_ci_id"`
+	SlotId          *openapi_types.UUID                   `json:"slot_id"`
+}
+
+// CmdbInventoryObservationComponentType defines model for CmdbInventoryObservation.ComponentType.
+type CmdbInventoryObservationComponentType string
+
 // CmdbLifecycleState defines model for CmdbLifecycleState.
 type CmdbLifecycleState string
 
@@ -4171,6 +4315,14 @@ type CmdbLifecycleTransition struct {
 	EffectiveAt      *time.Time `json:"effective_at,omitempty"`
 	ExpectedRevision *int       `json:"expected_revision,omitempty"`
 	Reason           string     `json:"reason"`
+}
+
+// CmdbManualProducerCreate defines model for CmdbManualProducerCreate.
+type CmdbManualProducerCreate struct {
+	ApprovedEvidenceRefs []string            `json:"approved_evidence_refs"`
+	CollectorId          string              `json:"collector_id"`
+	DeploymentId         *openapi_types.UUID `json:"deployment_id"`
+	ProjectId            openapi_types.UUID  `json:"project_id"`
 }
 
 // CmdbManufacturer defines model for CmdbManufacturer.
@@ -4535,6 +4687,31 @@ type CmdbObservationItem struct {
 
 // CmdbObservationItemFactState defines model for CmdbObservationItem.FactState.
 type CmdbObservationItemFactState string
+
+// CmdbObservationProducer defines model for CmdbObservationProducer.
+type CmdbObservationProducer struct {
+	ActorId              openapi_types.UUID     `json:"actor_id"`
+	ApprovedEvidenceRefs []string               `json:"approved_evidence_refs"`
+	CollectorId          string                 `json:"collector_id"`
+	DeploymentId         *openapi_types.UUID    `json:"deployment_id"`
+	Enabled              bool                   `json:"enabled"`
+	FieldPaths           []CmdbObservationField `json:"field_paths"`
+	ProducerId           openapi_types.UUID     `json:"producer_id"`
+	ProjectId            openapi_types.UUID     `json:"project_id"`
+	SourceSystem         CmdbObservationSource  `json:"source_system"`
+}
+
+// CmdbObservationProducerPage defines model for CmdbObservationProducerPage.
+type CmdbObservationProducerPage struct {
+	HasMore    bool                      `json:"has_more"`
+	Items      []CmdbObservationProducer `json:"items"`
+	NextCursor *string                   `json:"next_cursor"`
+}
+
+// CmdbObservationProducerResponse defines model for CmdbObservationProducerResponse.
+type CmdbObservationProducerResponse struct {
+	Data CmdbObservationProducer `json:"data"`
+}
 
 // CmdbObservationResult defines model for CmdbObservationResult.
 type CmdbObservationResult struct {
@@ -5697,6 +5874,12 @@ type CmdbBindAssetModelParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListAssetObservationsParams defines parameters for CmdbListAssetObservations.
+type CmdbListAssetObservationsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CmdbGetAssetOverviewParams defines parameters for CmdbGetAssetOverview.
 type CmdbGetAssetOverviewParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -5853,9 +6036,10 @@ type CmdbCreateConnectionParams struct {
 
 // CmdbListIdentityConflictsParams defines parameters for CmdbListIdentityConflicts.
 type CmdbListIdentityConflictsParams struct {
-	Cursor *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit                                 `form:"limit,omitempty" json:"limit,omitempty"`
-	Status *CmdbListIdentityConflictsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Cursor  *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit                                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Status  *CmdbListIdentityConflictsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	AssetId openapi_types.UUID                     `form:"asset_id" json:"asset_id"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -6025,6 +6209,22 @@ type CmdbCreateModelVariantParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListObservationProducersParams defines parameters for CmdbListObservationProducers.
+type CmdbListObservationProducersParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbRegisterManualObservationProducerParams defines parameters for CmdbRegisterManualObservationProducer.
+type CmdbRegisterManualObservationProducerParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbIngestObservationsParams defines parameters for CmdbIngestObservations.
@@ -6392,6 +6592,9 @@ type CmdbTransitionModelRevisionJSONRequestBody = CmdbModelRevisionTransition
 
 // CmdbCreateModelVariantJSONRequestBody defines body for CmdbCreateModelVariant for application/json ContentType.
 type CmdbCreateModelVariantJSONRequestBody = CmdbModelVariantCreate
+
+// CmdbRegisterManualObservationProducerJSONRequestBody defines body for CmdbRegisterManualObservationProducer for application/json ContentType.
+type CmdbRegisterManualObservationProducerJSONRequestBody = CmdbManualProducerCreate
 
 // CmdbIngestObservationsJSONRequestBody defines body for CmdbIngestObservations for application/json ContentType.
 type CmdbIngestObservationsJSONRequestBody = CmdbObservationBulkCreate
@@ -8059,6 +8262,11 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/assets/{assetId}/model-binding (the `CmdbBindAssetModel` operationId).
 	CmdbBindAssetModel(ctx context.Context, assetId openapi_types.UUID, params *CmdbBindAssetModelParams, body CmdbBindAssetModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListAssetObservations cmdbListAssetObservations
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/observations (the `CmdbListAssetObservations` operationId).
+	CmdbListAssetObservations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetAssetOverview 资产概览投影 / Get asset overview
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/overview (the `CmdbGetAssetOverview` operationId).
@@ -8175,6 +8383,8 @@ type ClientInterface interface {
 	CmdbCreateConnection(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbListIdentityConflicts 身份冲突列表 / List identity conflicts
+	//
+	// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
 	//
 	// Corresponds with GET /cmdb/identity/conflicts (the `CmdbListIdentityConflicts` operationId).
 	CmdbListIdentityConflicts(ctx context.Context, params *CmdbListIdentityConflictsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -8347,6 +8557,29 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
 	CmdbCreateModelVariant(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbListObservationProducers cmdbListObservationProducers
+	//
+	// Corresponds with GET /cmdb/observation-producers (the `CmdbListObservationProducers` operationId).
+	CmdbListObservationProducers(ctx context.Context, params *CmdbListObservationProducersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRegisterManualObservationProducerWithBody cmdbRegisterManualObservationProducer
+	//
+	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+	CmdbRegisterManualObservationProducerWithBody(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRegisterManualObservationProducer cmdbRegisterManualObservationProducer
+	//
+	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+	CmdbRegisterManualObservationProducer(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, body CmdbRegisterManualObservationProducerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbIngestObservationsWithBody 批量接收观测 / Ingest observations
 	//
@@ -8890,6 +9123,21 @@ func (c *Client) CmdbBindAssetModel(ctx context.Context, assetId openapi_types.U
 	return c.Client.Do(req)
 }
 
+// CmdbListAssetObservations cmdbListAssetObservations
+//
+// Corresponds with GET /cmdb/assets/{assetId}/observations (the `CmdbListAssetObservations` operationId).
+func (c *Client) CmdbListAssetObservations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListAssetObservationsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbGetAssetOverview 资产概览投影 / Get asset overview
 //
 // Corresponds with GET /cmdb/assets/{assetId}/overview (the `CmdbGetAssetOverview` operationId).
@@ -9196,6 +9444,8 @@ func (c *Client) CmdbCreateConnection(ctx context.Context, params *CmdbCreateCon
 }
 
 // CmdbListIdentityConflicts 身份冲突列表 / List identity conflicts
+//
+// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
 //
 // Corresponds with GET /cmdb/identity/conflicts (the `CmdbListIdentityConflicts` operationId).
 func (c *Client) CmdbListIdentityConflicts(ctx context.Context, params *CmdbListIdentityConflictsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -9599,6 +9849,59 @@ func (c *Client) CmdbCreateModelVariantWithBody(ctx context.Context, modelId ope
 // Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
 func (c *Client) CmdbCreateModelVariant(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbCreateModelVariantRequest(c.Server, modelId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListObservationProducers cmdbListObservationProducers
+//
+// Corresponds with GET /cmdb/observation-producers (the `CmdbListObservationProducers` operationId).
+func (c *Client) CmdbListObservationProducers(ctx context.Context, params *CmdbListObservationProducersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListObservationProducersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRegisterManualObservationProducerWithBody cmdbRegisterManualObservationProducer
+//
+// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+func (c *Client) CmdbRegisterManualObservationProducerWithBody(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRegisterManualObservationProducerRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRegisterManualObservationProducer cmdbRegisterManualObservationProducer
+//
+// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+func (c *Client) CmdbRegisterManualObservationProducer(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, body CmdbRegisterManualObservationProducerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRegisterManualObservationProducerRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11246,6 +11549,79 @@ func NewCmdbBindAssetModelRequestWithBody(server string, assetId openapi_types.U
 	return req, nil
 }
 
+// NewCmdbListAssetObservationsRequest constructs an http.Request for the CmdbListAssetObservations method
+func NewCmdbListAssetObservationsRequest(server string, assetId openapi_types.UUID, params *CmdbListAssetObservationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/observations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbGetAssetOverviewRequest constructs an http.Request for the CmdbGetAssetOverview method
 func NewCmdbGetAssetOverviewRequest(server string, assetId openapi_types.UUID, params *CmdbGetAssetOverviewParams) (*http.Request, error) {
 	var err error
@@ -12614,6 +12990,14 @@ func NewCmdbListIdentityConflictsRequest(server string, params *CmdbListIdentity
 				}
 			}
 
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
 		}
 
 		if encoded := queryValues.Encode(); encoded != "" {
@@ -14027,6 +14411,154 @@ func NewCmdbCreateModelVariantRequestWithBody(server string, modelId openapi_typ
 
 			req.Header.Set("X-Request-ID", headerParam2)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListObservationProducersRequest constructs an http.Request for the CmdbListObservationProducers method
+func NewCmdbListObservationProducersRequest(server string, params *CmdbListObservationProducersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/observation-producers")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbRegisterManualObservationProducerRequest calls the generic CmdbRegisterManualObservationProducer builder with application/json body
+func NewCmdbRegisterManualObservationProducerRequest(server string, params *CmdbRegisterManualObservationProducerParams, body CmdbRegisterManualObservationProducerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRegisterManualObservationProducerRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbRegisterManualObservationProducerRequestWithBody constructs an http.Request for the CmdbRegisterManualObservationProducer method, with any body, and a specified content type
+func NewCmdbRegisterManualObservationProducerRequestWithBody(server string, params *CmdbRegisterManualObservationProducerParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/observation-producers")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
 
 	}
 
@@ -16638,6 +17170,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/assets/{assetId}/model-binding (the `CmdbBindAssetModel` operationId).
 	CmdbBindAssetModelWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbBindAssetModelParams, body CmdbBindAssetModelJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBindAssetModelResponse, error)
 
+	// CmdbListAssetObservationsWithResponse cmdbListAssetObservations
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/observations (the `CmdbListAssetObservations` operationId).
+	CmdbListAssetObservationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetObservationsResponse, error)
+
 	// CmdbGetAssetOverviewWithResponse 资产概览投影 / Get asset overview
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -16776,6 +17315,8 @@ type ClientWithResponsesInterface interface {
 	CmdbCreateConnectionWithResponse(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateConnectionResponse, error)
 
 	// CmdbListIdentityConflictsWithResponse 身份冲突列表 / List identity conflicts
+	//
+	// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -16968,6 +17509,31 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/models/{modelId}/variants (the `CmdbCreateModelVariant` operationId).
 	CmdbCreateModelVariantWithResponse(ctx context.Context, modelId openapi_types.UUID, params *CmdbCreateModelVariantParams, body CmdbCreateModelVariantJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateModelVariantResponse, error)
+
+	// CmdbListObservationProducersWithResponse cmdbListObservationProducers
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/observation-producers (the `CmdbListObservationProducers` operationId).
+	CmdbListObservationProducersWithResponse(ctx context.Context, params *CmdbListObservationProducersParams, reqEditors ...RequestEditorFn) (*CmdbListObservationProducersResponse, error)
+
+	// CmdbRegisterManualObservationProducerWithBodyWithResponse cmdbRegisterManualObservationProducer
+	//
+	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+	CmdbRegisterManualObservationProducerWithBodyWithResponse(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRegisterManualObservationProducerResponse, error)
+
+	// CmdbRegisterManualObservationProducerWithResponse cmdbRegisterManualObservationProducer
+	//
+	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+	CmdbRegisterManualObservationProducerWithResponse(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, body CmdbRegisterManualObservationProducerJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRegisterManualObservationProducerResponse, error)
 
 	// CmdbIngestObservationsWithBodyWithResponse 批量接收观测 / Ingest observations
 	//
@@ -18338,6 +18904,111 @@ func (r CmdbBindAssetModelResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbBindAssetModelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbListAssetObservationsResponse200Headers the declared response headers of an HTTP 200 response for CmdbListAssetObservations
+type CmdbListAssetObservationsResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbListAssetObservationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbAssetObservationPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbListAssetObservationsResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON200() *CmdbAssetObservationPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListAssetObservationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListAssetObservationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListAssetObservationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListAssetObservationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListAssetObservationsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21691,6 +22362,216 @@ func (r CmdbCreateModelVariantResponse) ContentType() string {
 	return ""
 }
 
+// CmdbListObservationProducersResponse200Headers the declared response headers of an HTTP 200 response for CmdbListObservationProducers
+type CmdbListObservationProducersResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbListObservationProducersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbObservationProducerPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbListObservationProducersResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON200() *CmdbObservationProducerPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListObservationProducersResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListObservationProducersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListObservationProducersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListObservationProducersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListObservationProducersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbRegisterManualObservationProducerResponse200Headers the declared response headers of an HTTP 200 response for CmdbRegisterManualObservationProducer
+type CmdbRegisterManualObservationProducerResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbRegisterManualObservationProducerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbObservationProducerResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbRegisterManualObservationProducerResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON200() *CmdbObservationProducerResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRegisterManualObservationProducerResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRegisterManualObservationProducerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRegisterManualObservationProducerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRegisterManualObservationProducerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRegisterManualObservationProducerResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbIngestObservationsResponse200Headers the declared response headers of an HTTP 200 response for CmdbIngestObservations
 type CmdbIngestObservationsResponse200Headers struct {
 	ETag       *string
@@ -24826,6 +25707,19 @@ func (c *ClientWithResponses) CmdbBindAssetModelWithResponse(ctx context.Context
 	return ParseCmdbBindAssetModelResponse(rsp)
 }
 
+// CmdbListAssetObservationsWithResponse cmdbListAssetObservations
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/observations (the `CmdbListAssetObservations` operationId).
+func (c *ClientWithResponses) CmdbListAssetObservationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetObservationsResponse, error) {
+	rsp, err := c.CmdbListAssetObservations(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListAssetObservationsResponse(rsp)
+}
+
 // CmdbGetAssetOverviewWithResponse 资产概览投影 / Get asset overview
 //
 // Returns a wrapper object for the known response body format(s).
@@ -25078,6 +25972,8 @@ func (c *ClientWithResponses) CmdbCreateConnectionWithResponse(ctx context.Conte
 }
 
 // CmdbListIdentityConflictsWithResponse 身份冲突列表 / List identity conflicts
+//
+// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -25413,6 +26309,49 @@ func (c *ClientWithResponses) CmdbCreateModelVariantWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCmdbCreateModelVariantResponse(rsp)
+}
+
+// CmdbListObservationProducersWithResponse cmdbListObservationProducers
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/observation-producers (the `CmdbListObservationProducers` operationId).
+func (c *ClientWithResponses) CmdbListObservationProducersWithResponse(ctx context.Context, params *CmdbListObservationProducersParams, reqEditors ...RequestEditorFn) (*CmdbListObservationProducersResponse, error) {
+	rsp, err := c.CmdbListObservationProducers(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListObservationProducersResponse(rsp)
+}
+
+// CmdbRegisterManualObservationProducerWithBodyWithResponse cmdbRegisterManualObservationProducer
+//
+// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+func (c *ClientWithResponses) CmdbRegisterManualObservationProducerWithBodyWithResponse(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRegisterManualObservationProducerResponse, error) {
+	rsp, err := c.CmdbRegisterManualObservationProducerWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRegisterManualObservationProducerResponse(rsp)
+}
+
+// CmdbRegisterManualObservationProducerWithResponse cmdbRegisterManualObservationProducer
+//
+// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/observation-producers (the `CmdbRegisterManualObservationProducer` operationId).
+func (c *ClientWithResponses) CmdbRegisterManualObservationProducerWithResponse(ctx context.Context, params *CmdbRegisterManualObservationProducerParams, body CmdbRegisterManualObservationProducerJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRegisterManualObservationProducerResponse, error) {
+	rsp, err := c.CmdbRegisterManualObservationProducer(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRegisterManualObservationProducerResponse(rsp)
 }
 
 // CmdbIngestObservationsWithBodyWithResponse 批量接收观测 / Ingest observations
@@ -26991,6 +27930,108 @@ func ParseCmdbBindAssetModelResponse(rsp *http.Response) (*CmdbBindAssetModelRes
 	switch {
 	case rsp.StatusCode == 200:
 		var headers CmdbBindAssetModelResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListAssetObservationsResponse parses an HTTP response from a CmdbListAssetObservationsWithResponse call
+func ParseCmdbListAssetObservationsResponse(rsp *http.Response) (*CmdbListAssetObservationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListAssetObservationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbAssetObservationPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbListAssetObservationsResponse200Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -30215,6 +31256,210 @@ func ParseCmdbCreateModelVariantResponse(rsp *http.Response) (*CmdbCreateModelVa
 			headers.XRequestID = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListObservationProducersResponse parses an HTTP response from a CmdbListObservationProducersWithResponse call
+func ParseCmdbListObservationProducersResponse(rsp *http.Response) (*CmdbListObservationProducersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListObservationProducersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbObservationProducerPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbListObservationProducersResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbRegisterManualObservationProducerResponse parses an HTTP response from a CmdbRegisterManualObservationProducerWithResponse call
+func ParseCmdbRegisterManualObservationProducerResponse(rsp *http.Response) (*CmdbRegisterManualObservationProducerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRegisterManualObservationProducerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbObservationProducerResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbRegisterManualObservationProducerResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil

@@ -2426,7 +2426,7 @@ export interface paths {
         };
         /**
          * 身份冲突列表 / List identity conflicts
-         * @description 身份冲突列表 / List identity conflicts
+         * @description Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
          */
         get: operations["cmdbListIdentityConflicts"];
         put?: never;
@@ -2945,6 +2945,44 @@ export interface paths {
          * @description Read current immutable policy or an exact revision. Reading policy never grants write authority. Historical receipt policy revisions remain readable.
          */
         get: operations["cmdbGetAuthorityPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/observation-producers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** cmdbListObservationProducers */
+        get: operations["cmdbListObservationProducers"];
+        put?: never;
+        /**
+         * cmdbRegisterManualObservationProducer
+         * @description Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+         */
+        post: operations["cmdbRegisterManualObservationProducer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** cmdbListAssetObservations */
+        get: operations["cmdbListAssetObservations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4603,7 +4641,7 @@ export interface components {
             /** Format: uuid */
             target_ci_id?: string;
             reason: string;
-            evidence_refs?: string[];
+            evidence_refs: string[];
         };
         CmdbIdentityConflictResponse: {
             data: components["schemas"]["CmdbIdentityConflict"];
@@ -6108,6 +6146,55 @@ export interface components {
             /** @enum {string} */
             schema_version: "cmdb.authority.v1";
             fields: components["schemas"]["CmdbAuthorityFieldPolicy"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbObservationProducer: {
+            /** Format: uuid */
+            producer_id: string;
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            source_system: components["schemas"]["CmdbObservationSource"];
+            collector_id: string;
+            field_paths: components["schemas"]["CmdbObservationField"][];
+            approved_evidence_refs: string[];
+            enabled: boolean;
+        };
+        CmdbObservationProducerPage: {
+            items: components["schemas"]["CmdbObservationProducer"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbManualProducerCreate: {
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            collector_id: string;
+            approved_evidence_refs: string[];
+        };
+        CmdbObservationProducerResponse: {
+            data: components["schemas"]["CmdbObservationProducer"];
+        };
+        CmdbAssetObservation: {
+            inventory: components["schemas"]["CmdbInventoryObservation"] | null;
+            /** Format: uuid */
+            observation_id: string;
+            assertion: components["schemas"]["CmdbObservationItem"];
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            /** @enum {string} */
+            status: "candidate" | "historical" | "rejected" | "conflict";
+            error_code: string | null;
+            /** @enum {string} */
+            resolution: "pending" | "resolved" | "rejected";
+            conflict_id: string | null;
+            resolved_ci_id: string | null;
+            review_reason: string | null;
+        };
+        CmdbAssetObservationPage: {
+            items: components["schemas"]["CmdbAssetObservation"][];
             next_cursor: string | null;
             has_more: boolean;
         };
@@ -11299,10 +11386,11 @@ export interface operations {
     };
     cmdbListIdentityConflicts: {
         parameters: {
-            query?: {
+            query: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 status?: "open" | "resolved" | "rejected";
+                asset_id: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -12523,6 +12611,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbAuthorityPolicy"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListObservationProducers: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbObservationProducerPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbRegisterManualObservationProducer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbManualProducerCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbObservationProducerResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListAssetObservations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbAssetObservationPage"];
                 };
             };
             400: components["responses"]["Error400"];

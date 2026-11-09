@@ -184,3 +184,11 @@ Low-frequency extensions use `model_extension_schema` (immutable closed JSON Sch
 ### Schema 15–16: type ownership and official reference configurations
 
 `product_model.model_type` is the immutable category owner. Database triggers constrain ModelVariant entity_scope and infrastructure_profile category to that owner (legacy generic `other` remains explicit). Draft/candidate edits replace typed template rows in one transaction with exact content ETag and command receipt; published rows keep existing immutability guards. Source-backed reference configurations are appended as new candidates, never overwriting older seed/published revisions. Initial data includes versioned extension definitions and per-field evidence, not physical observed CIs or project configurations.
+
+### Schema 17 — inventory candidate / human identity decision
+
+`identity_candidate(candidate_id → fact_observation, tenant_id, proposed_ci_id, parent_ci_id, created_at)` is immutable; a proposal deliberately has no FK to physical CI. The parent has a tenant-composite CI FK. A trigger verifies tenant, proposed identity, parent and eligible typed inventory assertion against the immutable receipt. Eligible schema-14 receipts are indexed into candidates without rewriting assertions or creating physical hardware.
+
+`identity_decision(observation_id, tenant_id, target_ci_id, decision, reason, evidence_refs, actor_id, decided_at)` has a composite candidate FK, tenant-composite target CI FK, one decision per candidate, reject/null-target consistency, nonempty reason/evidence and append-only enforcement. Raw assertion status never changes. Review-state read projections derive from the decision.
+
+Use existing `hardware_component`, `hardware_component_period`, `external_ref`, CI event, Outbox and idempotency receipt tables. No parallel canonical identity store or generic EAV is added. Current GPU UUID uniqueness and scoped alias exclusion constraints remain active. Period replacement splits valid-time history and closes recorded-time history; runtime epoch changes similarly retain prior knowledge. All canonical effects and review evidence commit in one transaction.

@@ -1,4 +1,5 @@
 import "./hardware-i18n";
+import { ObservationReview } from "./ObservationReview";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -50,7 +51,15 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
         <CatalogRows
           items={query.data.items}
           columns={[
-            { accessorKey: "display_name", header: t("cm.name") },
+            {
+              accessorKey: "display_name",
+              header: t("cm.name"),
+              cell: ({ row }) => (
+                <span className="block min-w-48 max-w-64 whitespace-normal break-all font-medium">
+                  {row.original.display_name}
+                </span>
+              ),
+            },
             {
               accessorKey: "component_type",
               header: t("cm.type"),
@@ -79,7 +88,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
               id: "evidence",
               header: t("hw.evidence"),
               cell: ({ row }) => (
-                <span className="break-words">
+                <span className="block min-w-48 max-w-64 whitespace-normal break-all text-xs">
                   {row.original.provenance[0]?.evidence_ref}
                 </span>
               ),
@@ -113,6 +122,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
           </Button>
         )}
       </div>
+      <ObservationReview assetId={assetId} />
     </section>
   );
 }

@@ -331,3 +331,20 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：空库 1–16 和 CMDB 集成通过；覆盖类别错配、数据库约束、草稿原位编辑/旧 ETag/幂等、跨租户、发布不可变；Go 契约实跑/编译、vet、生成漂移、TS/生产构建通过。真实浏览器通过类型优先创建→配置自动编辑→B300 填充→保存→原位编辑→Global-to-Tenant 复用/重复复用；SN5610/52U 审核发布与绑定、原资产流程、目录 R1→R2 预览升级均通过。390px 无溢出，桌面视觉检查通过。ESLint 无错误，保留已有 RHF 编译器兼容性提示及 bundle 体积提示。
 - 设计约束同步到既有 Canonical Model、Model Catalog Governance、API Contracts 和数据库实施契约。用户预先修改的全局/UIUX 规范保持原样，不混入提交。本轮没有推进新的 CMDB/消费者模块。
 - 已部署 `keel-v2-dev`，开发库 schema 16，12 个官方配置已实际入库；readiness 的数据库、日志、密钥和存储均 available，前端继续 5174。OpenAPI lint 无错误（保留既有告警）。隔离浏览器服务和测试数据库已清理。
+
+### 2026-11-09 — Observation → 人工身份调解 → 真实组件前后端闭环
+
+- 本步骤位于主实施计划的后端核心/资产 360 垂直切片，同时落实 GPU 专项身份调解与时态基础；不把主计划 P0–P6 与 GPU P0–P3 编号混用，不宣称整个 CMDB 或 GPU P0/P1 已完成。
+- Schema 17：独立项目权限 `cmdb.sources.manage`（默认 protected DL），人工来源登记绑定当前认证用户、精确 Project/Deployment、hardware.inventory 和明确批准的证据。普通 assets.update 不自动获得来源登记权限；接口不能冒充 DCGM/Provision 或登记外部适配器。来源列表只返回当前用户获授权范围内的登记。
+- 新增 typed `identity_candidate`、immutable `identity_decision`，以租户复合 FK/校验触发器连接原始观察、物理父级与裁决目标；已有 schema-14 合格回执只建立候选索引，不改原文、不产生物理 CI。候选的 proposed CI 不是已存在物理身份。原始观察/原始接收回执始终不变，审核状态单独派生。
+- OpenAPI-first：新增来源 GET/POST 与资产观察 GET；落实既有身份冲突列表/裁决 POST。列表显式 asset_id 与游标，裁决要求 If-Match、reason、evidence_refs、Idempotency-Key。Go/TS 客户端及 SQL 类型已实际生成，漂移检查通过；没有手写并行客户端契约。
+- 人审命令原子提交 CI、hardware_component、双时态父级 period、scoped external_ref、审核记录、变更事件、Outbox、幂等回执。GPU UUID 优先，板卡序列号 + 物理 Host 上下文可作为人工确认的次级证据。BDF/DCGM 索引单独不能建立物理身份；相同索引跨 Host 隔离，新的 Hostengine 代际复用同一 GPU CI、关闭旧运行时别名有效期并保留历史获知时间。矛盾 UUID、过期观察、重复身份不能强制覆盖/合并。
+- 审核确认的是身份关联：physical inventory 仍是 observed；不会伪造 verified 硬件验收。已有 verified period 不被普通观察覆盖；缺失 model 不清空已知 model（保留原来源）；UNKNOWN/未观测不删除组件。冻结 authority policy revision 未改。
+- Asset 360 实际硬件页内加入“观察与身份审核”，含人工来源/证据批准、真实观察表单、渐进展开运行时标识、匹配现有 CI/创建新组件/拒绝候选、来源时间/证据/原始状态/审核状态和错误恢复。共享 shadcn、表格、Sheet、Select、RHF、Token；中英双语、权限禁用、游标、loading/empty/error/submitting。表单保留同一次尝试的幂等 key/身份，网络丢失回执可安全重试。
+- 视觉验收修复了长硬件标识撑宽工作区的问题：AppShell flex 子项 min-w-0；专业表格限制名称宽度并保留移动端内部横向滚动，避免逐字窄列。没有修改路由、Login/RBAC 业务逻辑或另建 UI 系统。
+- 验证：空库 goose 1–17、CMDB 集成通过；实际 API 覆盖来源登记/幂等/跨租户/待关联创建者权限、候选→物理组件、UUID/Host 查询、两主机同 BDF/DCGM 0、Hostengine 重启同 CI、双时态别名/组成、旧观察、矛盾 UUID拒绝、UNKNOWN 不删除、板卡序列号次级路径、Outbox 与审核数量。Go 契约校验/编译、vet、OpenAPI lint（0 errors，14 既有 warnings）、生成漂移、TS/生产构建、目标 ESLint 通过。保留已有 bundle 体积提示。
+- 真实浏览器在隔离库通过：登记来源→录入观察→模拟服务端提交后丢失响应→表单重试且仅一个观察→人工确认→实际 GPU/Host 查询；另走板卡序列号路径。测试没有 SQL 插入物理组件。1440px 桌面及 390px 手机检查通过，页面无整体横向溢出。
+- 已部署 `keel-v2-dev`，开发数据库 schema 17，readiness database/logs/secrets/storage 全部 available；前端继续现有 5174。测试来源/观察仅在隔离库，未向开发业务库塞入测试硬件或启用外部 AI/采集器。
+- 后续边界：Expected→实际 Component 的显式 realization、物理 Slot/installation 与 Host 迁移、嵌套组件、MIG/GI/CI 动态资源、其余字段调解、可信外部适配器登记及消费者固定 Revision/Release 事实投影仍待后续步骤。当前命令明确拒绝用物理 inventory 绕过这些领域边界；不会把模板当实物。当前观察列表覆盖直接 Host inventory 及其已知物理组件的 UNKNOWN 等证据。
+- 规范同步至已有 Backend/API/DB/Asset360 UX/API Inventory/permission catalog；对用户已有改动的三个文件只提交本次新增段落/权限行，其余用户改动保留。
+- 隔离浏览器 API/Vite 进程与测试数据库已清理，未影响现有 5174/8082 开发服务。

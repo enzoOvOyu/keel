@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -641,5 +642,132 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope,tenant_id) VALUES($1,$2,'wrong DB category','rack','tenant',$3)`, uuid.New(), typedModel, tenant); err == nil {
 		t.Fatal("database accepted mismatched configuration")
 	}
+	t.Run("InventoryObservationReconciliation", func(t *testing.T) {
+		collector := "manual-inventory-review"
+		evidence := "urn:keel:test:inventory-review"
+		register := map[string]any{"project_id": pr, "deployment_id": nil, "collector_id": collector, "approved_evidence_refs": []string{evidence}}
+		call(owner, "POST", "/cmdb/observation-producers", register, "review-source", 0, 200)
+		call(owner, "POST", "/cmdb/observation-producers", register, "review-source", 0, 200)
+		call(foreign, "POST", "/cmdb/observation-producers", register, "review-source-foreign", 0, 403)
+		call(owner, "GET", "/cmdb/observation-producers?project_id="+pr.String(), nil, "", 0, 200)
+		assetBody := map[string]any{"display_name": "Reconciliation Host", "asset_type": "server", "fact_state": "planned", "provenance": []any{map[string]any{"source_system": "manual", "source_revision_id": "review-plan", "evidence_ref": evidence, "observed_at": now, "received_at": now, "authority_policy_revision": authorityRevision}}}
+		host := call(owner, "POST", "/cmdb/assets", assetBody, "review-host", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		physical := uuid.New()
+		gpuUUID := "GPU-" + uuid.New().String()
+		at := time.Now().UTC().Add(-time.Hour)
+		identityKey := func(kind, value string, scope any, generation any, instance any) map[string]any {
+			return map[string]any{"provider": "manual", "provider_instance": instance, "entity_family": "gpu", "identifier_type": kind, "identifier_value": value, "scope_ci_id": scope, "generation": generation, "parent_external_ref_id": nil}
+		}
+		refs := []any{identityKey("gpu_uuid", gpuUUID, nil, nil, nil), identityKey("pci_bdf", "0000:41:00.0", host, "boot1", nil), identityKey("dcgm_entity_id", "0", host, "engine1", "hostengine-a")}
+		batch := func(proposed uuid.UUID, stamp time.Time, refs []any, source string) map[string]any {
+			return map[string]any{"source_system": "manual", "collector_id": collector, "collector_version": "test1", "observed_at": stamp, "source_revision_id": source, "source_sequence": nil, "evidence_ref": evidence, "payload_hash": strings.Repeat("b", 64), "schema_version": "cmdb.observation.v1", "project_id": pr, "deployment_id": nil, "authority_policy_revision": authorityRevision, "items": []any{map[string]any{"item_id": "gpu", "ci_id": proposed, "field_path": "hardware.inventory", "value_state": "VALUE", "fact_state": "observed", "observed_at": stamp, "evidence_ref": evidence, "value": map[string]any{"component_type": "gpu", "parent_ci_id": host, "model_revision_id": nil, "slot_id": nil, "external_refs": refs}}}}
+		}
+		first := batch(physical, at, refs, "review1")
+		obs := call(owner, "POST", "/cmdb/observations/bulk", first, "review-observation", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		pending := call(owner, "GET", "/cmdb/assets/"+host+"/observations", nil, "", 0, 200)["items"].([]any)
+		if len(pending) != 1 || pending[0].(map[string]any)["resolution"] != "pending" {
+			t.Fatal("observation projection")
+		}
+		conflicts := call(owner, "GET", "/cmdb/identity/conflicts?asset_id="+host, nil, "", 0, 200)["items"].([]any)
+		if len(conflicts) != 1 {
+			t.Fatal("missing candidate")
+		}
+		decision := map[string]any{"decision": "separate_ci", "reason": "Physical label and collection evidence reviewed", "evidence_refs": []string{evidence}}
+		path := "/cmdb/identity/conflicts/" + obs + "/decision"
+		call(peer, "POST", path, decision, "review-peer", 1, 404) // pending creator scope remains private
+		call(owner, "POST", path, decision, "review-accept", 1, 200)
+		call(owner, "POST", path, decision, "review-accept", 1, 200)
+		call(owner, "POST", path, decision, "review-accept-again", 1, 412)
+		inventory := call(owner, "GET", "/cmdb/assets/"+host+"/components", nil, "", 0, 200)["items"].([]any)
+		if len(inventory) != 1 || inventory[0].(map[string]any)["ci_id"] != physical.String() || inventory[0].(map[string]any)["fact_state"] != "observed" {
+			t.Fatal("physical inventory missing or fabricated verification")
+		}
+		lookup := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value="+gpuUUID, nil, "", 0, 200)
+		if lookup["outcome"] != "MATCHED" || lookup["gpu"].(map[string]any)["host_ci_id"] != host {
+			t.Fatal("GPU Host lookup")
+		}
+		before := time.Now().UTC()
+		refs[2] = identityKey("dcgm_entity_id", "0", host, "engine2", "hostengine-b")
+		second := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(20*time.Minute), refs, "review2"), "review-observation2", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		secondPath := "/cmdb/identity/conflicts/" + second + "/decision"
+		call(owner, "POST", secondPath, decision, "review-duplicate-uuid", 1, 409)
+		same := map[string]any{"decision": "same_ci", "target_ci_id": physical, "reason": "Confirmed same physical GPU after hostengine restart", "evidence_refs": []string{evidence}}
+		call(owner, "POST", secondPath, same, "review-same", 1, 200)
+		lookup = call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value="+gpuUUID, nil, "", 0, 200)
+		if lookup["matched_ci"].(map[string]any)["ci_id"] != physical.String() {
+			t.Fatal("restart changed GPU identity")
+		}
+		var oldCurrent int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.external_ref WHERE ci_id=$1 AND identifier_type='dcgm_entity_id' AND generation='engine1' AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, physical).Scan(&oldCurrent); e != nil {
+			t.Fatal(e)
+		}
+		if oldCurrent != 0 {
+			t.Fatal("obsolete runtime epoch remains current")
+		}
+		var historicalAlias int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.external_ref WHERE ci_id=$1 AND identifier_type='dcgm_entity_id' AND generation='engine1' AND tstzrange(valid_from,valid_to,'[)') @> $2::timestamptz AND tstzrange(recorded_from,recorded_to,'[)') @> $3::timestamptz`, physical, at.Add(30*time.Minute), before).Scan(&historicalAlias); e != nil {
+			t.Fatal(e)
+		}
+		if historicalAlias != 1 {
+			t.Fatal("runtime reconciliation erased prior knowledge")
+		}
+
+		history := call(owner, "GET", "/cmdb/assets/"+host+"/components?valid_at="+at.Add(30*time.Minute).Format(time.RFC3339Nano)+"&known_at="+before.Format(time.RFC3339Nano), nil, "", 0, 200)["items"].([]any)
+		if len(history) != 1 {
+			t.Fatal("lost bitemporal prior knowledge")
+		}
+		stale := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(10*time.Minute), refs, "review-stale"), "review-stale", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		call(owner, "POST", "/cmdb/identity/conflicts/"+stale+"/decision", same, "review-stale-decision", 1, 409)
+		var events, receipts int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1`, physical).Scan(&events); e != nil {
+			t.Fatal(e)
+		}
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.identity_decision WHERE target_ci_id=$1`, physical).Scan(&receipts); e != nil {
+			t.Fatal(e)
+		}
+		if events != 2 || receipts != 2 {
+			t.Fatalf("atomic reconciliation/outbox: %d %d", events, receipts)
+		}
+		unknownBatch := batch(physical, at.Add(35*time.Minute), refs, "review-unknown")
+		unknownItem := unknownBatch["items"].([]any)[0].(map[string]any)
+		unknownItem["value_state"] = "UNKNOWN"
+		unknownItem["value"] = nil
+		unknownID := call(owner, "POST", "/cmdb/observations/bulk", unknownBatch, "review-unknown", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"]
+		unknownPage := call(owner, "GET", "/cmdb/assets/"+host+"/observations", nil, "", 0, 200)["items"].([]any)
+		foundUnknown := false
+		for _, entry := range unknownPage {
+			o := entry.(map[string]any)
+			if o["observation_id"] == unknownID {
+				foundUnknown = true
+				if o["inventory"] != nil || o["conflict_id"] != nil {
+					t.Fatal("unknown observation fabricated an inventory candidate")
+				}
+			}
+		}
+		if !foundUnknown {
+			t.Fatal("unknown physical observation missing from Host evidence")
+		}
+		if len(call(owner, "GET", "/cmdb/assets/"+host+"/components", nil, "", 0, 200)["items"].([]any)) != 1 {
+			t.Fatal("unknown observation removed physical inventory")
+		}
+		// Contradictory GPU UUID cannot be joined through a matching runtime alias.
+		badRefs := []any{identityKey("gpu_uuid", "GPU-"+uuid.New().String(), nil, nil, nil), refs[1]}
+		bad := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(40*time.Minute), badRefs, "review-bad"), "review-bad", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		call(owner, "POST", "/cmdb/identity/conflicts/"+bad+"/decision", same, "review-bad-decision", 1, 409)
+		call(owner, "POST", "/cmdb/identity/conflicts/"+bad+"/decision", map[string]any{"decision": "reject_candidate", "reason": "Contradictory GPU UUID", "evidence_refs": []string{evidence}}, "review-reject", 1, 200)
+		secondary := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(45*time.Minute), []any{identityKey("serial_number", "BOARD-SERIAL-SECONDARY", host, nil, nil)}, "review-secondary"), "review-secondary", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		call(owner, "POST", "/cmdb/identity/conflicts/"+secondary+"/decision", decision, "review-secondary-accept", 1, 200)
+		assetBody["display_name"] = "Second reconciliation Host"
+		host2 := call(owner, "POST", "/cmdb/assets", assetBody, "review-host2", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		refs2 := []any{identityKey("gpu_uuid", "GPU-"+uuid.New().String(), nil, nil, nil), identityKey("pci_bdf", "0000:41:00.0", host2, "boot1", nil), identityKey("dcgm_entity_id", "0", host2, "engine1", "hostengine-a")}
+		secondHostBatch := batch(uuid.New(), at, refs2, "review-host2-inventory")
+		secondHostBatch["items"].([]any)[0].(map[string]any)["value"].(map[string]any)["parent_ci_id"] = host2
+		host2Observation := call(owner, "POST", "/cmdb/observations/bulk", secondHostBatch, "review-host2-observation", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+		call(owner, "POST", "/cmdb/identity/conflicts/"+host2Observation+"/decision", decision, "review-host2-accept", 1, 200)
+		if len(call(owner, "GET", "/cmdb/assets/"+host2+"/components", nil, "", 0, 200)["items"].([]any)) != 1 {
+			t.Fatal("scoped BDF/DCGM 0 conflated across Hosts")
+		}
+
+	})
 
 }

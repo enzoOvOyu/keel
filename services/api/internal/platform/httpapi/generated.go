@@ -112,6 +112,51 @@ func (e CmdbAssetCreateFactState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbAssetObservationResolution.
+const (
+	CmdbAssetObservationResolutionPending  CmdbAssetObservationResolution = "pending"
+	CmdbAssetObservationResolutionRejected CmdbAssetObservationResolution = "rejected"
+	CmdbAssetObservationResolutionResolved CmdbAssetObservationResolution = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetObservationResolution enum.
+func (e CmdbAssetObservationResolution) Valid() bool {
+	switch e {
+	case CmdbAssetObservationResolutionPending:
+		return true
+	case CmdbAssetObservationResolutionRejected:
+		return true
+	case CmdbAssetObservationResolutionResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbAssetObservationStatus.
+const (
+	CmdbAssetObservationStatusCandidate  CmdbAssetObservationStatus = "candidate"
+	CmdbAssetObservationStatusConflict   CmdbAssetObservationStatus = "conflict"
+	CmdbAssetObservationStatusHistorical CmdbAssetObservationStatus = "historical"
+	CmdbAssetObservationStatusRejected   CmdbAssetObservationStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetObservationStatus enum.
+func (e CmdbAssetObservationStatus) Valid() bool {
+	switch e {
+	case CmdbAssetObservationStatusCandidate:
+		return true
+	case CmdbAssetObservationStatusConflict:
+		return true
+	case CmdbAssetObservationStatusHistorical:
+		return true
+	case CmdbAssetObservationStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAssignmentState.
 const (
 	CmdbAssignmentStateAssigned CmdbAssignmentState = "assigned"
@@ -1096,6 +1141,66 @@ const (
 func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 	switch e {
 	case CmdbInfrastructureV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInventoryObservationComponentType.
+const (
+	CmdbInventoryObservationComponentTypeBoard             CmdbInventoryObservationComponentType = "board"
+	CmdbInventoryObservationComponentTypeCpu               CmdbInventoryObservationComponentType = "cpu"
+	CmdbInventoryObservationComponentTypeDpu               CmdbInventoryObservationComponentType = "dpu"
+	CmdbInventoryObservationComponentTypeDrive             CmdbInventoryObservationComponentType = "drive"
+	CmdbInventoryObservationComponentTypeFan               CmdbInventoryObservationComponentType = "fan"
+	CmdbInventoryObservationComponentTypeGpu               CmdbInventoryObservationComponentType = "gpu"
+	CmdbInventoryObservationComponentTypeHca               CmdbInventoryObservationComponentType = "hca"
+	CmdbInventoryObservationComponentTypeMemory            CmdbInventoryObservationComponentType = "memory"
+	CmdbInventoryObservationComponentTypeNic               CmdbInventoryObservationComponentType = "nic"
+	CmdbInventoryObservationComponentTypeNvswitch          CmdbInventoryObservationComponentType = "nvswitch"
+	CmdbInventoryObservationComponentTypeOptic             CmdbInventoryObservationComponentType = "optic"
+	CmdbInventoryObservationComponentTypeOther             CmdbInventoryObservationComponentType = "other"
+	CmdbInventoryObservationComponentTypePcieSwitch        CmdbInventoryObservationComponentType = "pcie_switch"
+	CmdbInventoryObservationComponentTypePsu               CmdbInventoryObservationComponentType = "psu"
+	CmdbInventoryObservationComponentTypeStorageController CmdbInventoryObservationComponentType = "storage_controller"
+	CmdbInventoryObservationComponentTypeTrayModule        CmdbInventoryObservationComponentType = "tray_module"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInventoryObservationComponentType enum.
+func (e CmdbInventoryObservationComponentType) Valid() bool {
+	switch e {
+	case CmdbInventoryObservationComponentTypeBoard:
+		return true
+	case CmdbInventoryObservationComponentTypeCpu:
+		return true
+	case CmdbInventoryObservationComponentTypeDpu:
+		return true
+	case CmdbInventoryObservationComponentTypeDrive:
+		return true
+	case CmdbInventoryObservationComponentTypeFan:
+		return true
+	case CmdbInventoryObservationComponentTypeGpu:
+		return true
+	case CmdbInventoryObservationComponentTypeHca:
+		return true
+	case CmdbInventoryObservationComponentTypeMemory:
+		return true
+	case CmdbInventoryObservationComponentTypeNic:
+		return true
+	case CmdbInventoryObservationComponentTypeNvswitch:
+		return true
+	case CmdbInventoryObservationComponentTypeOptic:
+		return true
+	case CmdbInventoryObservationComponentTypeOther:
+		return true
+	case CmdbInventoryObservationComponentTypePcieSwitch:
+		return true
+	case CmdbInventoryObservationComponentTypePsu:
+		return true
+	case CmdbInventoryObservationComponentTypeStorageController:
+		return true
+	case CmdbInventoryObservationComponentTypeTrayModule:
 		return true
 	default:
 		return false
@@ -3683,6 +3788,33 @@ type CmdbAssetListResponse struct {
 	NextCursor *string     `json:"next_cursor"`
 }
 
+// CmdbAssetObservation defines model for CmdbAssetObservation.
+type CmdbAssetObservation struct {
+	Assertion     CmdbObservationItem            `json:"assertion"`
+	ConflictId    *openapi_types.UUID            `json:"conflict_id"`
+	ErrorCode     *string                        `json:"error_code"`
+	Inventory     *CmdbInventoryObservation      `json:"inventory"`
+	ObservationId openapi_types.UUID             `json:"observation_id"`
+	Provenance    CmdbProvenanceRef              `json:"provenance"`
+	Resolution    CmdbAssetObservationResolution `json:"resolution"`
+	ResolvedCiId  *openapi_types.UUID            `json:"resolved_ci_id"`
+	ReviewReason  *string                        `json:"review_reason"`
+	Status        CmdbAssetObservationStatus     `json:"status"`
+}
+
+// CmdbAssetObservationResolution defines model for CmdbAssetObservation.Resolution.
+type CmdbAssetObservationResolution string
+
+// CmdbAssetObservationStatus defines model for CmdbAssetObservation.Status.
+type CmdbAssetObservationStatus string
+
+// CmdbAssetObservationPage defines model for CmdbAssetObservationPage.
+type CmdbAssetObservationPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []CmdbAssetObservation `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
 // CmdbAssetOverviewResponse defines model for CmdbAssetOverviewResponse.
 type CmdbAssetOverviewResponse struct {
 	Asset                  CmdbAsset `json:"asset"`
@@ -4579,7 +4711,7 @@ type CmdbIdentityConflictState string
 // CmdbIdentityConflictDecision defines model for CmdbIdentityConflictDecision.
 type CmdbIdentityConflictDecision struct {
 	Decision     CmdbIdentityConflictDecisionDecision `json:"decision"`
-	EvidenceRefs *[]string                            `json:"evidence_refs,omitempty"`
+	EvidenceRefs []string                             `json:"evidence_refs"`
 	Reason       string                               `json:"reason"`
 	TargetCiId   *openapi_types.UUID                  `json:"target_ci_id,omitempty"`
 }
@@ -4717,6 +4849,18 @@ type CmdbInterfaceTemplate struct {
 	TemplatePath         string  `json:"template_path"`
 }
 
+// CmdbInventoryObservation defines model for CmdbInventoryObservation.
+type CmdbInventoryObservation struct {
+	ComponentType   CmdbInventoryObservationComponentType `json:"component_type"`
+	ExternalRefs    []CmdbIdentityKey                     `json:"external_refs"`
+	ModelRevisionId *openapi_types.UUID                   `json:"model_revision_id"`
+	ParentCiId      openapi_types.UUID                    `json:"parent_ci_id"`
+	SlotId          *openapi_types.UUID                   `json:"slot_id"`
+}
+
+// CmdbInventoryObservationComponentType defines model for CmdbInventoryObservation.ComponentType.
+type CmdbInventoryObservationComponentType string
+
 // CmdbLifecycleState defines model for CmdbLifecycleState.
 type CmdbLifecycleState string
 
@@ -4725,6 +4869,14 @@ type CmdbLifecycleTransition struct {
 	EffectiveAt      *time.Time `json:"effective_at,omitempty"`
 	ExpectedRevision *int       `json:"expected_revision,omitempty"`
 	Reason           string     `json:"reason"`
+}
+
+// CmdbManualProducerCreate defines model for CmdbManualProducerCreate.
+type CmdbManualProducerCreate struct {
+	ApprovedEvidenceRefs []string            `json:"approved_evidence_refs"`
+	CollectorId          string              `json:"collector_id"`
+	DeploymentId         *openapi_types.UUID `json:"deployment_id"`
+	ProjectId            openapi_types.UUID  `json:"project_id"`
 }
 
 // CmdbManufacturer defines model for CmdbManufacturer.
@@ -5089,6 +5241,31 @@ type CmdbObservationItem struct {
 
 // CmdbObservationItemFactState defines model for CmdbObservationItem.FactState.
 type CmdbObservationItemFactState string
+
+// CmdbObservationProducer defines model for CmdbObservationProducer.
+type CmdbObservationProducer struct {
+	ActorId              openapi_types.UUID     `json:"actor_id"`
+	ApprovedEvidenceRefs []string               `json:"approved_evidence_refs"`
+	CollectorId          string                 `json:"collector_id"`
+	DeploymentId         *openapi_types.UUID    `json:"deployment_id"`
+	Enabled              bool                   `json:"enabled"`
+	FieldPaths           []CmdbObservationField `json:"field_paths"`
+	ProducerId           openapi_types.UUID     `json:"producer_id"`
+	ProjectId            openapi_types.UUID     `json:"project_id"`
+	SourceSystem         CmdbObservationSource  `json:"source_system"`
+}
+
+// CmdbObservationProducerPage defines model for CmdbObservationProducerPage.
+type CmdbObservationProducerPage struct {
+	HasMore    bool                      `json:"has_more"`
+	Items      []CmdbObservationProducer `json:"items"`
+	NextCursor *string                   `json:"next_cursor"`
+}
+
+// CmdbObservationProducerResponse defines model for CmdbObservationProducerResponse.
+type CmdbObservationProducerResponse struct {
+	Data CmdbObservationProducer `json:"data"`
+}
 
 // CmdbObservationResult defines model for CmdbObservationResult.
 type CmdbObservationResult struct {
@@ -7274,6 +7451,12 @@ type CmdbBindAssetModelParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListAssetObservationsParams defines parameters for CmdbListAssetObservations.
+type CmdbListAssetObservationsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CmdbGetAssetOverviewParams defines parameters for CmdbGetAssetOverview.
 type CmdbGetAssetOverviewParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -7430,9 +7613,10 @@ type CmdbCreateConnectionParams struct {
 
 // CmdbListIdentityConflictsParams defines parameters for CmdbListIdentityConflicts.
 type CmdbListIdentityConflictsParams struct {
-	Cursor *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit                                 `form:"limit,omitempty" json:"limit,omitempty"`
-	Status *CmdbListIdentityConflictsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Cursor  *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit                                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Status  *CmdbListIdentityConflictsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	AssetId openapi_types.UUID                     `form:"asset_id" json:"asset_id"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -7602,6 +7786,22 @@ type CmdbCreateModelVariantParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListObservationProducersParams defines parameters for CmdbListObservationProducers.
+type CmdbListObservationProducersParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbRegisterManualObservationProducerParams defines parameters for CmdbRegisterManualObservationProducer.
+type CmdbRegisterManualObservationProducerParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbIngestObservationsParams defines parameters for CmdbIngestObservations.
@@ -8218,6 +8418,9 @@ type CmdbTransitionModelRevisionJSONRequestBody = CmdbModelRevisionTransition
 
 // CmdbCreateModelVariantJSONRequestBody defines body for CmdbCreateModelVariant for application/json ContentType.
 type CmdbCreateModelVariantJSONRequestBody = CmdbModelVariantCreate
+
+// CmdbRegisterManualObservationProducerJSONRequestBody defines body for CmdbRegisterManualObservationProducer for application/json ContentType.
+type CmdbRegisterManualObservationProducerJSONRequestBody = CmdbManualProducerCreate
 
 // CmdbIngestObservationsJSONRequestBody defines body for CmdbIngestObservations for application/json ContentType.
 type CmdbIngestObservationsJSONRequestBody = CmdbObservationBulkCreate
@@ -10006,6 +10209,9 @@ type ServerInterface interface {
 	// CmdbBindAssetModel 绑定资产型号 / Bind asset model
 	// (POST /cmdb/assets/{assetId}/model-binding)
 	CmdbBindAssetModel(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbBindAssetModelParams)
+	// CmdbListAssetObservations cmdbListAssetObservations
+	// (GET /cmdb/assets/{assetId}/observations)
+	CmdbListAssetObservations(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbListAssetObservationsParams)
 	// CmdbGetAssetOverview 资产概览投影 / Get asset overview
 	// (GET /cmdb/assets/{assetId}/overview)
 	CmdbGetAssetOverview(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbGetAssetOverviewParams)
@@ -10102,6 +10308,12 @@ type ServerInterface interface {
 	// CmdbCreateModelVariant 创建型号变体 / Create model variant
 	// (POST /cmdb/models/{modelId}/variants)
 	CmdbCreateModelVariant(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, params CmdbCreateModelVariantParams)
+	// CmdbListObservationProducers cmdbListObservationProducers
+	// (GET /cmdb/observation-producers)
+	CmdbListObservationProducers(w http.ResponseWriter, r *http.Request, params CmdbListObservationProducersParams)
+	// CmdbRegisterManualObservationProducer cmdbRegisterManualObservationProducer
+	// (POST /cmdb/observation-producers)
+	CmdbRegisterManualObservationProducer(w http.ResponseWriter, r *http.Request, params CmdbRegisterManualObservationProducerParams)
 	// CmdbIngestObservations 批量接收观测 / Ingest observations
 	// (POST /cmdb/observations/bulk)
 	CmdbIngestObservations(w http.ResponseWriter, r *http.Request, params CmdbIngestObservationsParams)
@@ -15181,6 +15393,61 @@ func (siw *ServerInterfaceWrapper) CmdbBindAssetModel(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListAssetObservations operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListAssetObservations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListAssetObservationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListAssetObservations(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbGetAssetOverview operation middleware
 func (siw *ServerInterfaceWrapper) CmdbGetAssetOverview(w http.ResponseWriter, r *http.Request) {
 
@@ -16526,6 +16793,19 @@ func (siw *ServerInterfaceWrapper) CmdbListIdentityConflicts(w http.ResponseWrit
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
 		}
 		return
 	}
@@ -17997,6 +18277,146 @@ func (siw *ServerInterfaceWrapper) CmdbCreateModelVariant(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbCreateModelVariant(w, r, modelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbListObservationProducers operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListObservationProducers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListObservationProducersParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListObservationProducers(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbRegisterManualObservationProducer operation middleware
+func (siw *ServerInterfaceWrapper) CmdbRegisterManualObservationProducer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbRegisterManualObservationProducerParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbRegisterManualObservationProducer(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22882,6 +23302,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/components", wrapper.CmdbListAssetComponents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/interfaces", wrapper.CmdbListAssetInterfaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/model-binding", wrapper.CmdbBindAssetModel)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/observations", wrapper.CmdbListAssetObservations)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/overview", wrapper.CmdbGetAssetOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/ports", wrapper.CmdbListAssetPorts)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/relationships", wrapper.CmdbGetAssetRelationships)
@@ -22914,6 +23335,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}/transitions", wrapper.CmdbTransitionModelRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbListModelVariants)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbCreateModelVariant)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/observation-producers", wrapper.CmdbListObservationProducers)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observation-producers", wrapper.CmdbRegisterManualObservationProducer)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observations/bulk", wrapper.CmdbIngestObservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements", wrapper.CmdbCreatePlacement)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/cmdb/placements/{id}", wrapper.CmdbUpdatePlacement)

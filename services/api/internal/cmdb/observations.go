@@ -19,8 +19,8 @@ type observationProducer struct {
 	Fields, Evidence []string
 }
 
-// Registration is a trusted integration prerequisite; HTTP callers cannot self-register
-// a producer or gain field authority by naming a source in their payload.
+// Registration is a separate privileged command. Intake cannot self-register a
+// producer or gain field authority by naming a source in its payload.
 func (s *Service) authorizeObservation(r *http.Request, tx pgx.Tx, in contract.CmdbObservationBulkCreate) (observationProducer, error) {
 	var p observationProducer
 	actor := iam.Current(r)
@@ -262,6 +262,11 @@ func (s *Service) ingestObservations(w http.ResponseWriter, r *http.Request) err
 			}
 		}
 		_, err = tx.CopyFrom(r.Context(), pgx.Identifier{"cmdb", "fact_observation"}, []string{"observation_id", "tenant_id", "batch_id", "item_id", "ci_id", "field_path", "value_state", "fact_state", "assertion", "observed_at", "status", "error_code"}, pgx.CopyFromRows(rows))
+		if err != nil {
+			return commandResult{}, err
+		}
+		// Candidate identity is separate from canonical CI; identifiers remain in immutable typed assertions.
+		_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.identity_candidate(candidate_id,tenant_id,proposed_ci_id,parent_ci_id) SELECT observation_id,tenant_id,ci_id,(assertion->'value'->>'parent_ci_id')::uuid FROM cmdb.fact_observation WHERE batch_id=$1 AND field_path='hardware.inventory' AND value_state='VALUE' AND status='candidate' AND jsonb_array_length(assertion->'value'->'external_refs')>0`, out.BatchId)
 		return commandResult{Body: response, Status: 200, ID: out.BatchId}, err
 	})
 	if e != nil {
