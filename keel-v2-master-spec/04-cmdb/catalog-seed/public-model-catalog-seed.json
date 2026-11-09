@@ -1,0 +1,231 @@
+{
+  "schema_version": "keel.model-catalog-seed.v1",
+  "catalog_scope": "global",
+  "status": "source-backed-draft",
+  "policy": "Only populate facts directly supported by the linked official source. Null/unknown fields must remain unfilled. These records are starting templates and require platform review before publication.",
+  "models": [
+    {
+      "seed_key": "nvidia-gpu-h200-sxm",
+      "manufacturer": "NVIDIA",
+      "product_family": "H200",
+      "product_model": "H200 Tensor Core GPU",
+      "model_variant": "SXM",
+      "entity_scope": "gpu_component",
+      "facts": {
+        "memory_capacity_gb": 141,
+        "memory_type": "HBM3e",
+        "memory_bandwidth_tb_s": 4.8,
+        "max_tdp_w": "up to 700; configurable",
+        "form_factor": "SXM",
+        "interconnect": "NVIDIA NVLink",
+        "nvlink_bandwidth_gb_s": 900
+      },
+      "system_template": null,
+      "source": {
+        "title": "NVIDIA H200 GPU Datasheet",
+        "url": "https://resources.nvidia.com/en-us-gpu-resources/hpc-datasheet-sc23",
+        "scope_note": "GPU product facts only; not a complete server BOM."
+      }
+    },
+    {
+      "seed_key": "nvidia-gpu-h200-nvl",
+      "manufacturer": "NVIDIA",
+      "product_family": "H200",
+      "product_model": "H200 Tensor Core GPU",
+      "model_variant": "NVL (PCIe)",
+      "entity_scope": "gpu_component",
+      "facts": {
+        "memory_capacity_gb": 141,
+        "memory_type": "HBM3e",
+        "memory_bandwidth_tb_s": 4.8,
+        "max_tdp_w": "up to 600; configurable",
+        "form_factor": "PCIe dual-slot air-cooled",
+        "interconnect": "2-way or 4-way NVLink Bridge; PCIe Gen5"
+      },
+      "system_template": null,
+      "source": {
+        "title": "NVIDIA H200 GPU Datasheet",
+        "url": "https://resources.nvidia.com/en-us-gpu-resources/hpc-datasheet-sc23",
+        "scope_note": "GPU product facts only; do not apply HGX SXM topology."
+      }
+    },
+    {
+      "seed_key": "nvidia-gb200-nvl72-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "GB200",
+      "product_model": "DGX GB200 NVL72",
+      "model_variant": "NVL72 reference rack",
+      "entity_scope": "rack_scale_system",
+      "facts": {
+        "gpu_count_per_rack": 72,
+        "compute_tray_count": 18,
+        "gpu_per_compute_tray": 4,
+        "grace_cpu_per_compute_tray": 2,
+        "nvl_switch_tray_count": 9,
+        "management_tor_count": 2,
+        "power_shelves": "present; exact SKU/PSU details require applicable rack BOM",
+        "internal_interconnect": "NVLink via passive copper cable cartridge backplane"
+      },
+      "network_domains": {
+        "TAN": "2 x 400GbE BF3 per compute tray, each configured as 2 x 200GbE",
+        "CIN": "4 x 400Gb ConnectX-7 per compute tray, configurable as InfiniBand or Ethernet",
+        "SMN": "1 x 1GbE per compute tray",
+        "NVLink": "in-rack scale-up domain"
+      },
+      "source": {
+        "title": "NVIDIA DGX GB Rack Scale Systems User Guide — Hardware",
+        "url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "scope_note": "Documented DGX GB200 NVL72 reference configuration; do not assume all OEM rack variants are identical."
+      }
+    },
+    {
+      "seed_key": "nvidia-gb300-nvl72-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "GB300",
+      "product_model": "GB300 NVL72",
+      "model_variant": "NVL72 reference rack",
+      "entity_scope": "rack_scale_system",
+      "facts": {
+        "gpu_count_per_rack": 72,
+        "compute_tray_count": 18,
+        "gpu_per_compute_tray": 4,
+        "grace_cpu_per_compute_tray": 2,
+        "nvl_switch_tray_count": 9,
+        "power_shelf_count": 8,
+        "power_shelf_capacity_kw": 33,
+        "management_oob_switch_count": 2
+      },
+      "network_domains": {
+        "TAN": "1 x 400GbE BF3 configured as 2 x 200GbE per compute tray",
+        "CIN": "4 x 800Gb ConnectX-8 per compute tray, configurable as InfiniBand or Ethernet",
+        "SMN": "1 x 1GbE per compute tray",
+        "NVLink": "in-rack scale-up domain"
+      },
+      "source": {
+        "title": "NVIDIA DSX Data Center Architecture and GB300 NVL72 System Components",
+        "url": "https://docs.nvidia.com/dsx/ncp/software-reference-guide/data-center-architecture",
+        "additional_url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/components.html",
+        "scope_note": "Reference architecture facts; exact rack/OEM revision and power/cooling variants must be checked against delivered BOM."
+      }
+    },
+    {
+      "seed_key": "nvidia-hgx-b300-baseboard-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "HGX B300",
+      "product_model": "HGX B300 Baseboard",
+      "model_variant": "8-GPU SXM baseboard",
+      "entity_scope": "baseboard",
+      "facts": {
+        "gpu_count": 8,
+        "gpu_form_factor": "Blackwell Ultra SXM",
+        "external_networking": "8 x ConnectX-8 SuperNICs; up to 800 Gbps per GPU as described in source"
+      },
+      "source": {
+        "title": "NVIDIA HGX Servers and Spectrum-X Enterprise Reference Architecture",
+        "url": "https://docs.nvidia.com/enterprise-reference-architectures/whitepaper/hgx-servers-and-spectrum-x.pdf",
+        "scope_note": "Baseboard-level facts only; does not define complete OEM server chassis, CPU, memory, PSU or slot BOM."
+      }
+    },
+    {
+      "seed_key": "nvidia-hgx-b200-8gpu-baseboard-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "HGX B200",
+      "product_model": "HGX B200 Baseboard",
+      "model_variant": "8-GPU SXM baseboard",
+      "entity_scope": "baseboard",
+      "facts": {
+        "gpu_count": 8,
+        "gpu_model": "B200 SXM",
+        "memory_per_gpu_gb": 180,
+        "memory_type": "HBM3e",
+        "aggregate_gpu_memory_per_8gpu_node_gb": 1440,
+        "nvlink_generation": "5th generation",
+        "nvlink_aggregate_bandwidth_tb_s": 14.4
+      },
+      "source": {
+        "title": "NVIDIA HGX AI Factory H100/H200/B200 — Components",
+        "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "scope_note": "Baseboard reference facts; does not define all OEM chassis and server components."
+      }
+    },
+    {
+      "seed_key": "nvidia-dgx-b200-system-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "DGX B200",
+      "product_model": "DGX B200 System",
+      "model_variant": "DGX B200 reference system",
+      "entity_scope": "server_system",
+      "facts": {
+        "gpu_count": 8,
+        "cpu_count": 2,
+        "cpu_model": "Intel Xeon 8570 (source-specific system configuration)",
+        "nvswitch_count": 2,
+        "os_storage": "2 x 1.92 TB NVMe M.2, RAID 1",
+        "data_cache_storage": "8 x 3.84 TB NVMe U.2, RAID 0",
+        "cluster_network": "8 x ConnectX-7 single-port cards, up to 400 Gbps each",
+        "storage_inband_management_network": "2 x BlueField-3 DPU dual-port cards",
+        "system_memory": "2 TB using 32 DIMMs; source states upgradable to 4 TB",
+        "bmc": "1 GbE RJ45; Redfish/IPMI/SNMP/KVM/Web UI",
+        "power_supply": "6 x 3.3 kW",
+        "form_factor": "10U rackmount"
+      },
+      "source": {
+        "title": "NVIDIA DGX B200 User Guide — Hardware Overview",
+        "url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "scope_note": "Specific DGX B200 configuration only. Do not apply to third-party HGX B200 servers."
+      }
+    },
+    {
+      "seed_key": "nvidia-hgx-h200-8gpu-baseboard-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "HGX H200",
+      "product_model": "HGX H200 Baseboard",
+      "model_variant": "8-GPU SXM baseboard reference",
+      "entity_scope": "baseboard",
+      "facts": {
+        "gpu_count": 8,
+        "gpu_model": "H200 SXM",
+        "aggregate_gpu_memory_per_8gpu_node_gb": 1128,
+        "nvlink_generation": "4th generation",
+        "nvswitch_generation": "3rd generation",
+        "nvlink_aggregate_bandwidth_tb_s": 7.2
+      },
+      "source": {
+        "title": "NVIDIA HGX AI Factory H100/H200/B200 — Components",
+        "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "scope_note": "Baseboard reference facts only; exact OEM server CPU, memory, chassis, NIC/DPU and power configuration must come from the OEM system BOM."
+      }
+    },
+    {
+      "seed_key": "nvidia-dgx-h200-system-reference",
+      "manufacturer": "NVIDIA",
+      "product_family": "DGX H200",
+      "product_model": "NVIDIA DGX H200 System",
+      "model_variant": "DGX H200 reference system",
+      "entity_scope": "server_system",
+      "facts": {
+        "gpu_count": 8,
+        "gpu_model": "NVIDIA H200 Tensor Core GPU",
+        "aggregate_gpu_memory_gb": 1128,
+        "cpu_count": 2,
+        "cpu_model": "Intel Xeon 8480C",
+        "cpu_cores_per_socket": 56,
+        "nvswitch_count": 4,
+        "nvswitch_generation": "4th generation",
+        "gpu_to_gpu_bandwidth_gb_s": 900,
+        "os_storage": "2 x 1.92 TB NVMe M.2 RAID 1",
+        "data_cache_storage": "8 x 3.84 TB NVMe U.2 SED RAID 0",
+        "cluster_network": "8 x ConnectX-7 single-port InfiniBand cards",
+        "storage_inband_management_network": "2 x ConnectX-7 dual-port Ethernet cards",
+        "system_memory": "2 TB using 32 DIMMs",
+        "bmc_management": "1 GbE RJ45; Redfish/IPMI/SNMP/KVM/Web UI",
+        "power_supply": "6 x 3.3 kW"
+      },
+      "source": {
+        "title": "NVIDIA DGX H100/H200 User Guide — Hardware Overview",
+        "url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "scope_note": "Specific DGX H200 system reference only. Do not generalize CPU, NIC, storage or PSU configuration to OEM HGX H200 systems."
+      }
+    }
+  ]
+}

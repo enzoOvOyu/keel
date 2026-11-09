@@ -1,0 +1,31 @@
+{
+  "name": "keel-v2",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @keel/web",
+    "build": "npm run build -w @keel/web",
+    "lint": "eslint apps packages tests && tsc -p apps/web/tsconfig.json --noEmit",
+    "format": "prettier --write apps packages contracts tests *.json *.mjs .github",
+    "format:check": "prettier --check apps packages contracts tests *.json *.mjs .github",
+    "api:lint": "redocly lint contracts/openapi/*.yaml",
+    "api:generate": "redocly bundle contracts/openapi/openapi.yaml -o packages/contracts/openapi.json && openapi-typescript packages/contracts/openapi.json -o packages/api-client/src/schema.d.ts",
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
+    "@redocly/cli": "2.76.0",
+    "@types/node": "26.6.6",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.7",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

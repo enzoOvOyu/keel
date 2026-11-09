@@ -1,0 +1,126 @@
+# CMDB Global Model Catalog & Template Governance
+
+## 1. Purpose
+
+CMDB model templates are global engineering configuration data. They are not created autonomously by an Agent. The catalog supports official public model data, tenant-specific vendor documents and user-confirmed templates extracted by Kickoff.
+
+## 2. Catalog scopes
+
+### Global Catalog
+- Platform-owned.
+- Contains manufacturer/model/variant/revision and evidence-backed specifications.
+- Read-only to tenants.
+- Updates are versioned and source-attributed.
+- Can be promoted to a new global revision after review.
+
+### Tenant Catalog
+- Tenant-owned custom models and variants.
+- Used when OEM/private hardware details are not publicly available.
+- Can be created manually or from Kickoff extraction candidates after human confirmation.
+- Does not overwrite Global Catalog.
+
+### Project binding
+Project/Deployment assets bind to a specific Global or Tenant Model Revision. The binding is immutable per revision; upgrading requires an explicit model revision change and impact recalculation.
+
+## 3. Public data import
+
+Import only exact data supported by public official sources:
+- NVIDIA official product datasheets and hardware guides.
+- OEM official product specifications and service manuals.
+- DMTF Redfish schemas as a discovery mapping reference, not as a source of exact SKU BOM.
+- OCP specifications where the specific hardware is compliant and identified.
+
+For each imported model field store:
+`field_path, value, unit, source_url, source_title, source_revision/date, applicable_variant, captured_at, review_status`.
+
+Do not infer an OEM server's exact GPU count, NIC count, slot map, power, dimensions or cabling from a GPU product datasheet.
+
+### Initial public model templates
+- H200 SXM and H200 NVL GPU product variants, with official form factor/spec distinctions.
+- HGX H200 4-GPU/8-GPU system variants only where exact platform source supports the composition.
+- H200 NVL partner/certified system variants only where exact OEM source exists.
+- B200/B300 HGX baseboard/platform templates from official platform documentation.
+- GB200/GB300 NVL72 Rack Scale reference composition: rack, compute trays, NVLink switch trays, power shelves, management TOR and documented interconnect domains.
+- Public Redfish resource mappings for ComputerSystem, Chassis, Processor, Memory, PCIeDevice, NetworkAdapter, EthernetInterface, NetworkPort, Port, Drive, PowerSupply, Manager and related resources.
+
+Templates must state scope:
+- `component_template_scope`: GPU product / baseboard / server system / rack-scale assembly.
+- `applies_to_variant`.
+- `source_evidence`.
+- `review_status`.
+Do not mix a GPU chip specification with a complete server model.
+
+## 4. Ordinary/private server templates
+
+For ordinary storage, management, control-plane, login and utility servers, public exact BOM data may not exist. Support two paths:
+
+### Manual template creation/import
+- Select manufacturer or generic manufacturer.
+- Enter model/part number and variant.
+- Import OEM CSV/XLSX/PDF or fill a concise form.
+- Map fields to Canonical Model fields.
+- Define optional component/slot/interface templates.
+- Preview generated expected structure.
+- Confirm and publish a Tenant Model Revision.
+
+### Kickoff extraction candidate
+- Kickoff recognizes a server/model candidate and extracts fields from source documents.
+- It produces a candidate with source-cell/page evidence and confidence.
+- User reviews and confirms the field mapping and model identity.
+- Only after confirmation can the catalog service create a Tenant Model Revision.
+- The Agent does not recognize or generate the authoritative model template by itself; it only extracts information from documents and suggests mappings.
+
+## 5. Model template states
+- draft
+- candidate
+- pending_review
+- published
+- deprecated
+
+Published revisions are immutable. A change creates a new revision. Assets bound to an older revision remain stable until explicitly upgraded.
+
+## 6. Template expansion
+Binding a Model Revision to an Asset may generate:
+- expected components;
+- expected slots;
+- expected interfaces/ports;
+- physical profile;
+- capability references;
+- compatibility/source references.
+
+Generated records have `fact_state=expected`, source Model Revision and template path. They must not be represented as observed hardware.
+
+## 7. User experience
+- Global Catalog browsing and search.
+- Tenant Catalog tab.
+- Create manually / import OEM file / confirm Kickoff candidate.
+- Model detail with specifications, components, slots, ports, sources and revision history.
+- Preview expected structure before publish.
+- No visual rule editor or Agent chat workspace.
+
+## 8. Acceptance
+- Official public data imports with field-level source citations.
+- Unsupported fields remain unknown.
+- H200 SXM and H200 NVL are separate variants.
+- GB200/GB300 rack composition is scoped to exact reference configuration.
+- Ordinary server can be created without public data.
+- Kickoff candidate cannot become published template without user confirmation.
+- Tenant cannot modify Global Catalog.
+
+
+## 9. Initial seed workflow
+The initial Global Catalog seed is a controlled engineering data task:
+1. Collect exact public product documents.
+2. Import only fields directly supported by those documents.
+3. Split GPU SKU, baseboard/system, server and rack-scale scopes.
+4. Attach source URL and applicability to every imported field group.
+5. Review and publish the initial revision.
+6. Keep unsupported dimensions blank until an OEM document, factory inventory or actual discovery supplies them.
+
+The seed dataset is not a universal BOM. It is a starting catalog of verified public facts and model templates.
+
+
+## 10. Initial public seed records
+A source-backed draft seed is provided at `04-cmdb/catalog-seed/public-model-catalog-seed.json`. It includes H200 SXM/NVL GPU component variants, GB200/GB300 NVL72 reference rack compositions and HGX B300 baseboard facts.
+
+These are scoped seed records, not universal OEM server templates. Review and publish through Global Catalog governance. Do not fill omitted chassis, CPU, DIMM, NIC, port mapping, firmware, power/cooling or OEM details unless the exact source supports them.

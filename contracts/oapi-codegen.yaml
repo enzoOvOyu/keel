@@ -1,0 +1,5 @@
+package: httpapi
+generate:
+  models: true
+  std-http-server: true
+output: services/api/internal/platform/httpapi/generated.go

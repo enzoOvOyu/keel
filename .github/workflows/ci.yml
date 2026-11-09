@@ -1,0 +1,40 @@
+name: foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  phase0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.10"
+          cache-dependency-path: services/api/go.sum
+      - run: npm ci
+      - run: ./scripts/check.sh
+      - run: ./scripts/init-dev-env.py
+      - run: ./scripts/dev-up.sh
+      - name: Wait for app
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8082/api/v1/readiness && curl -fsS http://127.0.0.1:5174/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - run: ./scripts/test-integration.sh
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+      - run: python3 scripts/check-logs.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-evidence
+          path: test-results
+      - if: always()
+        run: ./scripts/dev-down.sh

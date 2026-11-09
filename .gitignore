@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.keys/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.zip
+/backend/
+/frontend/
+/bin/
+*.swp
+*.swo

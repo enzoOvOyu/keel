@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info:
+  title: Keel V2 API
+  version: 0.1.0
+  description: 工程基础契约 / Engineering foundation contract.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - name: platform
+    description: 平台基础 / Platform foundation
+paths:
+  /health:
+    $ref: "./platform.yaml#/paths/~1health"
+  /readiness:
+    $ref: "./platform.yaml#/paths/~1readiness"

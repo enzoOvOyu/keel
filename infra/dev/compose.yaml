@@ -1,0 +1,172 @@
+name: keel-v2-dev
+x-keel-labels: &keel-labels
+  com.keel.project: "keel"
+  com.keel.product: "keel-v2"
+  com.keel.environment: "development"
+  com.keel.managed-by: "docker-compose"
+services:
+  postgres:
+    image: postgres:17.6
+    container_name: keel-v2-dev-postgres
+    restart: unless-stopped
+    labels: *keel-labels
+    environment:
+      POSTGRES_DB: keel_dev
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d keel_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [keel-v2-dev-net]
+  minio:
+    image: keel-minio:2025-10-15-9e49d5e
+    container_name: keel-v2-dev-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    restart: unless-stopped
+    labels: *keel-labels
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${MINIO_API_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [keel-v2-dev-net]
+  minio-init:
+    image: amazon/aws-cli:2.27.41
+    container_name: keel-v2-dev-minio-init
+    entrypoint: ["/bin/sh", "/init.sh"]
+    restart: "no"
+    labels: *keel-labels
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: keel-artifacts
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+    volumes: ["./minio/init.sh:/init.sh:ro"]
+    depends_on:
+      minio: {condition: service_healthy}
+    networks: [keel-v2-dev-net]
+  backend:
+    image: keel-v2-dev-backend:development
+    build:
+      context: ../..
+      dockerfile: infra/dev/docker/backend.Dockerfile
+      labels: *keel-labels
+    container_name: keel-v2-dev-backend
+    restart: unless-stopped
+    labels: *keel-labels
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/keel_dev?sslmode=disable
+      KEEL_ENVIRONMENT: development
+      MIGRATIONS_DIR: /workspace/db/migrations
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: keel-artifacts
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_PATH_STYLE: "true"
+      LOKI_URL: http://loki:3100
+      OTEL_HEALTH_URL: http://otel:13133
+      KEEL_SECRET_MASTER_KEY: ${KEEL_SECRET_MASTER_KEY}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    ports: ["127.0.0.1:${BACKEND_HOST_PORT:-8082}:8080"]
+    volumes:
+      - ../..:/workspace
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+      otel: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [keel-v2-dev-net]
+  frontend:
+    image: keel-v2-dev-frontend:development
+    build:
+      context: ../..
+      dockerfile: infra/dev/docker/frontend.Dockerfile
+      labels: *keel-labels
+    container_name: keel-v2-dev-frontend
+    restart: unless-stopped
+    labels: *keel-labels
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    ports: ["0.0.0.0:${FRONTEND_HOST_PORT:-5174}:5173"]
+    volumes:
+      - ../..:/workspace
+      - node-modules:/workspace/node_modules
+      - npm-cache:/root/.npm
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    networks: [keel-v2-dev-net]
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: keel-v2-dev-loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    restart: unless-stopped
+    labels: *keel-labels
+    ports: ["127.0.0.1:${LOKI_HOST_PORT:-3100}:3100"]
+    volumes:
+      - loki-data:/loki
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+    healthcheck:
+      test: ["CMD", "/busybox/wget", "-qO-", "http://127.0.0.1:3100/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [keel-v2-dev-net]
+  otel:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: keel-v2-dev-otel
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    restart: unless-stopped
+    labels: *keel-labels
+    ports:
+      - "127.0.0.1:${OTLP_GRPC_HOST_PORT:-4317}:4317"
+      - "127.0.0.1:${OTLP_HTTP_HOST_PORT:-4318}:4318"
+    volumes: ["./otel/collector.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+    depends_on:
+      loki: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "validate", "--config=/etc/otelcol-contrib/config.yaml"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [keel-v2-dev-net]
+networks:
+  keel-v2-dev-net:
+    name: keel-v2-dev-net
+    driver: bridge
+    labels: *keel-labels
+volumes:
+  postgres-data: {name: keel-v2-dev-postgres-data, labels: *keel-labels}
+  minio-data: {name: keel-v2-dev-minio-data, labels: *keel-labels}
+  loki-data: {name: keel-v2-dev-loki-data, labels: *keel-labels}
+  go-mod-cache: {name: keel-v2-dev-go-mod-cache, labels: *keel-labels}
+  go-build-cache: {name: keel-v2-dev-go-build-cache, labels: *keel-labels}
+  node-modules: {name: keel-v2-dev-node-modules, labels: *keel-labels}
+  npm-cache: {name: keel-v2-dev-npm-cache, labels: *keel-labels}

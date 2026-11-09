@@ -1,0 +1,124 @@
+// Package jobs 仅运行 Kickoff import/projection；不提供设备执行、任意工作流或公共入队 API。
+package jobs
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"sync"
+	"time"
+)
+
+var ErrLeaseLost = errors.New("job lease lost or cancelled")
+
+type Job struct {
+	ID, TenantID, ProjectID, Token uuid.UUID
+	Kind                           string
+	Payload, Checkpoint            json.RawMessage
+	Attempts                       int
+}
+type Handler func(context.Context, Job, func(json.RawMessage) error) error
+type Worker struct {
+	Pool        *pgxpool.Pool
+	Handlers    map[string]Handler
+	Concurrency int
+	Lease       time.Duration
+}
+
+func (w *Worker) Enqueue(ctx context.Context, tenant, project uuid.UUID, kind, key string, payload json.RawMessage) (uuid.UUID, error) {
+	if tenant == uuid.Nil || project == uuid.Nil || key == "" || (kind != "import" && kind != "projection") || !json.Valid(payload) {
+		return uuid.Nil, errors.New("invalid kickoff job")
+	}
+	var id uuid.UUID
+	err := w.Pool.QueryRow(ctx, `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(tenant_id,project_id,kind,idempotency_key) DO UPDATE SET idempotency_key=EXCLUDED.idempotency_key WHERE kickoff.job.payload=EXCLUDED.payload RETURNING job_id`, uuid.New(), tenant, project, kind, key, payload).Scan(&id)
+	return id, err
+}
+func (w *Worker) claim(ctx context.Context) (Job, error) {
+	kinds := []string{}
+	for k := range w.Handlers {
+		kinds = append(kinds, k)
+	}
+	var j Job
+	// SKIP LOCKED 与令牌共同隔离并发 worker；过期执行者无法再提交 checkpoint 或完成状态。
+	err := w.Pool.QueryRow(ctx, `WITH candidate AS (
+ SELECT job_id FROM kickoff.job WHERE kind=ANY($1) AND NOT cancel_requested AND attempts<max_attempts AND
+ ((status='queued' AND available_at<=now()) OR (status='running' AND lease_until<now())) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
+ UPDATE kickoff.job j SET status='running',attempts=attempts+1,lease_token=$2,lease_until=now()+$3*interval '1 millisecond',updated_at=now()
+ FROM candidate c WHERE j.job_id=c.job_id RETURNING j.job_id,tenant_id,project_id,kind,payload,checkpoint,attempts,lease_token`, kinds, uuid.New(), w.Lease.Milliseconds()).Scan(&j.ID, &j.TenantID, &j.ProjectID, &j.Kind, &j.Payload, &j.Checkpoint, &j.Attempts, &j.Token)
+	return j, err
+}
+func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) error {
+	if !json.Valid(value) {
+		return errors.New("invalid checkpoint")
+	}
+	tag, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET checkpoint=$3,lease_until=now()+$4*interval '1 millisecond',updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token, value, w.Lease.Milliseconds())
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrLeaseLost
+	}
+	return nil
+}
+func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
+	ok := runErr == nil
+	_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' WHEN $3 THEN 'succeeded' WHEN attempts>=max_attempts THEN 'failed' ELSE 'queued' END,error_code=CASE WHEN $3 THEN NULL ELSE 'JOB_FAILED' END,available_at=now()+least(60,attempts*attempts)*interval '1 second',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now()`, j.ID, j.Token, ok)
+	return err
+}
+func (w *Worker) Cancel(ctx context.Context, id, tenant, project uuid.UUID) error {
+	tag, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=$1 AND tenant_id=$2 AND project_id=$3 AND status IN ('queued','running')`, id, tenant, project)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("job not cancellable")
+	}
+	return nil
+}
+func (w *Worker) Run(ctx context.Context) error {
+	if w.Concurrency < 1 || w.Concurrency > 8 || w.Lease < time.Second {
+		return errors.New("invalid worker bounds")
+	}
+	for k, h := range w.Handlers {
+		if (k != "import" && k != "projection") || h == nil {
+			return errors.New("unsupported job handler")
+		}
+	}
+	if len(w.Handlers) == 0 {
+		return nil
+	} // Phase 0 没有业务 handler，不消费任务或伪造完成。
+	var wg sync.WaitGroup
+	for i := 0; i < w.Concurrency; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					_, _ = w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END,lease_token=NULL,lease_until=NULL WHERE (status='queued' AND cancel_requested) OR (status='running' AND lease_until<now() AND (attempts>=max_attempts OR cancel_requested))`)
+					j, err := w.claim(ctx)
+					if errors.Is(err, pgx.ErrNoRows) {
+						continue
+					}
+					if err != nil {
+						continue
+					}
+					// handler 必须在 lease 内完成一段工作，并在安全边界保存 checkpoint；不自动延长失控任务。
+					runCtx, cancel := context.WithTimeout(ctx, w.Lease)
+					err = w.Handlers[j.Kind](runCtx, j, func(v json.RawMessage) error { return w.checkpoint(runCtx, j, v) })
+					cancel()
+					_ = w.finish(ctx, j, err)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	return ctx.Err()
+}

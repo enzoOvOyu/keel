@@ -1,0 +1,51 @@
+{
+  "name": "Keel CMDB V2 Design Package",
+  "version": "1.0.0",
+  "generated": "2026-11-05",
+  "files": [
+    {
+      "path": "00-overview/PRODUCT-AND-SCOPE.md",
+      "bytes": 4052
+    },
+    {
+      "path": "01-domain-model/CANONICAL-CMDB-MODEL.md",
+      "bytes": 7650
+    },
+    {
+      "path": "02-backend/BACKEND-ARCHITECTURE.md",
+      "bytes": 5666
+    },
+    {
+      "path": "03-frontend/CMDB-UI-UX-SPEC.md",
+      "bytes": 9828
+    },
+    {
+      "path": "04-api/API-CONTRACTS.md",
+      "bytes": 3538
+    },
+    {
+      "path": "05-migration/MIGRATION-AND-COMPATIBILITY.md",
+      "bytes": 3273
+    },
+    {
+      "path": "06-implementation/ADR-CMDB-001.md",
+      "bytes": 1261
+    },
+    {
+      "path": "06-implementation/IMPLEMENTATION-PLAN.md",
+      "bytes": 3994
+    },
+    {
+      "path": "README.md",
+      "bytes": 4302
+    },
+    {
+      "path": "references/STANDARDS-AND-SOURCES.md",
+      "bytes": 2970
+    },
+    {
+      "path": "references/legacy-field-mapping.csv",
+      "bytes": 2690
+    }
+  ]
+}

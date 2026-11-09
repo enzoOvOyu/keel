@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+paths=(packages/contracts/openapi.json packages/api-client/src/schema.d.ts services/api/internal/platform/httpapi/generated.go services/api/internal/platform/database)
+before=$(find "${paths[@]}" -type f -exec sha256sum {} + | sort)
+./scripts/generate.sh
+after=$(find "${paths[@]}" -type f -exec sha256sum {} + | sort)
+if [[ "$before" != "$after" ]]; then echo 'Generated contract/SQL drift detected'; exit 1; fi

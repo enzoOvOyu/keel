@@ -1,0 +1,49 @@
+# Keel V2 Technical Stack Decisions
+
+**This file is the selected implementation baseline. Do not add equivalent competing libraries without an ADR.**
+
+## Frontend
+- React + TypeScript + Vite.
+- Tailwind CSS.
+- shadcn/ui with the Radix primitive base.
+- Lucide React icons.
+- TanStack Query for server state.
+- React Router for routing.
+- React Hook Form + Zod for forms.
+- i18next + react-i18next for zh-CN/en-US.
+- Sonner for toast feedback.
+- `react-dropzone` for accessible Kickoff file selection; resumable upload library only if proven necessary.
+- TanStack Table + shadcn Data Table for data grids.
+- Apache ECharts for charts.
+- `@xyflow/react` for selected interactive graph/canvas views.
+- Three.js + React Three Fiber + Drei only for optional Rack 3D (P2).
+- Monaco Editor only if future Fabric needs an advanced raw config editor.
+
+## Backend
+- Go modular monolith.
+- PostgreSQL 16+ with required `btree_gist` and `pg_trgm` extensions.
+- `pgx/v5` as the Go PostgreSQL driver; SQL-first repositories and `sqlc` for typed query generation. No general ORM in V1.
+- `pressly/goose` SQL migrations; every migration must run from an empty database.
+- AWS SDK for Go v2 S3 client against MinIO/S3-compatible endpoints.
+- OpenAPI 3.1 as API contract source; Redocly CLI lint/bundle, `oapi-codegen` for Go models/interfaces, `openapi-typescript` + `openapi-fetch` for frontend types/client.
+- SQL-first repositories / batch SQL for high-volume operations.
+- Object storage adapter for files.
+- Kestra as external execution platform when Fabric/Provision phases begin.
+
+## Explicit non-selections
+- No second component library (e.g. do not mix Ant Design/Mantine/MUI into the same product).
+- No custom table engine.
+- No custom form state engine.
+- No custom charting engine.
+- No custom graph interaction engine.
+- No custom 3D renderer.
+- No custom workflow/scheduler/worker/SSH engine.
+- No OCR service in V1; ClamAV and Poppler are the only added Kickoff file-processing runtime services.
+- No graph database until query benchmarks prove PostgreSQL insufficient.
+
+## Selection policy
+- Use official shadcn/ui blocks as page scaffolds (login, sidebar, dashboard, table, settings) then bind real Keel APIs.
+- Reuse upstream components; customize tokens/variants, not interaction internals.
+- Use only one implementation for each primitive family.
+- Pin exact compatible versions in lockfile and validate React/Tailwind compatibility before initial foundation freeze.
+- Any exception requires a short ADR with unmet requirement, alternatives, license and maintenance status.

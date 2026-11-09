@@ -1,0 +1,142 @@
+# CMDB V2 后端架构与性能标准
+
+## 1. 技术决策
+
+优先采用：
+- Go 模块化单体（Greenfield 新代码库，按 TECHNICAL-FOUNDATION.md 的冻结版本实施）。
+- PostgreSQL 作为权威存储。
+- Redis 仅在测量证明需要时用于缓存。
+- Kickoff 导入/投影使用 ADR-KEEL-V2-004 定义的 PostgreSQL 有界任务表/Worker；CMDB 批量命令复用该机制，不另建任务引擎或消息平台。
+- Outbox 仅用于需要可靠通知下游的事务事件。
+- 不先引入 Neo4j/图数据库；先用 PostgreSQL 关系、索引、递归查询和专用关系查询服务。
+
+## 2. Go 领域模块
+
+建议按职责组织 package，不要求每个 package 独立服务：
+
+- `asset`: Asset、Device、Identifier、Lifecycle
+- `catalog`: Manufacturer、Model、Variant、Revision、Template
+- `hardware`: Component、Slot、Installation、Capability
+- `connectivity`: Interface、Port、Transceiver、Cable、Connection
+- `facility`: Rack、Placement
+- `relationship`: 关系约束与查询
+- `provenance`: 来源证据与字段来源
+- `projection`: Topology/Asset360 列表投影
+- `integration`: Redfish、厂商 API、Fabric/Provision 适配器
+- `api`: HTTP handler / DTO / auth
+
+避免跨模块直接访问其他模块的数据库表；优先通过领域服务或明确的 repository contract。
+
+## 3. 写侧
+
+写操作必须走 Domain Service：
+- 单条新增/修改。
+- 批量创建/更新。
+- 型号绑定与模板展开。
+- 组件安装/移除。
+- 位置变更。
+- 连接创建/断开。
+- 生命周期状态变更。
+
+事务边界：
+- 单资产及其必要关系的强一致操作使用单事务。
+- 大批量导入按批次/分块事务，使用 staging 和幂等键。
+- 不在一个超大事务中执行整份文件的解析、AI 请求、远程 API 和所有数据写入。
+- 批次提交后记录处理 checkpoint，失败可从已完成阶段恢复。
+
+批量写入：
+- COPY / staging + INSERT SELECT / UPSERT，具体根据数据类型选用。
+- 批量预加载 ID 映射，禁止逐行查找外键。
+- 关系构建使用批量 ID 映射，不做 N+1。
+- 唯一性由数据库约束兜底，业务层提供友好冲突信息。
+- 幂等键基于 source/import batch + normalized identity；重复提交不得重复创建资产。
+
+## 4. 读侧
+
+建立少量真实需要的查询投影：
+- Asset List Projection：列表常用字段、类型、型号、位置、状态。
+- Asset 360 Projection：资产基础信息、组件摘要、接口摘要、关系摘要。
+- Model Catalog Projection：型号、变体、组件模板摘要。
+- Topology Compatibility Projection：保持五个现有 Topology 页面读取契约。
+- Relationship Query：按资产/端点查询一跳关系、有限深度链路。
+
+投影不是第二事实源，必须可重建。先使用 SQL View/物化视图或按需查询；不要一开始为每个页面建立独立缓存服务。
+
+## 5. 性能设计
+
+必须先建立当前基线，分段计时：
+1. 请求/文件接收（如从 Kickoff 调用）
+2. 解析与标准化
+3. 身份匹配
+4. 型号绑定
+5. 模板展开
+6. 关系构建
+7. 数据库写入
+8. 规则校验
+9. 投影刷新
+10. API 查询与序列化
+
+重点避免：
+- ORM 每条记录 Create/Save。
+- 每条资产单独查型号。
+- 每个端口单独查设备。
+- 读取详情时无限递归加载关系。
+- 列表接口返回全部组件/连接。
+- JSONB 全字段扫描。
+- 大表无索引排序/过滤。
+- 前端加载所有资产后本地过滤。
+
+数据库要求：
+- 高频外键、项目范围、资产类型、型号、SN、hostname、MAC、rack_id、endpoint_id 建立有依据的索引。
+- 对历史/软删除记录使用适当 partial index。
+- 资产列表采用 server-side pagination；大规模导出使用异步流式导出。
+- 查询默认字段白名单，详情按 Tab/section 懒加载。
+- 关系遍历必须设置最大深度、结果上限和查询超时。
+- 先通过 EXPLAIN ANALYZE 和真实数据确认瓶颈再增加索引。
+
+性能验收不预设脱离环境的绝对秒数。先用 1k/10k/50k 资产及组件、接口、连接混合数据集建立基线，再由团队确认 SLO。至少记录 P50/P95/P99、吞吐、CPU、内存、锁等待、慢查询和缓存命中。
+
+## 6. Redfish 与发现适配
+
+Redfish 是发现/管理接口，不是 Keel Canonical Schema。
+- Redfish Adapter 将 ComputerSystem、Chassis、Processor、Memory、PCIeDevice、NetworkAdapter、EthernetInterface、Port、PowerSupply 等映射到 Canonical。
+- 保存外部资源 URI、服务标识、采集时间和来源。
+- 厂商 OEM 扩展放入受控 extension JSON，不污染核心字段。
+- 设备未实现标准 Redfish 属性时允许缺失，不因适配不完整而虚构值。
+- 发现结果先作为 observed candidate；冲突规则决定自动更新还是待确认。
+
+## 7. 安全与权限
+
+- 复用 Keel 现有 RBAC，不另建一套账号体系。
+- 读写按项目范围和资产权限控制。
+- 型号目录维护权限与普通资产编辑权限分离。
+- 批量导入/退役/替换等高影响操作需明确授权。
+- CMDB 不保存 BMC/SSH 明文凭证；仅保存 Secret Reference。
+- 记录关键变更审计：操作者、时间、对象、字段、前后值、来源。
+- API 使用分页上限、请求体大小限制、超时和速率限制。
+
+## 8. 可靠性
+
+- 软删除/退役，保留引用历史。
+- 外键和唯一约束保障核心一致性。
+- 关键批量操作提供 dry-run 预览和结果报告；不建设通用工作流。
+- 对下游事件使用 Outbox，消费方按 event_id 幂等处理。
+- 下游失败不回滚已提交的资产事实，记录交付失败并允许重试。
+- 备份、恢复、迁移和回滚按现有平台运维标准执行。
+
+## Platform-wide engineering context
+
+This module MUST follow `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md` and `00-master/MODULE-TRACEABILITY-MATRIX.md`. Its data ownership, project/deployment scope, GPU/server/network coverage, stable identifiers and downstream contracts must remain consistent with those platform-wide specifications. UI must follow `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`.
+
+
+## 13. Required GPU-specific indexes and constraints
+- Unique scoped external reference key (provider + provider_instance + entity_family + identifier_type + normalized_value + scope/generation as required).
+- GPU UUID lookup index.
+- Host CI + PCI BDF + valid-time index.
+- DCGM host-engine instance + generation + entity-family + numeric ID index.
+- MIG parent CI + entity family + generation + GI/CI index.
+- Relationship indexes by from_ci_id, to_ci_id, relation_type, tenant/project/deployment and valid-time range.
+- Runtime allocation indexes by resource_ci_id, workload_ref, tenant_ref and valid-time range.
+- Use partial/unique/exclusion constraints only for relations with real non-overlap rules.
+
+Do not partition core CI tables by default. Partition append-only observation/event tables only after measured volume and retention justify it.

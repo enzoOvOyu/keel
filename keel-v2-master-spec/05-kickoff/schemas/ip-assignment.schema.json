@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keel.example/schemas/ip-assignment.schema.json",
+  "title": "Keel IP Assignment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "project_id",
+    "network_id",
+    "termination_point_id",
+    "address",
+    "prefix_length",
+    "address_family",
+    "assignment_kind",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "project_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "network_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "subnet_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "termination_point_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "address": {
+      "type": "string",
+      "oneOf": [
+        {
+          "format": "ipv4"
+        },
+        {
+          "format": "ipv6"
+        }
+      ],
+      "description": "Canonical IP address; validator must use a standards-compliant IP parser, not regex alone."
+    },
+    "prefix_length": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 128
+    },
+    "address_family": {
+      "enum": [
+        "ipv4",
+        "ipv6"
+      ]
+    },
+    "assignment_kind": {
+      "enum": [
+        "planned",
+        "reserved",
+        "assigned",
+        "observed"
+      ]
+    },
+    "status": {
+      "enum": [
+        "active",
+        "released",
+        "conflict",
+        "pending_review"
+      ]
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "address_family": {
+            "const": "ipv4"
+          }
+        },
+        "required": [
+          "address_family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prefix_length": {
+            "maximum": 32
+          },
+          "address": {
+            "format": "ipv4"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "address_family": {
+            "const": "ipv6"
+          }
+        },
+        "required": [
+          "address_family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prefix_length": {
+            "maximum": 128
+          },
+          "address": {
+            "format": "ipv6"
+          }
+        }
+      }
+    }
+  ]
+}

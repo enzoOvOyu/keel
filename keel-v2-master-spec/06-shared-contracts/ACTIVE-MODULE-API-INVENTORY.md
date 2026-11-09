@@ -1,0 +1,287 @@
+# Active Module API Inventory — Greenfield V2
+
+**Purpose:** Endpoint coverage checklist for OpenAPI authoring. This is not a substitute for machine-readable schemas. Every operation below must be represented in OpenAPI 3.1 before its handler/UI integration is implemented.
+
+## 1. Common contract
+
+- Base path: `/api/v1`.
+- JSON naming: `snake_case` across request/response payloads.
+- IDs: UUID strings.
+- Time: UTC RFC3339/ISO-8601.
+- Pagination: cursor-based only for collection APIs; default `limit=50`, maximum `limit=200`; response includes `items`, `next_cursor`, `has_more`, `total` only when count is affordable/explicitly requested.
+- Concurrency: `If-Match` with resource revision/ETag for mutable resources.
+- Idempotency: `Idempotency-Key` for retryable creates and batch commands.
+- Error envelope: `{code, message, details, request_id}`. Field errors and conflict references belong inside `details`.
+- Tenant scope: derived from authenticated session/current tenant context and validated server-side. `tenant_id` in a body is never authorization proof.
+- Project/deployment scope: validated against Tenant and membership.
+- OpenAPI tags and operation summaries are bilingual; wire names/enums are English.
+
+## 2. Authentication / Session
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/auth/providers` | Public list of enabled login methods; no secrets |
+| POST | `/api/v1/auth/login` | Username/password login |
+| POST | `/api/v1/auth/logout` | Revoke current session |
+| GET | `/api/v1/auth/session` | Current user, active tenant and session summary |
+| POST | `/api/v1/auth/password/forgot` | Start reset flow; generic response |
+| POST | `/api/v1/auth/password/reset` | Complete reset with one-time token |
+| GET | `/api/v1/auth/oidc/{providerKey}/start` | Start Authorization Code + PKCE |
+| GET | `/api/v1/auth/oidc/{providerKey}/callback` | OIDC callback; validate state/nonce/issuer/audience |
+| POST | `/api/v1/auth/tenant/switch` | Switch active tenant after membership check |
+| GET | `/api/v1/auth/sessions` | List own sessions (Admin can use scoped admin endpoint) |
+| DELETE | `/api/v1/auth/sessions/{sessionId}` | Revoke own selected session |
+
+Use secure HttpOnly cookies. Do not expose refresh/access tokens to browser JavaScript. If CSRF protection is cookie-based, define token/header behavior in OpenAPI.
+
+## 3. Admin / Multi-tenant
+
+### Tenants
+- `GET /api/v1/admin/tenants`
+- `POST /api/v1/admin/tenants`
+- `GET /api/v1/admin/tenants/{tenantId}`
+- `PATCH /api/v1/admin/tenants/{tenantId}`
+- `POST /api/v1/admin/tenants/{tenantId}/suspend`
+- `POST /api/v1/admin/tenants/{tenantId}/activate`
+- `GET /api/v1/admin/tenants/{tenantId}/members`
+- `POST /api/v1/admin/tenants/{tenantId}/members`
+- `PATCH /api/v1/admin/tenants/{tenantId}/members/{memberId}`
+- `DELETE /api/v1/admin/tenants/{tenantId}/members/{memberId}`
+
+### Tenant-scoped roles and bindings
+- `GET /api/v1/tenants/{tenant_id}/roles`
+- `POST /api/v1/tenants/{tenant_id}/roles` (tenant-scoped custom role only; cannot create platform permissions)
+- `PATCH /api/v1/tenants/{tenant_id}/roles/{role_id}`
+- `POST /api/v1/tenants/{tenant_id}/roles/{role_id}/bindings`
+- `DELETE /api/v1/tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id}`
+
+Tenant Admin can manage tenant-scoped membership and role bindings only. Platform role templates and the global permission catalog remain Platform Admin-owned.
+
+### Users and identity bindings
+- `GET /api/v1/admin/users`
+- `POST /api/v1/admin/users/invitations`
+- `GET /api/v1/admin/users/{userId}`
+- `PATCH /api/v1/admin/users/{userId}`
+- `POST /api/v1/admin/users/{userId}/activate`
+- `POST /api/v1/admin/users/{userId}/deactivate`
+- `POST /api/v1/admin/users/{userId}/sessions/revoke`
+- `GET /api/v1/admin/users/{userId}/identities`
+- `POST /api/v1/admin/users/{userId}/identities/link`
+- `DELETE /api/v1/admin/users/{userId}/identities/{identityId}`
+
+### Roles and permissions
+- `GET /api/v1/admin/permissions`
+- `GET /api/v1/admin/roles`
+- `POST /api/v1/admin/roles`
+- `GET /api/v1/admin/roles/{roleId}`
+- `PATCH /api/v1/admin/roles/{roleId}`
+- `POST /api/v1/admin/roles/{roleId}/bindings`
+- `DELETE /api/v1/admin/roles/{roleId}/bindings/{bindingId}`
+
+### SSO/OIDC provider management
+- `GET /api/v1/admin/auth/providers`
+- `POST /api/v1/admin/auth/providers`
+- `GET /api/v1/admin/auth/providers/{providerId}`
+- `PATCH /api/v1/admin/auth/providers/{providerId}`
+- `POST /api/v1/admin/auth/providers/{providerId}/enable`
+- `POST /api/v1/admin/auth/providers/{providerId}/disable`
+- `POST /api/v1/admin/auth/providers/{providerId}/test`
+
+Secret values are write-only and never returned. `test` reports safe connectivity/metadata, not secret material.
+
+### Global settings / storage
+- `GET /api/v1/admin/settings`
+- `PATCH /api/v1/admin/settings`
+- `GET /api/v1/admin/storage`
+- `PUT /api/v1/admin/storage/config`
+- `POST /api/v1/admin/storage/test`
+- `GET /api/v1/admin/storage/health`
+
+S3 secret keys are injected from secret references/environment. API responses show masked state/reference, never secret value.
+
+### Audit / platform logs
+- `GET /api/v1/admin/audit-events`
+- `GET /api/v1/admin/audit-events/{eventId}`
+- `GET /api/v1/admin/platform-logs`
+- `GET /api/v1/admin/platform-logs/{logId}` (only if backend supports stable log records)
+
+Platform logs are read-only query over the configured log backend; this API must not become a custom log ingestion endpoint.
+
+## 4. Project / Deployment
+
+### Project and Deployment endpoints
+- `GET /api/v1/projects`
+- `POST /api/v1/projects`
+- `GET /api/v1/projects/{projectId}`
+- `PATCH /api/v1/projects/{projectId}`
+- `POST /api/v1/projects/{projectId}/archive`
+- `GET /api/v1/projects/{projectId}/deployments`
+- `POST /api/v1/projects/{projectId}/deployments`
+- `GET /api/v1/deployments/{deploymentId}`
+- `PATCH /api/v1/deployments/{deploymentId}`
+- `POST /api/v1/deployments/{deploymentId}/archive`
+- `GET /api/v1/projects/{projectId}/members`
+- `POST /api/v1/projects/{projectId}/members`
+- `PATCH /api/v1/projects/{projectId}/members/{memberId}`
+- `DELETE /api/v1/projects/{projectId}/members/{memberId}`
+- `GET /api/v1/projects/{projectId}/delivery-overview?deployment_id={deploymentId}`
+
+
+- `GET /api/v1/projects/{projectId}/context` — authorized project and active deployment context.
+- Every Project create operation binds `tenant_id` from session context and enforces code uniqueness within that tenant.
+
+## 5. CMDB
+
+Use `04-cmdb/04-api/API-CONTRACTS.md` plus GPU-specific identity/temporal APIs. Before OpenAPI generation, reconcile the following as one resource set:
+- CI/Asset/Device identity and aliases;
+- Model Catalog Global/Tenant scopes and revisions;
+- Component Expectations vs physical Components;
+- Slot installations;
+- Interfaces/Ports/Transceivers;
+- Rack/Placement;
+- Cable/Connection and temporal relations;
+- IPAM AddressDomain/Prefix/Assignment;
+- Fact Observations and identity conflicts;
+- as-of relationship and runtime allocation read projections.
+
+Do not implement separate AssetIdentifier and ExternalRef write stores.
+
+## 6. Kickoff
+
+Use `05-kickoff/05-api/API-AND-EVENT-CONTRACTS.md`. Required operations:
+- import create/status/cancel/retry;
+- candidate list/detail;
+- review/confirm/reject/resolve;
+- mapping profile read/create/update;
+- scenario readiness;
+- scenario supplement save/bulk apply;
+- scenario release create/read/stale;
+- consumer receipt.
+The Kickoff Fabric scenario calls CMDB IPAM APIs; it must not create its own IP assignment table.
+
+## 7. Topology
+
+Use `10-topology/TOPOLOGY-FIVE-WORKSPACES.md` and `06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`:
+- bounded subgraph;
+- matrix and member query;
+- connection inventory;
+- physical/logical trace with evidence capability;
+- rack detail/elevation/optional 3D geometry reference;
+- stage/snapshot metadata.
+
+All Topology APIs are project/deployment scoped and stage-aware.
+
+## 8. Future Fabric and Provision
+
+Fabric API groups to define when its implementation phase begins:
+- workspace/source snapshots;
+- Blueprint and revisions;
+- Plane/Tier/device grouping;
+- capability discovery;
+- intent/profile authoring;
+- ConfigBuild/preview/diff;
+- validation findings;
+- ChangeSet/approval;
+- rollout plan/execution references;
+- assurance snapshots and CMDB observation writeback.
+
+Provision API groups remain discovery-driven and are not frozen until hardware access:
+- discovery sessions/candidates;
+- inventory observations;
+- install plan/profile references;
+- preflight;
+- execution references through Kestra;
+- per-device stage results;
+- post-install observations and evidence.
+
+Do not create future Fabric/Provision OpenAPI files during current phases except approved shared contracts. Add them when their phase starts.
+
+## 9. Contract Definition of Done
+
+An operation is not ready for implementation until OpenAPI defines:
+- operationId, method/path, summary/description, tags and security;
+- path/query/header parameters;
+- request/response schema and examples;
+- success and error status codes;
+- permission code and tenant/project/deployment scope;
+- pagination/concurrency/idempotency behavior;
+- provenance/revision metadata where relevant.
+
+
+## 10. AI Provider, Knowledge Sources and Tenant AI Policy
+
+### Provider/model/task routing (Platform Admin)
+Use the exact provider/model/task-routing operations in `01-platform-foundation/AI-PROVIDER-AND-MODEL-ROUTING.md`:
+- `GET/POST /api/v1/admin/ai/providers`
+- `GET/PATCH /api/v1/admin/ai/providers/{provider_id}`
+- `POST /api/v1/admin/ai/providers/{provider_id}/test`
+- `POST /api/v1/admin/ai/providers/{provider_id}/enable`
+- `POST /api/v1/admin/ai/providers/{provider_id}/disable`
+- `POST /api/v1/admin/ai/providers/{provider_id}/models/test`
+- `GET /api/v1/admin/ai/models`
+- `POST /api/v1/admin/ai/models`
+- `PATCH /api/v1/admin/ai/models/{model_id}`
+- `GET /api/v1/admin/ai/task-profiles`
+- `PUT /api/v1/admin/ai/task-profiles/{task_profile}`
+- `GET /api/v1/admin/ai/usage`
+
+### Knowledge source registry (same Admin AI page; no separate product)
+- `GET /api/v1/admin/ai/knowledge-sources`
+- `POST /api/v1/admin/ai/knowledge-sources` (multipart metadata + source file; S3 storage and ClamAV scan)
+- `GET /api/v1/admin/ai/knowledge-sources/{source_id}`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/ingest`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/approve`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/reject`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/withdraw`
+- `GET /api/v1/admin/ai/knowledge-packs`
+- `GET /api/v1/admin/ai/knowledge-packs/{revision_id}`
+- `POST /api/v1/admin/ai/knowledge-packs` (create immutable candidate revision from approved sources and exact schema/rule refs; runs retrieval regression)
+- `POST /api/v1/admin/ai/knowledge-packs/{revision_id}/activate` (only after regression passes)
+- `GET /api/v1/admin/ai/knowledge-packs/active`
+
+Knowledge-source and pack operations require `platform.ai.knowledge.*` permissions. No arbitrary URL-fetch endpoint is exposed; canonical URL is citation metadata, and source content is uploaded explicitly.
+
+### Tenant AI processing policy
+- `GET /api/v1/tenants/{tenant_id}/ai-policy`
+- `PUT /api/v1/tenants/{tenant_id}/ai-policy`
+
+Tenant Admin may manage only the active tenant's opt-in policy; Platform Admin may inspect/disable any tenant policy. Every update is audited. Tenant policy defaults to disabled.
+
+No browser-facing inference endpoint is exposed. Kickoff calls the internal AI Gateway. Provider secrets are never returned.
+
+
+## 10. AI Provider, Knowledge Sources and Tenant AI Policy
+
+### Provider/model/task routing (Platform Admin)
+Use the exact provider/model/task-routing operations in `01-platform-foundation/AI-PROVIDER-AND-MODEL-ROUTING.md`:
+- `GET/POST /api/v1/admin/ai/providers`
+- `GET/PATCH /api/v1/admin/ai/providers/{provider_id}`
+- `POST /api/v1/admin/ai/providers/{provider_id}/test`
+- `POST /api/v1/admin/ai/providers/{provider_id}/models/test`
+- `GET/POST /api/v1/admin/ai/models`
+- `PATCH /api/v1/admin/ai/models/{model_id}`
+- `GET /api/v1/admin/ai/task-profiles`
+- `PUT /api/v1/admin/ai/task-profiles/{task_profile}`
+- `GET /api/v1/admin/ai/usage`
+
+### Knowledge source registry (same Admin AI page; no separate product)
+- `GET /api/v1/admin/ai/knowledge-sources`
+- `POST /api/v1/admin/ai/knowledge-sources` (multipart metadata + source file; S3 storage and ClamAV scan)
+- `GET /api/v1/admin/ai/knowledge-sources/{source_id}`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/ingest`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/approve`
+- `POST /api/v1/admin/ai/knowledge-sources/{source_id}/withdraw`
+- `GET /api/v1/admin/ai/knowledge-packs`
+- `POST /api/v1/admin/ai/knowledge-packs` (create immutable candidate revision from approved sources and exact schema/rule refs; runs retrieval regression)
+- `POST /api/v1/admin/ai/knowledge-packs/{revision_id}/activate` (only after regression passes)
+- `GET /api/v1/admin/ai/knowledge-packs/active`
+
+Knowledge-source and pack operations require `platform.ai.knowledge.*` permissions. No arbitrary URL-fetch endpoint is exposed; canonical URL is citation metadata, and source content is uploaded explicitly.
+
+### Tenant AI processing policy
+- `GET /api/v1/tenants/{tenant_id}/ai-policy`
+- `PUT /api/v1/tenants/{tenant_id}/ai-policy`
+
+Tenant Admin may manage only the active tenant's opt-in policy; Platform Admin may inspect/disable any tenant policy. Every update is audited. Tenant policy defaults to disabled.
+
+No browser-facing inference endpoint is exposed. Kickoff calls the internal AI Gateway. Provider secrets are never returned.

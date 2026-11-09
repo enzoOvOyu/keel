@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: Keel Platform API
+  version: 0.1.0
+  description: 平台健康契约 / Platform health contract.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+security: []
+tags:
+  - name: platform
+    description: 平台基础 / Platform foundation
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: 存活检查 / Liveness
+      description: 仅检查进程存活 / Process liveness only. Public, no tenant data.
+      tags: [platform]
+      security: []
+      responses:
+        "405":
+          $ref: "#/components/responses/Error"
+        "200":
+          description: 服务存活 / Alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "500":
+          $ref: "#/components/responses/Error"
+  /readiness:
+    get:
+      operationId: getReadiness
+      summary: 就绪检查 / Readiness
+      description: 数据库及依赖可用性 / Database and dependency availability. Public, no configuration values.
+      tags: [platform]
+      security: []
+      responses:
+        "405":
+          $ref: "#/components/responses/Error"
+        "200":
+          description: 核心服务就绪，可选依赖状态独立报告 / Core ready; optional capabilities reported separately
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          $ref: "#/components/responses/Error"
+components:
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, request_id]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        request_id:
+          type: string
+      example:
+        { status: ok, request_id: "94c3e960-5f25-449c-9471-6cd620e6ea70" }
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, request_id, capabilities]
+      properties:
+        status:
+          type: string
+          enum: [ready]
+        request_id:
+          type: string
+        capabilities:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [available, unavailable]
+      example:
+        {
+          status: ready,
+          request_id: "94c3e960-5f25-449c-9471-6cd620e6ea70",
+          capabilities:
+            {
+              database: available,
+              storage: unavailable,
+              secrets: unavailable,
+              logs: unavailable,
+            },
+        }
+    Error:
+      type: object
+      required: [code, message, details, request_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
+        request_id: { type: string }
+      example:
+        {
+          code: DEPENDENCY_UNAVAILABLE,
+          message: Service unavailable,
+          details: {},
+          request_id: "94c3e960-5f25-449c-9471-6cd620e6ea70",
+        }
+  responses:
+    Error:
+      description: 服务错误 / Service error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

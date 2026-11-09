@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.keys
+backend
+frontend
+*.zip
+keel-v2-master-spec
+test-results

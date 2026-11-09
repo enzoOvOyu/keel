@@ -1,0 +1,31 @@
+﻿legacy_field,canonical_owner,canonical_field,action,notes
+device_id,Asset,asset_id,REFactor,旧 API 引用统一映射到内部 UUID
+serial,AssetIdentifier,value_normalized,REFACTOR,identifier_type=serial; 按厂商/命名空间约束
+model,Model Catalog,model_id + display_name,REFACTOR,展示名称不能代替型号身份
+rack_uid,RackPlacement,rack_id,REFACTOR,关系外键
+rack_u,RackPlacement,u_start,DEPRECATE_ALIAS,旧兼容字段；Canonical 使用 u_start
+u_start,RackPlacement,u_start,KEEP,设备起始 U 位
+u_height,Rack/RackPlacement,rack_height_u / u_height,SPLIT,机柜总 U 与设备占用 U 分离
+mounting_face,RackPlacement,mounting_face,KEEP_MAP_ENUM,保留明确面向语义
+face,RackPlacement,mounting_face,ALIAS,兼容别名
+endpoint_a_uid,Connection,endpoint_a_id,REFACTOR,端点引用
+endpoint_b_uid,Connection,endpoint_b_id,REFACTOR,端点引用
+mac,Interface,mac_address,REFACTOR,MAC 属于接口，不属于整台设备
+management_ip,IPAM,IPAssignment,REFACTOR,若 Fabric/IPAM 已有权威服务则保存引用
+management_address,IPAM,IPAssignment,ALIAS_REVIEW,检查 IPv4/IPv6 和 BMC 语义
+rate_bps,Port/Interface,supported/configured/oper_speed_bps,SPLIT,区分能力、配置和运行速率
+speed,Read Projection,speed_label,DERIVED,展示字段
+role,Device/Port/Fabric,device_role/port_role/network_role,SPLIT,不能一个 role 字段覆盖多种语义
+gpu_count,Hardware Inventory,declared/expected/observed/registered_count,SPLIT,声明、预期、实际和登记数分别处理
+registered_device_count,Topology Projection,registered_device_count,DERIVED,系统计算
+placement_coverage,Topology Projection,placement_coverage,DERIVED,系统计算
+visualization_summary,Topology Projection,visualization_summary,DERIVED,视图摘要，不是资产事实
+x_mm/y_mm/z_mm,RackPlacement,physical_coordinates,KEEP_IF_GROUNDED,必须有 coordinate_frame_id 和真实坐标语义
+coordinate_frame_id,RackPlacement,coordinate_frame_id,KEEP_IF_GROUNDED,物理坐标系
+depth_mm/width_mm/height_mm,PhysicalProfile,dimensions_mm,SPLIT,按 Rack 或 Model/Asset 归属
+is_full_depth,Model PhysicalProfile,is_full_depth,MOVE_OWNER,不是任意实体通用属性
+breakout_index,Port Mapping,breakout_index,KEEP_REVIEW,需与 parent port/lane mapping 一起建模
+media_type,Cable/Transceiver/Port,media_type,SPLIT_OWNER,按对象语义拆分
+asn,Fabric/Network Intent,asn,REFERENCE_ONLY,网络配置权威归 Fabric，CMDB 不复制
+vlan/vrf/vni/mtu,Fabric,network_intent_reference,REFERENCE_ONLY,确认现有权威模型后建立引用
+registered_device_count,Topology Projection,registered_device_count,DERIVED,不允许人工录入

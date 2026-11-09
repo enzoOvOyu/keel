@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keel Asset",
+  "type": "object",
+  "required": [
+    "id",
+    "asset_type",
+    "name",
+    "lifecycle_state"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "asset_type": {
+      "type": "string",
+      "enum": [
+        "device",
+        "cable",
+        "rack",
+        "other"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "ordered",
+        "received",
+        "inventoried",
+        "installed",
+        "commissioned",
+        "operational",
+        "maintenance",
+        "retired",
+        "replaced"
+      ]
+    },
+    "model_revision_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "fact_state": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "expected",
+        "observed",
+        "verified"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

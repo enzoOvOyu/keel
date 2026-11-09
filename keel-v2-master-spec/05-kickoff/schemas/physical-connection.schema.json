@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keel.example/schemas/physical-connection.schema.json",
+  "title": "Keel Physical Connection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "endpoint_a_tp_id",
+    "endpoint_b_tp_id",
+    "connection_kind",
+    "fact_state"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "cable_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "endpoint_a_tp_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "endpoint_b_tp_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "connection_kind": {
+      "enum": [
+        "direct_attach",
+        "cabled",
+        "patch_panel_path",
+        "breakout_parent",
+        "power_feed",
+        "internal_interconnect",
+        "other"
+      ],
+      "description": "Physical connection semantics. Logical NetworkLink is a separate entity."
+    },
+    "fact_state": {
+      "enum": [
+        "planned",
+        "expected",
+        "observed",
+        "verified"
+      ],
+      "description": "planned/expected/observed/verified are evidence states, not operational link status."
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "verification_evidence_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  },
+  "not": {
+    "properties": {
+      "endpoint_a_tp_id": {
+        "const": ""
+      },
+      "endpoint_b_tp_id": {
+        "const": ""
+      }
+    }
+  },
+  "description": "Backend must additionally reject identical endpoints, invalid endpoint ownership, incompatible port/media capabilities, duplicate active physical connections, and invalid temporal overlaps. JSON Schema alone cannot enforce cross-record/domain constraints."
+}

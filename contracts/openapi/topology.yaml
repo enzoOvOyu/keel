@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: Keel topology API
+  version: 0.1.0
+  description: 模块契约预留，业务接口尚未实现 / Reserved; no business endpoints in Phase 0.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+security: []
+paths: {}

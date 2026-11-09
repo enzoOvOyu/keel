@@ -1,0 +1,228 @@
+# CMDB V2 前端 UI/UX 设计规范
+
+## 1. 设计目标
+
+CMDB 是专业工程资产工作台。视觉应延续 Keel 当前全局 Shell 和 Design System，使用 React + shadcn/ui，不另造组件库。
+
+体验目标：
+- 高信息密度，但层级清晰。
+- 快速搜索和定位资产。
+- 从资产列表快速进入 360 详情。
+- 重要关系可读、可追踪，但不在 CMDB 重做拓扑图。
+- 复杂字段按需展开，不把所有字段放在首屏。
+- 高风险操作有明确确认；普通操作不增加多余弹窗。
+- 同一对象在不同页面显示相同名称、状态、型号和身份。
+
+## 2. 全局视觉标准
+
+### 布局
+- 延续 Keel 全局 Topbar / Sidebar / Project Context。
+- CMDB 内容最大化利用主工作区，避免无意义宽边距。
+- 列表页使用 12 栅格或 flex 布局；筛选栏保持一行优先，窄屏折叠到 Popover。
+- 详情采用主内容 + 右侧属性/关系辅助栏；宽屏可用，窄屏转为 Tab。
+- 不使用大面积渐变、厚重阴影、巨型 KPI 卡片。
+
+### 字体与密度
+- 延续现有 Design System 字体，不另设全局字体。
+- 页面标题 20–24px；区块标题 14–16px；正文 13–14px；辅助信息 11–12px。
+- 表格行高建议 40–44px；紧凑密度 36–40px。
+- 数值使用 tabular numerals；单位与数值分离。
+- 关键标识（SN、Asset ID、MAC）使用等宽字体，支持复制。
+
+### 颜色语义
+- Default/Neutral：普通信息。
+- Success：已确认/正常。
+- Warning：待核查/有风险。
+- Destructive：冲突/退役/删除等破坏性操作。
+- Info：规划/预期/说明。
+- 不单纯依靠颜色传达状态，必须有文字或图标。
+
+### 组件
+- shadcn/ui Table、DataTable、Tabs、Sheet、Dialog、DropdownMenu、Command、Popover、Tooltip、Badge、Skeleton、Toast、Form。
+- 资产详情使用 Sheet 进行快速预览，完整 360 使用路由页面。
+- 批量操作栏仅在选择行后出现。
+- 表格列管理支持保存个人偏好（若现有平台已有机制则复用）。
+
+## 3. 页面一：资产总览 `/cmdb/overview`
+
+目标：快速了解资产规模和进入工作，不建设数据质量中心。
+
+布局：
+1. 页标题：CMDB / 资产总览；右侧全局搜索和“查看资产”。
+2. 轻量指标行：资产总数、服务器、网络设备、GPU 数量、待核查身份（只展示有实际查询支持的指标）。
+3. 资产类型分布/型号 Top 列表（可选，最多两个简洁图表）。
+4. 最近更新资产列表（最多 8 条）。
+5. 快捷入口：资产清单、型号目录、Topology。
+
+禁止：大量无消费者 KPI、复杂质量大屏、告警中心复制。
+
+## 4. 页面二：资产清单 `/cmdb/assets`
+
+这是 CMDB 最常用页面，设计必须精细。
+
+### 顶部结构
+- Title：资产
+- Search：支持 Asset ID、名称、SN、型号、MAC（MAC 查询可定位 Interface 后反查设备）
+- Filter：资产类型、厂商、型号、生命周期、项目、位置、身份状态
+- Actions：新建资产、导出、更多
+- 不把所有筛选项同时铺满；常用筛选可见，其余进入“更多筛选”。
+
+### 表格默认列
+1. Asset（名称 + 类型图标）
+2. 型号（型号名 + 变体）
+3. Serial Number
+4. GPU/Component 摘要（仅适用设备）
+5. 位置（Rack + U）
+6. 生命周期
+7. 身份状态/数据事实状态（避免混成一个状态）
+8. 更新时间
+9. 行操作
+
+默认不显示所有 MAC、所有端口、所有组件明细。
+
+### 交互
+- 单击行主体打开资产快速预览 Sheet；点击资产名称进入完整 360。
+- 多选后出现批量操作栏：导出、绑定型号、设置项目归属、批量退役（权限控制）。
+- 不允许批量修改高风险身份字段。
+- 空状态提供“创建资产”或“从 Kickoff 导入”入口，不显示虚假 demo 数据。
+- 列表 server-side pagination、sort、filter；URL 保存查询状态，刷新可恢复。
+- 快速搜索 debounce，支持键盘操作。
+- SN/MAC/Asset ID 点击复制；避免整行多个按钮互相抢焦点。
+
+## 5. 页面三：资产 360 `/cmdb/assets/:assetId`
+
+这是 CMDB 的核心详情体验。建议采用统一头部 + Tab，而非每种资产一个完全不同页面。
+
+### 固定头部
+- Breadcrumb：CMDB / Assets / Asset Name
+- 资产类型图标 + 名称
+- 型号/变体
+- Lifecycle Badge
+- Asset ID（复制）
+- 操作：编辑、更多（按权限）
+- 关键身份：SN、厂商、型号、项目/位置摘要
+
+### Tab 结构
+1. **概览**：身份、型号、位置、生命周期、核心规格、来源摘要。
+2. **硬件组成**：CPU/GPU/Memory/NIC/DPU/HCA/Storage/PSU 等树形组件；显示 Expected vs Observed 差异；仅有数据时显示对应类型。
+3. **接口与端口**：Interface/Port 表格，MAC、速率能力、配置速率、运行状态、Transceiver；按组件/网络过滤。
+4. **连接关系**：物理连接列表、两端设备/端口、Cable、介质、速率、事实状态；提供“在 Topology 中查看”链接。
+5. **位置与电力**：Rack、U、Front/Rear、物理尺寸、电源关系摘要；机柜图形编辑跳转既有 Rack Detail。
+6. **配置引用**：Fabric/Provision Profile 引用、型号兼容性摘要；不在 CMDB 内编辑 Fabric Intent 或 OS Profile。
+7. **历史与来源**：字段来源、最近变更、来源文件/采集记录。不是独立变更中心，只是资产自身必要审计上下文。
+
+Tab 按资产类型动态显示：例如 Switch 不显示 GPU 组件 Tab 的空壳；GPU 服务器显示硬件组成；PDU 显示电源相关信息。
+
+### 关键交互
+- 编辑基础身份：右侧 Sheet，字段分组，保存前显示变更摘要。
+- 型号绑定：搜索型号 -> 选择 Variant/Revision -> 预览模板将生成/更新的 expected 组件与接口 -> 确认。
+- 组件替换：选择槽位 -> 选择新组件/型号 -> 展示旧组件退役和新组件安装关系 -> 确认；保留历史。
+- 位置变更：调用 Placement 服务；若 U 位冲突，直接在同一 Sheet 展示冲突对象和可选位置，不跳到复杂向导。
+- 连接变更：用简洁端点选择器（设备 -> 组件 -> 端口），支持批量导入由 Kickoff 处理。
+- 只读事实（Observed/Verified）不可被普通编辑表单静默覆盖；必须使用受控纠正流程。
+
+## 6. 页面四：型号目录 `/cmdb/models`
+
+### 列表列
+- 厂商
+- 产品系列
+- 型号
+- Variant/Form Factor
+- Revision
+- 资产实例数
+- 模板完整度（若规则有定义）
+- 状态/来源
+
+### 详情页
+- 基本信息
+- 物理规格（U、尺寸、重量）
+- 组件模板（expected components）
+- Slot 模板
+- Interface/Port 模板
+- 能力摘要（GPU/NIC/PCIe/NVLink 等）
+- 功耗规格
+- 兼容性引用
+- 官方来源和修订信息
+- 已绑定资产
+
+### 型号编辑体验
+- 表单分区，先基本身份，再物理规格，再组件/接口模板。
+- 组件模板支持复制已有型号变体作为起点，但保存前必须明确新 Variant。
+- 不建设通用可视化规则编辑器。
+- 修改已被资产引用的 Model Revision 时，创建新 Revision；不直接覆盖已发布规格。
+- 型号数据应来自经过确认的产品资料；不确定值允许留空。
+
+## 7. 页面五：关系与位置 `/cmdb/relationships`
+
+这是结构化关系查询和维护页，不是新的拓扑画布。
+
+提供：
+- 按设备查组件关系。
+- 按端口查物理连接。
+- 按 Rack 查 Placement 列表。
+- 按线缆查两端。
+- 过滤 Planned/Observed/Verified。
+- 跳转既有 Topology 的相关页面。
+
+不提供自由拖拽画图、自动拓扑布局、复杂路径编排。专业图形能力归 Topology。
+
+## 8. 全局交互细节
+
+### Drawer / Sheet
+- 用于快速查看和轻量编辑。
+- 不承载多步骤大型表单。
+- Sheet 宽度按内容：快速查看约 480–560px；复杂编辑约 600–720px。
+- 详情内容分组，顶部身份摘要固定，底部操作固定。
+
+### 表单
+- 字段按业务分组，不超过 8–10 个同屏字段。
+- 型号选择用可搜索 Combobox，显示厂商、型号、Variant、Revision，避免同名歧义。
+- 单位始终显示。
+- 自动填充字段标注“来自型号模板”，并提供来源查看。
+- 规划/实际/预期字段视觉区分。
+- 保存前只对有影响的变更显示简短确认。
+
+### 表格
+- 服务端分页；列宽合理；长标识截断但 hover/copy 可查看完整值。
+- 支持固定首列和操作列。
+- 状态标签统一。
+- 不在每一行堆叠 4–5 个按钮，使用行菜单。
+
+### 状态
+- Loading：Skeleton，不阻塞整个页面。
+- Empty：解释原因和下一步。
+- Error：显示可重试操作和 request ID。
+- Partial：明确哪些分区成功、哪些失败。
+- Stale：显示数据时间和刷新入口。
+- Permission：说明只读原因。
+- Conflict：直接展示冲突对象和修复入口。
+
+## 9. 前端组件复用
+
+建议建立少量 CMDB 专属组件：
+- `AssetIdentityHeader`
+- `AssetTypeIcon`
+- `AssetStatusBadge`
+- `ModelVariantCombobox`
+- `ComponentTree`
+- `InterfacePortTable`
+- `ConnectionList`
+- `PlacementSummary`
+- `ProvenancePanel`
+- `AssetQuickViewSheet`
+
+不要建立一套通用低代码表单引擎或可视化规则编辑器。
+
+## 10. UI 验收
+
+- 用户能在 3 次以内操作从资产列表找到指定 SN。
+- 资产 360 首屏 5 秒内理解设备身份、型号、位置和状态（性能目标由真实环境测量）。
+- H200/HGx/GB300 详情能展示真实硬件层级，不把整机简化成 GPU 数量。
+- 型号继承字段可辨识，Observed 不会误显示为 Expected。
+- 关系详情可跳转现有 Topology。
+- 无权限、空数据、部分失败、加载和冲突状态完整。
+- 不新增与独立产品重复的页面。
+
+## Platform-wide engineering context
+
+This module MUST follow `00-master/PLATFORM-WIDE-ENGINEERING-CONTEXT.md` and `00-master/MODULE-TRACEABILITY-MATRIX.md`. Its data ownership, project/deployment scope, GPU/server/network coverage, stable identifiers and downstream contracts must remain consistent with those platform-wide specifications. UI must follow `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md`.
