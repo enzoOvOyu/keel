@@ -257,3 +257,4 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 已实现上述目录读取/转换/预览服务。发布要求精确 ETag、人为确认及字段/模板来源覆盖；记录 actor/time/reason。新工程 schema 10 保存不可变转换记录，允许 published→deprecated 仅改变可用状态，禁止改动已发布工程内容。预览使用共享纯函数计算 expected 数量、父组件接口倍数和 create/update/retain/remove，不创建物理 CI。
 - 验证通过：空库 1–10、CMDB 集成（读取完整模板、越权隔离、旧 ETag、来源缺失、发布幂等、不可逆退回草稿、停用、预览分页和过期游标）、展开/差异单测；新增 6 个契约载荷案例；OpenAPI lint、Go 契约/生成包、Go vet、TypeScript 编译；实际生成及 check-generated 漂移检查。测试修复了 BEFORE trigger 中生成列尚未计算导致合法停用被拒绝的问题。
 - 明确剩余：资产绑定写入与 Expected 持久化尚未接入，当前资产尚无型号绑定，预览有资产参数时只涉及当前未绑定资产。虽然差异算法已验证，升级已有绑定的端到端验收必须在绑定实现后补做。目录前端、完整硬件/Observation/时态消费者/IPAM 等仍未完成。运行环境仍为 `9f381e1` / schema 8，本轮尚未部署。
+- 收尾修正：首次严格 YAML 结构对比因分段生成的重名锚点失败（Redocly 校验/生成此前通过），已将锚点全局唯一化。随后严格解析及相对 `047c2d9` 的逐 operation/schema 比较通过；再次生成的文件与修正前逐字节相同。此修正单独提交，不改写已有提交。

@@ -688,7 +688,7 @@ paths:
         '500':
           $ref: '#/components/responses/Error500'
       parameters:
-      - &id001
+      - &catalog_anchor_1
         name: modelId
         in: path
         required: true
@@ -744,7 +744,7 @@ paths:
         '500':
           $ref: '#/components/responses/Error500'
       parameters:
-      - *id001
+      - *catalog_anchor_1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/CSRF'
       - $ref: '#/components/parameters/XRequestId'
@@ -808,7 +808,7 @@ paths:
       - name: modelId
         in: path
         required: true
-        schema: &id001
+        schema: &catalog_anchor_2
           type: string
           format: uuid
       - $ref: '#/components/parameters/Cursor'
@@ -816,7 +816,7 @@ paths:
       - name: variant_id
         in: query
         required: false
-        schema: *id001
+        schema: *catalog_anchor_2
       - name: state
         in: query
         required: false
@@ -940,13 +940,13 @@ paths:
       - name: modelId
         in: path
         required: true
-        schema: &id001
+        schema: &catalog_anchor_3
           type: string
           format: uuid
       - name: revisionId
         in: path
         required: true
-        schema: *id001
+        schema: *catalog_anchor_3
       description: Read this exact Revision, including typed templates and evidence.
         Never resolve latest. ETag pins content and lifecycle state.
       security:
@@ -995,11 +995,11 @@ paths:
       - name: modelId
         in: path
         required: true
-        schema: *id001
+        schema: *catalog_anchor_3
       - name: revisionId
         in: path
         required: true
-        schema: *id001
+        schema: *catalog_anchor_3
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/CSRF'
@@ -1073,15 +1073,15 @@ paths:
       - name: modelId
         in: path
         required: true
-        schema: *id001
+        schema: *catalog_anchor_3
       - name: revisionId
         in: path
         required: true
-        schema: *id001
+        schema: *catalog_anchor_3
       - name: asset_id
         in: query
         required: false
-        schema: *id001
+        schema: *catalog_anchor_3
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       description: Read-only paginated expansion using the same Domain Service logic
@@ -4687,7 +4687,7 @@ components:
         previous_quantity:
           type: integer
           minimum: 0
-        source_model_revision_id: &id001
+        source_model_revision_id: &catalog_anchor_4
           type: string
           format: uuid
         component_template:
@@ -4726,7 +4726,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        model_revision_id: *id001
+        model_revision_id: *catalog_anchor_4
         model_etag:
           type: string
         asset_id:
