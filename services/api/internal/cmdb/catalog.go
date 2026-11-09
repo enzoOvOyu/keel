@@ -64,7 +64,7 @@ func (s *Service) catalogAccess(r *http.Request, scope string, write bool) error
 	return nil
 }
 
-const modelJSON = `jsonb_strip_nulls(jsonb_build_object('model_id',m.model_id,'manufacturer_id',m.manufacturer_id,'model_name',m.model_name,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'product_family',f.name,'latest_revision_id',(SELECT model_revision_id FROM cmdb.model_revision mr WHERE mr.model_id=m.model_id ORDER BY mr.created_at DESC,mr.model_revision_id DESC LIMIT 1)))`
+const modelJSON = `jsonb_strip_nulls(jsonb_build_object('model_id',m.model_id,'model_type',m.model_type,'manufacturer_id',m.manufacturer_id,'model_name',m.model_name,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'product_family',f.name,'latest_revision_id',(SELECT model_revision_id FROM cmdb.model_revision mr WHERE mr.model_id=m.model_id ORDER BY mr.created_at DESC,mr.model_revision_id DESC LIMIT 1)))`
 
 func (s *Service) model(r *http.Request, db database.DBTX, id uuid.UUID) (contract.CmdbModel, error) {
 	var raw []byte
@@ -118,7 +118,7 @@ func (s *Service) createModel(w http.ResponseWriter, r *http.Request) error {
 		return iam.Invalid
 	}
 	in.ModelName = strings.TrimSpace(in.ModelName)
-	if in.ManufacturerId == uuid.Nil || in.ModelName == "" || (in.CatalogScope != "tenant" && in.CatalogScope != "global") {
+	if !in.ModelType.Valid() || in.ManufacturerId == uuid.Nil || in.ModelName == "" || (in.CatalogScope != "tenant" && in.CatalogScope != "global") {
 		return iam.Invalid
 	}
 	if e := s.catalogAccess(r, string(in.CatalogScope), true); e != nil {
@@ -157,7 +157,7 @@ func (s *Service) createModel(w http.ResponseWriter, r *http.Request) error {
 			description = *in.Description
 		}
 		id := uuid.New()
-		_, e := database.New(tx).CMDBCreateModel(r.Context(), database.CMDBCreateModelParams{ModelID: id, ManufacturerID: in.ManufacturerId, FamilyID: uuidValue(family), ModelName: in.ModelName, Description: description, CatalogScope: string(in.CatalogScope), TenantID: uuidValue(tenant)})
+		_, e := database.New(tx).CMDBCreateModel(r.Context(), database.CMDBCreateModelParams{ModelID: id, ModelType: string(in.ModelType), ManufacturerID: in.ManufacturerId, FamilyID: uuidValue(family), ModelName: in.ModelName, Description: description, CatalogScope: string(in.CatalogScope), TenantID: uuidValue(tenant)})
 		if e != nil {
 			return commandResult{}, e
 		}

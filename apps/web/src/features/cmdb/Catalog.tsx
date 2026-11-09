@@ -1,3 +1,4 @@
+import { modelTypeLabel, modelScope } from "./model-types";
 import { Input } from "@keel/ui/components/input";
 import "./infrastructure-i18n";
 import {
@@ -13,7 +14,7 @@ import {
 } from "./CatalogDetails";
 import { CatalogIdentityForm, CatalogRevisionForm } from "./CatalogForms";
 import "./catalog-i18n";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Link,
   useParams,
@@ -137,6 +138,14 @@ export function ModelCatalog({
             {row.original.model.model_name}
           </Link>
         ),
+    },
+    {
+      id: "model_type",
+      header: t("catalog.modelType"),
+      cell: ({ row }) =>
+        modelTypeLabel[row.original.model.model_type]?.[
+          t("catalog.languageIndex") === "en" ? 1 : 0
+        ],
     },
     { accessorKey: "manufacturer_name", header: t("catalog.manufacturer") },
     {
@@ -291,7 +300,7 @@ export function ModelCatalog({
         <CatalogIdentityForm
           catalogScope={catalog}
           onClose={() => setCreating(false)}
-          onCreated={(id) => navigate(`/cmdb/models/${id}`)}
+          onCreated={(id) => navigate(`/cmdb/models/${id}?configure=1`)}
         />
       )}
     </div>
@@ -370,6 +379,8 @@ export function PreviewTable({
   );
 }
 export function ModelDetail() {
+  const navigate = useNavigate();
+  const forkKeys = useRef(new Map<string, string>());
   const { t } = useTranslation();
   const { modelId } = useParams();
   const scope = useCatalogScope();
@@ -377,13 +388,17 @@ export function ModelDetail() {
   const engineering = useEngineering();
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const [showReviewIssues, setShowReviewIssues] = useState(false);
   const [reviewReason, setReviewReason] = useState("");
   const [confirmation, setConfirmation] = useState<{
     action: "publish" | "deprecate" | "submit_review" | "return_to_draft";
     key: string;
     etag: string;
   } | null>(null);
-  const [form, setForm] = useState<"variant" | "revision" | null>(null);
+  const [form, setForm] = useState<"variant" | "revision" | null>(
+    params.get("configure") === "1" ? "variant" : null,
+  );
+  const [newVariantId, setNewVariantId] = useState<string>();
   const model = useQuery({
     queryKey: ["cmdb", ...scope, "model", modelId],
     enabled: !!modelId,
@@ -452,6 +467,130 @@ export function ModelDetail() {
       toast.success(t("catalog.saved"));
     },
   });
+  const fork = useMutation({
+    mutationFn: async () => {
+      const source = revision.data?.data;
+      const original = model.data;
+      if (!source || !original)
+        throw new Error("Select a source configuration");
+      const identity = source.model_revision_id;
+      if (!forkKeys.current.has(identity))
+        forkKeys.current.set(identity, crypto.randomUUID());
+      const header = {
+        ...csrfHeaders(),
+        "Idempotency-Key": forkKeys.current.get(identity)!,
+      };
+      const targetName = original.model_name + " · " + source.revision_label;
+      let target: components["schemas"]["CmdbModel"] | undefined;
+      let cursor: string | undefined;
+      do {
+        const found = unwrap(
+          await api.GET("/cmdb/models", {
+            params: {
+              query: {
+                catalog_scope: "tenant",
+                q: targetName,
+                limit: 100,
+                cursor,
+              },
+            },
+          }),
+        );
+        target = found.items.find(
+          (m) =>
+            m.model_name === targetName &&
+            m.manufacturer_id === original.manufacturer_id &&
+            m.model_type === original.model_type,
+        );
+        cursor = found.next_cursor || undefined;
+      } while (!target && cursor);
+      target ||= unwrap(
+        await api.POST("/cmdb/models", {
+          params: { header },
+          body: {
+            manufacturer_id: original.manufacturer_id,
+            model_name: original.model_name + " · " + source.revision_label,
+            model_type: original.model_type,
+            catalog_scope: "tenant",
+            product_family: original.product_family,
+          },
+        }),
+      ).data;
+      cursor = undefined;
+      do {
+        const existing: components["schemas"]["CmdbModelRevisionListResponse"] =
+          unwrap(
+            await api.GET("/cmdb/models/{modelId}/revisions", {
+              params: {
+                path: { modelId: target.model_id },
+                query: { limit: 100, cursor },
+              },
+            }),
+          );
+        const reused = existing.items.find(
+          (r) => r.based_on_revision_id === source.model_revision_id,
+        );
+        if (reused)
+          return { model: target.model_id, revision: reused.model_revision_id };
+        cursor = existing.next_cursor || undefined;
+      } while (cursor);
+      let config: components["schemas"]["CmdbModelVariant"] | undefined;
+      cursor = undefined;
+      do {
+        const existing: components["schemas"]["CmdbModelVariantListResponse"] =
+          unwrap(
+            await api.GET("/cmdb/models/{modelId}/variants", {
+              params: {
+                path: { modelId: target.model_id },
+                query: { limit: 100, cursor },
+              },
+            }),
+          );
+        config = existing.items.find(
+          (v) => v.configuration_key === source.variant_id,
+        );
+        cursor = existing.next_cursor || undefined;
+      } while (!config && cursor);
+      config ||= unwrap(
+        await api.POST("/cmdb/models/{modelId}/variants", {
+          params: { path: { modelId: target.model_id }, header },
+          body: {
+            name: variantNames.get(source.variant_id) || original.model_name,
+            entity_scope: modelScope(original.model_type),
+            configuration_key: source.variant_id,
+          },
+        }),
+      ).data;
+      const configID = config.variant_id;
+      const copied = unwrap(
+        await api.POST("/cmdb/models/{modelId}/revisions", {
+          params: { path: { modelId: target.model_id }, header },
+          body: {
+            variant_id: config.variant_id,
+            revision_label: "R1",
+            initial_state: "candidate",
+            based_on_revision_id: source.model_revision_id,
+            specification: source.specification,
+            component_templates: source.component_templates,
+            slot_templates: source.slot_templates,
+            interface_templates: source.interface_templates,
+            port_templates: source.port_templates,
+            source_evidence: source.source_evidence.map((e) => ({
+              ...e,
+              applicable_variant_id: configID,
+              review_state: "draft" as const,
+            })),
+          },
+        }),
+      ).data;
+      return { model: target.model_id, revision: copied.model_revision_id };
+    },
+    onSuccess: async (v) => {
+      await cache.invalidateQueries({ queryKey: ["cmdb"] });
+      navigate(`/cmdb/models/${v.model}?revision=${v.revision}`);
+      toast.success(t("catalog.saved"));
+    },
+  });
   const data = revision.data?.data;
   const blocked = preview.data?.pages[0].issues.some((i) => i.blocking);
   return (
@@ -486,14 +625,26 @@ export function ModelDetail() {
         <CatalogIdentityForm
           modelId={modelId!}
           catalogScope={model.data.catalog_scope}
+          modelType={model.data.model_type}
           onClose={() => setForm(null)}
-          onCreated={() => {}}
+          onCreated={(id) => {
+            setNewVariantId(id);
+            setForm("revision");
+          }}
         />
       )}
       {model.data && form === "revision" && (
         <CatalogRevisionForm
           modelId={modelId!}
-          base={revision.data?.data}
+          modelType={model.data.model_type}
+          variantId={newVariantId}
+          editETag={
+            !newVariantId &&
+            (data?.state === "draft" || data?.state === "candidate")
+              ? revision.data?.etag
+              : undefined
+          }
+          base={newVariantId ? undefined : revision.data?.data}
           onClose={() => setForm(null)}
           onCreated={(id) =>
             setParams((p) => {
@@ -503,13 +654,51 @@ export function ModelDetail() {
           }
         />
       )}
+      {!allowed && model.data && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+          <p className="text-sm text-muted-foreground">
+            {t("catalog.readonlyCatalog")}
+          </p>
+          {revision.data &&
+            (can("cmdb.models.manage") ||
+              engineering.data?.permissions.includes("cmdb.models.manage")) && (
+              <Button
+                variant="outline"
+                disabled={fork.isPending}
+                onClick={() => fork.mutate()}
+              >
+                {fork.isPending && <Loader2 className="animate-spin" />}
+                {t("catalog.forkConfiguration")}
+              </Button>
+            )}
+          <ErrorNotice error={fork.error} />
+        </div>
+      )}
       {allowed && (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={() => setForm("variant")}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setNewVariantId(undefined);
+              setForm("variant");
+            }}
+          >
             {t("catalog.newVariant")}
           </Button>
-          <Button variant="outline" onClick={() => setForm("revision")}>
-            {t(data ? "catalog.copyRevision" : "catalog.newRevision")}
+          <Button
+            variant="outline"
+            onClick={() => {
+              setNewVariantId(undefined);
+              setForm("revision");
+            }}
+          >
+            {t(
+              !data
+                ? "catalog.newRevision"
+                : data.state === "draft" || data.state === "candidate"
+                  ? "catalog.editConfiguration"
+                  : "catalog.copyRevision",
+            )}
           </Button>
         </div>
       )}
@@ -683,15 +872,44 @@ export function ModelDetail() {
         data.state !== "deprecated" &&
         !!preview.data?.pages[0].issues.length && (
           <section className="rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
-            <h3 className="font-medium">{t("catalog.reviewIssues")}</h3>
-            <ul className="mt-2 space-y-1">
-              {preview.data.pages[0].issues.map((issue, i) => (
-                <li key={i}>
-                  <code className="break-all text-xs">{issue.field_path}</code>{" "}
-                  · {t("errors." + issue.code, { defaultValue: issue.message })}
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-medium">{t("catalog.reviewIssues")}</h3>
+                <p className="mt-1 text-muted-foreground">
+                  {t("catalog.reviewSummary", {
+                    count: preview.data.pages[0].issues.length,
+                    blocking: preview.data.pages[0].issues.filter(
+                      (i) => i.blocking,
+                    ).length,
+                  })}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={showReviewIssues}
+                onClick={() => setShowReviewIssues((v) => !v)}
+              >
+                {t(
+                  showReviewIssues
+                    ? "catalog.collapseIssues"
+                    : "catalog.expandIssues",
+                )}
+              </Button>
+            </div>
+            {showReviewIssues && (
+              <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+                {preview.data.pages[0].issues.map((issue, i) => (
+                  <li key={i}>
+                    <code className="break-all text-xs">
+                      {issue.field_path}
+                    </code>{" "}
+                    ·{" "}
+                    {t("errors." + issue.code, { defaultValue: issue.message })}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
       <ErrorNotice
@@ -729,9 +947,30 @@ export function ModelDetail() {
               Object.keys(data.specification.extensions).length > 0 && (
                 <section className="my-5 space-y-3">
                   <h3 className="font-semibold">{t("infra.extensions")}</h3>
-                  <pre className="overflow-x-auto rounded-lg border bg-surface p-4 text-sm">
-                    {JSON.stringify(data.specification.extensions, null, 2)}
-                  </pre>
+                  <dl className="grid gap-4 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {Object.entries(data.specification.extensions).map(
+                      ([key, value]) => (
+                        <div key={key}>
+                          <dt className="text-xs text-muted-foreground">
+                            {t("catalog.ext_" + key, { defaultValue: key })}
+                          </dt>
+                          <dd className="mt-1 text-sm font-medium break-words">
+                            {typeof value === "object"
+                              ? JSON.stringify(value)
+                              : typeof value === "number"
+                                ? (key.endsWith("_bytes")
+                                    ? value / 1e9
+                                    : key ===
+                                        "memory_bandwidth_bytes_per_second"
+                                      ? value / 1e12
+                                      : value
+                                  ).toLocaleString()
+                                : String(value)}
+                          </dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
                 </section>
               )}
 
@@ -749,17 +988,18 @@ export function ModelDetail() {
                   "mig_capable",
                 ] as const
               )
-                .filter(
-                  (k) =>
-                    !data.specification.infrastructure ||
-                    ["gpu", "server", "other"].includes(
-                      data.specification.infrastructure.category,
-                    ) ||
-                    (!k.startsWith("gpu_") &&
-                      k !== "mig_capable" &&
-                      (k !== "u_height" ||
-                        data.specification.infrastructure.category !== "rack")),
-                )
+                .filter((k) => {
+                  const type = model.data?.model_type;
+                  if (k.startsWith("gpu_") || k === "mig_capable")
+                    return type === "gpu" || type === "other";
+                  if (
+                    type === "gpu" ||
+                    type === "baseboard" ||
+                    type === "rack_scale_system"
+                  )
+                    return data.specification[k] != null;
+                  return k !== "u_height" || type !== "rack";
+                })
                 .map((k) => (
                   <div key={k}>
                     <dt className="text-xs text-muted-foreground">

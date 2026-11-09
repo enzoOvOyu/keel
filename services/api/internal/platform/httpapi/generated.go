@@ -1032,18 +1032,22 @@ func (e CmdbIdentityLookupResponseOutcome) Valid() bool {
 
 // Defines values for CmdbInfrastructureProfileCategory.
 const (
-	CmdbInfrastructureProfileCategoryGpu    CmdbInfrastructureProfileCategory = "gpu"
-	CmdbInfrastructureProfileCategoryOther  CmdbInfrastructureProfileCategory = "other"
-	CmdbInfrastructureProfileCategoryPdu    CmdbInfrastructureProfileCategory = "pdu"
-	CmdbInfrastructureProfileCategoryRack   CmdbInfrastructureProfileCategory = "rack"
-	CmdbInfrastructureProfileCategoryServer CmdbInfrastructureProfileCategory = "server"
-	CmdbInfrastructureProfileCategorySwitch CmdbInfrastructureProfileCategory = "switch"
-	CmdbInfrastructureProfileCategoryUps    CmdbInfrastructureProfileCategory = "ups"
+	CmdbInfrastructureProfileCategoryBaseboard       CmdbInfrastructureProfileCategory = "baseboard"
+	CmdbInfrastructureProfileCategoryGpu             CmdbInfrastructureProfileCategory = "gpu"
+	CmdbInfrastructureProfileCategoryOther           CmdbInfrastructureProfileCategory = "other"
+	CmdbInfrastructureProfileCategoryPdu             CmdbInfrastructureProfileCategory = "pdu"
+	CmdbInfrastructureProfileCategoryRack            CmdbInfrastructureProfileCategory = "rack"
+	CmdbInfrastructureProfileCategoryRackScaleSystem CmdbInfrastructureProfileCategory = "rack_scale_system"
+	CmdbInfrastructureProfileCategoryServer          CmdbInfrastructureProfileCategory = "server"
+	CmdbInfrastructureProfileCategorySwitch          CmdbInfrastructureProfileCategory = "switch"
+	CmdbInfrastructureProfileCategoryUps             CmdbInfrastructureProfileCategory = "ups"
 )
 
 // Valid indicates whether the value is a known member of the CmdbInfrastructureProfileCategory enum.
 func (e CmdbInfrastructureProfileCategory) Valid() bool {
 	switch e {
+	case CmdbInfrastructureProfileCategoryBaseboard:
+		return true
 	case CmdbInfrastructureProfileCategoryGpu:
 		return true
 	case CmdbInfrastructureProfileCategoryOther:
@@ -1051,6 +1055,8 @@ func (e CmdbInfrastructureProfileCategory) Valid() bool {
 	case CmdbInfrastructureProfileCategoryPdu:
 		return true
 	case CmdbInfrastructureProfileCategoryRack:
+		return true
+	case CmdbInfrastructureProfileCategoryRackScaleSystem:
 		return true
 	case CmdbInfrastructureProfileCategoryServer:
 		return true
@@ -1399,6 +1405,45 @@ func (e CmdbModelSpecificationGpuFormFactor) Valid() bool {
 	case CmdbModelSpecificationGpuFormFactorPcie:
 		return true
 	case CmdbModelSpecificationGpuFormFactorSxm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelType.
+const (
+	CmdbModelTypeBaseboard       CmdbModelType = "baseboard"
+	CmdbModelTypeGpu             CmdbModelType = "gpu"
+	CmdbModelTypeOther           CmdbModelType = "other"
+	CmdbModelTypePdu             CmdbModelType = "pdu"
+	CmdbModelTypeRack            CmdbModelType = "rack"
+	CmdbModelTypeRackScaleSystem CmdbModelType = "rack_scale_system"
+	CmdbModelTypeServer          CmdbModelType = "server"
+	CmdbModelTypeSwitch          CmdbModelType = "switch"
+	CmdbModelTypeUps             CmdbModelType = "ups"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelType enum.
+func (e CmdbModelType) Valid() bool {
+	switch e {
+	case CmdbModelTypeBaseboard:
+		return true
+	case CmdbModelTypeGpu:
+		return true
+	case CmdbModelTypeOther:
+		return true
+	case CmdbModelTypePdu:
+		return true
+	case CmdbModelTypeRack:
+		return true
+	case CmdbModelTypeRackScaleSystem:
+		return true
+	case CmdbModelTypeServer:
+		return true
+	case CmdbModelTypeSwitch:
+		return true
+	case CmdbModelTypeUps:
 		return true
 	default:
 		return false
@@ -4704,8 +4749,11 @@ type CmdbModel struct {
 	ManufacturerId   openapi_types.UUID    `json:"manufacturer_id"`
 	ModelId          openapi_types.UUID    `json:"model_id"`
 	ModelName        string                `json:"model_name"`
-	ProductFamily    *string               `json:"product_family,omitempty"`
-	TenantId         *openapi_types.UUID   `json:"tenant_id,omitempty"`
+
+	// ModelType Stable engineering category inherited by every configuration and revision.
+	ModelType     CmdbModelType       `json:"model_type"`
+	ProductFamily *string             `json:"product_family,omitempty"`
+	TenantId      *openapi_types.UUID `json:"tenant_id,omitempty"`
 }
 
 // CmdbModelCatalogScope defines model for CmdbModel.CatalogScope.
@@ -4738,8 +4786,11 @@ type CmdbModelCreate struct {
 	Description    *string                     `json:"description,omitempty"`
 	ManufacturerId openapi_types.UUID          `json:"manufacturer_id"`
 	ModelName      string                      `json:"model_name"`
-	ProductFamily  *string                     `json:"product_family,omitempty"`
-	TenantId       *openapi_types.UUID         `json:"tenant_id,omitempty"`
+
+	// ModelType Stable engineering category inherited by every configuration and revision.
+	ModelType     CmdbModelType       `json:"model_type"`
+	ProductFamily *string             `json:"product_family,omitempty"`
+	TenantId      *openapi_types.UUID `json:"tenant_id,omitempty"`
 }
 
 // CmdbModelCreateCatalogScope defines model for CmdbModelCreate.CatalogScope.
@@ -4952,6 +5003,9 @@ type CmdbModelSpecification struct {
 
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
 type CmdbModelSpecificationGpuFormFactor string
+
+// CmdbModelType Stable engineering category inherited by every configuration and revision.
+type CmdbModelType string
 
 // CmdbModelVariant defines model for CmdbModelVariant.
 type CmdbModelVariant struct {
@@ -7502,6 +7556,17 @@ type CmdbCreateModelRevisionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbUpdateModelRevisionParams defines parameters for CmdbUpdateModelRevision.
+type CmdbUpdateModelRevisionParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // CmdbPreviewModelRevisionParams defines parameters for CmdbPreviewModelRevision.
 type CmdbPreviewModelRevisionParams struct {
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
@@ -8144,6 +8209,9 @@ type CmdbCreateModelJSONRequestBody = CmdbModelCreate
 
 // CmdbCreateModelRevisionJSONRequestBody defines body for CmdbCreateModelRevision for application/json ContentType.
 type CmdbCreateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
+
+// CmdbUpdateModelRevisionJSONRequestBody defines body for CmdbUpdateModelRevision for application/json ContentType.
+type CmdbUpdateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
 
 // CmdbTransitionModelRevisionJSONRequestBody defines body for CmdbTransitionModelRevision for application/json ContentType.
 type CmdbTransitionModelRevisionJSONRequestBody = CmdbModelRevisionTransition
@@ -10019,6 +10087,9 @@ type ServerInterface interface {
 	// CmdbGetModelRevision Read an exact model revision
 	// (GET /cmdb/models/{modelId}/revisions/{revisionId})
 	CmdbGetModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID)
+	// CmdbUpdateModelRevision 编辑未发布配置 / Edit unpublished configuration
+	// (PUT /cmdb/models/{modelId}/revisions/{revisionId})
+	CmdbUpdateModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID, params CmdbUpdateModelRevisionParams)
 	// CmdbPreviewModelRevision Preview expected structure and optional asset binding impact without writes
 	// (GET /cmdb/models/{modelId}/revisions/{revisionId}/preview)
 	CmdbPreviewModelRevision(w http.ResponseWriter, r *http.Request, modelId openapi_types.UUID, revisionId openapi_types.UUID, params CmdbPreviewModelRevisionParams)
@@ -17470,6 +17541,115 @@ func (siw *ServerInterfaceWrapper) CmdbGetModelRevision(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbUpdateModelRevision operation middleware
+func (siw *ServerInterfaceWrapper) CmdbUpdateModelRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "modelId" -------------
+	var modelId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modelId", r.PathValue("modelId"), &modelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modelId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbUpdateModelRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbUpdateModelRevision(w, r, modelId, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbPreviewModelRevision operation middleware
 func (siw *ServerInterfaceWrapper) CmdbPreviewModelRevision(w http.ResponseWriter, r *http.Request) {
 
@@ -22729,6 +22909,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions", wrapper.CmdbListModelRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions", wrapper.CmdbCreateModelRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}", wrapper.CmdbGetModelRevision)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}", wrapper.CmdbUpdateModelRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}/preview", wrapper.CmdbPreviewModelRevision)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/models/{modelId}/revisions/{revisionId}/transitions", wrapper.CmdbTransitionModelRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/models/{modelId}/variants", wrapper.CmdbListModelVariants)

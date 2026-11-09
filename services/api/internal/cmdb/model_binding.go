@@ -77,6 +77,14 @@ func (s *Service) bindModel(w http.ResponseWriter, r *http.Request) error {
 				return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Choose a model matching the asset category")
 			}
 		}
+		var modelType, assetType string
+		if err = tx.QueryRow(r.Context(), `SELECT m.model_type,a.asset_type FROM cmdb.product_model m JOIN cmdb.asset a ON a.ci_id=$2 WHERE m.model_id=$1`, model.ModelId, assetID).Scan(&modelType, &assetType); err != nil {
+			return commandResult{}, err
+		}
+		if modelType != "other" && modelType != assetType {
+			return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Model and asset must share the same category")
+		}
+
 		items := expectedTemplates(model)
 		var recorded time.Time
 		if err = tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&recorded); err != nil {

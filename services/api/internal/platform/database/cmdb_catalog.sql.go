@@ -13,8 +13,8 @@ import (
 )
 
 const cMDBCreateModel = `-- name: CMDBCreateModel :one
-INSERT INTO cmdb.product_model(model_id,manufacturer_id,family_id,model_name,description,catalog_scope,tenant_id)
-VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING model_id, manufacturer_id, family_id, model_name, description, catalog_scope, tenant_id, owner_scope, created_at
+INSERT INTO cmdb.product_model(model_id,manufacturer_id,family_id,model_name,description,catalog_scope,tenant_id,model_type)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING model_id, manufacturer_id, family_id, model_name, description, catalog_scope, tenant_id, owner_scope, created_at, model_type
 `
 
 type CMDBCreateModelParams struct {
@@ -25,6 +25,7 @@ type CMDBCreateModelParams struct {
 	Description    string
 	CatalogScope   string
 	TenantID       pgtype.UUID
+	ModelType      string
 }
 
 func (q *Queries) CMDBCreateModel(ctx context.Context, arg CMDBCreateModelParams) (CmdbProductModel, error) {
@@ -36,6 +37,7 @@ func (q *Queries) CMDBCreateModel(ctx context.Context, arg CMDBCreateModelParams
 		arg.Description,
 		arg.CatalogScope,
 		arg.TenantID,
+		arg.ModelType,
 	)
 	var i CmdbProductModel
 	err := row.Scan(
@@ -48,12 +50,13 @@ func (q *Queries) CMDBCreateModel(ctx context.Context, arg CMDBCreateModelParams
 		&i.TenantID,
 		&i.OwnerScope,
 		&i.CreatedAt,
+		&i.ModelType,
 	)
 	return i, err
 }
 
 const cMDBGetModel = `-- name: CMDBGetModel :one
-SELECT model_id, manufacturer_id, family_id, model_name, description, catalog_scope, tenant_id, owner_scope, created_at FROM cmdb.product_model WHERE model_id=$1 AND (tenant_id IS NULL OR tenant_id=$2::uuid)
+SELECT model_id, manufacturer_id, family_id, model_name, description, catalog_scope, tenant_id, owner_scope, created_at, model_type FROM cmdb.product_model WHERE model_id=$1 AND (tenant_id IS NULL OR tenant_id=$2::uuid)
 `
 
 type CMDBGetModelParams struct {
@@ -74,6 +77,7 @@ func (q *Queries) CMDBGetModel(ctx context.Context, arg CMDBGetModelParams) (Cmd
 		&i.TenantID,
 		&i.OwnerScope,
 		&i.CreatedAt,
+		&i.ModelType,
 	)
 	return i, err
 }

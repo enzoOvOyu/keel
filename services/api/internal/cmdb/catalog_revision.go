@@ -141,15 +141,41 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 	if e = s.catalogAccess(r, string(model.CatalogScope), true); e != nil {
 		return e
 	}
+	if p := in.Specification.Infrastructure; p != nil && model.ModelType != "other" && string(p.Category) != string(model.ModelType) {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Specification must inherit model type")
+	}
+	if model.ModelType != "gpu" && model.ModelType != "other" && (in.Specification.GpuMemoryBytes != nil || in.Specification.GpuFormFactor != nil || in.Specification.MigCapable != nil) {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Per-GPU specifications belong to a GPU component model")
+	}
+	if model.ModelType == "switch" || model.ModelType == "rack" || model.ModelType == "pdu" || model.ModelType == "ups" {
+		for _, c := range sliceOrEmpty(in.ComponentTemplates) {
+			if c.ComponentType == "gpu" || c.ComponentType == "cpu" || c.ComponentType == "memory" {
+				return failure(422, "MODEL_CATEGORY_MISMATCH", "Compute components cannot be inserted into this model category")
+			}
+		}
+	}
 	var tenant *uuid.UUID
 	if model.CatalogScope == "tenant" {
 		tenant = iam.Current(r).TenantID
 	}
+	editing := r.Method == http.MethodPut
+	var editID uuid.UUID
+	if editing {
+		editID, e = nonzeroID(r, "revisionId")
+		if e != nil {
+			return e
+		}
+	}
+	operation := "cmdb.catalog.revision.create"
+	if editing {
+		operation = "cmdb.catalog.revision.edit:" + editID.String()
+	}
 	payload := struct {
+		ETag    string
 		ModelID uuid.UUID
 		Input   contract.CmdbModelRevisionCreate
-	}{modelID, in}
-	result, e := s.commandInScope(r, tenant, "cmdb.catalog.revision.create", payload, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccess(r, string(model.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
+	}{r.Header.Get("If-Match"), modelID, in}
+	result, e := s.commandInScope(r, tenant, operation, payload, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccess(r, string(model.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
 		if e := s.catalogAccess(r, string(model.CatalogScope), true); e != nil {
 			return commandResult{}, e
 		}
@@ -180,13 +206,41 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 		if e = s.validateModelExtensions(r, tx, in, tenant); e != nil {
 			return commandResult{}, e
 		}
+
 		id := uuid.New()
 		spec := in.Specification
-		var created time.Time
-		e := tx.QueryRow(r.Context(), `INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,tenant_id,u_height,width_mm,height_mm,depth_mm,weight_kg,power_w,gpu_memory_bytes,gpu_form_factor,mig_capable,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING created_at`, id, modelID, in.VariantId, in.RevisionLabel, model.CatalogScope, tenant, spec.UHeight, spec.WidthMm, spec.HeightMm, spec.DepthMm, spec.WeightKg, spec.PowerW, spec.GpuMemoryBytes, spec.GpuFormFactor, spec.MigCapable, iam.Current(r).UserID).Scan(&created)
+		if editing {
+			id = editID
+			if _, e := tx.Exec(r.Context(), `SELECT model_revision_id FROM cmdb.model_revision WHERE model_revision_id=$1 FOR UPDATE`, id); e != nil {
+				return commandResult{}, e
+			}
+			old, err := readRevision(r, tx, modelID, id)
+			if err != nil {
+				return commandResult{}, err
+			}
+			if old.State != "draft" && old.State != "candidate" {
+				return commandResult{}, failure(409, "MODEL_REVISION_IMMUTABLE", "Return review to draft, or create a new revision for published content")
+			}
+			if revisionETag(old) != payload.ETag {
+				return commandResult{}, failure(412, "REVISION_MISMATCH", "Configuration changed; reload before editing")
+			}
+			if old.VariantId != in.VariantId {
+				return commandResult{}, failure(422, "MODEL_VARIANT_MISMATCH", "Editing cannot move content to another configuration")
+			}
+			in.BasedOnRevisionId = old.BasedOnRevisionId
+			for _, table := range []string{"port_breakout_mode", "port_template", "interface_template", "component_template", "slot_template", "model_source_evidence", "infrastructure_profile"} {
+				if _, err = tx.Exec(r.Context(), "DELETE FROM cmdb."+table+" WHERE model_revision_id=$1", id); err != nil {
+					return commandResult{}, err
+				}
+			}
+			_, e = tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET revision_label=$2,u_height=$3,width_mm=$4,height_mm=$5,depth_mm=$6,weight_kg=$7,power_w=$8,gpu_memory_bytes=$9,gpu_form_factor=$10,mig_capable=$11 WHERE model_revision_id=$1`, id, in.RevisionLabel, spec.UHeight, spec.WidthMm, spec.HeightMm, spec.DepthMm, spec.WeightKg, spec.PowerW, spec.GpuMemoryBytes, spec.GpuFormFactor, spec.MigCapable)
+		} else {
+			_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,tenant_id,u_height,width_mm,height_mm,depth_mm,weight_kg,power_w,gpu_memory_bytes,gpu_form_factor,mig_capable,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, id, modelID, in.VariantId, in.RevisionLabel, model.CatalogScope, tenant, spec.UHeight, spec.WidthMm, spec.HeightMm, spec.DepthMm, spec.WeightKg, spec.PowerW, spec.GpuMemoryBytes, spec.GpuFormFactor, spec.MigCapable, iam.Current(r).UserID)
+		}
 		if e != nil {
 			return commandResult{}, e
 		}
+
 		if e = s.copyTemplates(r, tx, id, tenant, string(model.CatalogScope), in); e != nil {
 			return commandResult{}, e
 		}
@@ -201,7 +255,11 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 			return commandResult{}, e
 		}
 		raw, _ := json.Marshal(contract.CmdbModelRevisionResponse{Data: data})
-		return commandResult{ID: id, Body: raw, Status: 201}, nil
+		status := 201
+		if editing {
+			status = 200
+		}
+		return commandResult{ID: id, Body: raw, Status: status}, nil
 	})
 	if e != nil {
 		return e

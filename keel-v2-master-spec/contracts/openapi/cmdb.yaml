@@ -1142,6 +1142,70 @@ paths:
         Never resolve latest. ETag pins content and lifecycle state.
       security:
       - sessionCookie: []
+    put:
+      operationId: cmdbUpdateModelRevision
+      summary: 编辑未发布配置 / Edit unpublished configuration
+      tags:
+      - Model Catalog
+      x-permission-code: cmdb.models.manage
+      x-scope: Parent Model determines catalog scope. Global reads require active tenant membership or platform.cmdb.models.manage;
+        tenant reads require cmdb.models.read. Writes require platform.cmdb.models.manage for global or cmdb.models.manage
+        in authorized tenant/project context for tenant. Never trust request tenant IDs.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbModelRevisionResponse'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Opaque revision state/content token; pass unchanged to If-Match.
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - name: modelId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/IfMatch'
+      description: Replace draft/candidate content only. Exact ETag required; pending review must be returned first.
+        Published/deprecated revisions are immutable. Variant identity cannot change.
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbModelRevisionCreate'
+
   /cmdb/models/{modelId}/revisions/{revisionId}/transitions:
     post:
       operationId: cmdbTransitionModelRevision
@@ -4724,17 +4788,20 @@ components:
         catalog_scope:
           type: string
           enum:
-            - global
-            - tenant
+          - global
+          - tenant
         tenant_id:
           type: string
           format: uuid
         description:
           type: string
+        model_type:
+          $ref: '#/components/schemas/CmdbModelType'
       required:
-        - manufacturer_id
-        - model_name
-        - catalog_scope
+      - manufacturer_id
+      - model_name
+      - catalog_scope
+      - model_type
     CmdbModelVariantCreate:
       type: object
       additionalProperties: false
@@ -5123,6 +5190,10 @@ components:
           type: string
       required:
         - model_revision_id
+    CmdbModelType:
+      type: string
+      enum: [server, switch, rack, gpu, baseboard, rack_scale_system, pdu, ups, other]
+      description: Stable engineering category inherited by every configuration and revision.
     CmdbModel:
       type: object
       additionalProperties: false
@@ -5140,19 +5211,22 @@ components:
         catalog_scope:
           type: string
           enum:
-            - global
-            - tenant
+          - global
+          - tenant
         tenant_id:
           type: string
           format: uuid
         latest_revision_id:
           type: string
           format: uuid
+        model_type:
+          $ref: '#/components/schemas/CmdbModelType'
       required:
-        - model_id
-        - manufacturer_id
-        - model_name
-        - catalog_scope
+      - model_id
+      - manufacturer_id
+      - model_name
+      - catalog_scope
+      - model_type
     CmdbModelResponse:
       type: object
       additionalProperties: false
@@ -11952,6 +12026,8 @@ components:
           - pdu
           - ups
           - other
+          - baseboard
+          - rack_scale_system
         switch_asic:
           type: string
           minLength: 1

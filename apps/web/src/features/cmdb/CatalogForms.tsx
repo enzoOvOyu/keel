@@ -1,3 +1,10 @@
+import officialConfigurations from "../../../../../keel-v2-master-spec/04-cmdb/catalog-seed/official-model-configurations.json";
+import {
+  modelTypes,
+  modelScope,
+  modelTypeLabel,
+  type ModelType,
+} from "./model-types";
 import { ModelExtensions } from "./ModelExtensions";
 import "./infrastructure-i18n";
 import examples from "../../../../../keel-v2-master-spec/04-cmdb/catalog-seed/infrastructure-model-examples.json";
@@ -53,6 +60,17 @@ function useCommandKey() {
   };
 }
 const identitySchema = z.object({
+  model_type: z.enum([
+    "server",
+    "switch",
+    "rack",
+    "gpu",
+    "baseboard",
+    "rack_scale_system",
+    "pdu",
+    "ups",
+    "other",
+  ]),
   name: z.string().trim().min(1),
   family: z.string(),
   manufacturer: z.string(),
@@ -63,11 +81,13 @@ const identitySchema = z.object({
 type Identity = z.infer<typeof identitySchema>;
 export function CatalogIdentityForm({
   modelId,
+  modelType,
   catalogScope,
   onClose,
   onCreated,
 }: {
   modelId?: string;
+  modelType?: ModelType;
   catalogScope: "global" | "tenant";
   onClose: () => void;
   onCreated: (id: string) => void;
@@ -79,6 +99,7 @@ export function CatalogIdentityForm({
   const form = useForm<Identity>({
     resolver: zodResolver(identitySchema),
     defaultValues: {
+      model_type: modelType,
       name: "",
       family: "",
       manufacturer: "",
@@ -104,7 +125,7 @@ export function CatalogIdentityForm({
       if (modelId) {
         const body = {
           name: v.name,
-          entity_scope: v.entity_scope,
+          entity_scope: modelScope(v.model_type),
           ...(v.form_factor ? { form_factor: v.form_factor } : {}),
           configuration_key: v.configuration_key,
         };
@@ -121,6 +142,7 @@ export function CatalogIdentityForm({
       }
       const body = {
         model_name: v.name,
+        model_type: v.model_type,
         manufacturer_id: v.manufacturer,
         catalog_scope: catalogScope,
         ...(v.family ? { product_family: v.family } : {}),
@@ -134,8 +156,8 @@ export function CatalogIdentityForm({
     },
     onSuccess: async (id) => {
       await cache.invalidateQueries({ queryKey: ["cmdb"] });
-      onCreated(id);
       onClose();
+      onCreated(id);
     },
   });
   const title = t(modelId ? "catalog.newVariant" : "catalog.newModel");
@@ -153,8 +175,42 @@ export function CatalogIdentityForm({
         </SheetHeader>
         <form
           className="space-y-5 p-6"
-          onSubmit={form.handleSubmit((v) => save.mutate(v))}
+          onSubmit={form.handleSubmit(
+            (v) => save.mutate(v),
+            () => form.setError("root", { message: t("catalog.required") }),
+          )}
         >
+          <Field
+            label={t("catalog.modelType")}
+            error={!!form.formState.errors.model_type}
+          >
+            <Controller
+              control={form.control}
+              name="model_type"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={!!modelId}
+                >
+                  <SelectTrigger aria-label={t("catalog.modelType")}>
+                    <SelectValue placeholder={t("catalog.chooseType")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {modelTypes.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {
+                          modelTypeLabel[type][
+                            t("catalog.languageIndex") === "en" ? 1 : 0
+                          ]
+                        }
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
           <Field
             label={t(modelId ? "catalog.variant" : "catalog.model")}
             error={!!form.formState.errors.name}
@@ -209,35 +265,6 @@ export function CatalogIdentityForm({
             </>
           ) : (
             <>
-              <Field label={t("catalog.templateScope")}>
-                <Controller
-                  control={form.control}
-                  name="entity_scope"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger aria-label={t("catalog.templateScope")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[
-                          "gpu_component",
-                          "baseboard",
-                          "server_system",
-                          "rack_scale_system",
-                          "switch_system",
-                          "rack",
-                          "pdu",
-                          "ups",
-                        ].map((v) => (
-                          <SelectItem key={v} value={v}>
-                            {t(["infra.scope_" + v, "catalog." + v])}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
               <Field label={t("catalog.formFactor")}>
                 <Input {...form.register("form_factor")} />
               </Field>
@@ -247,6 +274,11 @@ export function CatalogIdentityForm({
             </>
           )}
           <ErrorNotice error={save.error} />
+          {form.formState.errors.root && (
+            <p role="alert" className="text-sm text-destructive">
+              {form.formState.errors.root.message}
+            </p>
+          )}
           <div className="flex justify-end gap-3 border-t pt-5">
             <Button
               type="button"
@@ -398,11 +430,17 @@ const revisionSchema = z.object({
 type RevisionValues = z.infer<typeof revisionSchema>;
 export function CatalogRevisionForm({
   modelId,
+  modelType,
+  variantId,
+  editETag,
   base,
   onClose,
   onCreated,
 }: {
   modelId: string;
+  modelType: ModelType;
+  variantId?: string;
+  editETag?: string;
   base?: Revision;
   onClose: () => void;
   onCreated: (id: string) => void;
@@ -441,7 +479,12 @@ export function CatalogRevisionForm({
   });
   const [infrastructure, setInfrastructure] = useState<
     Infrastructure | undefined
-  >(base?.specification.infrastructure);
+  >(
+    base?.specification.infrastructure || {
+      schema_version: "cmdb.infrastructure.v1",
+      category: modelType,
+    },
+  );
   const [extensionSchema, setExtensionSchema] = useState(
     base?.specification.extension_schema_id || "",
   );
@@ -454,8 +497,8 @@ export function CatalogRevisionForm({
   const form = useForm<RevisionValues>({
     resolver: zodResolver(revisionSchema),
     defaultValues: {
-      variant_id: "",
-      revision_label: "",
+      variant_id: variantId || base?.variant_id || "",
+      revision_label: editETag ? base?.revision_label || "" : "R" + Date.now(),
       u_height: base?.specification.u_height?.toString() || "",
       width_mm: base?.specification.width_mm?.toString() || "",
       height_mm: base?.specification.height_mm?.toString() || "",
@@ -571,6 +614,48 @@ export function CatalogRevisionForm({
           })),
       ),
     );
+  };
+  const loadOfficial = (key: string) => {
+    const ex = officialConfigurations.find((x) => x.key === key);
+    if (!ex || ex.model_type !== modelType) return;
+    const spec =
+      ex.specification as components["schemas"]["CmdbModelSpecification"];
+    setInfrastructure(spec.infrastructure);
+    setExtensionSchema(spec.extension_schema_id || "");
+    setExtensionValues(JSON.stringify(spec.extensions || {}, null, 2));
+    for (const k of numericFields) form.setValue(k, String(spec[k] ?? ""));
+    form.setValue("gpu_form_factor", spec.gpu_form_factor || "");
+    form.setValue(
+      "mig_capable",
+      spec.mig_capable === undefined ? "" : spec.mig_capable ? "true" : "false",
+    );
+    componentRows.replace(
+      ex.component_templates.map((c) => ({
+        path: c.template_path,
+        type: c.component_type as RevisionValues["components"][number]["type"],
+        quantity: c.quantity,
+        slot: "",
+        model: "",
+      })),
+    );
+    slots.replace([]);
+    interfaces.replace([]);
+    setPortPage(0);
+    ports.replace(
+      ex.port_templates.map((p) => ({
+        path: p.template_path,
+        name: p.name,
+        kind: p.port_kind,
+        parent: "",
+        connector: p.connector,
+        breakouts: p.breakout_modes,
+        speeds: p.supported_speed_bps.map((n) => n / 1e9).join(", "),
+      })),
+    );
+    sources.replace([]);
+    form.setValue("source_url", ex.source_url);
+    form.setValue("source_title", ex.model_name + " official specifications");
+    form.setValue("source_revision", "official-2026-11-09");
   };
   const save = useMutation({
     mutationFn: async (v: RevisionValues) => {
@@ -689,7 +774,11 @@ export function CatalogRevisionForm({
         initial_state: infrastructure
           ? ("candidate" as const)
           : ("draft" as const),
-        origin_project_id: originProject ? scope[1] || undefined : undefined,
+        origin_project_id: editETag
+          ? base?.origin_project_id
+          : originProject
+            ? scope[1] || undefined
+            : undefined,
         based_on_revision_id: base?.model_revision_id,
         variant_id: v.variant_id,
         revision_label: v.revision_label,
@@ -700,6 +789,16 @@ export function CatalogRevisionForm({
         port_templates,
         source_evidence,
       };
+      if (editETag && base)
+        return unwrap(
+          await api.PUT("/cmdb/models/{modelId}/revisions/{revisionId}", {
+            params: {
+              path: { modelId, revisionId: base.model_revision_id },
+              header: { ...headers(body), "If-Match": editETag },
+            },
+            body,
+          }),
+        ).data.model_revision_id;
       return unwrap(
         await api.POST("/cmdb/models/{modelId}/revisions", {
           params: { path: { modelId }, header: headers(body) },
@@ -709,8 +808,8 @@ export function CatalogRevisionForm({
     },
     onSuccess: async (id) => {
       await cache.invalidateQueries({ queryKey: ["cmdb"] });
-      onCreated(id);
       onClose();
+      onCreated(id);
     },
   });
   const remove = (action: () => void) => (
@@ -767,23 +866,68 @@ export function CatalogRevisionForm({
       <SheetContent className="overflow-y-auto sm:max-w-4xl">
         <SheetHeader>
           <SheetTitle>
-            {t(base ? "catalog.copyRevision" : "catalog.newRevision")}
+            {t(
+              editETag
+                ? "catalog.editConfiguration"
+                : base
+                  ? "catalog.copyRevision"
+                  : "catalog.newRevision",
+            )}
           </SheetTitle>
           <SheetDescription>{t("catalog.completeEditorHelp")}</SheetDescription>
         </SheetHeader>
         <form
           className="space-y-7 p-6"
-          onSubmit={form.handleSubmit((v) => save.mutate(v))}
+          onSubmit={form.handleSubmit(
+            (v) => save.mutate(v),
+            () => form.setError("root", { message: t("catalog.required") }),
+          )}
         >
           <fieldset disabled={save.isPending} className="space-y-7">
             <section className="space-y-3 rounded-lg border p-4">
               <p className="text-sm text-muted-foreground">
                 {t("infra.exampleHelp")}
               </p>
+              <Select onValueChange={loadOfficial}>
+                <SelectTrigger aria-label={t("catalog.officialPreset")}>
+                  <SelectValue placeholder={t("catalog.officialPreset")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {officialConfigurations
+                    .filter((x) => x.model_type === modelType)
+                    .map((x) => (
+                      <SelectItem key={x.key} value={x.key}>
+                        {x.model_name} · {x.variant_name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
               <div className="flex flex-wrap gap-2">
+                {["server", "gpu", "baseboard"].includes(modelType) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      loadOfficial(
+                        modelType === "server"
+                          ? "dgx-b300"
+                          : modelType === "gpu"
+                            ? "b300-gpu"
+                            : "hgx-b300",
+                      )
+                    }
+                  >
+                    {modelType === "server"
+                      ? "DGX B300"
+                      : modelType === "gpu"
+                        ? "B300 GPU"
+                        : "HGX B300"}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={modelType !== "switch"}
                   onClick={() => applyExample("sn5610")}
                 >
                   NVIDIA SN5610
@@ -791,6 +935,7 @@ export function CatalogRevisionForm({
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={modelType !== "rack"}
                   onClick={() => applyExample("rack52u")}
                 >
                   52U
@@ -814,6 +959,7 @@ export function CatalogRevisionForm({
             />
             <InfrastructureProfile
               value={infrastructure}
+              lockedCategory={modelType}
               onChange={setInfrastructure}
             />
             <section className="grid gap-4 sm:grid-cols-2">
@@ -825,7 +971,11 @@ export function CatalogRevisionForm({
                   name="variant_id"
                   control={form.control}
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={!!variantId || !!editETag}
+                    >
                       <SelectTrigger aria-label={t("catalog.variant")}>
                         <SelectValue placeholder={t("catalog.variant")} />
                       </SelectTrigger>
@@ -862,85 +1012,96 @@ export function CatalogRevisionForm({
             <section className="space-y-4 border-t pt-5">
               <h3 className="font-semibold">{t("catalog.specs")}</h3>
               <div className="grid gap-4 sm:grid-cols-3">
-                {numericFields.map((k) => (
-                  <Field
-                    key={k}
-                    label={t("catalog." + k)}
-                    error={!!form.formState.errors[k]}
-                  >
-                    <Input
-                      type="number"
-                      min="0"
-                      step={
-                        k === "u_height"
-                          ? "0.5"
-                          : k === "gpu_memory_bytes"
-                            ? "1"
-                            : "any"
-                      }
-                      placeholder={t("catalog.unknown")}
-                      {...form.register(k)}
-                    />
-                  </Field>
-                ))}
-                <Field label={t("catalog.gpu_form_factor")}>
-                  <Controller
-                    name="gpu_form_factor"
-                    control={form.control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || "unknown"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "unknown" ? "" : v)
+                {numericFields
+                  .filter(
+                    (k) => k !== "gpu_memory_bytes" || modelType === "gpu",
+                  )
+                  .filter((k) => k !== "u_height" || modelType !== "rack")
+                  .map((k) => (
+                    <Field
+                      key={k}
+                      label={t("catalog." + k)}
+                      error={!!form.formState.errors[k]}
+                    >
+                      <Input
+                        type="number"
+                        min="0"
+                        step={
+                          k === "u_height"
+                            ? "0.5"
+                            : k === "gpu_memory_bytes"
+                              ? "1"
+                              : "any"
                         }
-                      >
-                        <SelectTrigger
-                          aria-label={t("catalog.gpu_form_factor")}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {["unknown", "sxm", "pcie", "other"].map((v) => (
-                            <SelectItem key={v} value={v}>
-                              {v === "unknown"
-                                ? t("catalog.unknown")
-                                : v.toUpperCase()}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </Field>
-                <Field label={t("catalog.mig_capable")}>
-                  <Controller
-                    name="mig_capable"
-                    control={form.control}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || "unknown"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "unknown" ? "" : v)
-                        }
-                      >
-                        <SelectTrigger aria-label={t("catalog.mig_capable")}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="unknown">
-                            {t("catalog.unknown")}
-                          </SelectItem>
-                          <SelectItem value="true">
-                            {t("catalog.yes")}
-                          </SelectItem>
-                          <SelectItem value="false">
-                            {t("catalog.no")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </Field>
+                        placeholder={t("catalog.unknown")}
+                        {...form.register(k)}
+                      />
+                    </Field>
+                  ))}
+                {modelType === "gpu" && (
+                  <>
+                    <Field label={t("catalog.gpu_form_factor")}>
+                      <Controller
+                        name="gpu_form_factor"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select
+                            value={field.value || "unknown"}
+                            onValueChange={(v) =>
+                              field.onChange(v === "unknown" ? "" : v)
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label={t("catalog.gpu_form_factor")}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {["unknown", "sxm", "pcie", "other"].map((v) => (
+                                <SelectItem key={v} value={v}>
+                                  {v === "unknown"
+                                    ? t("catalog.unknown")
+                                    : v.toUpperCase()}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </Field>
+                    <Field label={t("catalog.mig_capable")}>
+                      <Controller
+                        name="mig_capable"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select
+                            value={field.value || "unknown"}
+                            onValueChange={(v) =>
+                              field.onChange(v === "unknown" ? "" : v)
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label={t("catalog.mig_capable")}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="unknown">
+                                {t("catalog.unknown")}
+                              </SelectItem>
+                              <SelectItem value="true">
+                                {t("catalog.yes")}
+                              </SelectItem>
+                              <SelectItem value="false">
+                                {t("catalog.no")}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </Field>
+                  </>
+                )}
               </div>
             </section>
             <section className="space-y-4 border-t pt-5">
@@ -952,7 +1113,9 @@ export function CatalogRevisionForm({
                   onClick={() =>
                     componentRows.append({
                       path: "",
-                      type: "gpu",
+                      type: ["switch", "rack", "pdu", "ups"].includes(modelType)
+                        ? "psu"
+                        : "gpu",
                       quantity: 1,
                       slot: "",
                       model: "",
@@ -995,11 +1158,18 @@ export function CatalogRevisionForm({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {componentTypes.map((v) => (
-                                <SelectItem key={v} value={v}>
-                                  {v.toUpperCase()}
-                                </SelectItem>
-                              ))}
+                              {componentTypes
+                                .filter(
+                                  (v) =>
+                                    !["switch", "rack", "pdu", "ups"].includes(
+                                      modelType,
+                                    ) || !["gpu", "cpu", "memory"].includes(v),
+                                )
+                                .map((v) => (
+                                  <SelectItem key={v} value={v}>
+                                    {v.toUpperCase()}
+                                  </SelectItem>
+                                ))}
                             </SelectContent>
                           </Select>
                         )}
@@ -1095,24 +1265,31 @@ export function CatalogRevisionForm({
                           {t("catalog.supportedTypes")}
                         </legend>
                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                          {componentTypes.map((v) => (
-                            <label
-                              key={v}
-                              className="flex items-center gap-2 text-xs"
-                            >
-                              <Checkbox
-                                checked={field.value.includes(v)}
-                                onCheckedChange={(checked) =>
-                                  field.onChange(
-                                    checked
-                                      ? [...field.value, v]
-                                      : field.value.filter((x) => x !== v),
-                                  )
-                                }
-                              />
-                              {v.toUpperCase()}
-                            </label>
-                          ))}
+                          {componentTypes
+                            .filter(
+                              (v) =>
+                                !["switch", "rack", "pdu", "ups"].includes(
+                                  modelType,
+                                ) || !["gpu", "cpu", "memory"].includes(v),
+                            )
+                            .map((v) => (
+                              <label
+                                key={v}
+                                className="flex items-center gap-2 text-xs"
+                              >
+                                <Checkbox
+                                  checked={field.value.includes(v)}
+                                  onCheckedChange={(checked) =>
+                                    field.onChange(
+                                      checked
+                                        ? [...field.value, v]
+                                        : field.value.filter((x) => x !== v),
+                                    )
+                                  }
+                                />
+                                {v.toUpperCase()}
+                              </label>
+                            ))}
                         </div>
                       </fieldset>
                     )}
@@ -1337,6 +1514,11 @@ export function CatalogRevisionForm({
             </section>
           </fieldset>
           <ErrorNotice error={save.error} />
+          {form.formState.errors.root && (
+            <p role="alert" className="text-sm text-destructive">
+              {form.formState.errors.root.message}
+            </p>
+          )}
           {Object.keys(form.formState.errors).length > 0 && (
             <p role="alert" className="text-sm text-destructive">
               {t("catalog.checkFields")}

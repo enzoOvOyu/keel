@@ -1,0 +1,2799 @@
+[
+  {
+    "key": "h200-sxm",
+    "model_id": "9d856060-0c27-5ba5-84cb-9f66d5d81292",
+    "variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+    "model_type": "gpu",
+    "model_name": "H200 Tensor Core GPU",
+    "variant_name": "SXM",
+    "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "gpu_memory_bytes": 141000000000,
+      "gpu_form_factor": "sxm",
+      "mig_capable": true,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "gpu",
+        "maximum_power_w": 700,
+        "power_condition": "Configurable maximum GPU TDP; preliminary vendor specification"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "memory_technology": "HBM3e",
+        "memory_bandwidth_bytes_per_second": 4800000000000
+      }
+    },
+    "component_templates": [],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "9ec43d64-7f5e-56d4-893c-4f14f766f404"
+  },
+  {
+    "key": "h200-nvl",
+    "model_id": "9d856060-0c27-5ba5-84cb-9f66d5d81292",
+    "variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+    "model_type": "gpu",
+    "model_name": "H200 Tensor Core GPU",
+    "variant_name": "NVL (PCIe)",
+    "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "gpu_memory_bytes": 141000000000,
+      "gpu_form_factor": "pcie",
+      "mig_capable": true,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "gpu",
+        "maximum_power_w": 600,
+        "power_condition": "Configurable maximum GPU TDP; preliminary vendor specification"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "memory_technology": "HBM3e",
+        "memory_bandwidth_bytes_per_second": 4800000000000
+      }
+    },
+    "component_templates": [],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "a1233ac4-341c-5775-88a3-6c61be633e02"
+  },
+  {
+    "key": "hgx-h200",
+    "model_id": "e2e10cc6-73f2-51d6-b7bf-def26095378f",
+    "variant_id": "f031c1ec-fa75-5961-a9f1-bf95a0725100",
+    "model_type": "baseboard",
+    "model_name": "HGX H200 Baseboard",
+    "variant_name": "8-GPU SXM baseboard",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "baseboard"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "gpu_memory_total_bytes": 1128000000000,
+        "memory_technology": "HBM3e"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/H200",
+        "component_type": "gpu",
+        "quantity": 8
+      }
+    ],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "229f37dc-16ba-5fc1-b980-9e591d9e90e6"
+  },
+  {
+    "key": "hgx-b200",
+    "model_id": "d3944ba0-c16d-589a-a2d5-61ac6daf3f73",
+    "variant_id": "135f1105-b872-5dbd-b418-ba4696b3705a",
+    "model_type": "baseboard",
+    "model_name": "HGX B200 Baseboard",
+    "variant_name": "8-GPU SXM baseboard",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "baseboard"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "gpu_memory_total_bytes": 1440000000000,
+        "memory_technology": "HBM3e"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/B200",
+        "component_type": "gpu",
+        "quantity": 8
+      }
+    ],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "13e1f379-73ab-5a69-9726-9d08f6e669ac"
+  },
+  {
+    "key": "hgx-b300",
+    "model_id": "877a582b-5ba2-5997-ae45-16f8e58e00ec",
+    "variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+    "model_type": "baseboard",
+    "model_name": "HGX B300 Baseboard",
+    "variant_name": "8-GPU SXM baseboard",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "baseboard"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "gpu_memory_total_bytes": 2304000000000,
+        "memory_technology": "HBM3e"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/B300",
+        "component_type": "gpu",
+        "quantity": 8
+      },
+      {
+        "template_path": "network/ConnectX-8",
+        "component_type": "nic",
+        "quantity": 8
+      }
+    ],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "35d80a6f-52fd-595b-92ac-345970d440f3"
+  },
+  {
+    "key": "dgx-h200",
+    "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+    "variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+    "model_type": "server",
+    "model_name": "NVIDIA DGX H200 System",
+    "variant_name": "AC PSU reference configuration",
+    "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "u_height": 8,
+      "height_mm": 356,
+      "width_mm": 482.3,
+      "depth_mm": 897.1,
+      "weight_kg": 130.45,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "server",
+        "maximum_power_w": 10200,
+        "power_condition": "AC PSU reference; vendor system power consumption maximum",
+        "input_voltage_min_v": 200,
+        "input_voltage_max_v": 240
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "cpu_model": "Intel Xeon 8480C",
+        "system_memory_bytes": 2000000000000,
+        "gpu_memory_total_bytes": 1128000000000,
+        "power_redundancy": "4+2"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/H200",
+        "component_type": "gpu",
+        "quantity": 8
+      },
+      {
+        "template_path": "cpu/Intel-Xeon-8480C",
+        "component_type": "cpu",
+        "quantity": 2
+      },
+      {
+        "template_path": "interconnect/NVSwitch",
+        "component_type": "nvswitch",
+        "quantity": 4
+      },
+      {
+        "template_path": "storage/boot-1.92TB-M.2-NVMe",
+        "component_type": "drive",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/cache-3.84TB-U.2-NVMe",
+        "component_type": "drive",
+        "quantity": 8
+      },
+      {
+        "template_path": "power/AC-PSU",
+        "component_type": "psu",
+        "quantity": 6
+      },
+      {
+        "template_path": "network/ConnectX-7",
+        "component_type": "hca",
+        "quantity": 8
+      },
+      {
+        "template_path": "network/ConnectX-7-dual-port",
+        "component_type": "nic",
+        "quantity": 2
+      },
+      {
+        "template_path": "memory/DIMM",
+        "component_type": "memory",
+        "quantity": 32
+      }
+    ],
+    "port_templates": [
+      {
+        "template_path": "cluster/OSFP1",
+        "name": "Cluster OSFP 1",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP2",
+        "name": "Cluster OSFP 2",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP3",
+        "name": "Cluster OSFP 3",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP4",
+        "name": "Cluster OSFP 4",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3"
+  },
+  {
+    "key": "dgx-b200",
+    "model_id": "7b904901-3919-5db1-bf5d-418190ac78cb",
+    "variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+    "model_type": "server",
+    "model_name": "NVIDIA DGX B200 System",
+    "variant_name": "AC PSU reference configuration",
+    "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "u_height": 10,
+      "height_mm": 444,
+      "width_mm": 482.3,
+      "depth_mm": 897.1,
+      "weight_kg": 142.4,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "server",
+        "maximum_power_w": 14300,
+        "power_condition": "AC PSU reference; vendor system power consumption maximum",
+        "input_voltage_min_v": 200,
+        "input_voltage_max_v": 240
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "cpu_model": "Intel Xeon 8570",
+        "system_memory_bytes": 2000000000000,
+        "gpu_memory_total_bytes": 1440000000000,
+        "power_redundancy": "5+1"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/B200",
+        "component_type": "gpu",
+        "quantity": 8
+      },
+      {
+        "template_path": "cpu/Intel-Xeon-8570",
+        "component_type": "cpu",
+        "quantity": 2
+      },
+      {
+        "template_path": "interconnect/NVSwitch",
+        "component_type": "nvswitch",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/boot-1.92TB-M.2-NVMe",
+        "component_type": "drive",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/cache-3.84TB-U.2-NVMe",
+        "component_type": "drive",
+        "quantity": 8
+      },
+      {
+        "template_path": "power/AC-PSU",
+        "component_type": "psu",
+        "quantity": 6
+      },
+      {
+        "template_path": "network/ConnectX-7",
+        "component_type": "hca",
+        "quantity": 8
+      },
+      {
+        "template_path": "network/BlueField-3-dual-port",
+        "component_type": "dpu",
+        "quantity": 2
+      },
+      {
+        "template_path": "memory/DIMM",
+        "component_type": "memory",
+        "quantity": 32
+      }
+    ],
+    "port_templates": [
+      {
+        "template_path": "cluster/OSFP1",
+        "name": "Cluster OSFP 1",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP2",
+        "name": "Cluster OSFP 2",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP3",
+        "name": "Cluster OSFP 3",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP4",
+        "name": "Cluster OSFP 4",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0"
+  },
+  {
+    "key": "dgx-b300",
+    "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+    "variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+    "model_type": "server",
+    "model_name": "NVIDIA DGX B300 System",
+    "variant_name": "AC PSU reference configuration",
+    "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "u_height": 10,
+      "height_mm": 442,
+      "width_mm": 482.6,
+      "depth_mm": 904.2,
+      "weight_kg": 168,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "server",
+        "power_condition": "AC PSU reference; vendor system power consumption (not DC busbar configuration)",
+        "input_voltage_min_v": 200,
+        "input_voltage_max_v": 240
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "cpu_model": "Intel Xeon Platinum 6776P",
+        "system_memory_bytes": 2000000000000,
+        "gpu_memory_total_bytes": 2304000000000,
+        "power_redundancy": "N+N"
+      },
+      "power_w": 14500
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/B300",
+        "component_type": "gpu",
+        "quantity": 8
+      },
+      {
+        "template_path": "cpu/Intel-Xeon-Platinum-6776P",
+        "component_type": "cpu",
+        "quantity": 2
+      },
+      {
+        "template_path": "interconnect/NVSwitch",
+        "component_type": "nvswitch",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/boot-1.92TB-M.2-NVMe",
+        "component_type": "drive",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/cache-3.84TB-E1.S-NVMe",
+        "component_type": "drive",
+        "quantity": 8
+      },
+      {
+        "template_path": "power/AC-PSU",
+        "component_type": "psu",
+        "quantity": 12
+      },
+      {
+        "template_path": "network/ConnectX-8",
+        "component_type": "hca",
+        "quantity": 8
+      },
+      {
+        "template_path": "network/BlueField-3-dual-port",
+        "component_type": "dpu",
+        "quantity": 2
+      }
+    ],
+    "port_templates": [
+      {
+        "template_path": "cluster/OSFP1",
+        "name": "Cluster OSFP 1",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP2",
+        "name": "Cluster OSFP 2",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP3",
+        "name": "Cluster OSFP 3",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP4",
+        "name": "Cluster OSFP 4",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP5",
+        "name": "Cluster OSFP 5",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP6",
+        "name": "Cluster OSFP 6",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP7",
+        "name": "Cluster OSFP 7",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "cluster/OSFP8",
+        "name": "Cluster OSFP 8",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "db412bc9-1a1e-5d09-9e50-292a66d9e57f"
+  },
+  {
+    "key": "b300-gpu",
+    "model_id": "098fe032-8b70-56fa-a73b-b839df9ee32e",
+    "variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+    "model_type": "gpu",
+    "model_name": "B300 Tensor Core GPU",
+    "variant_name": "SXM reference",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "gpu_memory_bytes": 288000000000,
+      "gpu_form_factor": "sxm",
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "gpu"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "memory_technology": "HBM3e",
+        "memory_bandwidth_bytes_per_second": 8000000000000
+      }
+    },
+    "component_templates": [],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "7745ac1e-997d-5e70-897c-112e16b88d5d"
+  },
+  {
+    "key": "gb200",
+    "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+    "variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+    "model_type": "rack_scale_system",
+    "model_name": "DGX GB200 NVL72",
+    "variant_name": "NVL72 reference rack",
+    "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "rack_scale_system"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "compute-trays",
+        "component_type": "tray_module",
+        "quantity": 18
+      },
+      {
+        "template_path": "switch-trays",
+        "component_type": "tray_module",
+        "quantity": 9
+      },
+      {
+        "template_path": "gpu/Blackwell",
+        "component_type": "gpu",
+        "quantity": 72
+      },
+      {
+        "template_path": "cpu/Grace",
+        "component_type": "cpu",
+        "quantity": 36
+      }
+    ],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9"
+  },
+  {
+    "key": "gb300",
+    "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+    "variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+    "model_type": "rack_scale_system",
+    "model_name": "GB300 NVL72",
+    "variant_name": "NVL72 reference rack",
+    "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "rack_scale_system"
+      },
+      "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
+      "extensions": {
+        "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "compute-trays",
+        "component_type": "tray_module",
+        "quantity": 18
+      },
+      {
+        "template_path": "switch-trays",
+        "component_type": "tray_module",
+        "quantity": 9
+      },
+      {
+        "template_path": "gpu/Blackwell",
+        "component_type": "gpu",
+        "quantity": 72
+      },
+      {
+        "template_path": "cpu/Grace",
+        "component_type": "cpu",
+        "quantity": 36
+      }
+    ],
+    "port_templates": [],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "model_revision_id": "fb735243-f20e-58dc-b32a-21a19a43b522"
+  },
+  {
+    "key": "sn5610",
+    "model_id": "539c94cc-356b-5a09-958c-0b7ad1ca719f",
+    "variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+    "model_type": "switch",
+    "model_name": "NVIDIA SN5610",
+    "variant_name": "64 OSFP + 2 SFP28 reference",
+    "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+    "captured_at": "2026-11-09T00:00:00Z",
+    "specification": {
+      "u_height": 2,
+      "height_mm": 88,
+      "width_mm": 438,
+      "depth_mm": 775,
+      "weight_kg": 26.9,
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-4",
+        "switch_capacity_bps": 51200000000000,
+        "input_voltage_min_v": 200,
+        "input_voltage_max_v": 240,
+        "typical_power_w": 900,
+        "power_condition": "ATIS typical with passive cables; optical configuration consumption differs"
+      }
+    },
+    "component_templates": [],
+    "port_templates": [
+      {
+        "template_path": "ports/1",
+        "name": "Port 1",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/2",
+        "name": "Port 2",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/3",
+        "name": "Port 3",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/4",
+        "name": "Port 4",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/5",
+        "name": "Port 5",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/6",
+        "name": "Port 6",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/7",
+        "name": "Port 7",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/8",
+        "name": "Port 8",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/9",
+        "name": "Port 9",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/10",
+        "name": "Port 10",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/11",
+        "name": "Port 11",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/12",
+        "name": "Port 12",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/13",
+        "name": "Port 13",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/14",
+        "name": "Port 14",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/15",
+        "name": "Port 15",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/16",
+        "name": "Port 16",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/17",
+        "name": "Port 17",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/18",
+        "name": "Port 18",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/19",
+        "name": "Port 19",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/20",
+        "name": "Port 20",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/21",
+        "name": "Port 21",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/22",
+        "name": "Port 22",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/23",
+        "name": "Port 23",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/24",
+        "name": "Port 24",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/25",
+        "name": "Port 25",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/26",
+        "name": "Port 26",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/27",
+        "name": "Port 27",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/28",
+        "name": "Port 28",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/29",
+        "name": "Port 29",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/30",
+        "name": "Port 30",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/31",
+        "name": "Port 31",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/32",
+        "name": "Port 32",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/33",
+        "name": "Port 33",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/34",
+        "name": "Port 34",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/35",
+        "name": "Port 35",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/36",
+        "name": "Port 36",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/37",
+        "name": "Port 37",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/38",
+        "name": "Port 38",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/39",
+        "name": "Port 39",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/40",
+        "name": "Port 40",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/41",
+        "name": "Port 41",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/42",
+        "name": "Port 42",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/43",
+        "name": "Port 43",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/44",
+        "name": "Port 44",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/45",
+        "name": "Port 45",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/46",
+        "name": "Port 46",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/47",
+        "name": "Port 47",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/48",
+        "name": "Port 48",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/49",
+        "name": "Port 49",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/50",
+        "name": "Port 50",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/51",
+        "name": "Port 51",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/52",
+        "name": "Port 52",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/53",
+        "name": "Port 53",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/54",
+        "name": "Port 54",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/55",
+        "name": "Port 55",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/56",
+        "name": "Port 56",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/57",
+        "name": "Port 57",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/58",
+        "name": "Port 58",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/59",
+        "name": "Port 59",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/60",
+        "name": "Port 60",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/61",
+        "name": "Port 61",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/62",
+        "name": "Port 62",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/63",
+        "name": "Port 63",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/64",
+        "name": "Port 64",
+        "port_kind": "ethernet",
+        "connector": "OSFP",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          50000000000,
+          100000000000,
+          200000000000,
+          400000000000,
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Cumulus Linux 5.18; https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "ports/65",
+        "name": "Port 65",
+        "port_kind": "ethernet",
+        "connector": "SFP28",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          1000000000,
+          10000000000,
+          25000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "ports/66",
+        "name": "Port 66",
+        "port_kind": "ethernet",
+        "connector": "SFP28",
+        "component_template_ref": null,
+        "supported_speed_bps": [
+          1000000000,
+          10000000000,
+          25000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "additional_sources": [
+      {
+        "url": "https://networking-docs.nvidia.com/sn5000hw/introduction",
+        "title": "NVIDIA SN5000 Hardware Manual — system port inventory",
+        "revision": "retrieved-2026-11-09"
+      },
+      {
+        "url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "title": "NVIDIA Cumulus Linux 5.18 — switch port capabilities",
+        "revision": "5.18"
+      }
+    ],
+    "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7"
+  }
+]

@@ -74,8 +74,10 @@ const textFields = ["switch_asic", "airflow", "power_condition", "outlet_type"];
 export function InfrastructureProfile({
   value,
   onChange,
+  lockedCategory,
 }: {
   value?: Infrastructure;
+  lockedCategory?: Infrastructure["category"];
   onChange?: (p: Infrastructure | undefined) => void;
 }) {
   const { i18n, t } = useTranslation();
@@ -89,7 +91,15 @@ export function InfrastructureProfile({
           .map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-muted-foreground">{label(k)}</dt>
-              <dd className="mt-1 break-words text-sm">{k==="category"?t("cm."+String(v),{defaultValue:String(v).toUpperCase()}):k==="switch_capacity_bps"?Number(v).toLocaleString():String(v)}</dd>
+              <dd className="mt-1 break-words text-sm">
+                {k === "category"
+                  ? t("cm." + String(v), {
+                      defaultValue: String(v).toUpperCase(),
+                    })
+                  : k === "switch_capacity_bps"
+                    ? Number(v).toLocaleString()
+                    : String(v)}
+              </dd>
             </div>
           ))}
       </dl>
@@ -102,6 +112,7 @@ export function InfrastructureProfile({
       <Field label={label("category")}>
         <Select
           value={value?.category || "unknown"}
+          disabled={!!lockedCategory}
           onValueChange={(v) =>
             onChange(
               v === "unknown"
@@ -121,6 +132,8 @@ export function InfrastructureProfile({
               "unknown",
               "server",
               "gpu",
+              "baseboard",
+              "rack_scale_system",
               "switch",
               "rack",
               "pdu",

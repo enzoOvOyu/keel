@@ -144,7 +144,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if len(manufacturers["items"].([]any)) < 2 {
 		t.Fatal("manufacturer dictionary missing")
 	}
-	modelBody := map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_name": "Private server", "product_family": "Private platform", "catalog_scope": "tenant"}
+	modelBody := map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": "other", "model_name": "Private server", "product_family": "Private platform", "catalog_scope": "tenant"}
 	model := call(owner, "POST", "/cmdb/models", modelBody, "model-1", 0, 201)["data"].(map[string]any)
 	modelID := model["model_id"].(string)
 	replayModel := call(owner, "POST", "/cmdb/models", modelBody, "model-1", 0, 201)["data"].(map[string]any)
@@ -456,7 +456,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	}
 	for _, kind := range []string{"sn5610", "rack52u"} {
 		sample := samples[kind]
-		newModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_name": kind, "catalog_scope": "tenant"}, "infra-model-"+kind, 0, 201)["data"].(map[string]any)["model_id"].(string)
+		newModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": "other", "model_name": kind, "catalog_scope": "tenant"}, "infra-model-"+kind, 0, 201)["data"].(map[string]any)["model_id"].(string)
 		variant := call(owner, "POST", "/cmdb/models/"+newModel+"/variants", map[string]any{"name": "evidence-backed", "entity_scope": "infrastructure"}, "infra-variant-"+kind, 0, 201)["data"].(map[string]any)["variant_id"].(string)
 		spec := sample["specification"].(map[string]any)
 		ports := sample["port_templates"].([]any)
@@ -615,5 +615,31 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		item["observed_at"] = now
 		call(owner, "POST", path, batch, "obs-first", 0, 403)
 	})
+
+	// Type ownership and mutable configuration editing are enforced independently of the UI.
+	typedModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_name": "Typed server", "model_type": "server", "catalog_scope": "tenant"}, "typed-model", 0, 201)["data"].(map[string]any)["model_id"].(string)
+	call(owner, "POST", "/cmdb/models/"+typedModel+"/variants", map[string]any{"name": "wrong", "entity_scope": "switch_system"}, "typed-wrong-variant", 0, 422)
+	typedVariant := call(owner, "POST", "/cmdb/models/"+typedModel+"/variants", map[string]any{"name": "server configuration", "entity_scope": "server_system"}, "typed-variant", 0, 201)["data"].(map[string]any)["variant_id"].(string)
+	typedBody := map[string]any{"variant_id": typedVariant, "revision_label": "editable", "specification": map[string]any{"infrastructure": map[string]any{"schema_version": "cmdb.infrastructure.v1", "category": "switch"}}, "source_evidence": []any{map[string]any{"field_path": "specification.u_height", "source_url": "urn:keel:typed-fixture", "source_title": "Typed fixture", "source_revision": "1", "applicable_variant_id": typedVariant, "captured_at": now, "review_state": "draft"}}}
+	call(owner, "POST", "/cmdb/models/"+typedModel+"/revisions", typedBody, "typed-wrong-profile", 0, 422)
+	typedBody["specification"] = map[string]any{"u_height": 2}
+	typedRevision := call(owner, "POST", "/cmdb/models/"+typedModel+"/revisions", typedBody, "typed-draft", 0, 201)["data"].(map[string]any)["model_revision_id"].(string)
+	editPath := "/cmdb/models/" + typedModel + "/revisions/" + typedRevision
+	call(owner, "GET", editPath, nil, "", 0, 200)
+	oldTag := lastETag
+	typedBody["specification"] = map[string]any{"u_height": 4}
+	editedConfig := call(owner, "PUT", editPath, typedBody, "typed-edit", oldTag, 200)["data"].(map[string]any)
+	if editedConfig["model_revision_id"] != typedRevision || editedConfig["specification"].(map[string]any)["u_height"] != float64(4) {
+		t.Fatal("draft edit did not update exact revision")
+	}
+	call(owner, "PUT", editPath, typedBody, "typed-edit", oldTag, 200)
+	call(owner, "PUT", editPath, typedBody, "typed-edit-stale", oldTag, 412)
+	call(foreign, "PUT", editPath, typedBody, "typed-edit-foreign", oldTag, 404)
+	exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, typedRevision, owner)
+	call(owner, "GET", editPath, nil, "", 0, 200)
+	call(owner, "PUT", editPath, typedBody, "typed-edit-published", lastETag, 409)
+	if _, err := pool.Exec(ctx, `INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope,tenant_id) VALUES($1,$2,'wrong DB category','rack','tenant',$3)`, uuid.New(), typedModel, tenant); err == nil {
+		t.Fatal("database accepted mismatched configuration")
+	}
 
 }

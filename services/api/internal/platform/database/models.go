@@ -434,6 +434,7 @@ type CmdbProductModel struct {
 	TenantID       pgtype.UUID
 	OwnerScope     pgtype.UUID
 	CreatedAt      pgtype.Timestamptz
+	ModelType      string
 }
 
 type CmdbProjectCiAssignment struct {

@@ -21,7 +21,7 @@ func infrastructureIssues(in contract.CmdbModelRevision) []contract.CmdbModelPre
 		var v map[string]any
 		_ = json.Unmarshal(raw, &v)
 		category := string(profile.Category)
-		if profile.SchemaVersion != "cmdb.infrastructure.v1" || !strings.Contains("|server|gpu|switch|rack|pdu|ups|other|", "|"+category+"|") {
+		if profile.SchemaVersion != "cmdb.infrastructure.v1" || !strings.Contains("|server|gpu|switch|rack|pdu|ups|other|baseboard|rack_scale_system|", "|"+category+"|") {
 			issue("specification.infrastructure", "Unsupported profile category or schema version")
 		}
 		for k, val := range v {

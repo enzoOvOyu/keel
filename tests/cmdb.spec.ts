@@ -114,6 +114,8 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
   const now = new Date().toISOString();
   await page.goto(base + "/cmdb/models?catalog=tenant");
   await page.getByRole("button", { name: "新建型号", exact: true }).click();
+  await page.getByRole("combobox", { name: "型号类型", exact: true }).click();
+  await page.getByRole("option", { name: "服务器", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByLabel("型号", { exact: true })
@@ -128,24 +130,23 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
     .getByRole("button", { name: "新建型号", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: modelName, exact: true }),
+    page
+      .getByRole("dialog")
+      .getByRole("heading", { name: "新增配置", exact: true }),
   ).toBeVisible();
-  const model = { model_id: page.url().split("/").at(-1)! };
-  await page.getByRole("button", { name: "新增变体", exact: true }).click();
+  const model = { model_id: new URL(page.url()).pathname.split("/").at(-1)! };
+
   await page
     .getByRole("dialog")
-    .getByLabel("变体", { exact: true })
+    .getByLabel("配置", { exact: true })
     .fill("8 GPU fixture");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "新增变体", exact: true })
+    .getByRole("button", { name: "新增配置", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "新建草稿版本", exact: true }).click();
-  await page.getByRole("combobox", { name: "变体", exact: true }).click();
-  await page
-    .getByRole("option", { name: "8 GPU fixture", exact: true })
-    .click();
+  await expect(
+    page.getByRole("dialog").getByLabel("版本", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("dialog").getByLabel("版本", { exact: true }).fill("R1");
   await page.getByLabel("占用高度（U）", { exact: true }).fill("2");
   await page.getByRole("button", { name: "添加组件", exact: true }).click();
@@ -231,7 +232,7 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
   await editor.getByLabel("资料版本", { exact: true }).last().fill("R1");
   await editor
     .getByRole("checkbox", {
-      name: "我已核对这些来源适用于本次选择的变体与模板",
+      name: "我已核对这些来源适用于本次选择的配置与模板",
       exact: true,
     })
     .check();
@@ -262,6 +263,11 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
   await expect(
     page.getByText("Synthetic acceptance BOM").first(),
   ).toBeVisible();
+  await page.getByRole("button", { name: "提交审核", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "提交审核", exact: true })
+    .click();
   await page.getByRole("button", { name: "确认并发布", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -343,7 +349,7 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
     ),
   ).toBeTruthy();
   const copied = page.getByRole("dialog");
-  await copied.getByRole("combobox", { name: "变体", exact: true }).click();
+  await copied.getByRole("combobox", { name: "配置", exact: true }).click();
   await page
     .getByRole("option", { name: "8 GPU fixture", exact: true })
     .click();
@@ -366,7 +372,7 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
   }
   await copied
     .getByRole("checkbox", {
-      name: "我已核对这些来源适用于本次选择的变体与模板",
+      name: "我已核对这些来源适用于本次选择的配置与模板",
       exact: true,
     })
     .check();
@@ -374,6 +380,11 @@ test("CMDB catalog evidence, publish and expected model binding", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const revision2 = new URL(page.url()).searchParams.get("revision");
   expect(revision2).toBeTruthy();
+  await page.getByRole("button", { name: "提交审核", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "提交审核", exact: true })
+    .click();
   await page.getByRole("button", { name: "确认并发布", exact: true }).click();
   await page
     .getByRole("dialog")

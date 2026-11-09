@@ -2001,7 +2001,11 @@ export interface paths {
          * @description Read this exact Revision, including typed templates and evidence. Never resolve latest. ETag pins content and lifecycle state.
          */
         get: operations["cmdbGetModelRevision"];
-        put?: never;
+        /**
+         * 编辑未发布配置 / Edit unpublished configuration
+         * @description Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+         */
+        put: operations["cmdbUpdateModelRevision"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3027,6 +3031,11 @@ export interface components {
         CmdbModelExtensionSchemaResponse: {
             data: components["schemas"]["CmdbModelExtensionSchema"];
         };
+        /**
+         * @description Stable engineering category inherited by every configuration and revision.
+         * @enum {string}
+         */
+        CmdbModelType: "server" | "switch" | "rack" | "gpu" | "baseboard" | "rack_scale_system" | "pdu" | "ups" | "other";
         CmdbModel: {
             /** Format: uuid */
             model_id: string;
@@ -3040,6 +3049,7 @@ export interface components {
             tenant_id?: string;
             /** Format: uuid */
             latest_revision_id?: string;
+            model_type: components["schemas"]["CmdbModelType"];
         };
         CmdbModelVariant: {
             name: string;
@@ -3938,6 +3948,7 @@ export interface components {
             /** Format: uuid */
             tenant_id?: string;
             description?: string;
+            model_type: components["schemas"]["CmdbModelType"];
         };
         CmdbModelResponse: {
             data: components["schemas"]["CmdbModel"];
@@ -3962,7 +3973,7 @@ export interface components {
             /** @enum {string} */
             schema_version: "cmdb.infrastructure.v1";
             /** @enum {string} */
-            category: "server" | "gpu" | "switch" | "rack" | "pdu" | "ups" | "other";
+            category: "server" | "gpu" | "switch" | "rack" | "pdu" | "ups" | "other" | "baseboard" | "rack_scale_system";
             switch_asic?: string;
             airflow?: string;
             power_condition?: string;
@@ -10363,6 +10374,49 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    /** @description Opaque revision state/content token; pass unchanged to If-Match. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbModelRevisionResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbUpdateModelRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                modelId: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbModelRevisionCreate"];
+            };
+        };
         responses: {
             /** @description Success */
             200: {

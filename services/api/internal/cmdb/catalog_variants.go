@@ -65,6 +65,13 @@ func (s *Service) createVariant(w http.ResponseWriter, r *http.Request) error {
 	if in.Name == "" || in.EntityScope == "" {
 		return iam.Invalid
 	}
+	expectedScope := map[string]string{"server": "server_system", "gpu": "gpu_component", "switch": "switch_system"}[string(model.ModelType)]
+	if expectedScope == "" {
+		expectedScope = string(model.ModelType)
+	}
+	if model.ModelType != "other" && in.EntityScope != expectedScope {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Configuration type must inherit the model type")
+	}
 	configuration := ""
 	if in.ConfigurationKey != nil {
 		configuration = strings.TrimSpace(*in.ConfigurationKey)

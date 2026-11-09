@@ -1014,18 +1014,22 @@ func (e CmdbIdentityLookupResponseOutcome) Valid() bool {
 
 // Defines values for CmdbInfrastructureProfileCategory.
 const (
-	CmdbInfrastructureProfileCategoryGpu    CmdbInfrastructureProfileCategory = "gpu"
-	CmdbInfrastructureProfileCategoryOther  CmdbInfrastructureProfileCategory = "other"
-	CmdbInfrastructureProfileCategoryPdu    CmdbInfrastructureProfileCategory = "pdu"
-	CmdbInfrastructureProfileCategoryRack   CmdbInfrastructureProfileCategory = "rack"
-	CmdbInfrastructureProfileCategoryServer CmdbInfrastructureProfileCategory = "server"
-	CmdbInfrastructureProfileCategorySwitch CmdbInfrastructureProfileCategory = "switch"
-	CmdbInfrastructureProfileCategoryUps    CmdbInfrastructureProfileCategory = "ups"
+	CmdbInfrastructureProfileCategoryBaseboard       CmdbInfrastructureProfileCategory = "baseboard"
+	CmdbInfrastructureProfileCategoryGpu             CmdbInfrastructureProfileCategory = "gpu"
+	CmdbInfrastructureProfileCategoryOther           CmdbInfrastructureProfileCategory = "other"
+	CmdbInfrastructureProfileCategoryPdu             CmdbInfrastructureProfileCategory = "pdu"
+	CmdbInfrastructureProfileCategoryRack            CmdbInfrastructureProfileCategory = "rack"
+	CmdbInfrastructureProfileCategoryRackScaleSystem CmdbInfrastructureProfileCategory = "rack_scale_system"
+	CmdbInfrastructureProfileCategoryServer          CmdbInfrastructureProfileCategory = "server"
+	CmdbInfrastructureProfileCategorySwitch          CmdbInfrastructureProfileCategory = "switch"
+	CmdbInfrastructureProfileCategoryUps             CmdbInfrastructureProfileCategory = "ups"
 )
 
 // Valid indicates whether the value is a known member of the CmdbInfrastructureProfileCategory enum.
 func (e CmdbInfrastructureProfileCategory) Valid() bool {
 	switch e {
+	case CmdbInfrastructureProfileCategoryBaseboard:
+		return true
 	case CmdbInfrastructureProfileCategoryGpu:
 		return true
 	case CmdbInfrastructureProfileCategoryOther:
@@ -1033,6 +1037,8 @@ func (e CmdbInfrastructureProfileCategory) Valid() bool {
 	case CmdbInfrastructureProfileCategoryPdu:
 		return true
 	case CmdbInfrastructureProfileCategoryRack:
+		return true
+	case CmdbInfrastructureProfileCategoryRackScaleSystem:
 		return true
 	case CmdbInfrastructureProfileCategoryServer:
 		return true
@@ -1381,6 +1387,45 @@ func (e CmdbModelSpecificationGpuFormFactor) Valid() bool {
 	case CmdbModelSpecificationGpuFormFactorPcie:
 		return true
 	case CmdbModelSpecificationGpuFormFactorSxm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelType.
+const (
+	CmdbModelTypeBaseboard       CmdbModelType = "baseboard"
+	CmdbModelTypeGpu             CmdbModelType = "gpu"
+	CmdbModelTypeOther           CmdbModelType = "other"
+	CmdbModelTypePdu             CmdbModelType = "pdu"
+	CmdbModelTypeRack            CmdbModelType = "rack"
+	CmdbModelTypeRackScaleSystem CmdbModelType = "rack_scale_system"
+	CmdbModelTypeServer          CmdbModelType = "server"
+	CmdbModelTypeSwitch          CmdbModelType = "switch"
+	CmdbModelTypeUps             CmdbModelType = "ups"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelType enum.
+func (e CmdbModelType) Valid() bool {
+	switch e {
+	case CmdbModelTypeBaseboard:
+		return true
+	case CmdbModelTypeGpu:
+		return true
+	case CmdbModelTypeOther:
+		return true
+	case CmdbModelTypePdu:
+		return true
+	case CmdbModelTypeRack:
+		return true
+	case CmdbModelTypeRackScaleSystem:
+		return true
+	case CmdbModelTypeServer:
+		return true
+	case CmdbModelTypeSwitch:
+		return true
+	case CmdbModelTypeUps:
 		return true
 	default:
 		return false
@@ -4150,8 +4195,11 @@ type CmdbModel struct {
 	ManufacturerId   openapi_types.UUID    `json:"manufacturer_id"`
 	ModelId          openapi_types.UUID    `json:"model_id"`
 	ModelName        string                `json:"model_name"`
-	ProductFamily    *string               `json:"product_family,omitempty"`
-	TenantId         *openapi_types.UUID   `json:"tenant_id,omitempty"`
+
+	// ModelType Stable engineering category inherited by every configuration and revision.
+	ModelType     CmdbModelType       `json:"model_type"`
+	ProductFamily *string             `json:"product_family,omitempty"`
+	TenantId      *openapi_types.UUID `json:"tenant_id,omitempty"`
 }
 
 // CmdbModelCatalogScope defines model for CmdbModel.CatalogScope.
@@ -4184,8 +4232,11 @@ type CmdbModelCreate struct {
 	Description    *string                     `json:"description,omitempty"`
 	ManufacturerId openapi_types.UUID          `json:"manufacturer_id"`
 	ModelName      string                      `json:"model_name"`
-	ProductFamily  *string                     `json:"product_family,omitempty"`
-	TenantId       *openapi_types.UUID         `json:"tenant_id,omitempty"`
+
+	// ModelType Stable engineering category inherited by every configuration and revision.
+	ModelType     CmdbModelType       `json:"model_type"`
+	ProductFamily *string             `json:"product_family,omitempty"`
+	TenantId      *openapi_types.UUID `json:"tenant_id,omitempty"`
 }
 
 // CmdbModelCreateCatalogScope defines model for CmdbModelCreate.CatalogScope.
@@ -4398,6 +4449,9 @@ type CmdbModelSpecification struct {
 
 // CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
 type CmdbModelSpecificationGpuFormFactor string
+
+// CmdbModelType Stable engineering category inherited by every configuration and revision.
+type CmdbModelType string
 
 // CmdbModelVariant defines model for CmdbModelVariant.
 type CmdbModelVariant struct {
@@ -5925,6 +5979,17 @@ type CmdbCreateModelRevisionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbUpdateModelRevisionParams defines parameters for CmdbUpdateModelRevision.
+type CmdbUpdateModelRevisionParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // CmdbPreviewModelRevisionParams defines parameters for CmdbPreviewModelRevision.
 type CmdbPreviewModelRevisionParams struct {
 	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
@@ -6318,6 +6383,9 @@ type CmdbCreateModelJSONRequestBody = CmdbModelCreate
 
 // CmdbCreateModelRevisionJSONRequestBody defines body for CmdbCreateModelRevision for application/json ContentType.
 type CmdbCreateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
+
+// CmdbUpdateModelRevisionJSONRequestBody defines body for CmdbUpdateModelRevision for application/json ContentType.
+type CmdbUpdateModelRevisionJSONRequestBody = CmdbModelRevisionCreate
 
 // CmdbTransitionModelRevisionJSONRequestBody defines body for CmdbTransitionModelRevision for application/json ContentType.
 type CmdbTransitionModelRevisionJSONRequestBody = CmdbModelRevisionTransition
@@ -8212,6 +8280,24 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbGetModelRevision` operationId).
 	CmdbGetModelRevision(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbUpdateModelRevisionWithBody 编辑未发布配置 / Edit unpublished configuration
+	//
+	// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+	CmdbUpdateModelRevisionWithBody(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbUpdateModelRevision 编辑未发布配置 / Edit unpublished configuration
+	//
+	// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+	CmdbUpdateModelRevision(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, body CmdbUpdateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbPreviewModelRevision Preview expected structure and optional asset binding impact without writes
 	//
 	// Read-only paginated expansion using the same Domain Service logic as binding. Without asset_id, preview templates for publication. With asset_id, require cmdb.assets.update on the asset plus catalog read, compare against its current expected binding, and report create/update/retain/remove without altering observed/verified facts or creating physical CIs. Return asset_revision for binding If-Match and model_etag for publication If-Match. Cursor pins model content/lifecycle, asset revision and authorization/filter scope; changes return 409. quantity is expanded instance count; interfaces/ports under component templates multiply by component quantity. Publication requires field-level approved evidence; report concrete issues without filling unknown facts. Preview never reserves identifiers or writes data.
@@ -9365,6 +9451,44 @@ func (c *Client) CmdbCreateModelRevision(ctx context.Context, modelId openapi_ty
 // Corresponds with GET /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbGetModelRevision` operationId).
 func (c *Client) CmdbGetModelRevision(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetModelRevisionRequest(c.Server, modelId, revisionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbUpdateModelRevisionWithBody 编辑未发布配置 / Edit unpublished configuration
+//
+// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+func (c *Client) CmdbUpdateModelRevisionWithBody(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbUpdateModelRevisionRequestWithBody(c.Server, modelId, revisionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbUpdateModelRevision 编辑未发布配置 / Edit unpublished configuration
+//
+// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+func (c *Client) CmdbUpdateModelRevision(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, body CmdbUpdateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbUpdateModelRevisionRequest(c.Server, modelId, revisionId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13483,6 +13607,91 @@ func NewCmdbGetModelRevisionRequest(server string, modelId openapi_types.UUID, r
 	return req, nil
 }
 
+// NewCmdbUpdateModelRevisionRequest calls the generic CmdbUpdateModelRevision builder with application/json body
+func NewCmdbUpdateModelRevisionRequest(server string, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, body CmdbUpdateModelRevisionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbUpdateModelRevisionRequestWithBody(server, modelId, revisionId, params, "application/json", bodyReader)
+}
+
+// NewCmdbUpdateModelRevisionRequestWithBody constructs an http.Request for the CmdbUpdateModelRevision method, with any body, and a specified content type
+func NewCmdbUpdateModelRevisionRequestWithBody(server string, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "modelId", modelId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "revisionId", revisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/models/%s/revisions/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbPreviewModelRevisionRequest constructs an http.Request for the CmdbPreviewModelRevision method
 func NewCmdbPreviewModelRevisionRequest(server string, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbPreviewModelRevisionParams) (*http.Request, error) {
 	var err error
@@ -16687,6 +16896,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbGetModelRevision` operationId).
 	CmdbGetModelRevisionWithResponse(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CmdbGetModelRevisionResponse, error)
+
+	// CmdbUpdateModelRevisionWithBodyWithResponse 编辑未发布配置 / Edit unpublished configuration
+	//
+	// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+	CmdbUpdateModelRevisionWithBodyWithResponse(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbUpdateModelRevisionResponse, error)
+
+	// CmdbUpdateModelRevisionWithResponse 编辑未发布配置 / Edit unpublished configuration
+	//
+	// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+	CmdbUpdateModelRevisionWithResponse(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, body CmdbUpdateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbUpdateModelRevisionResponse, error)
 
 	// CmdbPreviewModelRevisionWithResponse Preview expected structure and optional asset binding impact without writes
 	//
@@ -20942,6 +21169,110 @@ func (r CmdbGetModelRevisionResponse) ContentType() string {
 	return ""
 }
 
+// CmdbUpdateModelRevisionResponse200Headers the declared response headers of an HTTP 200 response for CmdbUpdateModelRevision
+type CmdbUpdateModelRevisionResponse200Headers struct {
+	ETag *string
+}
+
+type CmdbUpdateModelRevisionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbModelRevisionResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbUpdateModelRevisionResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON200() *CmdbModelRevisionResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbUpdateModelRevisionResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbUpdateModelRevisionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbUpdateModelRevisionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbUpdateModelRevisionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbUpdateModelRevisionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbPreviewModelRevisionResponse200Headers the declared response headers of an HTTP 200 response for CmdbPreviewModelRevision
 type CmdbPreviewModelRevisionResponse200Headers struct {
 	ETag *string
@@ -24962,6 +25293,36 @@ func (c *ClientWithResponses) CmdbGetModelRevisionWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseCmdbGetModelRevisionResponse(rsp)
+}
+
+// CmdbUpdateModelRevisionWithBodyWithResponse 编辑未发布配置 / Edit unpublished configuration
+//
+// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+func (c *ClientWithResponses) CmdbUpdateModelRevisionWithBodyWithResponse(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbUpdateModelRevisionResponse, error) {
+	rsp, err := c.CmdbUpdateModelRevisionWithBody(ctx, modelId, revisionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbUpdateModelRevisionResponse(rsp)
+}
+
+// CmdbUpdateModelRevisionWithResponse 编辑未发布配置 / Edit unpublished configuration
+//
+// Replace draft/candidate content only. Exact ETag required; pending review must be returned first. Published/deprecated revisions are immutable. Variant identity cannot change.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/models/{modelId}/revisions/{revisionId} (the `CmdbUpdateModelRevision` operationId).
+func (c *ClientWithResponses) CmdbUpdateModelRevisionWithResponse(ctx context.Context, modelId openapi_types.UUID, revisionId openapi_types.UUID, params *CmdbUpdateModelRevisionParams, body CmdbUpdateModelRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbUpdateModelRevisionResponse, error) {
+	rsp, err := c.CmdbUpdateModelRevision(ctx, modelId, revisionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbUpdateModelRevisionResponse(rsp)
 }
 
 // CmdbPreviewModelRevisionWithResponse Preview expected structure and optional asset binding impact without writes
@@ -29357,6 +29718,101 @@ func ParseCmdbGetModelRevisionResponse(rsp *http.Response) (*CmdbGetModelRevisio
 	switch {
 	case rsp.StatusCode == 200:
 		var headers CmdbGetModelRevisionResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbUpdateModelRevisionResponse parses an HTTP response from a CmdbUpdateModelRevisionWithResponse call
+func ParseCmdbUpdateModelRevisionResponse(rsp *http.Response) (*CmdbUpdateModelRevisionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbUpdateModelRevisionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbModelRevisionResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbUpdateModelRevisionResponse200Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

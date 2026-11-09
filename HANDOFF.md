@@ -318,3 +318,16 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证通过：空库 1–14、既有 CMDB 集成，以及未注册/伪造来源、Schema 条件校验、重复 key/跨 key 源重放、政策变化后原回执、来源内容冲突、乱序、伪造 verified、错误 policy、越界 CI、immutable ledger、撤销注册后拒绝重放。GPU inventory 候选可留存，但不会创建真实 GPU CI；原 planned 资产 revision/fact_state 不变。运行时 Schema 与源契约逐 schema 比较和观察载荷正反例通过，新增产物无漂移；sqlc 已生成；Go vet/契约及 HTTP 包验证通过。
 - 准确边界：当前策略仍 candidate-only；本切片不等于 IRE、实际组件写入或三消费者已经完成。开发环境没有自动登记任何 producer，也没有启用外部 AI/采集适配器。生产者登记/验证记录的实际接入、人审调解、候选转物理身份/时态关系、canonical change + Outbox 是接下来的工作；不要用数据库手工插入替代将来的业务命令。本次测试注册仅存在隔离测试库。
 - 已部署至 `keel-v2-dev` / goose 14，readiness 各依赖 available；5174 保持现有前端。本步骤只新增后端接收能力，无新的前端任务，沿用型号闭环已通过的实际浏览器验收；隔离浏览器进程和测试数据库已清理。
+
+### 2026-11-09 — 型号类型、配置编辑与官方预置补全整改
+
+- 修正上次型号闭环的交互缺口：型号创建先选 `model_type`，厂商保留为独立属性；配置继承类型，服务器/交换机/机柜等不能交叉选择规格。新建型号后直接进入新增配置，配置成功后立即进入规格编辑；不再通过空回调静默关闭。统一用户用语“配置”，领域 Variant/Revision 仍保留。
+- Schema 15：型号类型持久化、已有种子按显式 entity_scope 分类、数据库限制配置/Profile 类型不一致及改变既有型号类型。API/绑定/预览均检查类型；单 GPU 显存/形态/MIG 字段不再套用到服务器规格。类型化扩展保留，系统总显存、CPU、内存、冗余等通过受控 Schema 表达。
+- OpenAPI：Model/ModelCreate 新增必填 model_type；InfrastructureProfile 增加 baseboard/rack_scale_system；既有 revision 资源增加 PUT。草稿/candidate 原位修改，精确 If-Match、幂等、租户权限；pending review 先退回，已发布/停用版本保持不可变。保存不会变更已有绑定。Go/TS 生成、编译及漂移检查已通过，未绕过契约手写客户端类型。
+- Global 只读目录说明权限；有 Tenant 目录权限的用户可以复制所选官方配置及来源到租户后完善。重复复用会定位已有基于同一源 Revision 的租户配置；中断重试可复用已创建的 Model/Variant，不覆盖已有配置。配置创建/规格编辑失败在原表单反馈。
+- Schema 16 + `catalog-seed/official-model-configurations.json`：按 NVIDIA 官方产品页/User Guide/Reference Architecture 补录 12 个配置，覆盖 H200 SXM/NVL、HGX H200/B200/B300、DGX H200/B200/B300、B300 GPU、GB200/GB300 NVL72、SN5610。每个已录字段/预期模板带来源，新建 candidate Revision，不覆盖旧 seed/已发布内容、不自动发布。B300 GPU、HGX 基板、DGX 整机分别建模；DGX B300 示例为 AC PSU 配置，不混用 DC busbar 重量。52U 通用机柜仍只确认容量。
+- 官方资料只提供的推荐值或未确认物理槽位/PCIe/NUMA 连接不录成确定事实；GB→bytes 明确按十进制名义规格换算。HGX 不套用 DGX 的 CPU/机箱/电源数据。source_revision 的 hash 标识整理的事实载荷，不冒充网页文件校验值。
+- UI 详情按类型显示规格，扩展规格用字段展示并将系统容量显示为 GB；来源核对改为真实数量/阻塞数摘要和按需展开，避免长警告列表淹没规格。SN5610/52U/B300 示例按类型启用，B300 一键分别载入 GPU/HGX/DGX 对应配置。
+- 验证：空库 1–16 和 CMDB 集成通过；覆盖类别错配、数据库约束、草稿原位编辑/旧 ETag/幂等、跨租户、发布不可变；Go 契约实跑/编译、vet、生成漂移、TS/生产构建通过。真实浏览器通过类型优先创建→配置自动编辑→B300 填充→保存→原位编辑→Global-to-Tenant 复用/重复复用；SN5610/52U 审核发布与绑定、原资产流程、目录 R1→R2 预览升级均通过。390px 无溢出，桌面视觉检查通过。ESLint 无错误，保留已有 RHF 编译器兼容性提示及 bundle 体积提示。
+- 设计约束同步到既有 Canonical Model、Model Catalog Governance、API Contracts 和数据库实施契约。用户预先修改的全局/UIUX 规范保持原样，不混入提交。本轮没有推进新的 CMDB/消费者模块。
+- 已部署 `keel-v2-dev`，开发库 schema 16，12 个官方配置已实际入库；readiness 的数据库、日志、密钥和存储均 available，前端继续 5174。OpenAPI lint 无错误（保留既有告警）。隔离浏览器服务和测试数据库已清理。

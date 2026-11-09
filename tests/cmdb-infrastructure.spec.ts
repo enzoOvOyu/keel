@@ -29,19 +29,20 @@ test("Infrastructure candidates: SN5610 ports, 52U geometry, review and exact bi
         sample === "52U"
           ? "49c601c7-f2f0-510f-93e5-1c9fe9cf184c"
           : "8f8b27d8-b932-5bce-961f-06302b9c1ce2",
+      model_type: sample === "52U" ? "rack" : "switch",
       model_name: sample + " acceptance " + Date.now(),
       catalog_scope: "tenant",
     });
     await post(`/cmdb/models/${model.model_id}/variants`, {
       name: "Source-backed example",
-      entity_scope: "infrastructure",
+      entity_scope: sample === "52U" ? "rack" : "switch_system",
     });
     await page.goto(base + `/cmdb/models/${model.model_id}`);
     await page
-      .getByRole("button", { name: "新建草稿版本", exact: true })
+      .getByRole("button", { name: "完善规格与结构", exact: true })
       .click();
     await page.getByRole("button", { name: sample, exact: true }).click();
-    await page.getByRole("combobox", { name: "变体", exact: true }).click();
+    await page.getByRole("combobox", { name: "配置", exact: true }).click();
     await page
       .getByRole("option", { name: "Source-backed example", exact: true })
       .click();
@@ -68,16 +69,14 @@ test("Infrastructure candidates: SN5610 ports, 52U geometry, review and exact bi
       await dialog
         .getByLabel("来源引用", { exact: true })
         .fill("Synthetic finish evidence");
-      await dialog
-        .getByLabel("JSON Schema", { exact: true })
-        .fill(
-          JSON.stringify({
-            type: "object",
-            additionalProperties: false,
-            properties: { paint_finish: { type: "string" } },
-            required: ["paint_finish"],
-          }),
-        );
+      await dialog.getByLabel("JSON Schema", { exact: true }).fill(
+        JSON.stringify({
+          type: "object",
+          additionalProperties: false,
+          properties: { paint_finish: { type: "string" } },
+          required: ["paint_finish"],
+        }),
+      );
       await dialog
         .getByRole("button", { name: "注册不可变版本", exact: true })
         .click();
@@ -88,7 +87,7 @@ test("Infrastructure candidates: SN5610 ports, 52U geometry, review and exact bi
     }
     await page
       .getByRole("checkbox", {
-        name: "我已核对这些来源适用于本次选择的变体与模板",
+        name: "我已核对这些来源适用于本次选择的配置与模板",
         exact: true,
       })
       .check();
