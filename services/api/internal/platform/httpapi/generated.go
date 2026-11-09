@@ -196,6 +196,54 @@ func (e CmdbBulkItemResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for CmdbCatalogPageAssetCountScope.
+const (
+	CmdbCatalogPageAssetCountScopeAuthorizedTenant CmdbCatalogPageAssetCountScope = "authorized_tenant"
+	CmdbCatalogPageAssetCountScopeNoTenantContext  CmdbCatalogPageAssetCountScope = "no_tenant_context"
+	CmdbCatalogPageAssetCountScopeProject          CmdbCatalogPageAssetCountScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCatalogPageAssetCountScope enum.
+func (e CmdbCatalogPageAssetCountScope) Valid() bool {
+	switch e {
+	case CmdbCatalogPageAssetCountScopeAuthorizedTenant:
+		return true
+	case CmdbCatalogPageAssetCountScopeNoTenantContext:
+		return true
+	case CmdbCatalogPageAssetCountScopeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbCatalogRevisionSummaryState.
+const (
+	CmdbCatalogRevisionSummaryStateCandidate     CmdbCatalogRevisionSummaryState = "candidate"
+	CmdbCatalogRevisionSummaryStateDeprecated    CmdbCatalogRevisionSummaryState = "deprecated"
+	CmdbCatalogRevisionSummaryStateDraft         CmdbCatalogRevisionSummaryState = "draft"
+	CmdbCatalogRevisionSummaryStatePendingReview CmdbCatalogRevisionSummaryState = "pending_review"
+	CmdbCatalogRevisionSummaryStatePublished     CmdbCatalogRevisionSummaryState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCatalogRevisionSummaryState enum.
+func (e CmdbCatalogRevisionSummaryState) Valid() bool {
+	switch e {
+	case CmdbCatalogRevisionSummaryStateCandidate:
+		return true
+	case CmdbCatalogRevisionSummaryStateDeprecated:
+		return true
+	case CmdbCatalogRevisionSummaryStateDraft:
+		return true
+	case CmdbCatalogRevisionSummaryStatePendingReview:
+		return true
+	case CmdbCatalogRevisionSummaryStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbComponentTemplateComponentType.
 const (
 	CmdbComponentTemplateComponentTypeBoard             CmdbComponentTemplateComponentType = "board"
@@ -2959,6 +3007,51 @@ func (e CmdbGetAsset360ParamsSections) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListCatalogParamsCatalogScope.
+const (
+	CmdbListCatalogParamsCatalogScopeGlobal CmdbListCatalogParamsCatalogScope = "global"
+	CmdbListCatalogParamsCatalogScopeTenant CmdbListCatalogParamsCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListCatalogParamsCatalogScope enum.
+func (e CmdbListCatalogParamsCatalogScope) Valid() bool {
+	switch e {
+	case CmdbListCatalogParamsCatalogScopeGlobal:
+		return true
+	case CmdbListCatalogParamsCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbListCatalogParamsState.
+const (
+	CmdbListCatalogParamsStateCandidate     CmdbListCatalogParamsState = "candidate"
+	CmdbListCatalogParamsStateDeprecated    CmdbListCatalogParamsState = "deprecated"
+	CmdbListCatalogParamsStateDraft         CmdbListCatalogParamsState = "draft"
+	CmdbListCatalogParamsStatePendingReview CmdbListCatalogParamsState = "pending_review"
+	CmdbListCatalogParamsStatePublished     CmdbListCatalogParamsState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListCatalogParamsState enum.
+func (e CmdbListCatalogParamsState) Valid() bool {
+	switch e {
+	case CmdbListCatalogParamsStateCandidate:
+		return true
+	case CmdbListCatalogParamsStateDeprecated:
+		return true
+	case CmdbListCatalogParamsStateDraft:
+		return true
+	case CmdbListCatalogParamsStatePendingReview:
+		return true
+	case CmdbListCatalogParamsStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListIdentityConflictsParamsStatus.
 const (
 	CmdbListIdentityConflictsParamsStatusOpen     CmdbListIdentityConflictsParamsStatus = "open"
@@ -3550,6 +3643,42 @@ type CmdbCable struct {
 type CmdbCableResponse struct {
 	Data CmdbCable `json:"data"`
 }
+
+// CmdbCatalogEntry defines model for CmdbCatalogEntry.
+type CmdbCatalogEntry struct {
+	AssetCount       *int                        `json:"asset_count"`
+	ManufacturerName string                      `json:"manufacturer_name"`
+	Model            CmdbModel                   `json:"model"`
+	Revision         *CmdbCatalogRevisionSummary `json:"revision"`
+	Variant          *CmdbModelVariant           `json:"variant"`
+}
+
+// CmdbCatalogPage defines model for CmdbCatalogPage.
+type CmdbCatalogPage struct {
+	AssetCountScope CmdbCatalogPageAssetCountScope `json:"asset_count_scope"`
+	HasMore         bool                           `json:"has_more"`
+	Items           []CmdbCatalogEntry             `json:"items"`
+	NextCursor      *string                        `json:"next_cursor"`
+}
+
+// CmdbCatalogPageAssetCountScope defines model for CmdbCatalogPage.AssetCountScope.
+type CmdbCatalogPageAssetCountScope string
+
+// CmdbCatalogRevisionSummary defines model for CmdbCatalogRevisionSummary.
+type CmdbCatalogRevisionSummary struct {
+	ComponentTemplates int                             `json:"component_templates"`
+	InterfaceTemplates int                             `json:"interface_templates"`
+	ModelRevisionId    openapi_types.UUID              `json:"model_revision_id"`
+	PortTemplates      int                             `json:"port_templates"`
+	RevisionLabel      string                          `json:"revision_label"`
+	SlotTemplates      int                             `json:"slot_templates"`
+	SourceCount        int                             `json:"source_count"`
+	SourceTitle        *string                         `json:"source_title"`
+	State              CmdbCatalogRevisionSummaryState `json:"state"`
+}
+
+// CmdbCatalogRevisionSummaryState defines model for CmdbCatalogRevisionSummary.State.
+type CmdbCatalogRevisionSummaryState string
 
 // CmdbComponentInstallation defines model for CmdbComponentInstallation.
 type CmdbComponentInstallation struct {
@@ -6895,6 +7024,22 @@ type CmdbGetCableParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListCatalogParams defines parameters for CmdbListCatalog.
+type CmdbListCatalogParams struct {
+	Cursor       *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit                             `form:"limit,omitempty" json:"limit,omitempty"`
+	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
+	CatalogScope *CmdbListCatalogParamsCatalogScope `form:"catalog_scope,omitempty" json:"catalog_scope,omitempty"`
+	State        *CmdbListCatalogParamsState        `form:"state,omitempty" json:"state,omitempty"`
+	ModelId      *openapi_types.UUID                `form:"model_id,omitempty" json:"model_id,omitempty"`
+}
+
+// CmdbListCatalogParamsCatalogScope defines parameters for CmdbListCatalog.
+type CmdbListCatalogParamsCatalogScope string
+
+// CmdbListCatalogParamsState defines parameters for CmdbListCatalog.
+type CmdbListCatalogParamsState string
+
 // CmdbGetCIParams defines parameters for CmdbGetCI.
 type CmdbGetCIParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -9538,6 +9683,9 @@ type ServerInterface interface {
 	// CmdbGetCable 获取线缆 / Get cable
 	// (GET /cmdb/cables/{id})
 	CmdbGetCable(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params CmdbGetCableParams)
+	// CmdbListCatalog Engineering model catalog projection
+	// (GET /cmdb/catalog)
+	CmdbListCatalog(w http.ResponseWriter, r *http.Request, params CmdbListCatalogParams)
 	// CmdbGetCI 获取配置项 / Get CI
 	// (GET /cmdb/ci/{ciId})
 	CmdbGetCI(w http.ResponseWriter, r *http.Request, ciId openapi_types.UUID, params CmdbGetCIParams)
@@ -15143,6 +15291,104 @@ func (siw *ServerInterfaceWrapper) CmdbGetCable(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbGetCable(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbListCatalog operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListCatalog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListCatalogParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "catalog_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "catalog_scope", r.URL.Query(), &params.CatalogScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "catalog_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "catalog_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "model_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "model_id", r.URL.Query(), &params.ModelId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "model_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "model_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListCatalog(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22029,6 +22275,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/retire", wrapper.CmdbRetireAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/authority-policy", wrapper.CmdbGetAuthorityPolicy)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/cables/{id}", wrapper.CmdbGetCable)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/catalog", wrapper.CmdbListCatalog)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}", wrapper.CmdbGetCI)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/external-refs", wrapper.CmdbListCIExternalRefs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/history", wrapper.CmdbGetCIHistory)

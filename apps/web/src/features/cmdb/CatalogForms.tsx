@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { Checkbox } from "@keel/ui/components/checkbox";
+import { useRef, useState } from "react";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Loader2 } from "lucide-react";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -28,7 +29,12 @@ import {
   SheetDescription,
 } from "@keel/ui/components/sheet";
 import { Field, ErrorNotice } from "../admin/common";
-import { useCatalogScope, type Revision } from "./catalog-api";
+import {
+  useCatalogScope,
+  useRevisions,
+  useVariants,
+  type Revision,
+} from "./catalog-api";
 function useCommandKey() {
   const attempt = useRef<{ body: string; key: string } | null>(null);
   return (body: unknown) => {
@@ -254,49 +260,114 @@ const numeric = z
     (v) => v === "" || (Number.isFinite(Number(v)) && Number(v) >= 0),
     "Non-negative number required",
   );
+const numericFields = [
+  "u_height",
+  "width_mm",
+  "height_mm",
+  "depth_mm",
+  "weight_kg",
+  "power_w",
+  "gpu_memory_bytes",
+] as const;
+const componentTypes = [
+  "cpu",
+  "gpu",
+  "memory",
+  "nic",
+  "hca",
+  "dpu",
+  "nvswitch",
+  "pcie_switch",
+  "drive",
+  "storage_controller",
+  "psu",
+  "fan",
+  "optic",
+  "board",
+  "tray_module",
+  "other",
+] as const;
+const uri = z.string().refine((v) => {
+  try {
+    return !!new URL(v).protocol;
+  } catch {
+    return false;
+  }
+}, "Source URI required");
 const revisionSchema = z.object({
   variant_id: z.string().uuid(),
   revision_label: z.string().trim().min(1),
-  u_height: numeric.refine(
-    (v) => v === "" || Number(v) % 0.5 === 0,
-    "Use 0.5 U increments",
-  ),
+  u_height: numeric.refine((v) => v === "" || Number(v) % 0.5 === 0),
+  width_mm: numeric,
+  height_mm: numeric,
+  depth_mm: numeric,
+  weight_kg: numeric,
   power_w: numeric,
-  source_url: z
-    .string()
-    .trim()
-    .min(1)
-    .refine((v) => {
-      try {
-        return !!new URL(v).protocol;
-      } catch {
-        return false;
-      }
-    }, "Source URI required"),
-  source_title: z.string().trim().min(1),
-  source_revision: z.string().trim().min(1),
+  gpu_memory_bytes: numeric.refine(
+    (v) => v === "" || Number.isSafeInteger(Number(v)),
+  ),
+  gpu_form_factor: z.enum(["", "sxm", "pcie", "other"]),
+  mig_capable: z.enum(["", "true", "false"]),
+  source_url: z.string(),
+  source_title: z.string(),
+  source_revision: z.string(),
+  confirmed: z.boolean().refine((v) => v),
   components: z.array(
     z.object({
       path: z.string().trim().min(1),
-      type: z.enum([
-        "cpu",
-        "gpu",
-        "memory",
-        "nic",
-        "hca",
-        "dpu",
-        "nvswitch",
-        "pcie_switch",
-        "drive",
-        "storage_controller",
-        "psu",
-        "fan",
-        "optic",
-        "board",
-        "tray_module",
-        "other",
-      ]),
+      type: z.enum(componentTypes),
       quantity: z.number().int().positive(),
+      model: z.string(),
+      slot: z.string(),
+    }),
+  ),
+  slots: z.array(
+    z.object({
+      path: z.string().trim().min(1),
+      name: z.string().trim().min(1),
+      type: z.string().trim().min(1),
+      capacity: z.number().int().positive(),
+      supported: z.array(z.string()).min(1),
+    }),
+  ),
+  interfaces: z.array(
+    z.object({
+      path: z.string().trim().min(1),
+      name: z.string().trim().min(1),
+      kind: z.string().trim().min(1),
+      purpose: z.string().trim().min(1),
+      parent: z.string(),
+    }),
+  ),
+  ports: z.array(
+    z.object({
+      path: z.string().trim().min(1),
+      name: z.string().trim().min(1),
+      kind: z.string().trim().min(1),
+      parent: z.string(),
+      speeds: z
+        .string()
+        .refine(
+          (v) =>
+            v === "" ||
+            v
+              .split(",")
+              .every(
+                (n) =>
+                  n.trim() !== "" &&
+                  Number.isSafeInteger(Number(n) * 1e9) &&
+                  Number(n) >= 0,
+              ),
+        ),
+    }),
+  ),
+  sources: z.array(
+    z.object({
+      field_path: z.string().trim().min(1),
+      source_url: uri,
+      source_title: z.string().trim().min(1),
+      source_revision: z.string().trim().min(1),
+      unit: z.string(),
     }),
   ),
 });
@@ -331,90 +402,195 @@ export function CatalogRevisionForm({
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const choices = useInfiniteQuery({
+    queryKey: ["cmdb", ...scope, "component-model-choices"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/models", {
+          params: {
+            query: { cursor: pageParam, limit: 100 },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
   const form = useForm<RevisionValues>({
     resolver: zodResolver(revisionSchema),
     defaultValues: {
-      variant_id: base?.variant_id || "",
+      variant_id: "",
       revision_label: "",
       u_height: base?.specification.u_height?.toString() || "",
+      width_mm: base?.specification.width_mm?.toString() || "",
+      height_mm: base?.specification.height_mm?.toString() || "",
+      depth_mm: base?.specification.depth_mm?.toString() || "",
+      weight_kg: base?.specification.weight_kg?.toString() || "",
       power_w: base?.specification.power_w?.toString() || "",
+      gpu_memory_bytes: base?.specification.gpu_memory_bytes?.toString() || "",
+      gpu_form_factor: base?.specification.gpu_form_factor || "",
+      mig_capable:
+        base?.specification.mig_capable === undefined ||
+        base?.specification.mig_capable === null
+          ? ""
+          : (String(base.specification.mig_capable) as "true" | "false"),
       source_url: "",
       source_title: "",
       source_revision: "",
+      confirmed: false,
       components:
         base?.component_templates?.map((c) => ({
           path: c.template_path,
           type: c.component_type,
           quantity: c.quantity,
+          model: c.model_revision_id || "",
+          slot: c.slot_template_ref || "",
         })) || [],
+      slots:
+        base?.slot_templates?.map((c) => ({
+          path: c.template_path,
+          name: c.slot_name,
+          type: c.slot_type,
+          capacity: c.capacity,
+          supported: c.supported_component_types,
+        })) || [],
+      interfaces:
+        base?.interface_templates?.map((c) => ({
+          path: c.template_path,
+          name: c.name,
+          kind: c.interface_kind,
+          purpose: c.network_purpose,
+          parent: c.component_template_ref || "",
+        })) || [],
+      ports:
+        base?.port_templates?.map((c) => ({
+          path: c.template_path,
+          name: c.name,
+          kind: c.port_kind,
+          parent: c.component_template_ref || "",
+          speeds: c.supported_speed_bps.map((n) => n / 1e9).join(", "),
+        })) || [],
+      sources:
+        base?.source_evidence.map((e) => ({ ...e, unit: e.unit || "" })) || [],
     },
   });
-  const components = useFieldArray({
+  const componentRows = useFieldArray({
     control: form.control,
     name: "components",
   });
+  const slots = useFieldArray({ control: form.control, name: "slots" });
+  const interfaces = useFieldArray({
+    control: form.control,
+    name: "interfaces",
+  });
+  const ports = useFieldArray({ control: form.control, name: "ports" });
+  const sources = useFieldArray({ control: form.control, name: "sources" });
+  const componentPaths = form
+    .watch("components")
+    .map((c) => c.path)
+    .filter(Boolean);
+  const slotPaths = form
+    .watch("slots")
+    .map((c) => c.path)
+    .filter(Boolean);
   const save = useMutation({
     mutationFn: async (v: RevisionValues) => {
-      const specification = {
-        ...(base?.specification || {}),
-        ...(v.u_height !== "" ? { u_height: Number(v.u_height) } : {}),
-        ...(v.power_w !== "" ? { power_w: Number(v.power_w) } : {}),
-      };
-      if (v.u_height === "") delete specification.u_height;
-      if (v.power_w === "") delete specification.power_w;
-      const templates = v.components.map((c) => ({
-        ...base?.component_templates?.find(
-          (old) => old.template_path === c.path,
-        ),
+      const specification: components["schemas"]["CmdbModelSpecification"] = {};
+      for (const k of numericFields) {
+        if (v[k] !== "") specification[k] = Number(v[k]);
+      }
+      if (v.gpu_form_factor) specification.gpu_form_factor = v.gpu_form_factor;
+      if (v.mig_capable) specification.mig_capable = v.mig_capable === "true";
+      const components = v.components.map((c) => ({
         template_path: c.path,
         component_type: c.type,
         quantity: c.quantity,
-        model_revision_id:
-          base?.component_templates?.find((old) => old.template_path === c.path)
-            ?.model_revision_id || null,
-        slot_template_ref:
-          base?.component_templates?.find((old) => old.template_path === c.path)
-            ?.slot_template_ref || null,
+        model_revision_id: c.model || null,
+        slot_template_ref: c.slot || null,
+      }));
+      const slot_templates = v.slots.map((c) => ({
+        template_path: c.path,
+        slot_name: c.name,
+        slot_type: c.type,
+        capacity: c.capacity,
+        supported_component_types: c.supported,
+      }));
+      const interface_templates = v.interfaces.map((c) => ({
+        template_path: c.path,
+        name: c.name,
+        interface_kind: c.kind,
+        network_purpose: c.purpose,
+        component_template_ref: c.parent || null,
+      }));
+      const port_templates = v.ports.map((c) => ({
+        template_path: c.path,
+        name: c.name,
+        port_kind: c.kind,
+        component_template_ref: c.parent || null,
+        supported_speed_bps: c.speeds
+          ? c.speeds.split(",").map((n) => Number(n) * 1e9)
+          : [],
       }));
       const paths = [
-        ...Object.keys(specification)
-          .filter((k) => k !== "extensions")
-          .map((k) => "specification." + k),
-        ...templates.map((c) => "component_templates." + c.template_path),
-        ...(base?.slot_templates || []).map(
-          (c) => "slot_templates." + c.template_path,
-        ),
-        ...(base?.interface_templates || []).map(
+        ...Object.keys(specification).map((k) => "specification." + k),
+        ...components.map((c) => "component_templates." + c.template_path),
+        ...slot_templates.map((c) => "slot_templates." + c.template_path),
+        ...interface_templates.map(
           (c) => "interface_templates." + c.template_path,
         ),
-        ...(base?.port_templates || []).map(
-          (c) => "port_templates." + c.template_path,
-        ),
+        ...port_templates.map((c) => "port_templates." + c.template_path),
       ];
       if (!paths.length) paths.push("identity.variant");
-      const body: components["schemas"]["CmdbModelRevisionCreate"] = {
+      const source_evidence = v.sources.map((e) => ({
+        ...e,
+        unit: e.unit || null,
+        applicable_variant_id: v.variant_id,
+        captured_at: captured.current,
+        review_state: "pending_review" as const,
+      }));
+      const missing = paths.filter(
+        (path) => !source_evidence.some((e) => e.field_path === path),
+      );
+      if (missing.length) {
+        if (
+          !v.source_title ||
+          !v.source_revision ||
+          !uri.safeParse(v.source_url).success
+        ) {
+          form.setError("source_url", {
+            message: t("errors.SOURCE_EVIDENCE_REQUIRED"),
+          });
+          throw new APIError("SOURCE_EVIDENCE_REQUIRED");
+        }
+        for (const field_path of missing)
+          source_evidence.push({
+            field_path,
+            source_url: v.source_url,
+            source_title: v.source_title,
+            source_revision: v.source_revision,
+            applicable_variant_id: v.variant_id,
+            captured_at: captured.current,
+            review_state: "pending_review",
+            unit:
+              field_path === "specification.u_height"
+                ? "U"
+                : field_path.endsWith("_mm")
+                  ? "mm"
+                  : field_path.endsWith("_kg")
+                    ? "kg"
+                    : field_path === "specification.power_w"
+                      ? "W"
+                      : null,
+          });
+      }
+      const body = {
         variant_id: v.variant_id,
         revision_label: v.revision_label,
         specification,
-        component_templates: templates,
-        slot_templates: base?.slot_templates || [],
-        interface_templates: base?.interface_templates || [],
-        port_templates: base?.port_templates || [],
-        source_evidence: paths.map((field_path) => ({
-          field_path,
-          source_url: v.source_url,
-          source_title: v.source_title,
-          source_revision: v.source_revision,
-          applicable_variant_id: v.variant_id,
-          captured_at: captured.current,
-          review_state: "pending_review",
-          unit:
-            field_path === "specification.u_height"
-              ? "U"
-              : field_path === "specification.power_w"
-                ? "W"
-                : null,
-        })),
+        component_templates: components,
+        slot_templates,
+        interface_templates,
+        port_templates,
+        source_evidence,
       };
       return unwrap(
         await api.POST("/cmdb/models/{modelId}/revisions", {
@@ -429,6 +605,50 @@ export function CatalogRevisionForm({
       onClose();
     },
   });
+  const remove = (action: () => void) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={t("catalog.removeRow")}
+      onClick={action}
+    >
+      <Trash2 />
+    </Button>
+  );
+  const reference = (
+    name:
+      | `components.${number}.slot`
+      | `interfaces.${number}.parent`
+      | `ports.${number}.parent`,
+    options: string[],
+    label: string,
+  ) => (
+    <Field label={label}>
+      <Controller
+        name={name}
+        control={form.control}
+        render={({ field }) => (
+          <Select
+            value={field.value || "none"}
+            onValueChange={(v) => field.onChange(v === "none" ? "" : v)}
+          >
+            <SelectTrigger aria-label={label}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">{t("catalog.unassigned")}</SelectItem>
+              {options.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+    </Field>
+  );
   return (
     <Sheet
       open
@@ -436,180 +656,499 @@ export function CatalogRevisionForm({
         if (!v && !save.isPending) onClose();
       }}
     >
-      <SheetContent className="overflow-y-auto sm:max-w-2xl">
+      <SheetContent className="overflow-y-auto sm:max-w-4xl">
         <SheetHeader>
           <SheetTitle>
             {t(base ? "catalog.copyRevision" : "catalog.newRevision")}
           </SheetTitle>
-          <SheetDescription>{t("catalog.revisionHelp")}</SheetDescription>
+          <SheetDescription>{t("catalog.completeEditorHelp")}</SheetDescription>
         </SheetHeader>
         <form
-          className="space-y-6 p-6"
+          className="space-y-7 p-6"
           onSubmit={form.handleSubmit((v) => save.mutate(v))}
         >
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
-              label={t("catalog.variant")}
-              error={!!form.formState.errors.variant_id}
-            >
-              <Controller
-                name="variant_id"
-                control={form.control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label={t("catalog.variant")}>
-                      <SelectValue placeholder={t("catalog.variant")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {variants.data?.pages
-                        .flatMap((p) => p.items)
-                        .map((v) => (
-                          <SelectItem value={v.variant_id} key={v.variant_id}>
-                            {v.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </Field>
-            <Field
-              label={t("catalog.revision")}
-              error={!!form.formState.errors.revision_label}
-            >
-              <Input {...form.register("revision_label")} />
-            </Field>
-          </div>
-          <ErrorNotice error={variants.error} />
-          {variants.hasNextPage && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => void variants.fetchNextPage()}
-            >
-              {t("catalog.loadMore")}
-            </Button>
-          )}
-          <div className="grid gap-5 border-t pt-5 sm:grid-cols-2">
-            {(["u_height", "power_w"] as const).map((k) => (
+          <fieldset disabled={save.isPending} className="space-y-7">
+            <section className="grid gap-4 sm:grid-cols-2">
               <Field
-                key={k}
-                label={t("catalog." + k)}
-                error={!!form.formState.errors[k]}
+                label={t("catalog.variant")}
+                error={!!form.formState.errors.variant_id}
               >
-                <Input
-                  type="number"
-                  min="0"
-                  step={k === "u_height" ? "0.5" : "any"}
-                  placeholder={t("catalog.unknown")}
-                  {...form.register(k)}
+                <Controller
+                  name="variant_id"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger aria-label={t("catalog.variant")}>
+                        <SelectValue placeholder={t("catalog.variant")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {variants.data?.pages
+                          .flatMap((p) => p.items)
+                          .map((v) => (
+                            <SelectItem key={v.variant_id} value={v.variant_id}>
+                              {v.name} {v.form_factor}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
               </Field>
-            ))}
-          </div>
-          <div className="space-y-4 border-t pt-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
-                {t("catalog.templates")}
-              </h3>
+              <Field
+                label={t("catalog.revision")}
+                error={!!form.formState.errors.revision_label}
+              >
+                <Input {...form.register("revision_label")} />
+              </Field>
+            </section>
+            <ErrorNotice error={variants.error} />
+            {variants.hasNextPage && (
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  components.append({ path: "", type: "gpu", quantity: 1 })
-                }
+                variant="ghost"
+                onClick={() => void variants.fetchNextPage()}
               >
-                <Plus />
-                {t("catalog.addComponent")}
+                {t("catalog.loadMore")}
               </Button>
-            </div>
-            {components.fields.map((item, index) => (
-              <div
-                key={item.id}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px_auto] items-end gap-2"
-              >
-                <Field
-                  label={t("catalog.path")}
-                  error={!!form.formState.errors.components?.[index]?.path}
-                >
-                  <Input {...form.register(`components.${index}.path`)} />
-                </Field>
-                <Field label={t("catalog.kind")}>
+            )}
+            <section className="space-y-4 border-t pt-5">
+              <h3 className="font-semibold">{t("catalog.specs")}</h3>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {numericFields.map((k) => (
+                  <Field
+                    key={k}
+                    label={t("catalog." + k)}
+                    error={!!form.formState.errors[k]}
+                  >
+                    <Input
+                      type="number"
+                      min="0"
+                      step={
+                        k === "u_height"
+                          ? "0.5"
+                          : k === "gpu_memory_bytes"
+                            ? "1"
+                            : "any"
+                      }
+                      placeholder={t("catalog.unknown")}
+                      {...form.register(k)}
+                    />
+                  </Field>
+                ))}
+                <Field label={t("catalog.gpu_form_factor")}>
                   <Controller
-                    name={`components.${index}.type`}
+                    name="gpu_form_factor"
                     control={form.control}
                     render={({ field }) => (
                       <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
+                        value={field.value || "unknown"}
+                        onValueChange={(v) =>
+                          field.onChange(v === "unknown" ? "" : v)
+                        }
                       >
-                        <SelectTrigger aria-label={t("catalog.kind")}>
+                        <SelectTrigger
+                          aria-label={t("catalog.gpu_form_factor")}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {revisionSchema.shape.components.element.shape.type.options.map(
-                            (v) => (
-                              <SelectItem value={v} key={v}>
-                                {t("cm." + v, {
-                                  defaultValue: v.toUpperCase(),
-                                })}
-                              </SelectItem>
-                            ),
-                          )}
+                          {["unknown", "sxm", "pcie", "other"].map((v) => (
+                            <SelectItem key={v} value={v}>
+                              {v === "unknown"
+                                ? t("catalog.unknown")
+                                : v.toUpperCase()}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     )}
                   />
                 </Field>
-                <Field
-                  label={t("catalog.quantity")}
-                  error={!!form.formState.errors.components?.[index]?.quantity}
-                >
-                  <Input
-                    type="number"
-                    min="1"
-                    {...form.register(`components.${index}.quantity`, {
-                      valueAsNumber: true,
-                    })}
+                <Field label={t("catalog.mig_capable")}>
+                  <Controller
+                    name="mig_capable"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value || "unknown"}
+                        onValueChange={(v) =>
+                          field.onChange(v === "unknown" ? "" : v)
+                        }
+                      >
+                        <SelectTrigger aria-label={t("catalog.mig_capable")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="unknown">
+                            {t("catalog.unknown")}
+                          </SelectItem>
+                          <SelectItem value="true">
+                            {t("catalog.yes")}
+                          </SelectItem>
+                          <SelectItem value="false">
+                            {t("catalog.no")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
                   />
                 </Field>
+              </div>
+            </section>
+            <section className="space-y-4 border-t pt-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">{t("catalog.component")}</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    componentRows.append({
+                      path: "",
+                      type: "gpu",
+                      quantity: 1,
+                      slot: "",
+                      model: "",
+                    })
+                  }
+                >
+                  <Plus />
+                  {t("catalog.addComponent")}
+                </Button>
+              </div>
+              <ErrorNotice error={choices.error} />
+              {choices.hasNextPage && (
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  aria-label={t("catalog.deleteComponent")}
-                  onClick={() => components.remove(index)}
+                  onClick={() => void choices.fetchNextPage()}
                 >
-                  <Trash2 />
+                  {t("catalog.loadMore")} · {t("catalog.model")}
+                </Button>
+              )}
+              {componentRows.fields.map((row, i) => (
+                <div key={row.id} className="space-y-3 rounded-lg border p-4">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_1fr_100px_auto]">
+                    <Field
+                      label={t("catalog.path")}
+                      error={!!form.formState.errors.components?.[i]?.path}
+                    >
+                      <Input {...form.register(`components.${i}.path`)} />
+                    </Field>
+                    <Field label={t("catalog.kind")}>
+                      <Controller
+                        name={`components.${i}.type`}
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger aria-label={t("catalog.kind")}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {componentTypes.map((v) => (
+                                <SelectItem key={v} value={v}>
+                                  {v.toUpperCase()}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </Field>
+                    <Field
+                      label={t("catalog.quantity")}
+                      error={!!form.formState.errors.components?.[i]?.quantity}
+                    >
+                      <Input
+                        type="number"
+                        min="1"
+                        {...form.register(`components.${i}.quantity`, {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </Field>
+                    {remove(() => componentRows.remove(i))}
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {reference(
+                      `components.${i}.slot`,
+                      slotPaths,
+                      t("catalog.slotRef"),
+                    )}
+                    <Field label={t("catalog.componentModel")}>
+                      <Controller
+                        name={`components.${i}.model`}
+                        control={form.control}
+                        render={({ field }) => (
+                          <ComponentRevisionPicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            models={
+                              choices.data?.pages.flatMap((p) => p.items) || []
+                            }
+                          />
+                        )}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+            </section>
+            <section className="space-y-4 border-t pt-5">
+              <div className="flex justify-between">
+                <h3 className="font-semibold">{t("catalog.slot")}</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    slots.append({
+                      path: "",
+                      name: "",
+                      type: "",
+                      capacity: 1,
+                      supported: [],
+                    })
+                  }
+                >
+                  <Plus />
+                  {t("catalog.addSlot")}
                 </Button>
               </div>
-            ))}
-          </div>
-          <div className="space-y-4 border-t pt-5">
-            <h3 className="text-sm font-semibold">{t("catalog.sources")}</h3>
-            <p className="text-xs text-muted-foreground">
-              {t("catalog.sourceHelp")}
-            </p>
-            {(["source_title", "source_url", "source_revision"] as const).map(
-              (k) => (
-                <Field
-                  key={k}
-                  label={t("catalog." + k)}
-                  error={!!form.formState.errors[k]}
+              {slots.fields.map((row, i) => (
+                <div key={row.id} className="space-y-3 rounded-lg border p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(["path", "name", "type"] as const).map((k) => (
+                      <Field
+                        key={k}
+                        label={t("catalog." + k)}
+                        error={!!form.formState.errors.slots?.[i]?.[k]}
+                      >
+                        <Input {...form.register(`slots.${i}.${k}`)} />
+                      </Field>
+                    ))}
+                    <Field label={t("catalog.capacity")}>
+                      <Input
+                        type="number"
+                        min="1"
+                        {...form.register(`slots.${i}.capacity`, {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </Field>
+                  </div>
+                  <Controller
+                    name={`slots.${i}.supported`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <fieldset>
+                        <legend className="mb-2 text-xs text-muted-foreground">
+                          {t("catalog.supportedTypes")}
+                        </legend>
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {componentTypes.map((v) => (
+                            <label
+                              key={v}
+                              className="flex items-center gap-2 text-xs"
+                            >
+                              <Checkbox
+                                checked={field.value.includes(v)}
+                                onCheckedChange={(checked) =>
+                                  field.onChange(
+                                    checked
+                                      ? [...field.value, v]
+                                      : field.value.filter((x) => x !== v),
+                                  )
+                                }
+                              />
+                              {v.toUpperCase()}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
+                  />
+                  {remove(() => slots.remove(i))}
+                </div>
+              ))}
+            </section>
+            <section className="space-y-4 border-t pt-5">
+              <div className="flex justify-between">
+                <h3 className="font-semibold">{t("catalog.interface")}</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    interfaces.append({
+                      path: "",
+                      name: "",
+                      kind: "",
+                      purpose: "",
+                      parent: "",
+                    })
+                  }
                 >
-                  <Input {...form.register(k)} />
-                </Field>
-              ),
-            )}
-          </div>
+                  <Plus />
+                  {t("catalog.addInterface")}
+                </Button>
+              </div>
+              {interfaces.fields.map((row, i) => (
+                <div key={row.id} className="rounded-lg border p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(["path", "name", "kind", "purpose"] as const).map((k) => (
+                      <Field
+                        key={k}
+                        label={t("catalog." + k)}
+                        error={!!form.formState.errors.interfaces?.[i]?.[k]}
+                      >
+                        <Input {...form.register(`interfaces.${i}.${k}`)} />
+                      </Field>
+                    ))}
+                    {reference(
+                      `interfaces.${i}.parent`,
+                      componentPaths,
+                      t("catalog.parentComponent"),
+                    )}
+                  </div>
+                  {remove(() => interfaces.remove(i))}
+                </div>
+              ))}
+            </section>
+            <section className="space-y-4 border-t pt-5">
+              <div className="flex justify-between">
+                <h3 className="font-semibold">{t("catalog.port")}</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    ports.append({
+                      path: "",
+                      name: "",
+                      kind: "",
+                      parent: "",
+                      speeds: "",
+                    })
+                  }
+                >
+                  <Plus />
+                  {t("catalog.addPort")}
+                </Button>
+              </div>
+              {ports.fields.map((row, i) => (
+                <div key={row.id} className="rounded-lg border p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(["path", "name", "kind", "speeds"] as const).map((k) => (
+                      <Field
+                        key={k}
+                        label={t("catalog." + k)}
+                        error={!!form.formState.errors.ports?.[i]?.[k]}
+                      >
+                        <Input {...form.register(`ports.${i}.${k}`)} />
+                      </Field>
+                    ))}
+                    {reference(
+                      `ports.${i}.parent`,
+                      componentPaths,
+                      t("catalog.parentComponent"),
+                    )}
+                  </div>
+                  {remove(() => ports.remove(i))}
+                </div>
+              ))}
+            </section>
+            <section className="space-y-4 border-t pt-5">
+              <h3 className="font-semibold">{t("catalog.sources")}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t("catalog.defaultEvidenceHelp")}
+              </p>
+              {(["source_title", "source_url", "source_revision"] as const).map(
+                (k) => (
+                  <Field
+                    key={k}
+                    label={t("catalog." + k)}
+                    error={!!form.formState.errors[k]}
+                  >
+                    <Input {...form.register(k)} />
+                  </Field>
+                ),
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  sources.append({
+                    field_path: "",
+                    source_title: "",
+                    source_url: "",
+                    source_revision: "",
+                    unit: "",
+                  })
+                }
+              >
+                <Plus />
+                {t("catalog.addSource")}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                {t("catalog.fieldEvidenceHelp")}
+              </p>
+              {sources.fields.map((row, i) => (
+                <div key={row.id} className="rounded-lg border p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        "field_path",
+                        "source_title",
+                        "source_url",
+                        "source_revision",
+                        "unit",
+                      ] as const
+                    ).map((k) => (
+                      <Field
+                        key={k}
+                        label={t("catalog." + k)}
+                        error={!!form.formState.errors.sources?.[i]?.[k]}
+                      >
+                        <Input {...form.register(`sources.${i}.${k}`)} />
+                      </Field>
+                    ))}
+                  </div>
+                  {remove(() => sources.remove(i))}
+                </div>
+              ))}
+              <Controller
+                name="confirmed"
+                control={form.control}
+                render={({ field }) => (
+                  <label className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      aria-label={t("catalog.confirmApplicability")}
+                      checked={field.value}
+                      onCheckedChange={(v) => field.onChange(v === true)}
+                    />
+                    {t("catalog.confirmApplicability")}
+                  </label>
+                )}
+              />
+              {form.formState.errors.confirmed && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("catalog.confirmApplicability")}
+                </p>
+              )}
+            </section>
+          </fieldset>
           <ErrorNotice error={save.error} />
-          <div className="flex justify-end gap-3 border-t pt-5">
+          {Object.keys(form.formState.errors).length > 0 && (
+            <p role="alert" className="text-sm text-destructive">
+              {t("catalog.checkFields")}
+            </p>
+          )}
+          <div className="sticky bottom-0 flex justify-end gap-3 border-t bg-surface py-4">
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
               disabled={save.isPending}
+              onClick={onClose}
             >
               {t("catalog.cancel")}
             </Button>
@@ -621,5 +1160,100 @@ export function CatalogRevisionForm({
         </form>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ComponentRevisionPicker({
+  value,
+  onChange,
+  models,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  models: components["schemas"]["CmdbModel"][];
+}) {
+  const { t } = useTranslation();
+  const [modelId, setModelId] = useState("");
+  const revisions = useRevisions(modelId || undefined, true);
+  const variants = useVariants(modelId || undefined);
+  const rows = revisions.data?.pages.flatMap((p) => p.items) || [];
+  const names = new Map(
+    variants.data?.pages
+      .flatMap((p) => p.items)
+      .map((v) => [v.variant_id, v.name]),
+  );
+  return (
+    <div className="space-y-2">
+      <Select
+        value={modelId || "none"}
+        onValueChange={(v) => {
+          setModelId(v === "none" ? "" : v);
+          onChange("");
+        }}
+      >
+        <SelectTrigger aria-label={t("catalog.componentModel")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">{t("catalog.unknown")}</SelectItem>
+          {models.map((m) => (
+            <SelectItem key={m.model_id} value={m.model_id}>
+              {m.model_name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {(modelId || value) && (
+        <Select
+          value={value || "none"}
+          onValueChange={(v) => onChange(v === "none" ? "" : v)}
+        >
+          <SelectTrigger aria-label={t("catalog.revision")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{t("catalog.unknown")}</SelectItem>
+            {value && !rows.some((r) => r.model_revision_id === value) && (
+              <SelectItem value={value}>
+                {t("catalog.retainedReference")}
+              </SelectItem>
+            )}
+            {rows.map((r) => (
+              <SelectItem key={r.model_revision_id} value={r.model_revision_id}>
+                {names.get(r.variant_id) || t("catalog.variant")} ·{" "}
+                {r.revision_label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <ErrorNotice error={revisions.error || variants.error} />
+      {revisions.isFetching && (
+        <Loader2
+          className="size-4 animate-spin"
+          aria-label={t("catalog.revision")}
+        />
+      )}
+      {revisions.hasNextPage && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={revisions.isFetchingNextPage}
+          onClick={() => void revisions.fetchNextPage()}
+        >
+          {t("catalog.loadMore")}
+        </Button>
+      )}
+      {variants.hasNextPage && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={variants.isFetchingNextPage}
+          onClick={() => void variants.fetchNextPage()}
+        >
+          {t("catalog.loadMore")} · {t("catalog.variant")}
+        </Button>
+      )}
+    </div>
   );
 }

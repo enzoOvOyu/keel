@@ -178,6 +178,54 @@ func (e CmdbBulkItemResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for CmdbCatalogPageAssetCountScope.
+const (
+	CmdbCatalogPageAssetCountScopeAuthorizedTenant CmdbCatalogPageAssetCountScope = "authorized_tenant"
+	CmdbCatalogPageAssetCountScopeNoTenantContext  CmdbCatalogPageAssetCountScope = "no_tenant_context"
+	CmdbCatalogPageAssetCountScopeProject          CmdbCatalogPageAssetCountScope = "project"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCatalogPageAssetCountScope enum.
+func (e CmdbCatalogPageAssetCountScope) Valid() bool {
+	switch e {
+	case CmdbCatalogPageAssetCountScopeAuthorizedTenant:
+		return true
+	case CmdbCatalogPageAssetCountScopeNoTenantContext:
+		return true
+	case CmdbCatalogPageAssetCountScopeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbCatalogRevisionSummaryState.
+const (
+	CmdbCatalogRevisionSummaryStateCandidate     CmdbCatalogRevisionSummaryState = "candidate"
+	CmdbCatalogRevisionSummaryStateDeprecated    CmdbCatalogRevisionSummaryState = "deprecated"
+	CmdbCatalogRevisionSummaryStateDraft         CmdbCatalogRevisionSummaryState = "draft"
+	CmdbCatalogRevisionSummaryStatePendingReview CmdbCatalogRevisionSummaryState = "pending_review"
+	CmdbCatalogRevisionSummaryStatePublished     CmdbCatalogRevisionSummaryState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCatalogRevisionSummaryState enum.
+func (e CmdbCatalogRevisionSummaryState) Valid() bool {
+	switch e {
+	case CmdbCatalogRevisionSummaryStateCandidate:
+		return true
+	case CmdbCatalogRevisionSummaryStateDeprecated:
+		return true
+	case CmdbCatalogRevisionSummaryStateDraft:
+		return true
+	case CmdbCatalogRevisionSummaryStatePendingReview:
+		return true
+	case CmdbCatalogRevisionSummaryStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbComponentTemplateComponentType.
 const (
 	CmdbComponentTemplateComponentTypeBoard             CmdbComponentTemplateComponentType = "board"
@@ -2548,6 +2596,51 @@ func (e CmdbGetAsset360ParamsSections) Valid() bool {
 	}
 }
 
+// Defines values for CmdbListCatalogParamsCatalogScope.
+const (
+	CmdbListCatalogParamsCatalogScopeGlobal CmdbListCatalogParamsCatalogScope = "global"
+	CmdbListCatalogParamsCatalogScopeTenant CmdbListCatalogParamsCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListCatalogParamsCatalogScope enum.
+func (e CmdbListCatalogParamsCatalogScope) Valid() bool {
+	switch e {
+	case CmdbListCatalogParamsCatalogScopeGlobal:
+		return true
+	case CmdbListCatalogParamsCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbListCatalogParamsState.
+const (
+	CmdbListCatalogParamsStateCandidate     CmdbListCatalogParamsState = "candidate"
+	CmdbListCatalogParamsStateDeprecated    CmdbListCatalogParamsState = "deprecated"
+	CmdbListCatalogParamsStateDraft         CmdbListCatalogParamsState = "draft"
+	CmdbListCatalogParamsStatePendingReview CmdbListCatalogParamsState = "pending_review"
+	CmdbListCatalogParamsStatePublished     CmdbListCatalogParamsState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbListCatalogParamsState enum.
+func (e CmdbListCatalogParamsState) Valid() bool {
+	switch e {
+	case CmdbListCatalogParamsStateCandidate:
+		return true
+	case CmdbListCatalogParamsStateDeprecated:
+		return true
+	case CmdbListCatalogParamsStateDraft:
+		return true
+	case CmdbListCatalogParamsStatePendingReview:
+		return true
+	case CmdbListCatalogParamsStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListIdentityConflictsParamsStatus.
 const (
 	CmdbListIdentityConflictsParamsStatusOpen     CmdbListIdentityConflictsParamsStatus = "open"
@@ -2996,6 +3089,42 @@ type CmdbCable struct {
 type CmdbCableResponse struct {
 	Data CmdbCable `json:"data"`
 }
+
+// CmdbCatalogEntry defines model for CmdbCatalogEntry.
+type CmdbCatalogEntry struct {
+	AssetCount       *int                        `json:"asset_count"`
+	ManufacturerName string                      `json:"manufacturer_name"`
+	Model            CmdbModel                   `json:"model"`
+	Revision         *CmdbCatalogRevisionSummary `json:"revision"`
+	Variant          *CmdbModelVariant           `json:"variant"`
+}
+
+// CmdbCatalogPage defines model for CmdbCatalogPage.
+type CmdbCatalogPage struct {
+	AssetCountScope CmdbCatalogPageAssetCountScope `json:"asset_count_scope"`
+	HasMore         bool                           `json:"has_more"`
+	Items           []CmdbCatalogEntry             `json:"items"`
+	NextCursor      *string                        `json:"next_cursor"`
+}
+
+// CmdbCatalogPageAssetCountScope defines model for CmdbCatalogPage.AssetCountScope.
+type CmdbCatalogPageAssetCountScope string
+
+// CmdbCatalogRevisionSummary defines model for CmdbCatalogRevisionSummary.
+type CmdbCatalogRevisionSummary struct {
+	ComponentTemplates int                             `json:"component_templates"`
+	InterfaceTemplates int                             `json:"interface_templates"`
+	ModelRevisionId    openapi_types.UUID              `json:"model_revision_id"`
+	PortTemplates      int                             `json:"port_templates"`
+	RevisionLabel      string                          `json:"revision_label"`
+	SlotTemplates      int                             `json:"slot_templates"`
+	SourceCount        int                             `json:"source_count"`
+	SourceTitle        *string                         `json:"source_title"`
+	State              CmdbCatalogRevisionSummaryState `json:"state"`
+}
+
+// CmdbCatalogRevisionSummaryState defines model for CmdbCatalogRevisionSummary.State.
+type CmdbCatalogRevisionSummaryState string
 
 // CmdbComponentInstallation defines model for CmdbComponentInstallation.
 type CmdbComponentInstallation struct {
@@ -5318,6 +5447,22 @@ type CmdbGetCableParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListCatalogParams defines parameters for CmdbListCatalog.
+type CmdbListCatalogParams struct {
+	Cursor       *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *Limit                             `form:"limit,omitempty" json:"limit,omitempty"`
+	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
+	CatalogScope *CmdbListCatalogParamsCatalogScope `form:"catalog_scope,omitempty" json:"catalog_scope,omitempty"`
+	State        *CmdbListCatalogParamsState        `form:"state,omitempty" json:"state,omitempty"`
+	ModelId      *openapi_types.UUID                `form:"model_id,omitempty" json:"model_id,omitempty"`
+}
+
+// CmdbListCatalogParamsCatalogScope defines parameters for CmdbListCatalog.
+type CmdbListCatalogParamsCatalogScope string
+
+// CmdbListCatalogParamsState defines parameters for CmdbListCatalog.
+type CmdbListCatalogParamsState string
+
 // CmdbGetCIParams defines parameters for CmdbGetCI.
 type CmdbGetCIParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -7614,6 +7759,13 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 	CmdbGetCable(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListCatalog Engineering model catalog projection
+	//
+	// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
+	//
+	// Corresponds with GET /cmdb/catalog (the `CmdbListCatalog` operationId).
+	CmdbListCatalog(ctx context.Context, params *CmdbListCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetCI 获取配置项 / Get CI
 	//
 	// Corresponds with GET /cmdb/ci/{ciId} (the `CmdbGetCI` operationId).
@@ -8455,6 +8607,23 @@ func (c *Client) CmdbGetAuthorityPolicy(ctx context.Context, params *CmdbGetAuth
 // Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 func (c *Client) CmdbGetCable(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetCableRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListCatalog Engineering model catalog projection
+//
+// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
+//
+// Corresponds with GET /cmdb/catalog (the `CmdbListCatalog` operationId).
+func (c *Client) CmdbListCatalog(ctx context.Context, params *CmdbListCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListCatalogRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -11072,6 +11241,120 @@ func NewCmdbGetCableRequest(server string, id openapi_types.UUID, params *CmdbGe
 			req.Header.Set("X-Request-ID", headerParam0)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewCmdbListCatalogRequest constructs an http.Request for the CmdbListCatalog method
+func NewCmdbListCatalogRequest(server string, params *CmdbListCatalogParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/catalog")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CatalogScope != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "catalog_scope", *params.CatalogScope, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ModelId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "model_id", *params.ModelId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -15690,6 +15973,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 	CmdbGetCableWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*CmdbGetCableResponse, error)
 
+	// CmdbListCatalogWithResponse Engineering model catalog projection
+	//
+	// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/catalog (the `CmdbListCatalog` operationId).
+	CmdbListCatalogWithResponse(ctx context.Context, params *CmdbListCatalogParams, reqEditors ...RequestEditorFn) (*CmdbListCatalogResponse, error)
+
 	// CmdbGetCIWithResponse 获取配置项 / Get CI
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -17907,6 +18199,111 @@ func (r CmdbGetCableResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbGetCableResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbListCatalogResponse200Headers the declared response headers of an HTTP 200 response for CmdbListCatalog
+type CmdbListCatalogResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbListCatalogResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbCatalogPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbListCatalogResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON200() *CmdbCatalogPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListCatalogResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListCatalogResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListCatalogResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListCatalogResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListCatalogResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23447,6 +23844,21 @@ func (c *ClientWithResponses) CmdbGetCableWithResponse(ctx context.Context, id o
 	return ParseCmdbGetCableResponse(rsp)
 }
 
+// CmdbListCatalogWithResponse Engineering model catalog projection
+//
+// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/catalog (the `CmdbListCatalog` operationId).
+func (c *ClientWithResponses) CmdbListCatalogWithResponse(ctx context.Context, params *CmdbListCatalogParams, reqEditors ...RequestEditorFn) (*CmdbListCatalogResponse, error) {
+	rsp, err := c.CmdbListCatalog(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListCatalogResponse(rsp)
+}
+
 // CmdbGetCIWithResponse 获取配置项 / Get CI
 //
 // Returns a wrapper object for the known response body format(s).
@@ -26021,6 +26433,108 @@ func ParseCmdbGetCableResponse(rsp *http.Response) (*CmdbGetCableResponse, error
 	switch {
 	case rsp.StatusCode == 200:
 		var headers CmdbGetCableResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListCatalogResponse parses an HTTP response from a CmdbListCatalogWithResponse call
+func ParseCmdbListCatalogResponse(rsp *http.Response) (*CmdbListCatalogResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListCatalogResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbCatalogPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbListCatalogResponse200Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

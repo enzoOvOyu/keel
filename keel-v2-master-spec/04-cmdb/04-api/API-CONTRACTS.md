@@ -252,3 +252,11 @@ CMDB API acceptance is shared engineering facts for **Topology / Fabric / Provis
 - Topology owns stage aggregation/layout/trace; CMDB input does not duplicate these APIs. Fabric owns Intent/ConfigBuild; Provision/Kickoff owns target profile, image digest, compatibility and resolved target configuration. Such consumer-owned fields must not be added back to CMDB projections.
 
 This freezes contracts, not a claim that runtime endpoints, SQL migrations or future consumer products have already been implemented. Implementation acceptance must prove the negative cases as well as successful reads.
+
+### Model catalog read projection (2026-11-09)
+
+`GET /api/v1/cmdb/catalog` (`cmdbListCatalog`) is the typed read projection for the catalog list, not a new fact authority. `CmdbCatalogEntry` joins a model, its readable manufacturer, optional Variant and that Variant's exact latest Revision; models without Variants remain visible. Revision summaries include state, source title/count and four template counts. Cursor filters are `q`, `catalog_scope`, `state`, `model_id`; state filters the latest revision, not arbitrary historical versions. Historical published component references are selected through the existing model Revision list with `state=published`, then stored by exact revision ID.
+
+`asset_count` counts currently bound assets across revisions of the row's Variant, under the caller's authorized tenant and active project/deployment context. `asset_count_scope` explicitly reports `project`, `authorized_tenant`, or `no_tenant_context`; the last returns null counts, never global totals. The cursor binds filters and authorization context. Asset drilldown uses the existing authorized asset list with `model_id`; it is a model-wide list, not a claim that all assets use the selected detail Revision. No completeness percentage or hardware capability is inferred from template counts.
+
+The OpenAPI source is `contracts/openapi/cmdb.yaml` in this design package; generated Go/TypeScript schemas and executable payload cases cover this addition. Existing operations, consumer projections and schemas remain unchanged. This adds no database schema or independently maintained catalog cache.

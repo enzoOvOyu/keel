@@ -1,5 +1,107 @@
 import i18n from "i18next";
 const words: Record<string, [string, string]> = {
+  completeEditorHelp: [
+    "按身份、规格、四类模板和来源分区录入；复制后必须重新选择适用变体。未知值留空。",
+    "Edit identity, specifications, four template types and evidence. Explicitly select the applicable variant when copying. Leave unknown values empty.",
+  ],
+  removeRow: ["移除本行", "Remove row"],
+  unassigned: ["未关联", "Unassigned"],
+  slotRef: ["关联槽位模板", "Slot template"],
+  componentModel: [
+    "组件型号版本（可选）",
+    "Component model revision (optional)",
+  ],
+  retainedReference: [
+    "保留的精确版本引用",
+    "Retained exact revision reference",
+  ],
+  addSlot: ["添加槽位", "Add slot"],
+  addInterface: ["添加接口", "Add interface"],
+  addPort: ["添加端口", "Add port"],
+  name: ["名称", "Name"],
+  type: ["类型", "Type"],
+  capacity: ["容量", "Capacity"],
+  supportedTypes: ["允许的组件类型", "Supported component types"],
+  parentComponent: ["所属组件模板", "Parent component template"],
+  purpose: ["网络用途", "Network purpose"],
+  speeds: [
+    "支持速率（Gbps，逗号分隔）",
+    "Supported speeds (Gbps, comma separated)",
+  ],
+  defaultEvidenceHelp: [
+    "通用来源仅用于尚无逐字段来源的本次规格和模板；必须确实支持这些数据。",
+    "The common source fills only specifications/templates without field-specific evidence and must support those facts.",
+  ],
+  addSource: [
+    "添加逐字段来源或兼容性引用",
+    "Add field evidence or compatibility reference",
+  ],
+  fieldEvidenceHelp: [
+    "字段路径使用 specification.字段 或 component_templates/slot_templates/interface_templates/port_templates.模板路径；兼容性资料使用 compatibility.引用名称，仅作为来源引用。",
+    "Use specification.field or component_templates/slot_templates/interface_templates/port_templates.template_path. Use compatibility.reference_name for source references, not compatibility verdicts.",
+  ],
+  field_path: ["适用字段路径", "Applicable field path"],
+  unit: ["单位（可选）", "Unit (optional)"],
+  confirmApplicability: [
+    "我已核对这些来源适用于本次选择的变体与模板",
+    "I reviewed the sources for the selected variant and templates",
+  ],
+  checkFields: [
+    "请检查必填项、数值和来源适用性确认。",
+    "Check required fields, numeric values and evidence applicability confirmation.",
+  ],
+  capabilities: ["能力摘要", "Capability summary"],
+  capabilityHelp: [
+    "仅汇总有来源的型号规格与预期组件，不代表现场硬件或运行状态。",
+    "Summary of sourced model specifications and expected components, not discovered hardware or runtime status.",
+  ],
+  compatibility: ["兼容性引用", "Compatibility references"],
+  compatibilityHelp: [
+    "这里只展示资料引用；目标配置与兼容性判断由 Provision 管理。",
+    "Source references only. Provision owns target configuration and compatibility decisions.",
+  ],
+  noCompatibility: [
+    "尚未提供兼容性来源引用，不能据此认定兼容或不兼容。",
+    "No compatibility sources provided; compatibility cannot be inferred.",
+  ],
+  noTemplates: [
+    "本版本未提供此类模板。",
+    "This revision has no templates of this type.",
+  ],
+  allVersionsAssets: [
+    "本型号所有版本在当前授权范围内的绑定资产",
+    "Assets bound to any revision of this model within your authorized scope",
+  ],
+  viewBoundRevision: ["查看精确绑定版本", "View exact bound revision"],
+  selectTenant: [
+    "请先选择租户后查看有权访问的资产。",
+    "Select a tenant to view authorized assets.",
+  ],
+  templateName: ["模板名称", "Template name"],
+  componentKind: ["组件类型", "Component type"],
+  kindDetail: ["接口 / 端口类型", "Interface / port kind"],
+  bps: ["支持速率（Gbps）", "Supported speeds (Gbps)"],
+  reviewIssues: ["发布前核对", "Review before publishing"],
+
+  noVariant: ["尚无变体", "No variant"],
+  noRevision: ["尚无版本", "No revision"],
+  assetCount: ["可见资产实例", "Visible assets"],
+  status: ["状态", "State"],
+  all: ["全部状态", "All states"],
+  evidenceCount: ["{{count}} 条来源记录", "{{count}} evidence records"],
+  "countScope.project": [
+    "资产实例数仅统计当前项目/部署内有权读取的资产。",
+    "Asset counts include only authorized assets in the current project/deployment.",
+  ],
+  "countScope.authorized_tenant": [
+    "资产实例数仅统计当前租户内有权读取的资产。",
+    "Asset counts include only authorized assets in the current tenant.",
+  ],
+  "countScope.no_tenant_context": [
+    "选择租户后查看授权范围内的资产实例数。",
+    "Select a tenant to view authorized asset counts.",
+  ],
+
   newModel: ["新建型号", "New model"],
   newVariant: ["新增变体", "Add variant"],
   newRevision: ["新建草稿版本", "New draft revision"],
@@ -134,6 +236,11 @@ for (const [i, locale] of ["zh-CN", "en"].entries())
   );
 
 const errors: Record<string, [string, string]> = {
+  EVIDENCE_REVIEW_REQUIRED: [
+    "来源待人工核对，确认发布时记录审核人和时间。",
+    "Evidence awaits review; publication records the reviewer and time.",
+  ],
+
   REVISION_CONFLICT: [
     "版本已变化，请重新读取并核对后确认。",
     "The revision changed. Reload and review before confirming.",

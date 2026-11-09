@@ -15,10 +15,14 @@ import (
 func modelEvidenceIssues(v contract.CmdbModelRevision, approving bool) []contract.CmdbModelPreviewIssue {
 	issues := []contract.CmdbModelPreviewIssue{}
 	covered := map[string]bool{}
+	pending := map[string]bool{}
 	for _, e := range v.SourceEvidence {
 		if e.ReviewState == "rejected" {
 			issues = append(issues, contract.CmdbModelPreviewIssue{Code: "EVIDENCE_REJECTED", FieldPath: e.FieldPath, Message: "Replace rejected evidence in a new revision", Blocking: true})
 			continue
+		}
+		if e.ReviewState != "approved" {
+			pending[e.FieldPath] = true
 		}
 		if approving || e.ReviewState == "approved" {
 			covered[e.FieldPath] = true
@@ -50,6 +54,10 @@ func modelEvidenceIssues(v contract.CmdbModelRevision, approving bool) []contrac
 	}
 	sort.Strings(fields)
 	for _, path := range fields {
+		if !covered[path] && pending[path] && !approving {
+			issues = append(issues, contract.CmdbModelPreviewIssue{Code: "EVIDENCE_REVIEW_REQUIRED", FieldPath: path, Message: "Evidence awaits explicit publication review", Blocking: false})
+			continue
+		}
 		if !covered[path] {
 			issues = append(issues, contract.CmdbModelPreviewIssue{Code: "SOURCE_EVIDENCE_REQUIRED", FieldPath: path, Message: "Confirm an applicable source for this field or template", Blocking: true})
 		}

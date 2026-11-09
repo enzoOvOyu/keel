@@ -326,6 +326,33 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.expected_component WHERE asset_id=$1`, bindID).Scan(&expected); err != nil || expected != 2 {
 		t.Fatal("upgrade overwrote old expectations")
 	}
+
+	catalog := call(owner, "GET", "/cmdb/catalog?catalog_scope=tenant&model_id="+modelID+"&limit=1", nil, "", 0, 200)
+	if catalog["asset_count_scope"] != "project" || len(catalog["items"].([]any)) != 1 {
+		t.Fatal("catalog scope/rows incorrect")
+	}
+	entry := catalog["items"].([]any)[0].(map[string]any)
+	if entry["manufacturer_name"] != "Generic" || entry["asset_count"].(float64) != 1 || entry["revision"].(map[string]any)["model_revision_id"] != nextRevision || entry["variant"].(map[string]any)["name"] != "SXM platform" {
+		t.Fatalf("catalog projection lost facts: %v", entry)
+	}
+	peerCatalog := call(peer, "GET", "/cmdb/catalog?model_id="+modelID, nil, "", 0, 200)
+	if peerCatalog["items"].([]any)[0].(map[string]any)["asset_count"].(float64) != 0 {
+		t.Fatal("catalog count leaked another creator's pending asset")
+	}
+	foreignCatalog := call(foreign, "GET", "/cmdb/catalog?model_id="+modelID, nil, "", 0, 200)
+	if len(foreignCatalog["items"].([]any)) != 0 {
+		t.Fatal("foreign tenant model leaked through catalog projection")
+	}
+	call(owner, "POST", "/cmdb/models/"+modelID+"/variants", map[string]any{"name": "PCIe alternative", "entity_scope": "server_system", "form_factor": "PCIe"}, "variant-2", 0, 201)
+	paged := call(owner, "GET", "/cmdb/catalog?model_id="+modelID+"&limit=1", nil, "", 0, 200)
+	if !paged["has_more"].(bool) {
+		t.Fatal("variant catalog lost pagination")
+	}
+	nextCatalog := call(owner, "GET", "/cmdb/catalog?model_id="+modelID+"&limit=1&cursor="+paged["next_cursor"].(string), nil, "", 0, 200)
+	if len(nextCatalog["items"].([]any)) != 1 {
+		t.Fatal("variant catalog cursor lost row")
+	}
+	call(owner, "GET", "/cmdb/catalog?model_id="+modelID+"&state=draft&limit=1&cursor="+paged["next_cursor"].(string), nil, "", 0, 409)
 	var events, outbox int
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci_change_event WHERE ci_id=$1`, id).Scan(&events)
 	_ = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1`, id).Scan(&outbox)

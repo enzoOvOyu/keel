@@ -37,6 +37,85 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/catalog:
+    get:
+      operationId: cmdbListCatalog
+      summary: Engineering model catalog projection
+      tags:
+      - Model Catalog
+      x-permission-code: cmdb.models.read
+      x-scope: global catalog read for authenticated tenant members; global mutation
+        requires platform-scoped cmdb.models.manage; tenant catalog requires tenant-scoped
+        grant; request tenant_id is never authorization
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbCatalogPage'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            ETag:
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: catalog_scope
+        in: query
+        schema:
+          type: string
+          enum:
+          - global
+          - tenant
+      - name: state
+        in: query
+        schema:
+          type: string
+          enum:
+          - draft
+          - candidate
+          - pending_review
+          - published
+          - deprecated
+      - name: model_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      description: One row per Model/Variant with its exact latest Revision; models
+        without variants remain visible with null variant/revision. Asset counts cover
+        only server-authorized current tenant/project/deployment assets, never global
+        cross-tenant totals. No tenant context returns null counts. Catalogue facts
+        retain source scope; this read projection creates no new authority and does
+        not imply hardware compatibility or template completeness.
+      security:
+      - sessionCookie: []
   /cmdb/assets:
     get:
       operationId: cmdbListAssets
@@ -4767,6 +4846,104 @@ components:
       - issues
       - next_cursor
       - has_more
+    CmdbCatalogRevisionSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        model_revision_id:
+          type: string
+          format: uuid
+        revision_label:
+          type: string
+        state:
+          type: string
+          enum:
+          - draft
+          - candidate
+          - pending_review
+          - published
+          - deprecated
+        source_count:
+          type: integer
+          minimum: 0
+        source_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+        component_templates:
+          type: integer
+          minimum: 0
+        slot_templates:
+          type: integer
+          minimum: 0
+        interface_templates:
+          type: integer
+          minimum: 0
+        port_templates:
+          type: integer
+          minimum: 0
+      required:
+      - model_revision_id
+      - revision_label
+      - state
+      - source_count
+      - source_title
+      - component_templates
+      - slot_templates
+      - interface_templates
+      - port_templates
+    CmdbCatalogEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        model:
+          $ref: '#/components/schemas/CmdbModel'
+        manufacturer_name:
+          type: string
+        variant:
+          anyOf:
+          - $ref: '#/components/schemas/CmdbModelVariant'
+          - type: 'null'
+        revision:
+          anyOf:
+          - $ref: '#/components/schemas/CmdbCatalogRevisionSummary'
+          - type: 'null'
+        asset_count:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+      required:
+      - model
+      - manufacturer_name
+      - variant
+      - revision
+      - asset_count
+    CmdbCatalogPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbCatalogEntry'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+        asset_count_scope:
+          type: string
+          enum:
+          - project
+          - authorized_tenant
+          - no_tenant_context
+      required:
+      - items
+      - next_cursor
+      - has_more
+      - asset_count_scope
     CmdbModelRevisionCreate:
       type: object
       additionalProperties: false

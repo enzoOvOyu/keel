@@ -1,3 +1,10 @@
+import { CatalogRows, CatalogStatus } from "./CatalogTables";
+import {
+  TemplateDetails,
+  CapabilityDetails,
+  CompatibilityDetails,
+  BoundModelAssets,
+} from "./CatalogDetails";
 import { CatalogIdentityForm, CatalogRevisionForm } from "./CatalogForms";
 import "./catalog-i18n";
 import { useState } from "react";
@@ -9,19 +16,13 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, ArrowUpRight, Layers, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { PageHeader } from "@keel/ui/app-shell";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Tabs,
@@ -44,14 +45,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@keel/ui/components/dialog";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-} from "@keel/ui/components/table";
+
 import { Collection, useList, ErrorNotice, DateValue } from "../admin/common";
 import { useCan } from "../auth/session";
 import { useEngineering } from "../project/context";
@@ -63,73 +57,6 @@ import {
   useVariants,
   type Model,
 } from "./catalog-api";
-export function CatalogRows<T>({
-  items,
-  columns,
-}: {
-  items: T[];
-  columns: ColumnDef<T>[];
-}) {
-  const { t } = useTranslation();
-  const table = useReactTable({
-    data: items,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
-  return (
-    <div className="overflow-hidden rounded-lg border bg-surface">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((g) => (
-            <TableRow key={g.id}>
-              {g.headers.map((h) => (
-                <TableHead key={h.id}>
-                  {flexRender(h.column.columnDef.header, h.getContext())}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((c) => (
-                <TableCell key={c.id}>
-                  {flexRender(c.column.columnDef.cell, c.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-          {!items.length && (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-28 text-center text-muted-foreground"
-              >
-                {t("catalog.empty")}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-export function CatalogStatus({ state }: { state: string }) {
-  const { t } = useTranslation();
-  return (
-    <Badge
-      variant="outline"
-      className={
-        state === "published"
-          ? "border-success/20 bg-success-subtle text-success"
-          : "text-muted-foreground"
-      }
-    >
-      {t("catalog." + state, { defaultValue: state })}
-    </Badge>
-  );
-}
 export function ModelCatalog({
   onSelect,
 }: {
@@ -150,57 +77,126 @@ export function ModelCatalog({
       : can("cmdb.models.manage") ||
         engineering.data?.permissions.includes("cmdb.models.manage");
   const query = useQuery({
-    queryKey: ["cmdb", ...scope, "models", catalog, list.q, list.cursor],
+    queryKey: [
+      "cmdb",
+      ...scope,
+      "catalog",
+      catalog,
+      list.q,
+      list.cursor,
+      params.get("state"),
+    ],
     retry: false,
     queryFn: async () =>
       unwrap(
-        await api.GET("/cmdb/models", {
+        await api.GET("/cmdb/catalog", {
           params: {
             query: {
               catalog_scope: catalog,
               q: list.q,
               cursor: list.cursor,
               limit: 50,
+              state: (params.get("state") || undefined) as
+                "draft" | "published" | "deprecated" | undefined,
             },
           },
         }),
       ),
   });
-  const columns: ColumnDef<Model>[] = [
+  type Entry = components["schemas"]["CmdbCatalogEntry"];
+  const columns: ColumnDef<Entry>[] = [
     {
-      accessorKey: "model_name",
+      id: "model",
       header: t("catalog.model"),
       cell: ({ row }) =>
         onSelect ? (
           <Button
             variant="link"
             className="h-auto p-0 text-left"
-            onClick={() => onSelect(row.original)}
+            onClick={() => onSelect(row.original.model)}
           >
-            {row.original.model_name}
+            {row.original.model.model_name}
             <ArrowUpRight className="size-3.5" />
           </Button>
         ) : (
           <Link
             className="font-medium text-primary hover:underline"
-            to={`/cmdb/models/${row.original.model_id}`}
+            to={`/cmdb/models/${row.original.model.model_id}${row.original.revision ? "?revision=" + row.original.revision.model_revision_id : ""}`}
           >
-            {row.original.model_name}
+            {row.original.model.model_name}
+          </Link>
+        ),
+    },
+    { accessorKey: "manufacturer_name", header: t("catalog.manufacturer") },
+    {
+      id: "family",
+      header: t("catalog.family"),
+      cell: ({ row }) =>
+        row.original.model.product_family || t("catalog.unknown"),
+    },
+    {
+      id: "variant",
+      header: t("catalog.variant"),
+      cell: ({ row }) => (
+        <div>
+          <span>{row.original.variant?.name || t("catalog.noVariant")}</span>
+          {row.original.variant?.form_factor && (
+            <div className="mt-1 text-xs text-muted-foreground">
+              {row.original.variant.form_factor}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "revision",
+      header: t("catalog.revision"),
+      cell: ({ row }) =>
+        row.original.revision?.revision_label || t("catalog.noRevision"),
+    },
+    {
+      id: "assets",
+      header: t("catalog.assetCount"),
+      cell: ({ row }) =>
+        row.original.asset_count === null ? (
+          t("catalog.unknown")
+        ) : (
+          <Link
+            className="font-mono text-primary hover:underline"
+            to={`/cmdb/models/${row.original.model.model_id}?tab=assets`}
+          >
+            {row.original.asset_count}
           </Link>
         ),
     },
     {
-      accessorKey: "product_family",
-      header: t("catalog.family"),
-      cell: ({ row }) => row.original.product_family || t("catalog.unknown"),
+      id: "state",
+      header: t("catalog.status"),
+      cell: ({ row }) =>
+        row.original.revision ? (
+          <CatalogStatus state={row.original.revision.state} />
+        ) : (
+          <span className="text-muted-foreground">
+            {t("catalog.noRevision")}
+          </span>
+        ),
     },
     {
-      accessorKey: "catalog_scope",
-      header: t("catalog.scope"),
+      id: "source",
+      header: t("catalog.sources"),
       cell: ({ row }) => (
-        <Badge variant="outline">
-          {t("catalog." + row.original.catalog_scope)}
-        </Badge>
+        <div className="max-w-48">
+          <span className="line-clamp-2 text-xs">
+            {row.original.revision?.source_title || t("catalog.unknown")}
+          </span>
+          {!!row.original.revision?.source_count && (
+            <span className="text-xs text-muted-foreground">
+              {t("catalog.evidenceCount", {
+                count: row.original.revision.source_count,
+              })}
+            </span>
+          )}
+        </div>
       ),
     },
   ];
@@ -242,6 +238,36 @@ export function ModelCatalog({
           <TabsTrigger value="tenant">{t("catalog.tenant")}</TabsTrigger>
         </TabsList>
       </Tabs>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          {t(
+            "catalog.countScope." +
+              (query.data?.asset_count_scope || "no_tenant_context"),
+          )}
+        </p>
+        <Select
+          value={params.get("state") || "all"}
+          onValueChange={(v) =>
+            setParams((p) => {
+              if (v === "all") p.delete("state");
+              else p.set("state", v);
+              p.delete("models_cursor");
+              return p;
+            })
+          }
+        >
+          <SelectTrigger className="w-40" aria-label={t("catalog.status")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {["all", "draft", "published", "deprecated"].map((v) => (
+              <SelectItem value={v} key={v}>
+                {t("catalog." + v)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <Collection query={query} columns={columns} filter={list} />
       {creating && (
         <CatalogIdentityForm
@@ -350,6 +376,17 @@ export function ModelDetail() {
         }),
       ).data,
   });
+  const metadata = useQuery({
+    queryKey: ["cmdb", ...scope, "catalog-model-meta", modelId],
+    enabled: !!modelId,
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/cmdb/catalog", {
+          params: { query: { model_id: modelId!, limit: 1 } },
+        }),
+      ).items[0],
+  });
   const revisions = useRevisions(modelId);
   const variants = useVariants(modelId);
   const variantNames = new Map(
@@ -396,9 +433,7 @@ export function ModelDetail() {
     },
   });
   const data = revision.data?.data;
-  const blocked = preview.data?.pages[0].issues.some(
-    (i) => i.code === "EVIDENCE_REJECTED",
-  );
+  const blocked = preview.data?.pages[0].issues.some((i) => i.blocking);
   return (
     <div className="space-y-6">
       <Link
@@ -417,7 +452,9 @@ export function ModelDetail() {
           description={model.data?.product_family}
           action={
             <Button variant="outline" asChild>
-              <Link to={`/cmdb/assets?model_id=${modelId}`}>
+              <Link
+                to={`/cmdb/models/${modelId}?${new URLSearchParams({ ...Object.fromEntries(params), tab: "assets" })}`}
+              >
                 {t("catalog.assets")}
                 <ArrowUpRight />
               </Link>
@@ -456,6 +493,36 @@ export function ModelDetail() {
           </Button>
         </div>
       )}
+      {model.data && (
+        <dl className="grid gap-x-8 gap-y-3 border-b pb-5 text-sm sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            ["manufacturer", metadata.data?.manufacturer_name],
+            ["family", model.data.product_family],
+            [
+              "variant",
+              variants.data?.pages
+                .flatMap((p) => p.items)
+                .find((v) => v.variant_id === data?.variant_id)?.name,
+            ],
+            [
+              "formFactor",
+              variants.data?.pages
+                .flatMap((p) => p.items)
+                .find((v) => v.variant_id === data?.variant_id)?.form_factor,
+            ],
+            ["scope", t("catalog." + model.data.catalog_scope)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted-foreground">
+                {t("catalog." + label)}
+              </dt>
+              <dd className="mt-1 font-medium">
+                {value || t("catalog.unknown")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="flex flex-wrap items-center gap-3 border-b pb-5">
         <Layers className="size-5 text-muted-foreground" />
         <Select
@@ -474,6 +541,17 @@ export function ModelDetail() {
             <SelectValue placeholder={t("catalog.selectRevision")} />
           </SelectTrigger>
           <SelectContent>
+            {data &&
+              !revisions.data?.pages.some((p) =>
+                p.items.some(
+                  (r) => r.model_revision_id === data.model_revision_id,
+                ),
+              ) && (
+                <SelectItem value={data.model_revision_id}>
+                  {variantNames.get(data.variant_id) || t("catalog.unknown")} ·{" "}
+                  {data.revision_label} · {t("catalog." + data.state)}
+                </SelectItem>
+              )}
             {revisions.data?.pages
               .flatMap((p) => p.items)
               .map((r) => (
@@ -505,7 +583,12 @@ export function ModelDetail() {
         {data && allowed && data.state !== "deprecated" && (
           <Button
             variant={data.state === "published" ? "outline" : "default"}
-            disabled={!revision.data?.etag || blocked}
+            disabled={
+              !revision.data?.etag ||
+              blocked ||
+              preview.isPending ||
+              preview.isError
+            }
             onClick={() => {
               transition.reset();
               setConfirmation({
@@ -524,18 +607,53 @@ export function ModelDetail() {
         )}
       </div>
       <ErrorNotice
+        error={metadata.error || preview.error}
+        retry={() => void preview.refetch()}
+      />
+      {data &&
+        data.state !== "published" &&
+        data.state !== "deprecated" &&
+        !!preview.data?.pages[0].issues.length && (
+          <section className="rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
+            <h3 className="font-medium">{t("catalog.reviewIssues")}</h3>
+            <ul className="mt-2 space-y-1">
+              {preview.data.pages[0].issues.map((issue, i) => (
+                <li key={i}>
+                  <code className="break-all text-xs">{issue.field_path}</code>{" "}
+                  · {t("errors." + issue.code, { defaultValue: issue.message })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      <ErrorNotice
         error={revision.error || revisions.error || variants.error}
         retry={() => void revision.refetch()}
       />
       {revision.isFetching && <Skeleton className="h-12" />}
       {data && (
-        <Tabs defaultValue="specs">
-          <TabsList>
+        <Tabs
+          value={params.get("tab") || "specs"}
+          onValueChange={(v) =>
+            setParams((p) => {
+              p.set("tab", v);
+              return p;
+            })
+          }
+        >
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="specs">{t("catalog.specs")}</TabsTrigger>
             <TabsTrigger value="templates">
               {t("catalog.templates")}
             </TabsTrigger>
             <TabsTrigger value="sources">{t("catalog.sources")}</TabsTrigger>
+            <TabsTrigger value="capabilities">
+              {t("catalog.capabilities")}
+            </TabsTrigger>
+            <TabsTrigger value="compatibility">
+              {t("catalog.compatibility")}
+            </TabsTrigger>
+            <TabsTrigger value="assets">{t("catalog.assets")}</TabsTrigger>
           </TabsList>
           <TabsContent value="specs" className="mt-6">
             <dl className="grid gap-x-12 gap-y-5 rounded-lg border bg-surface p-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -557,7 +675,7 @@ export function ModelDetail() {
                     {t("catalog." + k)}
                   </dt>
                   <dd className="mt-1.5 text-sm font-medium tabular-nums">
-                    {data.specification[k] === undefined
+                    {data.specification[k] == null
                       ? t("catalog.unknown")
                       : typeof data.specification[k] === "boolean"
                         ? t(
@@ -572,7 +690,16 @@ export function ModelDetail() {
             </dl>
           </TabsContent>
           <TabsContent value="templates" className="mt-6">
-            <PreviewTable modelId={modelId!} revisionId={revisionId!} />
+            <TemplateDetails data={data} />
+          </TabsContent>
+          <TabsContent value="capabilities" className="mt-6">
+            <CapabilityDetails data={data} />
+          </TabsContent>
+          <TabsContent value="compatibility" className="mt-6">
+            <CompatibilityDetails data={data} />
+          </TabsContent>
+          <TabsContent value="assets" className="mt-6">
+            <BoundModelAssets modelId={modelId!} />
           </TabsContent>
           <TabsContent value="sources" className="mt-6">
             <CatalogRows

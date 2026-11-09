@@ -1170,5 +1170,37 @@
       "next_cursor": null,
       "has_more": false
     }
+  },
+  {
+    "name": "Catalog empty authorized page",
+    "schema": "CmdbCatalogPage",
+    "valid": true,
+    "value": {
+      "items": [],
+      "has_more": false,
+      "next_cursor": null,
+      "asset_count_scope": "project"
+    }
+  },
+  {
+    "name": "Catalog must declare count scope",
+    "schema": "CmdbCatalogPage",
+    "valid": false,
+    "value": {
+      "items": [],
+      "has_more": false,
+      "next_cursor": null
+    }
+  },
+  {
+    "name": "Catalog global context unavailable",
+    "schema": "CmdbCatalogPage",
+    "valid": true,
+    "value": {
+      "items": [],
+      "has_more": false,
+      "next_cursor": null,
+      "asset_count_scope": "no_tenant_context"
+    }
   }
 ]

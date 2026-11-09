@@ -59,6 +59,115 @@
     }
   ],
   "paths": {
+    "/cmdb/catalog": {
+      "get": {
+        "operationId": "cmdbListCatalog",
+        "summary": "Engineering model catalog projection",
+        "tags": ["Model Catalog"],
+        "x-permission-code": "cmdb.models.read",
+        "x-scope": "global catalog read for authenticated tenant members; global mutation requires platform-scoped cmdb.models.manage; tenant catalog requires tenant-scoped grant; request tenant_id is never authorization",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbCatalogPage"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "catalog_scope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["global", "tenant"]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "candidate",
+                "pending_review",
+                "published",
+                "deprecated"
+              ]
+            }
+          },
+          {
+            "name": "model_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/cmdb/assets": {
       "get": {
         "operationId": "cmdbListAssets",
@@ -6655,6 +6764,348 @@
       }
     },
     "schemas": {
+      "CmdbModel": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manufacturer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_family": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "catalog_scope": {
+            "type": "string",
+            "enum": ["global", "tenant"]
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latest_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "model_id",
+          "manufacturer_id",
+          "model_name",
+          "catalog_scope"
+        ]
+      },
+      "CmdbModelVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "form_factor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration_key": {
+            "type": "string",
+            "default": ""
+          },
+          "entity_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
+          },
+          "variant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "entity_scope",
+          "variant_id",
+          "model_id",
+          "configuration_key"
+        ]
+      },
+      "CmdbCatalogRevisionSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision_label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "candidate",
+              "pending_review",
+              "published",
+              "deprecated"
+            ]
+          },
+          "source_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_templates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "slot_templates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interface_templates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "port_templates": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "model_revision_id",
+          "revision_label",
+          "state",
+          "source_count",
+          "source_title",
+          "component_templates",
+          "slot_templates",
+          "interface_templates",
+          "port_templates"
+        ]
+      },
+      "CmdbCatalogEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/CmdbModel"
+          },
+          "manufacturer_name": {
+            "type": "string"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbModelVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbCatalogRevisionSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asset_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "model",
+          "manufacturer_name",
+          "variant",
+          "revision",
+          "asset_count"
+        ]
+      },
+      "CmdbCatalogPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbCatalogEntry"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "asset_count_scope": {
+            "type": "string",
+            "enum": ["project", "authorized_tenant", "no_tenant_context"]
+          }
+        },
+        "required": ["items", "next_cursor", "has_more", "asset_count_scope"]
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["field", "code", "message"]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "message", "details", "request_id"]
+      },
       "CmdbFactState": {
         "type": "string",
         "enum": ["planned", "expected", "observed", "verified"]
@@ -6853,128 +7304,6 @@
           }
         },
         "required": ["items", "next_cursor", "has_more"]
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": ["field", "code", "message"]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": ["code", "message", "details", "request_id"]
       },
       "CmdbAssetCreate": {
         "type": "object",
@@ -7220,44 +7549,6 @@
         },
         "required": ["items", "next_cursor", "has_more"]
       },
-      "CmdbModel": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "model_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "manufacturer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "product_family": {
-            "type": "string"
-          },
-          "model_name": {
-            "type": "string"
-          },
-          "catalog_scope": {
-            "type": "string",
-            "enum": ["global", "tenant"]
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "latest_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "model_id",
-          "manufacturer_id",
-          "model_name",
-          "catalog_scope"
-        ]
-      },
       "CmdbModelListResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -7321,44 +7612,6 @@
           }
         },
         "required": ["data"]
-      },
-      "CmdbModelVariant": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "form_factor": {
-            "type": "string",
-            "minLength": 1
-          },
-          "configuration_key": {
-            "type": "string",
-            "default": ""
-          },
-          "entity_scope": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
-          },
-          "variant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "model_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "name",
-          "entity_scope",
-          "variant_id",
-          "model_id",
-          "configuration_key"
-        ]
       },
       "CmdbModelVariantListResponse": {
         "type": "object",

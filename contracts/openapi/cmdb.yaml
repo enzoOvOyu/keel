@@ -37,6 +37,8 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/catalog:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1catalog
   /cmdb/assets:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets
   /cmdb/assets/{assetId}:

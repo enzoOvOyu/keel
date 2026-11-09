@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/cmdb/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Engineering model catalog projection
+         * @description One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
+         */
+        get: operations["cmdbListCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2909,6 +2929,97 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CmdbModel: {
+            /** Format: uuid */
+            model_id: string;
+            /** Format: uuid */
+            manufacturer_id: string;
+            product_family?: string;
+            model_name: string;
+            /** @enum {string} */
+            catalog_scope: "global" | "tenant";
+            /** Format: uuid */
+            tenant_id?: string;
+            /** Format: uuid */
+            latest_revision_id?: string;
+        };
+        CmdbModelVariant: {
+            name: string;
+            form_factor?: string;
+            /** @default  */
+            configuration_key: string;
+            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
+            entity_scope: string;
+            /** Format: uuid */
+            variant_id: string;
+            /** Format: uuid */
+            model_id: string;
+        };
+        CmdbCatalogRevisionSummary: {
+            /** Format: uuid */
+            model_revision_id: string;
+            revision_label: string;
+            /** @enum {string} */
+            state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
+            source_count: number;
+            source_title: string | null;
+            component_templates: number;
+            slot_templates: number;
+            interface_templates: number;
+            port_templates: number;
+        };
+        CmdbCatalogEntry: {
+            model: components["schemas"]["CmdbModel"];
+            manufacturer_name: string;
+            variant: components["schemas"]["CmdbModelVariant"] | null;
+            revision: components["schemas"]["CmdbCatalogRevisionSummary"] | null;
+            asset_count: number | null;
+        };
+        CmdbCatalogPage: {
+            items: components["schemas"]["CmdbCatalogEntry"][];
+            next_cursor: string | null;
+            has_more: boolean;
+            /** @enum {string} */
+            asset_count_scope: "project" | "authorized_tenant" | "no_tenant_context";
+        };
+        CmdbIPAMConflict: {
+            code: string;
+            message: string;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            conflicting_assignment_id?: string;
+            ip_address: string;
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            interface_ci_id?: string;
+            /** Format: uuid */
+            conflicting_interface_ci_id?: string;
+            item_id: string;
+        };
+        CmdbErrorDetails: {
+            field_errors?: {
+                field: string;
+                code: string;
+                message: string;
+            }[];
+            conflict_refs?: string[];
+            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
+            expected_revision?: number;
+            actual_revision?: number;
+            /** Format: uuid */
+            policy_revision?: string;
+            conflict_count?: number;
+            truncated?: boolean;
+        };
+        CmdbErrorEnvelope: {
+            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
+            code: string;
+            message: string;
+            details: components["schemas"]["CmdbErrorDetails"];
+            request_id: string;
+        };
         /**
          * @example {
          *       "status": "ok",
@@ -3674,44 +3785,6 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        CmdbIPAMConflict: {
-            code: string;
-            message: string;
-            /** Format: uuid */
-            assignment_id?: string;
-            /** Format: uuid */
-            conflicting_assignment_id?: string;
-            ip_address: string;
-            /** Format: uuid */
-            address_domain_id: string;
-            /** Format: uuid */
-            interface_ci_id?: string;
-            /** Format: uuid */
-            conflicting_interface_ci_id?: string;
-            item_id: string;
-        };
-        CmdbErrorDetails: {
-            field_errors?: {
-                field: string;
-                code: string;
-                message: string;
-            }[];
-            conflict_refs?: string[];
-            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
-            expected_revision?: number;
-            actual_revision?: number;
-            /** Format: uuid */
-            policy_revision?: string;
-            conflict_count?: number;
-            truncated?: boolean;
-        };
-        CmdbErrorEnvelope: {
-            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
-            code: string;
-            message: string;
-            details: components["schemas"]["CmdbErrorDetails"];
-            request_id: string;
-        };
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
             display_name: string;
@@ -3790,20 +3863,6 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        CmdbModel: {
-            /** Format: uuid */
-            model_id: string;
-            /** Format: uuid */
-            manufacturer_id: string;
-            product_family?: string;
-            model_name: string;
-            /** @enum {string} */
-            catalog_scope: "global" | "tenant";
-            /** Format: uuid */
-            tenant_id?: string;
-            /** Format: uuid */
-            latest_revision_id?: string;
-        };
         CmdbModelListResponse: {
             items: components["schemas"]["CmdbModel"][];
             next_cursor: string | null;
@@ -3822,18 +3881,6 @@ export interface components {
         };
         CmdbModelResponse: {
             data: components["schemas"]["CmdbModel"];
-        };
-        CmdbModelVariant: {
-            name: string;
-            form_factor?: string;
-            /** @default  */
-            configuration_key: string;
-            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
-            entity_scope: string;
-            /** Format: uuid */
-            variant_id: string;
-            /** Format: uuid */
-            model_id: string;
         };
         CmdbModelVariantListResponse: {
             items: components["schemas"]["CmdbModelVariant"][];
@@ -5918,15 +5965,6 @@ export interface components {
         };
     };
     responses: {
-        /** @description 服务错误 / Service error */
-        Error: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Invalid request */
         Error400: {
             headers: {
@@ -5999,6 +6037,15 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
+        /** @description 服务错误 / Service error */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         Cursor: string;
@@ -6017,6 +6064,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cmdbListCatalog: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                q?: string;
+                catalog_scope?: "global" | "tenant";
+                state?: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
+                model_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbCatalogPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
