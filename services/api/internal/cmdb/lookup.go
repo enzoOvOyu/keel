@@ -88,6 +88,15 @@ func (s *Service) lookup(w http.ResponseWriter, r *http.Request) error {
 		out.Outcome = "MATCHED"
 		out.MatchedCi = &out.Candidates[0]
 		out.Candidates = []contract.CmdbCI{}
+		rows.Close()
+		out.Gpu, e = s.gpuIdentity(r, out.MatchedCi.CiId, valid, known)
+		if e == iam.Missing {
+			out.Outcome = "UNRESOLVED"
+			out.MatchedCi = nil
+			out.Gpu = nil
+		} else if e != nil {
+			return e
+		}
 	}
 	if len(out.Candidates) > 1 {
 		out.Outcome = "CANDIDATE"

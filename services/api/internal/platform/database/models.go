@@ -157,6 +157,28 @@ type CmdbFieldAuthorityPolicy struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type CmdbHardwareComponent struct {
+	TenantID      uuid.UUID
+	CiID          uuid.UUID
+	ComponentType string
+}
+
+type CmdbHardwareComponentPeriod struct {
+	PeriodID        uuid.UUID
+	TenantID        uuid.UUID
+	CiID            uuid.UUID
+	RootAssetID     uuid.UUID
+	ParentCiID      uuid.UUID
+	ModelRevisionID pgtype.UUID
+	SlotID          pgtype.UUID
+	FactState       string
+	Provenance      []byte
+	ValidFrom       pgtype.Timestamptz
+	ValidTo         pgtype.Timestamptz
+	RecordedFrom    pgtype.Timestamptz
+	RecordedTo      pgtype.Timestamptz
+}
+
 type CmdbInterfaceTemplate struct {
 	ModelRevisionID      uuid.UUID
 	TemplatePath         string

@@ -23,6 +23,8 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/assets/{assetId}/components":                          s.listHardware,
+		"GET /cmdb/ci/{ciId}/relationships":                              s.hardwareRelationships,
 		"GET /cmdb/catalog":                                              s.catalogProjection,
 		"POST /cmdb/assets/{assetId}/model-binding":                      s.bindModel,
 		"GET /cmdb/models/{modelId}/revisions/{revisionId}/preview":      s.previewRevision,
@@ -106,7 +108,7 @@ func (s *Service) scope(r *http.Request, permission string) (accessScope, error)
 }
 
 // 调用方的有效授权集合来自 IAM；SQL 只连接 CMDB 自己的时态关联，避免跨模块私有表访问。
-const visibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
+const directVisibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
  jsonb_to_recordset($5::jsonb) AS g(project_id uuid,deployment_id uuid)
  WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL
  AND pa.authorization_project_id=g.project_id AND (g.deployment_id IS NULL OR g.deployment_id=pa.authorization_deployment_id))
@@ -116,6 +118,13 @@ const visibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
  WHERE a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id AND a.project_id=g.project_id
  AND (g.deployment_id IS NULL OR a.deployment_id=g.deployment_id)
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND a.recorded_to IS NULL))))`
+
+// 组件不复制项目归属；访问由当前有效物理 Host 的授权派生。
+const visibleCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
+ JOIN cmdb.ci host ON host.tenant_id=hp.tenant_id AND host.ci_id=hp.root_asset_id
+ WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=c.ci_id AND hp.recorded_to IS NULL
+ AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=host.ci_id AND ` + directVisibleCI + `)))`
 
 func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
 	scope, e := s.scope(r, permission)

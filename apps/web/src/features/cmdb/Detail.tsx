@@ -1,6 +1,13 @@
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
+import { HardwareInventory } from "./Hardware";
 import { ModelBinding } from "./ModelBinding";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,6 +147,7 @@ function EditAsset({ asset, onClose }: { asset: Asset; onClose: () => void }) {
 }
 export function AssetDetail() {
   const { assetId } = useParams();
+  const [params, setParams] = useSearchParams();
   const { t } = useTranslation();
   const scope = useEngineering();
   const query = useAsset(assetId);
@@ -266,97 +274,131 @@ export function AssetDetail() {
                 <ErrorNotice error={associate.error} />
               </div>
             )}
-            <div className="border-b">
-              <span className="inline-block border-b-2 border-primary pb-3 text-sm font-medium">
-                {t("cm.identity")}
-              </span>
-            </div>
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <section className="rounded-xl border bg-surface p-6">
-                <h2 className="mb-6 text-base font-semibold">
-                  {t("cm.identity")}
-                </h2>
-                <AssetSummary asset={a} />
-              </section>
-              <section className="rounded-xl border bg-surface p-6">
-                <h2 className="mb-5 text-base font-semibold">
-                  {t("cm.evidence")}
-                </h2>
-                <div className="space-y-5">
-                  {a.provenance.map((p, i) => (
-                    <div
-                      key={i}
-                      className="space-y-2 border-b pb-4 text-sm last:border-0 last:pb-0"
-                    >
-                      <p className="break-words leading-6">{p.evidence_ref}</p>
-                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                        <span>
-                          {t("cm.source")}: {p.source_system}
-                        </span>
-                        <DateValue value={p.observed_at} />
-                      </div>
-                      <p className="break-all font-mono text-xs text-muted-foreground">
-                        {p.source_revision_id}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-            <section className="space-y-4">
-              <h2 className="text-base font-semibold">{t("cm.alias")}</h2>
-              <ErrorNotice
-                error={aliases.error}
-                retry={() => void aliases.refetch()}
-              />
-              {aliases.isPending ? (
-                <Skeleton className="h-16" />
-              ) : aliases.data?.items.length ? (
-                <div className="divide-y rounded-xl border bg-surface">
-                  {aliases.data.items.map((v) => (
-                    <div
-                      key={v.external_ref_id}
-                      className="grid gap-3 p-4 md:grid-cols-3"
-                    >
-                      <div>
-                        <p className="text-xs text-muted-foreground">
-                          {v.identifier_type}
-                        </p>
-                        <code className="break-all text-sm">
-                          {v.identifier_value}
-                        </code>
-                      </div>
-                      <div className="text-xs leading-6 text-muted-foreground">
-                        {v.provider} · {v.entity_family}
-                        <br />
-                        {v.generation || t("cm.noScope")}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        <DateValue value={v.valid_from} />
-                        <CopyValue value={v.identifier_value} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                !aliases.isError && (
-                  <p className="rounded-lg border border-dashed px-5 py-6 text-sm text-muted-foreground">
-                    {t("cm.aliasesEmpty")}
-                  </p>
+            <Tabs
+              value={
+                params.get("tab") === "hardware" &&
+                ["server", "compute_tray", "rack_scale_system"].includes(
+                  a.asset_type,
                 )
+                  ? "hardware"
+                  : "identity"
+              }
+              onValueChange={(tab) =>
+                setParams((p) => {
+                  p.set("tab", tab);
+                  return p;
+                })
+              }
+              className="space-y-5"
+            >
+              <TabsList variant="line">
+                <TabsTrigger value="identity">{t("cm.identity")}</TabsTrigger>
+                {["server", "compute_tray", "rack_scale_system"].includes(
+                  a.asset_type,
+                ) && (
+                  <TabsTrigger value="hardware">
+                    {t("hw.inventory")}
+                  </TabsTrigger>
+                )}
+              </TabsList>
+              <TabsContent value="identity" className="space-y-6">
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                  <section className="rounded-xl border bg-surface p-6">
+                    <h2 className="mb-6 text-base font-semibold">
+                      {t("cm.identity")}
+                    </h2>
+                    <AssetSummary asset={a} />
+                  </section>
+                  <section className="rounded-xl border bg-surface p-6">
+                    <h2 className="mb-5 text-base font-semibold">
+                      {t("cm.evidence")}
+                    </h2>
+                    <div className="space-y-5">
+                      {a.provenance.map((p, i) => (
+                        <div
+                          key={i}
+                          className="space-y-2 border-b pb-4 text-sm last:border-0 last:pb-0"
+                        >
+                          <p className="break-words leading-6">
+                            {p.evidence_ref}
+                          </p>
+                          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                            <span>
+                              {t("cm.source")}: {p.source_system}
+                            </span>
+                            <DateValue value={p.observed_at} />
+                          </div>
+                          <p className="break-all font-mono text-xs text-muted-foreground">
+                            {p.source_revision_id}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </div>
+                <section className="space-y-4">
+                  <h2 className="text-base font-semibold">{t("cm.alias")}</h2>
+                  <ErrorNotice
+                    error={aliases.error}
+                    retry={() => void aliases.refetch()}
+                  />
+                  {aliases.isPending ? (
+                    <Skeleton className="h-16" />
+                  ) : aliases.data?.items.length ? (
+                    <div className="divide-y rounded-xl border bg-surface">
+                      {aliases.data.items.map((v) => (
+                        <div
+                          key={v.external_ref_id}
+                          className="grid gap-3 p-4 md:grid-cols-3"
+                        >
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              {v.identifier_type}
+                            </p>
+                            <code className="break-all text-sm">
+                              {v.identifier_value}
+                            </code>
+                          </div>
+                          <div className="text-xs leading-6 text-muted-foreground">
+                            {v.provider} · {v.entity_family}
+                            <br />
+                            {v.generation || t("cm.noScope")}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            <DateValue value={v.valid_from} />
+                            <CopyValue value={v.identifier_value} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    !aliases.isError && (
+                      <p className="rounded-lg border border-dashed px-5 py-6 text-sm text-muted-foreground">
+                        {t("cm.aliasesEmpty")}
+                      </p>
+                    )
+                  )}
+                  {aliases.data?.has_more && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCursor(aliases.data?.next_cursor || undefined)
+                      }
+                    >
+                      {t("cm.next")}
+                    </Button>
+                  )}
+                </section>
+              </TabsContent>
+              {["server", "compute_tray", "rack_scale_system"].includes(
+                a.asset_type,
+              ) && (
+                <TabsContent value="hardware">
+                  <HardwareInventory key={a.asset_id} assetId={a.asset_id} />
+                </TabsContent>
               )}
-              {aliases.data?.has_more && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setCursor(aliases.data?.next_cursor || undefined)
-                  }
-                >
-                  {t("cm.next")}
-                </Button>
-              )}
-            </section>
+            </Tabs>
             {edit && (
               <EditAsset
                 key={a.ci_id}

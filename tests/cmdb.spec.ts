@@ -13,6 +13,8 @@ test("CMDB planned identity, assignment, edit and scoped inventory", async ({
   await context.addCookies([
     { name: "keel_session", value: fixture.token, url: base },
   ]);
+  const assetName = `Engineering server ${Date.now()}`;
+  const renamed = assetName + " renamed";
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/cmdb/assets");
@@ -20,9 +22,7 @@ test("CMDB planned identity, assignment, edit and scoped inventory", async ({
     page.getByRole("heading", { name: "资产清单", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "创建规划资产", exact: true }).click();
-  await page
-    .getByLabel("资产名称", { exact: true })
-    .fill("Engineering server A");
+  await page.getByLabel("资产名称", { exact: true }).fill(assetName);
   await page
     .getByLabel("规划依据", { exact: true })
     .fill("Reviewed engineering inventory · CMDB browser acceptance");
@@ -34,26 +34,28 @@ test("CMDB planned identity, assignment, edit and scoped inventory", async ({
   const assetURL = page.url();
   const id = assetURL.split("/").at(-1)!;
   await expect(
-    page.getByRole("heading", { name: "Engineering server A", exact: true }),
+    page.getByRole("heading", { name: assetName, exact: true }),
   ).toBeVisible();
   await expect(page.getByText(id, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "编辑基础信息", exact: true }).click();
-  await page
-    .getByLabel("资产名称", { exact: true })
-    .fill("Engineering server renamed");
+  await page.getByLabel("资产名称", { exact: true }).fill(renamed);
   await page.getByRole("button", { name: "保存变更", exact: true }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Engineering server renamed",
+      name: renamed,
       exact: true,
     }),
   ).toBeVisible();
   await expect(page).toHaveURL(assetURL);
   await page.getByRole("link", { name: "资产清单", exact: true }).click();
-  await page.getByRole("button", { name: "快速预览", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: renamed, exact: true }) })
+    .getByRole("button", { name: "快速预览", exact: true })
+    .click();
   await expect(
     page.getByRole("dialog").getByRole("heading", {
-      name: "Engineering server renamed",
+      name: renamed,
       exact: true,
     }),
   ).toBeVisible();
@@ -63,9 +65,7 @@ test("CMDB planned identity, assignment, edit and scoped inventory", async ({
     page.getByRole("heading", { name: "没有匹配的资产" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
-  await expect(
-    page.getByRole("link", { name: "Engineering server renamed" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: renamed })).toBeVisible();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(

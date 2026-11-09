@@ -37,7 +37,10 @@ func (s *Service) externalRefs(w http.ResponseWriter, r *http.Request) error {
 			return failure(409, "CURSOR_SCOPE_MISMATCH", "Cursor belongs to a different CI")
 		}
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT (to_jsonb(e)-'tenant_id'-'normalized_value'-'raw_value')||jsonb_build_object('identifier_value',e.normalized_value) FROM cmdb.external_ref e WHERE tenant_id=$1 AND ci_id=$2 AND external_ref_id>$3 ORDER BY external_ref_id LIMIT $4`, scope.Tenant, id, cursor.ID, limit+1)
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT (to_jsonb(e)-'tenant_id'-'normalized_value'-'raw_value')||jsonb_build_object('identifier_value',e.normalized_value) FROM cmdb.external_ref e WHERE tenant_id=$1 AND ci_id=$6 AND external_ref_id>$7
+ AND (scope_ci_id IS NULL OR EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=e.scope_ci_id AND `+visibleCI+`))
+ AND (parent_external_ref_id IS NULL OR EXISTS(SELECT 1 FROM cmdb.external_ref pr JOIN cmdb.ci c ON c.ci_id=pr.ci_id WHERE pr.external_ref_id=e.parent_external_ref_id AND `+visibleCI+`))
+ ORDER BY external_ref_id LIMIT $8`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, limit+1)
 	if e != nil {
 		return e
 	}

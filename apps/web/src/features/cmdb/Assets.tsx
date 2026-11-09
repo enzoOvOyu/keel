@@ -1,3 +1,4 @@
+import { GPUIdentitySearch } from "./Hardware";
 import "./catalog-i18n";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -210,7 +211,8 @@ export function Assets() {
   });
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <GPUIdentitySearch />
         <Button variant="ghost" asChild>
           <Link to="/cmdb/models">
             {t("catalog.title")}

@@ -287,3 +287,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 实际浏览器：完整规格及 GPU/HCA、槽位、IB 接口/200–400Gbps 端口编辑→来源审核→发布→规划资产绑定→目录计数及绑定资产查询→复制 R2（改 GPU 数量并更新对应来源）→发布→预览差异/升级→确认 R2 绑定且 R1 内容不变。原资产创建/关联/编辑回归通过；390px 无横向溢出、桌面视觉检查、中英文切换、无页面异常。数据为明确标识的合成夹具，只存在独立测试库，不导入开发库。
 - 已部署当前实现至 `keel-v2-dev`，后端 readiness 各依赖 available，前端由现有 5174 开发服务加载。测试进程/临时数据库在本步骤结束清理。保留用户已有设计文档修改，不将其纳入实现提交。
 - 下一切片：实际硬件 CI 与 GPU/Host/Model 身份及关系查询，继续遵循 08/09/10/11/13 的作用域、代际、时态和权威要求。随后 Observation、固定全局 Revision、IPAM、其余页面和三消费者端到端验证；不提前实现消费者业务。本次完整目录字段闭环不等同于这些后续能力已完成。
+
+### 2026-11-09 — GPU 身份与实际组件读侧子切片
+
+- 主实施计划映射：P3 的 Component/身份查询基础、P4 的类型感知详情局部；GPU 专项映射：P0 的 UUID→物理 GPU CI→Host/精确 Model Revision 读取，以及 P1 双时态归属读取基础。两套编号独立；本次不宣称 GPU P0/P1 或整个实际硬件切片完成。
+- 新工程 schema 12：独立 `hardware_component` 身份和 `hardware_component_period` 双时态父级/Host/精确型号/槽位/事实状态/来源。Expected 不进入物理 CI；同组件的 valid+recorded 区间排他，租户 FK、根资产检查、嵌套父级 Host 一致性、目录租户/版本状态约束。历史内容不可改，只能关闭 recorded 区间；已有物理数据禁止降级删除。仅新工程 schema 演进，无旧系统迁移/回切。
+- 实现既有 `GET /cmdb/assets/{assetId}/components`、`GET /cmdb/ci/{ciId}/relationships` 的物理组件及 component_of 投影，增强 `GET /cmdb/identity/lookup` 的 gpu 对象。按精确 valid_at/known_at 读取组件型号和归属；关系游标固定时间对，分页不随“现在”滑动。该关系端点目前仅有已实施的 component_of 事实，不代表 NVLink/PCIe/IB/MIG/位置/线缆服务已经实现。
+- 组件权限从当前有效 Host 的已有项目授权派生，不复制项目归属或恢复已消费的待关联权限。历史 Host/父级也必须当前有权读取；外部标识按其 scope CI/parent reference 再过滤，避免显示无权访问的旧主机。原资产、型号权限路径保留。
+- 页面实施契约：工程人员在当前租户授权范围内从资产清单打开 GPU 查询 Sheet，输入 UUID，可指定有效/获知时间；展示真实结果、稳定 CI、Host 导航、精确组件型号引用和有权读取的别名/代际/来源。查无结果或歧义不推测绑定。服务器/Compute Tray/Rack Scale 详情新增按需加载的实际硬件 Tab，URL 保存页签；其他资产类型不增加 GPU 空页签。共享 tokens、Radix/shadcn、TanStack Query/Table、RHF、双语错误/加载/空状态，无新组件库。
+- 验证：独立空库 1–12；CMDB 集成测试（GPU Host 查询、组件权限继承、他人待关联/跨租户不可见、Expected 不伪造物理组件、历史不可变/区间排他、更正后旧 known_at 仍读旧型号）；Go vet；sqlc 实际生成且无漂移；TypeScript/生产构建；新文件及修改详情 ESLint 无错误。OpenAPI 未改变，未重复生成冻结 Go/TS 客户端。
+- 真实浏览器验收：UUID 精确匹配、历史时间未解析、恢复当前时间、Host 跳转、实际硬件 Tab、390px 查询 Sheet、桌面视觉及无页面异常；原规划资产创建/关联/编辑/查询/移动端回归通过。回归定位器改成唯一测试名称和目标行，避免与新硬件夹具混淆。夹具通过既有资产 API 建立 Host，并在独立数据库准备“已调解物理观察”的测试前置；这只证明读侧，绝不等同 Observation 业务入口已通过。
+- 已部署至 `keel-v2-dev`，开发数据库 goose 12，后端 readiness available，前端沿用 5174。未导入合成硬件至开发库；临时测试库/服务在收尾清理。用户已有未提交规范修改不纳入本次提交。
+- 明确未完成/紧接下一任务：`hardware.inventory` Observation 入库、authenticated producer/collector 校验、版本化权威策略与候选/冲突调解、事实变更事件/Outbox、实际槽位安装/替换和 Expected realization；随后 MIG epoch/父级、PCIe/NVLink/HCA/IB 关系与来源顺序。现阶段没有 UI/API 命令创建真实组件，开发库无已调解记录时应显示真实空状态。不得绕过上述入口，用型号模板/浏览器假数据填充，也不得将本次读侧子切片记为完整实际硬件写入闭环。

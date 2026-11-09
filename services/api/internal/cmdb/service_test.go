@@ -394,6 +394,54 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if _, e := pool.Exec(ctx, `UPDATE cmdb.ci SET tenant_id=$2 WHERE ci_id=$1`, gpu1, other); e == nil {
 		t.Fatal("tenant transfer bypassed immutable CI")
 	}
+
+	// 已存在物理观察的读侧夹具，不通过型号模板伪造真实 CI。
+	exec(`INSERT INTO cmdb.hardware_component(tenant_id,ci_id,component_type) VALUES($1,$2,'gpu')`, tenant, gpu1)
+	period := uuid.New()
+	exec(`INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,fact_state,provenance,valid_from) VALUES($1,$2,$3,$4,$4,'observed',$5,now()-interval '1 hour')`, period, tenant, gpu1, bindID, body["provenance"])
+	gpuLookup := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value=GPU-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", nil, "", 0, 200)
+	if gpuLookup["outcome"] != "MATCHED" || gpuLookup["gpu"].(map[string]any)["host_ci_id"] != bindID {
+		t.Fatalf("GPU host projection: %v", gpuLookup)
+	}
+	call(owner, "GET", "/cmdb/ci/"+gpu1.String(), nil, "", 0, 200)
+	hidden := call(peer, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value=GPU-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", nil, "", 0, 200)
+	if hidden["outcome"] != "UNRESOLVED" {
+		t.Fatal("pending host hardware leaked")
+	}
+	hw := call(owner, "GET", "/cmdb/assets/"+bindID+"/components", nil, "", 0, 200)
+	if len(hw["items"].([]any)) != 1 {
+		t.Fatal("hardware list missing physical GPU")
+	}
+	expectedHardware := call(owner, "GET", "/cmdb/assets/"+bindID+"/components?fact_state=expected", nil, "", 0, 200)
+	if len(expectedHardware["items"].([]any)) != 0 {
+		t.Fatal("Expected fabricated physical components")
+	}
+	rels := call(owner, "GET", "/cmdb/ci/"+gpu1.String()+"/relationships", nil, "", 0, 200)
+	if len(rels["items"].([]any)) != 1 {
+		t.Fatal("component relationship missing")
+	}
+	if _, e := pool.Exec(ctx, `UPDATE cmdb.hardware_component_period SET parent_ci_id=$2 WHERE period_id=$1`, period, host1); e == nil {
+		t.Fatal("hardware history mutable")
+	}
+	if _, e := pool.Exec(ctx, `INSERT INTO cmdb.hardware_component_period SELECT $2,tenant_id,ci_id,root_asset_id,parent_ci_id,model_revision_id,slot_id,fact_state,provenance,valid_from,valid_to,recorded_from,recorded_to FROM cmdb.hardware_component_period WHERE period_id=$1`, period, uuid.New()); e == nil {
+		t.Fatal("overlapping physical ownership accepted")
+	}
+
+	// 更正 recorded 区间，旧 known_at 仍看到当时的型号，不读取最新值冒充历史。
+	oldKnown := time.Now().UTC()
+	time.Sleep(time.Millisecond)
+	corrected := time.Now().UTC()
+	exec(`UPDATE cmdb.hardware_component_period SET recorded_to=$2 WHERE period_id=$1`, period, corrected)
+	exec(`INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,model_revision_id,fact_state,provenance,valid_from,recorded_from) VALUES($1,$2,$3,$4,$4,$5,'observed',$6,now()-interval '1 hour',$7)`, uuid.New(), tenant, gpu1, bindID, revisionID, body["provenance"], corrected)
+	past := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value=GPU-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee&known_at="+oldKnown.Format(time.RFC3339Nano), nil, "", 0, 200)
+	if past["gpu"].(map[string]any)["model_revision_id"] != nil {
+		t.Fatal("historical lookup read latest component model")
+	}
+	present := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value=GPU-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", nil, "", 0, 200)
+	if present["gpu"].(map[string]any)["model_revision_id"] != revisionID.String() {
+		t.Fatal("exact component model missing")
+	}
+	call(foreign, "GET", "/cmdb/ci/"+gpu1.String(), nil, "", 0, 404)
 	if _, e := pool.Exec(ctx, `UPDATE cmdb.asset_version SET display_name='mutated' WHERE ci_id=$1`, id); e == nil {
 		t.Fatal("history mutation accepted")
 	}
