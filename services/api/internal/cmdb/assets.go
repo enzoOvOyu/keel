@@ -1,0 +1,344 @@
+package cmdb
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	contract "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
+)
+
+func assetValue(c database.CmdbCi, a database.CmdbAsset) contract.CmdbAsset {
+	out := contract.CmdbAsset{AssetId: c.CiID, CiId: c.CiID, TenantId: c.TenantID, DisplayName: c.DisplayName, AssetType: a.AssetType, LifecycleState: contract.CmdbLifecycleState(c.LifecycleState), Revision: int(c.Revision), FactState: contract.CmdbFactState(a.FactState), CreatedAt: &c.CreatedAt.Time, UpdatedAt: &c.UpdatedAt.Time, Provenance: []contract.CmdbProvenanceRef{}}
+	if a.DeviceSubtype.Valid {
+		out.DeviceSubtype = &a.DeviceSubtype.String
+	}
+	_ = json.Unmarshal(a.Provenance, &out.Provenance)
+	return out
+}
+func (s *Service) asset(r *http.Request, db database.DBTX, id uuid.UUID) (contract.CmdbAsset, error) {
+	q := database.New(db)
+	c, e := q.CMDBGetCI(r.Context(), database.CMDBGetCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
+	if e != nil {
+		return contract.CmdbAsset{}, e
+	}
+	a, e := q.CMDBGetAsset(r.Context(), database.CMDBGetAssetParams{TenantID: c.TenantID, CiID: id})
+	if e != nil {
+		return contract.CmdbAsset{}, e
+	}
+	value := assetValue(c, a)
+	var assignments []uuid.UUID
+	e = db.QueryRow(r.Context(), `SELECT coalesce(array_agg(assignment_id),'{}'::uuid[]) FROM cmdb.project_ci_assignment WHERE tenant_id=$1 AND ci_id=$2 AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, c.TenantID, id).Scan(&assignments)
+	value.ProjectAssignments = &assignments
+	return value, e
+}
+func (s *Service) getAsset(w http.ResponseWriter, r *http.Request) error {
+	id, e := nonzeroID(r, "assetId")
+	if e != nil {
+		return e
+	}
+	if _, e = s.authorize(r, s.IAM.Pool, id, "cmdb.assets.read"); e != nil {
+		return e
+	}
+	a, e := s.asset(r, s.IAM.Pool, id)
+	if e != nil {
+		return e
+	}
+	etag(w, int64(a.Revision))
+	iam.JSON(w, 200, contract.CmdbAssetResponse{Data: a})
+	return nil
+}
+func (s *Service) getCI(w http.ResponseWriter, r *http.Request) error {
+	id, e := nonzeroID(r, "ciId")
+	if e != nil {
+		return e
+	}
+	if _, e = s.authorize(r, s.IAM.Pool, id, "cmdb.assets.read"); e != nil {
+		return e
+	}
+	c, e := database.New(s.IAM.Pool).CMDBGetCI(r.Context(), database.CMDBGetCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
+	if e != nil {
+		return e
+	}
+	etag(w, c.Revision)
+	iam.JSON(w, 200, contract.CmdbCIResponse{Data: contract.CmdbCI{CiId: c.CiID, TenantId: c.TenantID, CiType: c.CiType, DisplayName: c.DisplayName, LifecycleState: contract.CmdbLifecycleState(c.LifecycleState), Revision: int(c.Revision)}})
+	return nil
+}
+
+func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
+	var in contract.CmdbAssetCreate
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	in.DisplayName = strings.TrimSpace(in.DisplayName)
+	if in.DisplayName == "" || strings.TrimSpace(in.AssetType) == "" || in.FactState != "planned" || len(in.Provenance) == 0 {
+		return iam.Invalid
+	}
+	if in.LifecycleState != nil && *in.LifecycleState != "planned" {
+		return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Create a planned asset before applying lifecycle evidence")
+	}
+	if in.Attributes != nil && len(*in.Attributes) > 0 {
+		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
+	}
+	if in.ModelId != nil || in.ModelRevisionId != nil || in.ManufacturerId != nil || in.SerialNumber != nil {
+		return failure(422, "MODEL_BINDING_REQUIRED", "Model and serial binding require the catalog and identity workflow")
+	}
+	for _, p := range in.Provenance {
+		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision != authorityRevision {
+			return failure(422, "PROVENANCE_REQUIRED", "Manual planning requires evidence and the current authority policy")
+		}
+	}
+	principal := iam.Current(r)
+	project, deployment, e := s.IAM.SessionEngineering(r.Context(), principal)
+	if e != nil {
+		return e
+	}
+	if project == nil {
+		return failure(409, "PROJECT_CONTEXT_REQUIRED", "Select a project before creating an asset")
+	}
+	iam.EngineeringAudit(r, project, deployment)
+	result, e := s.command(r, "cmdb.asset.create", in, func(tx pgx.Tx, id uuid.UUID) error { _, e := s.authorize(r, tx, id, "cmdb.assets.create"); return e }, func(tx pgx.Tx) (commandResult, error) {
+		if e := s.Projects.CheckEngineeringScope(r.Context(), tx, principal, *project, deployment, "cmdb.assets.create", true); e != nil {
+			return commandResult{}, e
+		}
+		id := uuid.New()
+		q := database.New(tx)
+		c, e := q.CMDBCreateCI(r.Context(), database.CMDBCreateCIParams{CiID: id, TenantID: *principal.TenantID, CiType: in.AssetType, DisplayName: in.DisplayName, LifecycleState: "planned"})
+		if e != nil {
+			return commandResult{}, e
+		}
+		planning := id.String()
+		if in.PlannedAssetKey != nil {
+			planning = strings.TrimSpace(*in.PlannedAssetKey)
+			if planning == "" {
+				return commandResult{}, iam.Invalid
+			}
+		}
+		provenance, _ := json.Marshal(in.Provenance)
+		subtype := pgtype.Text{}
+		if in.DeviceSubtype != nil {
+			subtype = pgtype.Text{String: *in.DeviceSubtype, Valid: true}
+		}
+		e = q.CMDBCreateAsset(r.Context(), database.CMDBCreateAssetParams{CiID: id, TenantID: *principal.TenantID, AssetType: in.AssetType, DeviceSubtype: subtype, FactState: "planned", PlannedAssetKey: planning, Provenance: provenance, Attributes: []byte(`{}`)})
+		if e != nil {
+			return commandResult{}, e
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.pending_asset_access(tenant_id,ci_id,creator_id,authorization_project_id,authorization_deployment_id,planned_asset_key) VALUES($1,$2,$3,$4,$5,$6)`, principal.TenantID, id, principal.UserID, project, deployment, planning)
+		if e != nil {
+			return commandResult{}, e
+		}
+		if e = s.change(r, tx, id, c.Revision, "AssetCreated", []string{"display_name", "asset_type", "fact_state"}); e != nil {
+			return commandResult{}, e
+		}
+		a, e := s.asset(r, tx, id)
+		if e != nil {
+			return commandResult{}, e
+		}
+		data, _ := json.Marshal(contract.CmdbAssetResponse{Data: a})
+		return commandResult{Body: data, Status: 201, ID: id}, nil
+	})
+	if e != nil {
+		return e
+	}
+	var response contract.CmdbAssetResponse
+	_ = json.Unmarshal(result.Body, &response)
+	etag(w, int64(response.Data.Revision))
+	iam.JSON(w, result.Status, result.Body)
+	return nil
+}
+func (s *Service) updateAsset(w http.ResponseWriter, r *http.Request) error {
+	id, e := nonzeroID(r, "assetId")
+	if e != nil {
+		return e
+	}
+	revision, e := iam.Revision(r)
+	if e != nil {
+		return e
+	}
+	var in contract.CmdbAssetPatch
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	if in.Attributes != nil && len(*in.Attributes) > 0 {
+		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
+	}
+	if in.DisplayName != nil {
+		*in.DisplayName = strings.TrimSpace(*in.DisplayName)
+		if *in.DisplayName == "" {
+			return iam.Invalid
+		}
+	}
+	e = s.IAM.Transaction(r, "cmdb.asset.update", id.String(), func(tx pgx.Tx) error {
+		q := database.New(tx)
+		c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
+		if e != nil {
+			return e
+		}
+		if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
+			return e
+		}
+		if c.Revision != revision {
+			return failure(412, "REVISION_MISMATCH", "Reload this asset before saving")
+		}
+		if in.LifecycleState != nil && string(*in.LifecycleState) != c.LifecycleState {
+			return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Lifecycle changes require transition evidence")
+		}
+		if e = s.writeScope(r, tx, id); e != nil {
+			return e
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET display_name=coalesce($3,display_name),revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DisplayName)
+		if e != nil {
+			return e
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE cmdb.asset SET device_subtype=coalesce($3,device_subtype) WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DeviceSubtype)
+		if e != nil {
+			return e
+		}
+		return s.change(r, tx, id, c.Revision+1, "AssetUpdated", []string{"display_name", "device_subtype"})
+	})
+	if e != nil {
+		return e
+	}
+	return s.getAsset(w, r)
+}
+
+type listCursor struct {
+	Scope string    `json:"scope"`
+	Key   string    `json:"key"`
+	ID    uuid.UUID `json:"id"`
+}
+
+const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
+
+func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
+	scope, e := s.scope(r, "cmdb.assets.read")
+	if e != nil {
+		return e
+	}
+	q := r.URL.Query()
+	limit := 50
+	if raw := q.Get("limit"); raw != "" {
+		limit, e = strconv.Atoi(raw)
+		if e != nil || limit < 1 || limit > 200 {
+			return iam.Invalid
+		}
+	}
+	sort := q.Get("sort")
+	if sort == "" {
+		sort = "display_name"
+	}
+	columns := map[string]string{"display_name": "c.display_name", "created_at": "to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')", "updated_at": "to_char(c.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')", "lifecycle_state": "c.lifecycle_state"}
+	column, ok := columns[sort]
+	if !ok {
+		return iam.Invalid
+	}
+	order := q.Get("order")
+	if order == "" {
+		order = "asc"
+	}
+	if order != "asc" && order != "desc" {
+		return iam.Invalid
+	}
+	compare := ">"
+	if order == "desc" {
+		compare = "<"
+	}
+	project := q.Get("project_id")
+	if path := r.PathValue("projectId"); path != "" {
+		project = path
+	}
+	if project != "" {
+		id, e := uuid.Parse(project)
+		if e != nil || id == uuid.Nil {
+			return iam.Invalid
+		}
+		if !s.IAM.Allowed(r.Context(), scope.Actor, "cmdb.assets.read", &scope.Tenant, &id, nil) {
+			return iam.Denied
+		}
+	}
+	// 尚未接入的筛选不能悄悄忽略，否则 UI 会把未过滤结果误认为真实答案。
+	for _, key := range []string{"manufacturer_id", "model_id", "rack_id"} {
+		if q.Get(key) != "" {
+			return failure(422, "FILTER_UNAVAILABLE", "This filter requires its domain slice")
+		}
+	}
+	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit})
+	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(fingerprint)))
+	cursor := listCursor{}
+	if raw := q.Get("cursor"); raw != "" {
+		data, e := base64.RawURLEncoding.DecodeString(raw)
+		if e != nil || json.Unmarshal(data, &cursor) != nil || cursor.ID == uuid.Nil {
+			return iam.Invalid
+		}
+		if cursor.Scope != binding {
+			return failure(409, "CURSOR_SCOPE_MISMATCH", "Filters or authorization changed; restart the list")
+		}
+	}
+	sql := `SELECT ` + column + `,c.ci_id,` + assetJSON + ` FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id)
+ WHERE c.tenant_id=$1 AND ` + visibleCI + `
+ AND ($6='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.project_id::text=$6 AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
+ OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id::text=$6))
+ AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.ci_id=c.ci_id AND er.normalized_value=$7 AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now()))
+ AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
+ AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` ($12,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
+	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1)
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	out := contract.CmdbAssetListResponse{Items: []contract.CmdbAsset{}}
+	last := cursor
+	for rows.Next() {
+		var key string
+		var id uuid.UUID
+		var data []byte
+		if e = rows.Scan(&key, &id, &data); e != nil {
+			return e
+		}
+		if len(out.Items) == limit {
+			out.HasMore = true
+			break
+		}
+		var a contract.CmdbAsset
+		if e = json.Unmarshal(data, &a); e != nil {
+			return e
+		}
+		out.Items = append(out.Items, a)
+		last = listCursor{Scope: binding, Key: key, ID: id}
+	}
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	if out.HasMore {
+		data, _ := json.Marshal(last)
+		v := base64.RawURLEncoding.EncodeToString(data)
+		out.NextCursor = &v
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) writeScope(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
+	var project uuid.UUID
+	var dep *uuid.UUID
+	e := tx.QueryRow(r.Context(), `SELECT authorization_project_id,authorization_deployment_id FROM cmdb.pending_asset_access WHERE tenant_id=$1 AND ci_id=$2 AND creator_id=$3 AND consumed_at IS NULL`, iam.Current(r).TenantID, id, iam.Current(r).UserID).Scan(&project, &dep)
+	if e == nil {
+		return s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), project, dep, "cmdb.assets.create", true)
+	}
+	if e != pgx.ErrNoRows {
+		return e
+	}
+	e = tx.QueryRow(r.Context(), `SELECT project_id,deployment_id FROM cmdb.project_ci_assignment WHERE tenant_id=$1 AND ci_id=$2 AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, iam.Current(r).TenantID, id).Scan(&project, &dep)
+	if e != nil {
+		return e
+	}
+	iam.EngineeringAudit(r, &project, dep)
+	return s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), project, dep, "cmdb.assets.update", true)
+}

@@ -1,0 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { useSession } from "../auth/session";
+import { useEngineering } from "../project/context";
+export type Asset = components["schemas"]["CmdbAsset"];
+export const assetTypes = [
+  "server",
+  "switch",
+  "router",
+  "storage_appliance",
+  "rack_scale_system",
+  "compute_tray",
+  "switch_tray",
+  "power_shelf",
+  "rack",
+  "pdu",
+  "ups",
+  "other",
+];
+export function useAsset(id?: string) {
+  const { session } = useSession();
+  const scope = useEngineering();
+  return useQuery({
+    queryKey: [
+      "cmdb",
+      session?.tenant_id,
+      scope.data?.project_id,
+      scope.data?.deployment_id,
+      "asset",
+      id,
+    ],
+    enabled: !!id && !!session?.tenant_id,
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/cmdb/assets/{assetId}", {
+          params: { path: { assetId: id! } },
+        }),
+      ).data,
+  });
+}

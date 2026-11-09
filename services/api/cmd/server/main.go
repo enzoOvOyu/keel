@@ -6,6 +6,7 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/platform/admin"
@@ -150,7 +151,9 @@ func run() error {
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		configuration.Register(mux)
 		oidc.Register(mux)
-		(&project.Service{IAM: identity}).Register(mux)
+		projects := &project.Service{IAM: identity}
+		projects.Register(mux)
+		(&cmdb.Service{IAM: identity, Projects: projects}).Register(mux)
 	}
 	app.Register = identity.Register
 	if accessErr == nil && secretErr == nil {

@@ -125,7 +125,8 @@ function Navigation() {
                   asChild
                   isActive={
                     pathname === path ||
-                    (path === "/projects" && pathname.startsWith("/projects/"))
+                    ((path === "/projects" || path === "/cmdb") &&
+                      pathname.startsWith(path + "/"))
                   }
                   tooltip={{
                     children:

@@ -205,3 +205,32 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实浏览器打开现有 5174 Login，渲染正常、无页面运行异常；直接调用实际共享 API Client：health/readiness 为 200，database/storage/secrets/logs 均 available；匿名 session 为 401，`unwrap` 正确产生 APIError。共享 UI/tokens、API Client、CSRF 与错误处理基础可复用，未重建 Login/RBAC 或重启部署。
 - CMDB 当前只有领域包边界预留，业务 Service/Repository、CMDB 表与权限种子属于后续正式实现，不伪称已完成，也不是 CMDB-00 基础设施阻塞。GPU 专项路线文件实际位于 `04-cmdb/12-implementation/GPU-CMDB-IMPLEMENTATION-ROADMAP.md`。
 - 真正启动阻塞：无。本次仅追加本 HANDOFF 记录；保留全部用户已有未提交文件（包括设计规范修改和 ADR 删除）。CMDB-00 完成，停止并等待用户下达 CMDB-01，不自动开发业务功能。
+
+## 2026-11-09 — Phase 3 CMDB 实施中（不是完成声明）
+
+用户授权按 Phase 3 继续开发。复用 `6323d06` 冻结契约和 CMDB-00，不重复 P0 审计。以下为现有规范的实施追踪，不是新架构；所有条目需以实现/验收证据关闭：
+
+| 设计来源（04-cmdb 内） | 实施归属与必须验证的要求 |
+| --- | --- |
+| 00-overview；01-domain-model；GPU-DATACENTER-COVERAGE | 全切片：统一身份、完整设备类别、角色/用途/技术分离，不推测 GPU BOM |
+| 02-backend；13-database | 全切片：pgx/sqlc/goose、强类型表、租户 FK、事务、批量 COPY、索引和恢复 |
+| 03-frontend | 各切片同步 UI；最终五页、类型感知 360、分页/渐进展开、状态与双语验收 |
+| 04-api；冻结 cmdb.yaml；共享消费者契约 | 各切片按现有 operation/schema 落地；固定 Revision、三消费者共用事实、无旧 API 双写 |
+| 05-migration；references/legacy-field-mapping.csv | 用户明确排除旧系统迁移、兼容双读双写、灰度回切和旧 API 恢复；仅使用 Canonical 字段语义，不实施历史迁移方案。goose 仅用于新工程建表版本 |
+| 06-implementation（含 ADR-CMDB-001） | 平台 Phase 3 控制范围；内部 P0–P6 不等于目录编号，已冻结步骤不重做；该 ADR 为 Proposed，不覆盖已接受全局决策 |
+| 07-model-catalog-governance；catalog-seed；references/STANDARDS-AND-SOURCES | 型号切片：Global/Tenant 权限、来源证据、不可变版本、公开种子只导入 draft，不推断未知规格 |
+| 08-gpu-identity | 身份/实体切片：GPU UUID、DCGM/BDF 作用域与 epoch、MIG 父级及代际、冲突不误合并 |
+| 09-temporal-graph；10-authority | 事实/时态切片：来源权威、缺失与清除分离、乱序历史、双时态、append-only ledger、Outbox |
+| 11-query-model；12-implementation | 查询/验收切片：GPU/host/model、历史关系、边界明确的投影；GPU P0/P1 先行，后续运行时适配和运维依赖按平台阶段启用 |
+| README；CMDB-DOMAIN-AND-BACKEND-SUMMARY；MANIFEST | 导航/索引，不覆盖权威；全局基线、工程上下文、traceability、依赖登记、API 治理、Design System 与组件规范始终适用 |
+
+2026-11-09 用户确认的创建授权补充：允许当前项目具备 cmdb.assets.create 的用户创建租户所有的待关联资产；仅创建者在原授权上下文仍有效时可临时访问/关联；关联目标必须有显式权限，成功后清除临时访问能力，之后按时态项目关联授权。撤权、租户切换、并发与幂等必须验证。不得为此把 project_id 加入 CI 作为所有权，也不扩大平台管理员的隐式访问权。
+
+### CMDB-01 身份/规划资产首个可运行切片
+
+- 新工程建表版本 8：CI、Asset、不可变 AssetVersion、统一 external_ref 的 scope/epoch/双时态排他约束、ProjectAssignment、一次性 PendingAccess、幂等回执、变更事件及事务 Outbox。没有旧数据迁移、兼容 API 或回切实现。
+- 实现创建/列表/读取/基础编辑、CI 读取、外部标识分页、项目关联/关闭、权威策略读取。使用现有 Go/TS DTO；sqlc 从新增 SQL 生成。新增 IAM/Project 公开授权查询，CMDB 不自行访问其私有业务表。已落实用户确认的创建者待关联规则。
+- `/cmdb/assets` 与基础详情使用真实 API：服务端游标/过滤/排序、URL 查询、预览 Sheet、手工规划证据、创建与项目关联重试、基础编辑/版本冲突、双语及响应式。仅展示已接入的身份/来源，不冒充完整 Asset 360 或 Phase 3 已完成；导航仍保留阶段标识。
+- 已验证：空库建立版本 1–8；CMDB 单元及独立数据库集成；Go vet；TypeScript；针对新增文件 ESLint（仅现有选型的 RHF/TanStack React Compiler 提示）；真实浏览器创建→关联→预览→编辑→搜索及 1440/390 宽度、中英文。独立测试数据不写开发库。
+- 关键用例：重放不重复创建；同 key 不同请求冲突；待关联资产仅创建者可见；撤权后禁止重放读取；关联目标需授权；关闭不恢复临时权限；改名身份稳定；版本不可改写；GPU UUID 跨来源归属冲突、DCGM 重启/双 Host、PCI Host scope、MIG 缺 GI 拒绝。
+- 尚未完成：型号/序列号绑定、类型扩展 schema、受控生命周期转换、GPU→Host/Model 查询、Observation 调解、完整时态关系/Revision 消费者读取、IPAM、其余 UI 与性能基线。首切片明确拒绝尚未实现的型号写入/扩展/筛选，不忽略参数或伪造成功；这些限制随对应切片实现解除。权威策略版本当前保留候选审核语义；Observation 接入时按字段矩阵实现解析和新的不可变策略版本，不修改历史策略。

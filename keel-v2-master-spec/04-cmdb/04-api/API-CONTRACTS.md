@@ -198,6 +198,9 @@ In addition to individual assignment endpoints, define:
 
 All project assignment writes are temporal and audited. A physical CI is Tenant-owned; project membership is represented by `project_ci_assignment`, not a mutable project_id on the CI row.
 
+### Creator-pending assignment authorization (user-approved 2026-11-09)
+`POST /cmdb/assets` keeps its frozen body and tenant ownership semantics. A project-authorized creator may create an unassigned asset using the authenticated session's validated project/deployment context and `cmdb.assets.create`. Store creator and original authorization context as pending-access metadata, not CI ownership. Until its first assignment, only that creator with still-valid original create permission may access it; do not expose it to other project members. Assignment requires authorized target project/deployment and source access. Successful assignment consumes pending access permanently; closing an assignment never restores creator access. Other access uses explicit authorized temporal associations (or an explicit tenant-scoped CMDB grant), never platform-admin identity alone. Recheck authorization before idempotent replay; revoked access cannot retrieve stored results. This rule changes no request/response fields or operation IDs.
+
 
 ## 14. Three consumer-specific CMDB fact projections (CMDB-owned read APIs)
 

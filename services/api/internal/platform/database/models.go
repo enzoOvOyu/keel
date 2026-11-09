@@ -9,6 +9,124 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CmdbAsset struct {
+	CiID            uuid.UUID
+	TenantID        uuid.UUID
+	AssetType       string
+	DeviceSubtype   pgtype.Text
+	FactState       string
+	PlannedAssetKey string
+	Provenance      []byte
+	Attributes      []byte
+}
+
+type CmdbAssetVersion struct {
+	TenantID        uuid.UUID
+	CiID            uuid.UUID
+	Revision        int64
+	CiType          string
+	DisplayName     string
+	LifecycleState  string
+	AssetType       string
+	DeviceSubtype   pgtype.Text
+	FactState       string
+	PlannedAssetKey string
+	Provenance      []byte
+	Attributes      []byte
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type CmdbCi struct {
+	CiID           uuid.UUID
+	TenantID       uuid.UUID
+	CiType         string
+	DisplayName    string
+	LifecycleState string
+	Revision       int64
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type CmdbCiChangeEvent struct {
+	EventID           uuid.UUID
+	TenantID          uuid.UUID
+	CiID              uuid.UUID
+	AggregateRevision int64
+	EventType         string
+	ChangedFields     []string
+	ActorID           uuid.UUID
+	RecordedAt        pgtype.Timestamptz
+}
+
+type CmdbCommandReceipt struct {
+	TenantID       uuid.UUID
+	ActorID        uuid.UUID
+	Operation      string
+	IdempotencyKey string
+	RequestHash    []byte
+	ResourceID     uuid.UUID
+	Response       []byte
+	StatusCode     int32
+	CreatedAt      pgtype.Timestamptz
+}
+
+type CmdbExternalRef struct {
+	ExternalRefID       uuid.UUID
+	TenantID            uuid.UUID
+	CiID                uuid.UUID
+	Provider            string
+	ProviderInstance    pgtype.Text
+	EntityFamily        string
+	IdentifierType      string
+	NormalizedValue     string
+	RawValue            string
+	ScopeCiID           pgtype.UUID
+	Generation          pgtype.Text
+	ParentExternalRefID pgtype.UUID
+	ValidFrom           pgtype.Timestamptz
+	ValidTo             pgtype.Timestamptz
+	RecordedFrom        pgtype.Timestamptz
+	RecordedTo          pgtype.Timestamptz
+	FirstSeenAt         pgtype.Timestamptz
+	LastSeenAt          pgtype.Timestamptz
+	EvidenceRef         pgtype.UUID
+	SourceRevision      pgtype.Text
+	VerificationState   string
+	MatchMethod         pgtype.Text
+}
+
+type CmdbFieldAuthorityPolicy struct {
+	RevisionID uuid.UUID
+	Policy     []byte
+	CreatedAt  pgtype.Timestamptz
+}
+
+type CmdbPendingAssetAccess struct {
+	TenantID                  uuid.UUID
+	CiID                      uuid.UUID
+	CreatorID                 uuid.UUID
+	AuthorizationProjectID    uuid.UUID
+	AuthorizationDeploymentID pgtype.UUID
+	ConsumedAt                pgtype.Timestamptz
+	PlannedAssetKey           string
+}
+
+type CmdbProjectCiAssignment struct {
+	AssignmentID   uuid.UUID
+	Revision       int64
+	TenantID       uuid.UUID
+	CiID           uuid.UUID
+	ProjectID      uuid.UUID
+	DeploymentID   pgtype.UUID
+	AssignmentRole string
+	Reason         string
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+}
+
 type IamAiPolicy struct {
 	TenantID            uuid.UUID
 	AiProcessingEnabled bool
@@ -136,6 +254,19 @@ type IamTenant struct {
 	Status    string
 	Revision  int64
 	CreatedAt pgtype.Timestamptz
+}
+
+type IntegrationOutboxEvent struct {
+	EventID           uuid.UUID
+	TenantID          uuid.UUID
+	AggregateCiID     uuid.UUID
+	AggregateRevision int64
+	EventType         string
+	OccurredAt        pgtype.Timestamptz
+	DeliveryState     string
+	Attempts          int32
+	AvailableAt       pgtype.Timestamptz
+	DeliveredAt       pgtype.Timestamptz
 }
 
 type KickoffJob struct {

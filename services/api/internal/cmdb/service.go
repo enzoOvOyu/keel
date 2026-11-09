@@ -1,0 +1,142 @@
+package cmdb
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
+	"keel/services/api/internal/project"
+)
+
+type Service struct {
+	IAM      *iam.Service
+	Projects *project.Service
+}
+
+func (s *Service) Register(m *http.ServeMux) {
+	routes := map[string]iam.Handler{
+		"GET /cmdb/authority-policy": s.authorityPolicy,
+		"GET /cmdb/assets":           s.listAssets, "POST /cmdb/assets": s.createAsset,
+		"GET /cmdb/assets/{assetId}": s.getAsset, "PATCH /cmdb/assets/{assetId}": s.updateAsset,
+		"GET /projects/{projectId}/cmdb/assets": s.listAssets,
+		"GET /cmdb/ci/{ciId}":                   s.getCI, "GET /cmdb/ci/{ciId}/external-refs": s.externalRefs,
+		"POST /cmdb/ci/{ciId}/project-assignments":                      s.assign,
+		"POST /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close": s.closeAssignment,
+	}
+	for path, h := range routes {
+		i := 0
+		for path[i] != ' ' {
+			i++
+		}
+		s.IAM.Route(m, path[:i]+" /api/v1"+path[i+1:], "", func(w http.ResponseWriter, r *http.Request) error {
+			if iam.Current(r).TenantID == nil {
+				return &iam.Failure{Status: 409, Code: "TENANT_CONTEXT_REQUIRED", Message: "Select a tenant first"}
+			}
+			err := h(w, r)
+			var db *pgconn.PgError
+			if errors.As(err, &db) {
+				switch db.Code {
+				case "23P01", "23505":
+					return &iam.Failure{Status: 409, Code: "IDENTITY_CONFLICT", Message: "Conflicting identity or active assignment"}
+				}
+			}
+			return err
+		})
+	}
+}
+
+func nonzeroID(r *http.Request, key string) (uuid.UUID, error) {
+	id, e := iam.ID(r, key)
+	if e != nil || id == uuid.Nil {
+		return uuid.Nil, iam.Invalid
+	}
+	return id, nil
+}
+func etag(w http.ResponseWriter, revision int64) {
+	w.Header().Set("ETag", `"`+strconv.FormatInt(revision, 10)+`"`)
+}
+func failure(status int, code, message string) error {
+	return &iam.Failure{Status: status, Code: code, Message: message}
+}
+
+type accessScope struct {
+	Tenant          uuid.UUID
+	Actor           uuid.UUID
+	TenantGrant     bool
+	Grants, Pending []byte
+}
+
+func (s *Service) scope(r *http.Request, permission string) (accessScope, error) {
+	p := iam.Current(r)
+	out := accessScope{Tenant: *p.TenantID, Actor: p.UserID}
+	grants, e := s.IAM.EngineeringGrants(r.Context(), p, permission)
+	if e != nil {
+		return out, e
+	}
+	out.Grants, _ = json.Marshal(grants)
+	creates, e := s.IAM.EngineeringGrants(r.Context(), p, "cmdb.assets.create")
+	if e != nil {
+		return out, e
+	}
+	out.Pending, _ = json.Marshal(creates)
+	out.TenantGrant, e = s.IAM.TenantGrant(r.Context(), p, permission)
+	return out, e
+}
+
+// 调用方的有效授权集合来自 IAM；SQL 只连接 CMDB 自己的时态关联，避免跨模块私有表访问。
+const visibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
+ jsonb_to_recordset($5::jsonb) AS g(project_id uuid,deployment_id uuid)
+ WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL
+ AND pa.authorization_project_id=g.project_id AND (g.deployment_id IS NULL OR g.deployment_id=pa.authorization_deployment_id))
+ OR (NOT EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.consumed_at IS NULL)
+ AND ($3::boolean OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment a,
+ jsonb_to_recordset($4::jsonb) AS g(project_id uuid,deployment_id uuid)
+ WHERE a.tenant_id=c.tenant_id AND a.ci_id=c.ci_id AND a.project_id=g.project_id
+ AND (g.deployment_id IS NULL OR a.deployment_id=g.deployment_id)
+ AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND a.recorded_to IS NULL))))`
+
+func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
+	scope, e := s.scope(r, permission)
+	if e != nil {
+		return scope, e
+	}
+	var yes bool
+	e = db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.tenant_id=$1 AND c.ci_id=$6 AND `+visibleCI+`)`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id).Scan(&yes)
+	if e != nil {
+		return scope, e
+	}
+	if !yes {
+		return scope, iam.Missing
+	}
+	return scope, nil
+}
+
+func (s *Service) change(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, kind string, fields []string) error {
+	if e := database.New(tx).CMDBRecordAssetVersion(r.Context(), database.CMDBRecordAssetVersionParams{TenantID: *iam.Current(r).TenantID, CiID: id}); e != nil {
+		return e
+	}
+	eventID := uuid.New()
+	_, e := tx.Exec(r.Context(), `INSERT INTO cmdb.ci_change_event(event_id,tenant_id,ci_id,aggregate_revision,event_type,changed_fields,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7)`, eventID, iam.Current(r).TenantID, id, revision, kind, fields, iam.Current(r).UserID)
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(r.Context(), `INSERT INTO integration.outbox_event(event_id,tenant_id,aggregate_ci_id,aggregate_revision,event_type) VALUES($1,$2,$3,$4,$5)`, eventID, iam.Current(r).TenantID, id, revision, kind)
+	return e
+}
+func timeArg(r *http.Request, name string) (time.Time, error) {
+	if v := r.URL.Query().Get(name); v != "" {
+		t, e := time.Parse(time.RFC3339Nano, v)
+		if e != nil {
+			return t, iam.Invalid
+		}
+		return t.UTC(), nil
+	}
+	return time.Now().UTC(), nil
+}

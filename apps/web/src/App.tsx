@@ -1,3 +1,5 @@
+import { Assets } from "./features/cmdb/Assets";
+import { AssetDetail } from "./features/cmdb/Detail";
 import { Projects, ProjectDetail } from "./features/project/Projects";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -65,6 +67,9 @@ export function App() {
     <Workspace>
       <Routes>
         <Route path="/" element={<Overview />} />
+        <Route path="/cmdb" element={<Navigate to="/cmdb/assets" replace />} />
+        <Route path="/cmdb/assets" element={<Assets />} />
+        <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route path="/admin" element={<Navigate to={first} replace />} />
