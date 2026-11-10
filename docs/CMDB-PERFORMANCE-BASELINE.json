@@ -1,0 +1,456 @@
+{
+  "recorded_at": "2026-11-10",
+  "scope": "CMDB preparation for Kickoff development; measured baseline, not a production SLO certification",
+  "read": {
+    "fixture": "synthetic: 8 GPU components + 2 ports + 2 interfaces per server; no model binding, cables, placements, or historical churn",
+    "environment": {
+      "cpu": "4",
+      "postgres": "PostgreSQL 17.6 (Debian 17.6-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "memory": "MemTotal:       16161468 kB"
+    },
+    "results": [
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "assets",
+        "samples": 30,
+        "p50_ms": 139.36,
+        "p95_ms": 204.33,
+        "p99_ms": 226.09,
+        "errors": 0,
+        "requests_per_second": 33.2
+      },
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "overview_recent",
+        "samples": 30,
+        "p50_ms": 63.1,
+        "p95_ms": 123.65,
+        "p99_ms": 125.88,
+        "errors": 0,
+        "requests_per_second": 66.52
+      },
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "search",
+        "samples": 30,
+        "p50_ms": 29.42,
+        "p95_ms": 45.23,
+        "p99_ms": 49.02,
+        "errors": 0,
+        "requests_per_second": 143.12
+      },
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "asset360",
+        "samples": 30,
+        "p50_ms": 465.45,
+        "p95_ms": 758.17,
+        "p99_ms": 776.86,
+        "errors": 0,
+        "requests_per_second": 10.2
+      },
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "relationships",
+        "samples": 30,
+        "p50_ms": 404.9,
+        "p95_ms": 710.67,
+        "p99_ms": 714.91,
+        "errors": 0,
+        "requests_per_second": 10.83
+      },
+      {
+        "assets": 10000,
+        "concurrency": 5,
+        "route": "catalog",
+        "samples": 30,
+        "p50_ms": 68.58,
+        "p95_ms": 125.6,
+        "p99_ms": 126.0,
+        "errors": 0,
+        "requests_per_second": 61.8
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "assets",
+        "samples": 40,
+        "p50_ms": 374.66,
+        "p95_ms": 458.18,
+        "p99_ms": 477.32,
+        "errors": 0,
+        "requests_per_second": 47.27
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "overview_recent",
+        "samples": 40,
+        "p50_ms": 221.2,
+        "p95_ms": 267.85,
+        "p99_ms": 269.62,
+        "errors": 0,
+        "requests_per_second": 83.28
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "search",
+        "samples": 40,
+        "p50_ms": 90.73,
+        "p95_ms": 114.48,
+        "p99_ms": 118.12,
+        "errors": 0,
+        "requests_per_second": 164.22
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "asset360",
+        "samples": 40,
+        "p50_ms": 916.42,
+        "p95_ms": 1080.46,
+        "p99_ms": 1097.31,
+        "errors": 0,
+        "requests_per_second": 18.93
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "relationships",
+        "samples": 40,
+        "p50_ms": 1212.24,
+        "p95_ms": 1491.2,
+        "p99_ms": 1509.37,
+        "errors": 0,
+        "requests_per_second": 14.4
+      },
+      {
+        "assets": 10000,
+        "concurrency": 20,
+        "route": "catalog",
+        "samples": 40,
+        "p50_ms": 87.3,
+        "p95_ms": 105.31,
+        "p99_ms": 109.45,
+        "errors": 0,
+        "requests_per_second": 170.81
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "assets",
+        "samples": 100,
+        "p50_ms": 785.02,
+        "p95_ms": 921.98,
+        "p99_ms": 930.4,
+        "errors": 0,
+        "requests_per_second": 56.53
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "overview_recent",
+        "samples": 100,
+        "p50_ms": 537.04,
+        "p95_ms": 698.49,
+        "p99_ms": 706.68,
+        "errors": 0,
+        "requests_per_second": 73.52
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "search",
+        "samples": 100,
+        "p50_ms": 258.1,
+        "p95_ms": 288.17,
+        "p99_ms": 297.13,
+        "errors": 0,
+        "requests_per_second": 149.31
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "asset360",
+        "samples": 100,
+        "p50_ms": 2176.71,
+        "p95_ms": 3007.79,
+        "p99_ms": 3014.81,
+        "errors": 0,
+        "requests_per_second": 19.07
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "relationships",
+        "samples": 100,
+        "p50_ms": 2351.65,
+        "p95_ms": 2568.49,
+        "p99_ms": 2603.83,
+        "errors": 0,
+        "requests_per_second": 19.82
+      },
+      {
+        "assets": 10000,
+        "concurrency": 50,
+        "route": "catalog",
+        "samples": 100,
+        "p50_ms": 142.57,
+        "p95_ms": 160.23,
+        "p99_ms": 162.83,
+        "errors": 0,
+        "requests_per_second": 293.5
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "assets",
+        "samples": 30,
+        "p50_ms": 293.43,
+        "p95_ms": 412.74,
+        "p99_ms": 414.83,
+        "errors": 0,
+        "requests_per_second": 15.41
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "overview_recent",
+        "samples": 30,
+        "p50_ms": 147.16,
+        "p95_ms": 229.67,
+        "p99_ms": 239.13,
+        "errors": 0,
+        "requests_per_second": 29.7
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "search",
+        "samples": 30,
+        "p50_ms": 53.15,
+        "p95_ms": 80.5,
+        "p99_ms": 86.42,
+        "errors": 0,
+        "requests_per_second": 82.74
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "asset360",
+        "samples": 30,
+        "p50_ms": 81.88,
+        "p95_ms": 224.19,
+        "p99_ms": 306.27,
+        "errors": 0,
+        "requests_per_second": 39.75
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "relationships",
+        "samples": 30,
+        "p50_ms": 361.3,
+        "p95_ms": 600.0,
+        "p99_ms": 610.12,
+        "errors": 0,
+        "requests_per_second": 12.78
+      },
+      {
+        "assets": 50000,
+        "concurrency": 5,
+        "route": "catalog",
+        "samples": 30,
+        "p50_ms": 24.45,
+        "p95_ms": 46.98,
+        "p99_ms": 53.85,
+        "errors": 0,
+        "requests_per_second": 162.26
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "assets",
+        "samples": 40,
+        "p50_ms": 1316.05,
+        "p95_ms": 1408.21,
+        "p99_ms": 1410.22,
+        "errors": 0,
+        "requests_per_second": 14.71
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "overview_recent",
+        "samples": 40,
+        "p50_ms": 578.99,
+        "p95_ms": 675.16,
+        "p99_ms": 678.21,
+        "errors": 0,
+        "requests_per_second": 31.28
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "search",
+        "samples": 40,
+        "p50_ms": 216.03,
+        "p95_ms": 233.11,
+        "p99_ms": 234.28,
+        "errors": 0,
+        "requests_per_second": 86.01
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "asset360",
+        "samples": 40,
+        "p50_ms": 288.65,
+        "p95_ms": 368.15,
+        "p99_ms": 456.28,
+        "errors": 0,
+        "requests_per_second": 61.6
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "relationships",
+        "samples": 40,
+        "p50_ms": 1092.24,
+        "p95_ms": 1170.79,
+        "p99_ms": 1173.04,
+        "errors": 0,
+        "requests_per_second": 17.69
+      },
+      {
+        "assets": 50000,
+        "concurrency": 20,
+        "route": "catalog",
+        "samples": 40,
+        "p50_ms": 76.74,
+        "p95_ms": 99.78,
+        "p99_ms": 101.28,
+        "errors": 0,
+        "requests_per_second": 232.47
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "assets",
+        "samples": 100,
+        "p50_ms": 3149.49,
+        "p95_ms": 3517.1,
+        "p99_ms": 3527.24,
+        "errors": 0,
+        "requests_per_second": 15.22
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "overview_recent",
+        "samples": 100,
+        "p50_ms": 1490.92,
+        "p95_ms": 1634.82,
+        "p99_ms": 1708.45,
+        "errors": 0,
+        "requests_per_second": 31.07
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "search",
+        "samples": 100,
+        "p50_ms": 537.89,
+        "p95_ms": 605.86,
+        "p99_ms": 630.52,
+        "errors": 0,
+        "requests_per_second": 81.83
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "asset360",
+        "samples": 100,
+        "p50_ms": 556.99,
+        "p95_ms": 626.59,
+        "p99_ms": 635.21,
+        "errors": 0,
+        "requests_per_second": 82.09
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "relationships",
+        "samples": 100,
+        "p50_ms": 2676.56,
+        "p95_ms": 2919.64,
+        "p99_ms": 2995.6,
+        "errors": 0,
+        "requests_per_second": 17.43
+      },
+      {
+        "assets": 50000,
+        "concurrency": 50,
+        "route": "catalog",
+        "samples": 100,
+        "p50_ms": 134.26,
+        "p95_ms": 149.42,
+        "p99_ms": 159.39,
+        "errors": 0,
+        "requests_per_second": 320.46
+      }
+    ]
+  },
+  "write": {
+    "workload": "real versioned updates to disjoint synthetic asset groups; audit/outbox/version writes enabled",
+    "results": [
+      {
+        "concurrency": 5,
+        "batches": 10,
+        "items_per_batch": 64,
+        "p50_ms": 1056.21,
+        "p95_ms": 1349.28,
+        "p99_ms": 1349.28,
+        "succeeded": 640,
+        "failed": 0,
+        "assets_per_second": 262.52
+      },
+      {
+        "concurrency": 20,
+        "batches": 40,
+        "items_per_batch": 64,
+        "p50_ms": 3993.13,
+        "p95_ms": 4135.95,
+        "p99_ms": 4144.67,
+        "succeeded": 2560,
+        "failed": 0,
+        "assets_per_second": 317.79
+      },
+      {
+        "concurrency": 50,
+        "batches": 100,
+        "items_per_batch": 64,
+        "p50_ms": 9957.91,
+        "p95_ms": 12084.35,
+        "p99_ms": 12575.36,
+        "succeeded": 6400,
+        "failed": 0,
+        "assets_per_second": 281.2
+      }
+    ]
+  },
+  "limitations": [
+    "Shared development host, 4 CPUs, approximately 16 GB RAM; not dedicated production hardware.",
+    "Synthetic 10000/50000 servers, each with 8 GPU components, 2 ports and 2 interfaces; no scale coverage for cables, placements, model bindings or historical churn.",
+    "Read requests are fixed-concurrency closed-loop samples; high-concurrency queuing remains visible.",
+    "Write measurements use disjoint asset groups at 10000-server scale, 64 items per batch; do not measure competing updates to the same asset.",
+    "Full asset360 aggregate measured; normal initial page requests only the overview section.",
+    "No real Kickoff Release, Topology, Fabric or Provision consumer integration is claimed."
+  ]
+}

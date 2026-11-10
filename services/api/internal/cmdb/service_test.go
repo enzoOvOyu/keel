@@ -497,6 +497,110 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		input["reason"] = ""
 		call(owner, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch-empty", 0, 400)
 	})
+	t.Run("QueryHotPaths", func(t *testing.T) {
+		ids := []string{}
+		for i := 0; i < 3; i++ {
+			a := call(owner, "POST", "/cmdb/assets", body, fmt.Sprintf("query-asset-%d", i), 0, 201)["data"].(map[string]any)
+			id := a["asset_id"].(string)
+			ids = append(ids, id)
+			call(owner, "PATCH", "/cmdb/assets/"+id, map[string]any{"display_name": fmt.Sprintf("QueryFixture %d", i)}, "", 1, 200)
+		}
+		for _, sort := range []string{"created_at", "updated_at"} {
+			for _, order := range []string{"asc", "desc"} {
+				path := "/cmdb/assets?q=QueryFixture&limit=1&sort=" + sort + "&order=" + order
+				pagePath := path
+				seen := []string{}
+				for {
+					page := call(owner, "GET", pagePath, nil, "", 0, 200)
+					for _, raw := range page["items"].([]any) {
+						seen = append(seen, raw.(map[string]any)["asset_id"].(string))
+					}
+					if page["has_more"] != true {
+						break
+					}
+					if len(seen) > 3 {
+						t.Fatal("cursor repeated rows")
+					}
+					pagePath = path + "&cursor=" + url.QueryEscape(page["next_cursor"].(string))
+				}
+				if len(seen) != 3 {
+					t.Fatal("timestamp pagination lost rows", seen)
+				}
+				for i, id := range seen {
+					j := i
+					if order == "desc" {
+						j = 2 - i
+					}
+					if id != ids[j] {
+						t.Fatal("timestamp sort not preserved", seen, ids)
+					}
+				}
+			}
+		}
+		call(peer, "GET", "/cmdb/assets?q=QueryFixture", nil, "", 0, 200)
+		exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at) VALUES(gen_random_uuid(),$1,$2,'fixture','server','external_id','QUERY-ALIAS','QUERY-ALIAS',now(),now(),now())`, tenant, ids[0])
+		found := call(owner, "GET", "/cmdb/assets?q=query-alias", nil, "", 0, 200)["items"].([]any)
+		if len(found) != 1 || found[0].(map[string]any)["asset_id"] != ids[0] {
+			t.Fatal("identity search changed", found)
+		}
+		denied := call(peer, "GET", "/cmdb/assets?q=query-alias", nil, "", 0, 200)["items"].([]any)
+		if len(denied) != 0 {
+			t.Fatal("search bypassed asset authorization")
+		}
+		parent, child := uuid.New(), uuid.New()
+		for _, id := range []uuid.UUID{parent, child} {
+			exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'gpu','Query fixture GPU')`, id, tenant)
+			exec(`INSERT INTO cmdb.hardware_component(tenant_id,ci_id,component_type) VALUES($1,$2,'gpu')`, tenant, id)
+		}
+		insert := `INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,fact_state,provenance,valid_from) SELECT gen_random_uuid(),tenant_id,$2,ci_id,$3,'observed',provenance,now() FROM cmdb.asset WHERE ci_id=$1`
+		exec(insert, ids[0], parent, ids[0])
+		exec(insert, ids[0], child, parent)
+		if _, e := pool.Exec(ctx, insert, ids[0], parent, child); e == nil || !strings.Contains(e.Error(), "containment cycle") {
+			t.Fatal("ancestor optimization changed cycle rule", e)
+		}
+	})
+	t.Run("Asset360BoundedPool", func(t *testing.T) {
+		a := call(owner, "POST", "/cmdb/assets", body, "bounded-pool-asset", 0, 201)["data"].(map[string]any)
+		config, e := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+		if e != nil {
+			t.Fatal(e)
+		}
+		config.MaxConns = 1
+		small, e := pgxpool.NewWithConfig(ctx, config)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer small.Close()
+		original := identity.Pool
+		identity.Pool = small
+		defer func() { identity.Pool = original }()
+		bounded, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		r := httptest.NewRequest("GET", "http://keel.test/api/v1/cmdb/assets/"+a["asset_id"].(string)+"/360", nil).WithContext(bounded)
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: tokens[owner]})
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("360 must complete with one connection: %d %s", w.Code, w.Body.String())
+		}
+		boundedCall := func(path string, body any, want int) {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			raw, _ := json.Marshal(body)
+			r := httptest.NewRequest("POST", "http://keel.test/api/v1"+path, bytes.NewReader(raw)).WithContext(ctx)
+			r.AddCookie(&http.Cookie{Name: "keel_session", Value: tokens[owner]})
+			r.Header.Set("X-CSRF-Token", "test")
+			r.Header.Set("Idempotency-Key", uuid.NewString())
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, r)
+			if w.Code != want {
+				t.Fatalf("bounded pool %s: %d %s", path, w.Code, w.Body.String())
+			}
+		}
+		boundedCall("/cmdb/assets/bulk-update", map[string]any{"items": []any{map[string]any{"asset_id": a["asset_id"], "revision": 1, "patch": map[string]any{"display_name": "Bounded pool update"}}}}, 200)
+		boundedCall("/cmdb/models", map[string]any{"model_name": "Bounded pool model", "model_type": "other", "manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "catalog_scope": "tenant"}, 201)
+
+	})
 	t.Run("Asset360", func(t *testing.T) {
 		created := call(owner, "POST", "/cmdb/assets", body, "360-asset", 0, 201)["data"].(map[string]any)
 		asset := created["asset_id"].(string)

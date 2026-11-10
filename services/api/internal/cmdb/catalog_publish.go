@@ -112,8 +112,10 @@ func (s *Service) transitionRevision(w http.ResponseWriter, r *http.Request) err
 		ETag     string
 		Input    contract.CmdbModelRevisionTransition
 	}{id, r.Header.Get("If-Match"), in}
-	result, err := s.commandInScope(r, tenant, "cmdb.catalog.revision.transition", payload, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccess(r, string(model.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
-		if err := s.catalogAccess(r, string(model.CatalogScope), true); err != nil {
+	result, err := s.commandInScope(r, tenant, "cmdb.catalog.revision.transition", payload, func(tx pgx.Tx, _ uuid.UUID) error {
+		return s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true)
+	}, func(tx pgx.Tx) (commandResult, error) {
+		if err := s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true); err != nil {
 			return commandResult{}, err
 		}
 		var locked uuid.UUID

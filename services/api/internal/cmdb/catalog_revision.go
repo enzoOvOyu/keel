@@ -175,8 +175,10 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 		ModelID uuid.UUID
 		Input   contract.CmdbModelRevisionCreate
 	}{r.Header.Get("If-Match"), modelID, in}
-	result, e := s.commandInScope(r, tenant, operation, payload, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccess(r, string(model.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
-		if e := s.catalogAccess(r, string(model.CatalogScope), true); e != nil {
+	result, e := s.commandInScope(r, tenant, operation, payload, func(tx pgx.Tx, _ uuid.UUID) error {
+		return s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true)
+	}, func(tx pgx.Tx) (commandResult, error) {
+		if e := s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true); e != nil {
 			return commandResult{}, e
 		}
 		var exists bool

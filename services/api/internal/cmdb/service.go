@@ -143,6 +143,8 @@ func failure(status int, code, message string) error {
 	return &iam.Failure{Status: status, Code: code, Message: message}
 }
 
+type accessScopeKey struct{ permission string }
+
 type accessScope struct {
 	Tenant          uuid.UUID
 	Actor           uuid.UUID
@@ -151,19 +153,25 @@ type accessScope struct {
 }
 
 func (s *Service) scope(r *http.Request, permission string) (accessScope, error) {
+	return s.scopeWithDB(r, s.IAM.Pool, permission)
+}
+func (s *Service) scopeWithDB(r *http.Request, db database.DBTX, permission string) (accessScope, error) {
+	if cached, ok := r.Context().Value(accessScopeKey{permission}).(accessScope); ok {
+		return cached, nil
+	}
 	p := iam.Current(r)
 	out := accessScope{Tenant: *p.TenantID, Actor: p.UserID}
-	grants, e := s.IAM.EngineeringGrants(r.Context(), p, permission)
+	grants, e := s.IAM.EngineeringGrantsWithDB(r.Context(), db, p, permission)
 	if e != nil {
 		return out, e
 	}
 	out.Grants, _ = json.Marshal(grants)
-	creates, e := s.IAM.EngineeringGrants(r.Context(), p, "cmdb.assets.create")
+	creates, e := s.IAM.EngineeringGrantsWithDB(r.Context(), db, p, "cmdb.assets.create")
 	if e != nil {
 		return out, e
 	}
 	out.Pending, _ = json.Marshal(creates)
-	out.TenantGrant, e = s.IAM.TenantGrant(r.Context(), p, permission)
+	out.TenantGrant, e = s.IAM.TenantGrantWithDB(r.Context(), db, p, permission)
 	return out, e
 }
 
@@ -195,7 +203,7 @@ const visibleCI = `(` + visiblePhysicalCI + ` OR ` + visibleEndpointCI + ` OR EX
  AND (link.cable_id IS NULL OR EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.cable_id AND ` + directVisibleCI + `))))`
 
 func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
-	scope, e := s.scope(r, permission)
+	scope, e := s.scopeWithDB(r, db, permission)
 	if e != nil {
 		return scope, e
 	}

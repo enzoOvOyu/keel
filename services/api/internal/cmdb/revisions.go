@@ -43,7 +43,7 @@ func (s *Service) revisionAccess(r *http.Request, db database.DBTX, id uuid.UUID
 	if e := s.Projects.CheckEngineeringScope(r.Context(), db, iam.Current(r), m.ProjectId, m.DeploymentId, permission, write); e != nil {
 		return m, e
 	}
-	scope, e := s.scope(r, permission)
+	scope, e := s.scopeWithDB(r, db, permission)
 	if e != nil {
 		return m, e
 	}
@@ -173,7 +173,7 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 		id := uuid.New()
 		valid := in.ValidAt.UTC().Truncate(time.Microsecond)
 		// The project membership is evaluated at the requested engineering time; visibility remains current.
-		scope, e := s.scope(r, "cmdb.assets.update")
+		scope, e := s.scopeWithDB(r, tx, "cmdb.assets.update")
 		if e != nil {
 			return result, e
 		}

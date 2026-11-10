@@ -25,15 +25,18 @@ func textValue(value *string) pgtype.Text {
 	return pgtype.Text{String: *value, Valid: true}
 }
 func (s *Service) catalogAccess(r *http.Request, scope string, write bool) error {
+	return s.catalogAccessWithDB(r, s.IAM.Pool, scope, write)
+}
+func (s *Service) catalogAccessWithDB(r *http.Request, db database.DBTX, scope string, write bool) error {
 	p := iam.Current(r)
-	global := s.IAM.Allowed(r.Context(), p.UserID, "platform.cmdb.models.manage", nil, nil, nil)
+	global := s.IAM.AllowedWithDB(r.Context(), db, p.UserID, "platform.cmdb.models.manage", nil, nil, nil)
 	if scope == "global" && write {
 		if !global {
 			return iam.Denied
 		}
 		return nil
 	}
-	member, e := s.IAM.ActiveTenantMember(r.Context(), p)
+	member, e := s.IAM.ActiveTenantMemberWithDB(r.Context(), db, p)
 	if e != nil {
 		return e
 	}
@@ -46,7 +49,7 @@ func (s *Service) catalogAccess(r *http.Request, scope string, write bool) error
 	if !member {
 		return iam.Denied
 	}
-	tenant, e := s.IAM.TenantGrant(r.Context(), p, "cmdb.models.manage")
+	tenant, e := s.IAM.TenantGrantWithDB(r.Context(), db, p, "cmdb.models.manage")
 	if e != nil {
 		return e
 	}
@@ -54,11 +57,11 @@ func (s *Service) catalogAccess(r *http.Request, scope string, write bool) error
 		return nil
 	}
 	// x-write-authorization 允许有效项目授权维护本租户目录，不扩展至全局。
-	project, deployment, e := s.IAM.SessionEngineering(r.Context(), p)
+	project, deployment, e := s.IAM.SessionEngineeringWithDB(r.Context(), db, p)
 	if e != nil {
 		return e
 	}
-	if project == nil || !s.IAM.Allowed(r.Context(), p.UserID, "cmdb.models.manage", p.TenantID, project, deployment) {
+	if project == nil || !s.IAM.AllowedWithDB(r.Context(), db, p.UserID, "cmdb.models.manage", p.TenantID, project, deployment) {
 		return iam.Denied
 	}
 	return nil
@@ -138,9 +141,9 @@ func (s *Service) createModel(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
-		return s.catalogAccess(r, string(model.CatalogScope), true)
+		return s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true)
 	}, func(tx pgx.Tx) (commandResult, error) {
-		if e := s.catalogAccess(r, string(in.CatalogScope), true); e != nil {
+		if e := s.catalogAccessWithDB(r, tx, string(in.CatalogScope), true); e != nil {
 			return commandResult{}, e
 		}
 		var family *uuid.UUID

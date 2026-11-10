@@ -95,9 +95,9 @@ func (s *Service) createVariant(w http.ResponseWriter, r *http.Request) error {
 		if _, err := variant(r, tx, model.ModelId, id); err != nil {
 			return err
 		}
-		return s.catalogAccess(r, string(model.CatalogScope), true)
+		return s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true)
 	}, func(tx pgx.Tx) (commandResult, error) {
-		if err := s.catalogAccess(r, string(model.CatalogScope), true); err != nil {
+		if err := s.catalogAccessWithDB(r, tx, string(model.CatalogScope), true); err != nil {
 			return commandResult{}, err
 		}
 		id := uuid.New()

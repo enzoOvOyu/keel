@@ -206,3 +206,8 @@ Cable is an existing stable cable Asset plus typed bitemporal cable_period facts
 Asset 360 composes existing domain readers in one read-only repeatable-read transaction; bounded sections expose continuation links. Receipt pagination pins arrival cutoff; review resolution remains current. Future configuration/allocation/software-baseline sections report unavailable with their authority, never fabricated values. CI event history exposes recorded time; engineering valid time/provenance are nullable where the existing ledger did not record them. Use typed domain temporal queries for historical facts.
 
 Device identity uses the existing identity.external_ref Observation, candidate and human decision flow. Confirmation attaches to the existing planning CI, preserving fact/lifecycle state. Serial/service-tag scope includes manufacturer and device family across providers. Corrections preserve valid/recorded history; conflicting different CIs cannot be merged by this command. Components/runtime retain their existing identity rules. No separate SN workflow or Kickoff Agent is introduced.
+
+
+### 事务连接与查询性能实现（2026-11-10）
+
+事务中的权限查询复用传入 DBTX，避免有限池持有连接后再等待第二条连接。请求内可复用同权限范围集合；资产、项目、部署仍逐项校验，不跨请求缓存授权。资产列表使用根资产授权；搜索先解析匹配资产，最终结果继续应用租户/项目过滤。时间游标保持原协议，排序使用原生时间列。实测及限制见仓库 docs/CMDB-PERFORMANCE-BASELINE.json。

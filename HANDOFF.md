@@ -509,3 +509,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 新增 POST /cmdb/assets/retire/bulk 与 /project-assignments/bulk（1–200 项，逐项资产 revision）。复用单项 applyRetirement/applyAssignment 与批量事务管线：全量授权、固定顺序锁、单项 savepoint、事件/Outbox/幂等回执。目的项目/部署在重放前也检查；只有成功关联消耗创建者待关联权限。保留既有身份、事实层和历史，不自动转移或覆盖关联。无新 schema，仍为 27。
 - 定向 BulkRetirement/AssetWorkbench/BulkAssignment 集成通过；两条浏览器链分别覆盖部分成功→版本冲突→重读失败项→重试成功，原因保留、真实归属/退役状态及 390px 布局。Go/TS 生成与漂移、TS/生产构建、目标 ESLint/Go vet 通过；保留原 TanStack Compiler/bundle 提示。
 - 已部署 keel-v2-dev-backend，readiness available。用户将重点收口到“支持 Kickoff 开发”的五页必要交互与性能验收；后续不继续扩建消费者业务或提前做 Fabric IP 策略。当前正在隔离测试库建立合成规模数据，性能尚未验收，不能宣称完成。
+
+
+### 2026-11-10 — Kickoff 开发准备：五页交互与性能收口
+
+- 总览、资产清单、资产 360、型号目录、关系与位置真实浏览器验收通过：导航、URL 刷新恢复、空结果、失败重试、390px 布局。批量编辑/型号绑定/归属/退役及冲突重试见此前验收记录。
+- 修复实测连接池饥饿：事务内权限查询复用 DBTX，360/批量请求内复用权限集合，目标资产及目的范围仍逐项校验，不跨请求缓存。MaxConns=1 下 360、批量更新、租户型号创建通过。
+- 资产列表使用资产根授权；搜索一次解析匹配资产，时间排序使用原生时间索引，保留游标协议。Schema 28 增加名称 trigram/组件身份索引；根资产非组件身份时跳过必为空的祖先递归，真实组件循环和时态规则保持。无 API 字段变更。
+- 性能结果：docs/CMDB-PERFORMANCE-BASELINE.json；复现脚本 scripts/performance/cmdb.py、cmdb-write.py。共享 4 CPU/约 16 GB 开发机，1 万/5 万服务器，每台 8 GPU、2 端口、2 接口，5/20/50 并发六类读取无错误。5 万/50 并发 P95：清单 3.52s、总览近期列表 1.63s、搜索 0.61s、完整 360 0.63s、关系 2.92s、型号 0.15s。不同规模缓存/负载差异明显，不能推断规模越大越快。
+- 真实批量更新 9600 项全部成功，版本/审计/Outbox 保留；5/20/50 并发约 263/318/281 项每秒，50 并发每批 64 项 P95 12.08s。高并发仍有排队延迟；这是测量基线，不宣称满足尚未定义的生产 SLO。大规模布线/位置/历史变更及同资产竞争写入未覆盖。
+- 最终空库 goose 1–28、QueryHotPaths/Asset360BoundedPool/BulkAssignment/BulkRetirement/AssetWorkbench/PinnedCatalog 定向集成、Go vet、目标 ESLint、Python 编译、diff 检查通过；未重复生成不变的 OpenAPI，未重跑全 GPU 模型。已部署 keel-v2-dev-backend/schema 28；8082 readiness 四项 available，前端仍为 5174。
+- 当前范围可转入 Kickoff 接入开发，不等于 P0–P6 全部验收。完整 published Release 消费投影及真实 Topology/Fabric/Provision 联调留在消费者实施；Fabric IP 分配继续等待 Fabric 设计。

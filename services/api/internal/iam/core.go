@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"keel/services/api/internal/platform/database"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -172,16 +173,19 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 	return p, nil
 }
 func (s *Service) Allowed(ctx context.Context, user uuid.UUID, permission string, tenant, project, deployment *uuid.UUID) bool {
+	return s.AllowedWithDB(ctx, s.Pool, user, permission, tenant, project, deployment)
+}
+func (s *Service) AllowedWithDB(ctx context.Context, db database.DBTX, user uuid.UUID, permission string, tenant, project, deployment *uuid.UUID) bool {
 	if project != nil {
 		var yes bool
-		e := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project.project p JOIN project.member m USING(project_id) JOIN iam.membership tm ON tm.tenant_id=p.tenant_id AND tm.user_id=m.user_id JOIN iam.tenant t ON t.tenant_id=p.tenant_id JOIN iam.app_user u ON u.user_id=m.user_id JOIN iam.role_binding b ON b.project_id=p.project_id AND b.user_id=m.user_id AND b.tenant_id=p.tenant_id JOIN iam.role ro USING(role_id) JOIN iam.role_permission rp USING(role_id) WHERE p.project_id=$1 AND p.tenant_id=$2 AND m.user_id=$3 AND m.status='active' AND u.status='active' AND t.status='active' AND ro.scope IN('project','deployment') AND rp.permission_code=$4 AND (b.deployment_id IS NULL OR b.deployment_id=$5) AND ($5::uuid IS NULL OR EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$5 AND project_id=p.project_id)))`, project, tenant, user, permission, deployment).Scan(&yes)
+		e := db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project.project p JOIN project.member m USING(project_id) JOIN iam.membership tm ON tm.tenant_id=p.tenant_id AND tm.user_id=m.user_id JOIN iam.tenant t ON t.tenant_id=p.tenant_id JOIN iam.app_user u ON u.user_id=m.user_id JOIN iam.role_binding b ON b.project_id=p.project_id AND b.user_id=m.user_id AND b.tenant_id=p.tenant_id JOIN iam.role ro USING(role_id) JOIN iam.role_permission rp USING(role_id) WHERE p.project_id=$1 AND p.tenant_id=$2 AND m.user_id=$3 AND m.status='active' AND u.status='active' AND t.status='active' AND ro.scope IN('project','deployment') AND rp.permission_code=$4 AND (b.deployment_id IS NULL OR b.deployment_id=$5) AND ($5::uuid IS NULL OR EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$5 AND project_id=p.project_id)))`, project, tenant, user, permission, deployment).Scan(&yes)
 		return e == nil && yes
 	}
 	if deployment != nil {
 		return false
 	}
 	var yes bool
-	e := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM iam.role_binding b JOIN iam.role r USING(role_id) JOIN iam.role_permission rp USING(role_id) JOIN iam.app_user u USING(user_id) WHERE b.user_id=$1 AND u.status='active' AND rp.permission_code=$2 AND ((r.scope='platform' AND b.tenant_id IS NULL AND b.project_id IS NULL) OR (r.scope='tenant' AND b.tenant_id=$3 AND b.project_id IS NULL AND EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) WHERE m.user_id=b.user_id AND m.tenant_id=b.tenant_id AND t.status='active'))))`, user, permission, tenant).Scan(&yes)
+	e := db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM iam.role_binding b JOIN iam.role r USING(role_id) JOIN iam.role_permission rp USING(role_id) JOIN iam.app_user u USING(user_id) WHERE b.user_id=$1 AND u.status='active' AND rp.permission_code=$2 AND ((r.scope='platform' AND b.tenant_id IS NULL AND b.project_id IS NULL) OR (r.scope='tenant' AND b.tenant_id=$3 AND b.project_id IS NULL AND EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) WHERE m.user_id=b.user_id AND m.tenant_id=b.tenant_id AND t.status='active'))))`, user, permission, tenant).Scan(&yes)
 	return e == nil && yes
 }
 func SameOrigin(r *http.Request) bool {

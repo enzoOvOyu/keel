@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -28,6 +29,12 @@ func (s *Service) asset360(w http.ResponseWriter, r *http.Request) error {
 			return iam.Invalid
 		}
 	}
+	// 权限集合在持有事务连接前读取，避免每个分区再从同一有限池申请连接。
+	scope, e := s.scope(r, "cmdb.assets.read")
+	if e != nil {
+		return e
+	}
+	r = r.WithContext(context.WithValue(r.Context(), accessScopeKey{"cmdb.assets.read"}, scope))
 	tx, e := s.IAM.Pool.BeginTx(r.Context(), pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return e

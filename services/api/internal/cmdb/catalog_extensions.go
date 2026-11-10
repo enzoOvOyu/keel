@@ -53,8 +53,8 @@ func (s *Service) createExtensionSchema(w http.ResponseWriter, r *http.Request) 
 	if in.CatalogScope == "global" {
 		tenant = nil
 	}
-	result, e := s.commandInScope(r, tenant, "cmdb.model_extension.create", in, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccess(r, string(in.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
-		if e := s.catalogAccess(r, string(in.CatalogScope), true); e != nil {
+	result, e := s.commandInScope(r, tenant, "cmdb.model_extension.create", in, func(tx pgx.Tx, _ uuid.UUID) error { return s.catalogAccessWithDB(r, tx, string(in.CatalogScope), true) }, func(tx pgx.Tx) (commandResult, error) {
+		if e := s.catalogAccessWithDB(r, tx, string(in.CatalogScope), true); e != nil {
 			return commandResult{}, e
 		}
 		id := uuid.New()

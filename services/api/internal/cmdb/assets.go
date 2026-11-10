@@ -258,10 +258,15 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	if sort == "" {
 		sort = "display_name"
 	}
-	columns := map[string]string{"display_name": "c.display_name", "created_at": "to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')", "updated_at": "to_char(c.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')", "lifecycle_state": "c.lifecycle_state"}
+	columns := map[string]string{"display_name": "c.display_name", "created_at": "c.created_at", "updated_at": "c.updated_at", "lifecycle_state": "c.lifecycle_state"}
 	column, ok := columns[sort]
 	if !ok {
 		return iam.Invalid
+	}
+	keyColumn, cursorColumn := column, "$12"
+	if sort == "created_at" || sort == "updated_at" {
+		keyColumn = "to_char(" + column + " AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')"
+		cursorColumn = "(nullif($12,'')::timestamp AT TIME ZONE 'UTC')"
 	}
 	order := q.Get("order")
 	if order == "" {
@@ -309,17 +314,30 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 			return failure(409, "CURSOR_SCOPE_MISMATCH", "Filters or authorization changed; restart the list")
 		}
 	}
-	sql := `SELECT ` + column + `,c.ci_id,` + assetJSON + ` FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id)
+	searchPrefix, searchFilter := "", " AND $7::text=''"
+	if searchTerm(q.Get("q")) != "" {
+		// Resolve matching asset IDs once, rather than probing all identity paths for every asset row.
+		searchPrefix = `WITH search_assets AS MATERIALIZED (
+ SELECT n.ci_id FROM cmdb.ci n JOIN cmdb.asset a USING(tenant_id,ci_id) WHERE n.tenant_id=$1 AND n.display_name ILIKE '%'||$7||'%'
+ UNION SELECT a.ci_id FROM cmdb.asset a WHERE a.tenant_id=$1 AND a.ci_id=CASE WHEN $7 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN $7::uuid ELSE NULL END
+ UNION SELECT b.asset_id FROM cmdb.model_binding_period b JOIN cmdb.model_revision mr USING(model_revision_id) JOIN cmdb.product_model pm USING(model_id) WHERE b.tenant_id=$1 AND b.recorded_to IS NULL AND tstzrange(b.valid_from,b.valid_to,'[)') @> now() AND pm.model_name ILIKE '%'||$7||'%'
+ UNION SELECT e.ci_id FROM cmdb.external_ref e WHERE e.tenant_id=$1 AND lower(e.normalized_value)=lower($7) AND e.recorded_to IS NULL AND tstzrange(e.valid_from,e.valid_to,'[)') @> now()
+ UNION SELECT n.owner_asset_id FROM cmdb.external_ref e JOIN cmdb.network_interface_period n ON n.tenant_id=e.tenant_id AND n.ci_id=e.ci_id WHERE e.tenant_id=$1 AND lower(e.normalized_value)=lower($7) AND e.recorded_to IS NULL AND tstzrange(e.valid_from,e.valid_to,'[)') @> now() AND n.recorded_to IS NULL AND tstzrange(n.valid_from,n.valid_to,'[)') @> now()
+ UNION SELECT h.root_asset_id FROM cmdb.external_ref e JOIN cmdb.hardware_component_period h ON h.tenant_id=e.tenant_id AND h.ci_id=e.ci_id WHERE e.tenant_id=$1 AND lower(e.normalized_value)=lower($7) AND e.recorded_to IS NULL AND tstzrange(e.valid_from,e.valid_to,'[)') @> now() AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
+ ) `
+		searchFilter = " AND c.ci_id IN (SELECT ci_id FROM search_assets)"
+	}
+	sql := searchPrefix + `SELECT ` + keyColumn + `,c.ci_id,` + assetJSON + ` FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id)
  LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=c.tenant_id AND mb.asset_id=c.ci_id AND mb.recorded_to IS NULL AND tstzrange(mb.valid_from,mb.valid_to,'[)') @> now()
  LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model pm ON pm.model_id=mr.model_id
- WHERE c.tenant_id=$1 AND ` + visibleCI + `
+ WHERE c.tenant_id=$1 AND ` + directVisibleCI + `
  AND ($6='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.project_id::text=$6 AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id::text=$6))
- AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR pm.model_name ILIKE '%'||$7||'%' OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.tenant_id=c.tenant_id AND lower(er.normalized_value)=lower($7) AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now() AND (er.ci_id=c.ci_id OR EXISTS(SELECT 1 FROM cmdb.network_interface_period ni WHERE ni.tenant_id=c.tenant_id AND ni.ci_id=er.ci_id AND ni.owner_asset_id=c.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now()) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=er.ci_id AND hp.root_asset_id=c.ci_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()))))
+` + searchFilter + `
  AND ($17='' OR EXISTS(SELECT 1 FROM cmdb.rack_placement_period rp WHERE rp.tenant_id=c.tenant_id AND rp.asset_id=c.ci_id AND rp.rack_id::text=$17 AND rp.recorded_to IS NULL AND tstzrange(rp.valid_from,rp.valid_to,'[)') @> now()))
  AND ($15='' OR pm.model_id::text=$15) AND ($16='' OR pm.manufacturer_id::text=$16)
  AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
- AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` ($12,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
+ AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` (` + cursorColumn + `,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
 	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, searchTerm(q.Get("q")), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID)
 	if e != nil {
 		return e

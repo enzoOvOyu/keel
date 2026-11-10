@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
@@ -80,6 +81,12 @@ func (s *Service) bulkUpdateAssets(w http.ResponseWriter, r *http.Request) error
 		seen[item.ID] = true
 		ids = append(ids, item.ID)
 	}
+	// One request-level grant snapshot; item/root and destination checks still run in the transaction.
+	access, e := s.scope(r, permission)
+	if e != nil {
+		return e
+	}
+	r = r.WithContext(context.WithValue(r.Context(), accessScopeKey{permission}, access))
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
 		if assigning {
 			if e := s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), assignment.ProjectId, assignment.DeploymentId, "cmdb.assets.update", true); e != nil {
