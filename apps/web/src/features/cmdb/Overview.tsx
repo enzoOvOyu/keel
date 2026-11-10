@@ -1,4 +1,5 @@
 import "./workspace-i18n";
+import { FactRevision } from "./FactRevision";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ export function CMDBOverview() {
           );
         })}
       </div>
+      <FactRevision />
       <section className="space-y-4">
         <div>
           <h2 className="font-semibold">{t("cmw.recent")}</h2>

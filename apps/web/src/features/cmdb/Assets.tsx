@@ -1,5 +1,6 @@
 import { GPUIdentitySearch } from "./Hardware";
 import "./catalog-i18n";
+import "./cable-i18n";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";

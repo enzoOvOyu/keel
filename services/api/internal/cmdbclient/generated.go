@@ -244,6 +244,24 @@ func (e CmdbBulkItemResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for CmdbCableRecordFactState.
+const (
+	CmdbCableRecordFactStateObserved CmdbCableRecordFactState = "observed"
+	CmdbCableRecordFactStatePlanned  CmdbCableRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCableRecordFactState enum.
+func (e CmdbCableRecordFactState) Valid() bool {
+	switch e {
+	case CmdbCableRecordFactStateObserved:
+		return true
+	case CmdbCableRecordFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbCatalogPageAssetCountScope.
 const (
 	CmdbCatalogPageAssetCountScopeAuthorizedTenant CmdbCatalogPageAssetCountScope = "authorized_tenant"
@@ -3262,6 +3280,24 @@ func (e CmdbGetAsset360ParamsSections) Valid() bool {
 	}
 }
 
+// Defines values for CmdbGetCableParamsFactState.
+const (
+	CmdbGetCableParamsFactStateObserved CmdbGetCableParamsFactState = "observed"
+	CmdbGetCableParamsFactStatePlanned  CmdbGetCableParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbGetCableParamsFactState enum.
+func (e CmdbGetCableParamsFactState) Valid() bool {
+	switch e {
+	case CmdbGetCableParamsFactStateObserved:
+		return true
+	case CmdbGetCableParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListCatalogParamsCatalogScope.
 const (
 	CmdbListCatalogParamsCatalogScopeGlobal CmdbListCatalogParamsCatalogScope = "global"
@@ -3789,9 +3825,32 @@ type CmdbCable struct {
 	FactState      CmdbFactState       `json:"fact_state"`
 	LengthMm       *int                `json:"length_mm"`
 	MediaType      string              `json:"media_type"`
+	PartNumber     *string             `json:"part_number,omitempty"`
 	Provenance     []CmdbProvenanceRef `json:"provenance"`
 	RatedSpeedBps  *int                `json:"rated_speed_bps"`
+	RecordedFrom   *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo     *time.Time          `json:"recorded_to,omitempty"`
+	Revision       *int                `json:"revision,omitempty"`
+	ValidFrom      *time.Time          `json:"valid_from,omitempty"`
+	ValidTo        *time.Time          `json:"valid_to,omitempty"`
 }
+
+// CmdbCableRecord defines model for CmdbCableRecord.
+type CmdbCableRecord struct {
+	CableType      string                   `json:"cable_type"`
+	ConnectorAType string                   `json:"connector_a_type"`
+	ConnectorBType string                   `json:"connector_b_type"`
+	EvidenceRef    string                   `json:"evidence_ref"`
+	FactState      CmdbCableRecordFactState `json:"fact_state"`
+	LengthMm       *int                     `json:"length_mm,omitempty"`
+	MediaType      string                   `json:"media_type"`
+	PartNumber     *string                  `json:"part_number,omitempty"`
+	RatedSpeedBps  *int                     `json:"rated_speed_bps,omitempty"`
+	ValidFrom      time.Time                `json:"valid_from"`
+}
+
+// CmdbCableRecordFactState defines model for CmdbCableRecord.FactState.
+type CmdbCableRecordFactState string
 
 // CmdbCableResponse defines model for CmdbCableResponse.
 type CmdbCableResponse struct {
@@ -6850,6 +6909,26 @@ type CmdbGetAuthorityPolicyParams struct {
 
 // CmdbGetCableParams defines parameters for CmdbGetCable.
 type CmdbGetCableParams struct {
+	ValidAt   *time.Time                   `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time                   `form:"known_at,omitempty" json:"known_at,omitempty"`
+	FactState *CmdbGetCableParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbGetCableParamsFactState defines parameters for CmdbGetCable.
+type CmdbGetCableParamsFactState string
+
+// CmdbRecordCableParams defines parameters for CmdbRecordCable.
+type CmdbRecordCableParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
@@ -7590,6 +7669,9 @@ type CmdbRetireAssetJSONRequestBody = CmdbLifecycleTransition
 
 // CmdbCreatePhysicalSlotJSONRequestBody defines body for CmdbCreatePhysicalSlot for application/json ContentType.
 type CmdbCreatePhysicalSlotJSONRequestBody = CmdbPhysicalSlotCreate
+
+// CmdbRecordCableJSONRequestBody defines body for CmdbRecordCable for application/json ContentType.
+type CmdbRecordCableJSONRequestBody = CmdbCableRecord
 
 // CmdbAssignCIToProjectJSONRequestBody defines body for CmdbAssignCIToProject for application/json ContentType.
 type CmdbAssignCIToProjectJSONRequestBody = CmdbProjectCIAssignmentCreate
@@ -9521,6 +9603,24 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 	CmdbGetCable(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbRecordCableWithBody 登记或更正线缆规格 / Record cable specifications
+	//
+	// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+	CmdbRecordCableWithBody(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRecordCable 登记或更正线缆规格 / Record cable specifications
+	//
+	// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+	CmdbRecordCable(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, body CmdbRecordCableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbListCatalog Engineering model catalog projection
 	//
 	// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
@@ -10944,6 +11044,44 @@ func (c *Client) CmdbGetAuthorityPolicy(ctx context.Context, params *CmdbGetAuth
 // Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 func (c *Client) CmdbGetCable(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetCableRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRecordCableWithBody 登记或更正线缆规格 / Record cable specifications
+//
+// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+func (c *Client) CmdbRecordCableWithBody(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordCableRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRecordCable 登记或更正线缆规格 / Record cable specifications
+//
+// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+func (c *Client) CmdbRecordCable(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, body CmdbRecordCableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordCableRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15241,6 +15379,57 @@ func NewCmdbGetCableRequest(server string, id openapi_types.UUID, params *CmdbGe
 		return nil, err
 	}
 
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FactState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fact_state", *params.FactState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -15257,6 +15446,95 @@ func NewCmdbGetCableRequest(server string, id openapi_types.UUID, params *CmdbGe
 			}
 
 			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbRecordCableRequest calls the generic CmdbRecordCable builder with application/json body
+func NewCmdbRecordCableRequest(server string, id openapi_types.UUID, params *CmdbRecordCableParams, body CmdbRecordCableJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRecordCableRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewCmdbRecordCableRequestWithBody constructs an http.Request for the CmdbRecordCable method, with any body, and a specified content type
+func NewCmdbRecordCableRequestWithBody(server string, id openapi_types.UUID, params *CmdbRecordCableParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/cables/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+		if params.XRequestID != nil {
+			var headerParam3 string
+
+			headerParam3, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam3)
 		}
 
 	}
@@ -21375,6 +21653,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/cables/{id} (the `CmdbGetCable` operationId).
 	CmdbGetCableWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbGetCableParams, reqEditors ...RequestEditorFn) (*CmdbGetCableResponse, error)
 
+	// CmdbRecordCableWithBodyWithResponse 登记或更正线缆规格 / Record cable specifications
+	//
+	// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+	CmdbRecordCableWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordCableResponse, error)
+
+	// CmdbRecordCableWithResponse 登记或更正线缆规格 / Record cable specifications
+	//
+	// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+	CmdbRecordCableWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, body CmdbRecordCableJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordCableResponse, error)
+
 	// CmdbListCatalogWithResponse Engineering model catalog projection
 	//
 	// One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
@@ -25166,6 +25462,103 @@ func (r CmdbGetCableResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbGetCableResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbRecordCableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbCableResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON200() *CmdbCableResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRecordCableResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRecordCableResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRecordCableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRecordCableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRecordCableResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32546,6 +32939,36 @@ func (c *ClientWithResponses) CmdbGetCableWithResponse(ctx context.Context, id o
 	return ParseCmdbGetCableResponse(rsp)
 }
 
+// CmdbRecordCableWithBodyWithResponse 登记或更正线缆规格 / Record cable specifications
+//
+// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+func (c *ClientWithResponses) CmdbRecordCableWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordCableResponse, error) {
+	rsp, err := c.CmdbRecordCableWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordCableResponse(rsp)
+}
+
+// CmdbRecordCableWithResponse 登记或更正线缆规格 / Record cable specifications
+//
+// Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/cables/{id} (the `CmdbRecordCable` operationId).
+func (c *ClientWithResponses) CmdbRecordCableWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbRecordCableParams, body CmdbRecordCableJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordCableResponse, error) {
+	rsp, err := c.CmdbRecordCable(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordCableResponse(rsp)
+}
+
 // CmdbListCatalogWithResponse Engineering model catalog projection
 //
 // One row per Model/Variant with its exact latest Revision; models without variants remain visible with null variant/revision. Asset counts cover only server-authorized current tenant/project/deployment assets, never global cross-tenant totals. No tenant context returns null counts. Catalogue facts retain source scope; this read projection creates no new authority and does not imply hardware compatibility or template completeness.
@@ -36655,6 +37078,88 @@ func ParseCmdbGetCableResponse(rsp *http.Response) (*CmdbGetCableResponse, error
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbRecordCableResponse parses an HTTP response from a CmdbRecordCableWithResponse call
+func ParseCmdbRecordCableResponse(rsp *http.Response) (*CmdbRecordCableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRecordCableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbCableResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

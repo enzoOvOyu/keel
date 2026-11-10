@@ -2218,7 +2218,11 @@ export interface paths {
          * @description 获取线缆 / Get cable
          */
         get: operations["cmdbGetCable"];
-        put?: never;
+        /**
+         * 登记或更正线缆规格 / Record cable specifications
+         * @description Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+         */
+        put: operations["cmdbRecordCable"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4804,6 +4808,16 @@ export interface components {
             ci_id: string;
             /** Format: uuid */
             cable_id: string;
+            part_number?: string | null;
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            /** Format: date-time */
+            recorded_to?: string | null;
             cable_type: string;
             media_type: string;
             connector_a_type: string;
@@ -4815,6 +4829,20 @@ export interface components {
         };
         CmdbCableResponse: {
             data: components["schemas"]["CmdbCable"];
+        };
+        CmdbCableRecord: {
+            cable_type: string;
+            media_type: string;
+            connector_a_type: string;
+            connector_b_type: string;
+            length_mm?: number | null;
+            rated_speed_bps?: number | null;
+            part_number?: string | null;
+            /** @enum {string} */
+            fact_state: "planned" | "observed";
+            /** Format: date-time */
+            valid_from: string;
+            evidence_ref: string;
         };
         CmdbPlacement: {
             /** Format: uuid */
@@ -11696,7 +11724,11 @@ export interface operations {
     };
     cmdbGetCable: {
         parameters: {
-            query?: never;
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+                fact_state?: "planned" | "observed";
+            };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
                 "X-Request-ID"?: components["parameters"]["XRequestId"];
@@ -11715,6 +11747,48 @@ export interface operations {
                     "X-Request-ID"?: string;
                     /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
                     ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbCableResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbRecordCable: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbCableRecord"];
+            };
+        };
+        responses: {
+            /** @description Recorded cable profile */
+            200: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {

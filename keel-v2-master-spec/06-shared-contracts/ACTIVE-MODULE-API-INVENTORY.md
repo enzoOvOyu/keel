@@ -334,3 +334,6 @@ Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, 
 - Implemented GET/POST `/ipam/address-domains` and `/ipam/prefixes`; added GET `/ipam/address-domains/{domainId}`. Read fields expose actual scope, gateway and effective/creation timestamps. Go/TypeScript generation is synchronized.
 - Native IPv4/IPv6 prefix/gateway validation, domain-scoped exact-prefix uniqueness, authorization-before-pagination and idempotent registration are active. NE receives the existing project IPAM permissions per baseline; other roles require explicit grants.
 - Tenant-scope IPAM grant provisioning remains a permission-contract dependency. Assignment/bulk/draft/validate/commit/revision/Release operations remain pending and must not be reported as implemented by this foundation.
+
+### CMDB implemented runtime increment — fixed Revision, cable profiles, search
+POST /cmdb/revisions; GET /cmdb/revisions/{revisionId}; GET/PUT /cmdb/cables/{id}; GET /cmdb/search. Cable read adds explicit fact/time selectors, cable write uses root asset revision and evidence. Consumer Release-bound projection operations remain dependent on the published Release service; do not equate manifest availability with three-consumer integration acceptance.

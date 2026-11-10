@@ -444,3 +444,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 已完成的地址空间前置：AddressDomain/Prefix 真实 API 与强类型数据、原生 IPv4/IPv6、同域前缀去重/跨域复用、网关基本合法性、作用域与权限、幂等、生成客户端、前后端及浏览器验收。上述验证已有记录，不为本次边界确认重跑测试。
 - 尚不能声明“全部可前置工作完成”：通用固定 CMDB Revision 与历史事实一致读取、对现有三消费者数据契约的 CMDB 侧准备及验证、其余未完成 CMDB 专业事实仍在实施计划内。只做现有契约明确、无需猜测 Fabric 业务的部分；真实跨模块消费验收等待对应模块可用，不用模拟成功替代。
 - 本次仅更正交接记录，不修改代码/API/schema，不启动 IP 分配，也不重开已冻结契约审查。租户级共享地址域授权缺口保持待明确状态。
+
+### 2026-11-10 — 收敛本阶段范围；固定事实版本、线缆规格与身份检索联合交付
+
+- 用户新增 CMDB-DOMAIN-AND-BACKEND-SUMMARY 的资产规则/本阶段数据类型要求已阅读。按具体消费者需求逐步富化，重点完成必需数据类型和可执行规则，不把完整 Redfish/DCIM/电力仿真、所有厂商目录、无消费者的图关系变成当前交付条件。此前聊天中将跨 Host/IB 域/全部外部适配器等一概列为本轮必做，范围口径过宽；是否当期实现依据实际阶段消费者要求。IP 分配仍等待 Fabric 定制，Provision 配置继承和发布/真实消费留在所属模块。现有 GPU 关系规则由既有自动化保证，不逐页重审。
+- Schema 25：revision/revision_member 保存不可变 manifest 与强类型精确版本 FK；repeatable-read 捕获授权范围内时态关联资产，COPY 写成员。包括 AssetVersion、归属、型号/Expected、组件/安装/realization、MIG、端口/接口、连接、机柜、互连、别名、观测和线缆事实。成员封存、历史引用、稳定哈希、当前权限复查、幂等回执同事务。不存在版本返回 REVISION_NOT_FOUND，不回退 latest。额外并发捕获冲突返回可用同 key 恢复的 409。
+- 落实既有 POST /cmdb/revisions、GET /cmdb/revisions/{revisionId}。总览增加轻量保存/读取版本清单，URL 可恢复，显示真实分区数量与 valid/known cut，checksum 渐进展开；实时资产列表明确仍为当前数据。此处是 CMDB 版本清单/成员基础，不等于已实现 Release-bound 三消费者投影或实际集成。
+- Cable 作为稳定 cable Asset，增加 typed cable_period 的介质、连接器、长度、额定速率、部件号、事实层、证据和双时态；规划/观测并存，修改保留历史，未知保持显式未知/NULL。落实已有 GET cable 并补齐 PUT 命令与历史参数、生成 Go/TS 客户端。Asset360 复用身份 Tab/Sheet，支持分层登记、更正、来源和历史。线缆规格登记不冒充连接器/光模块兼容性验证或物理连通性验收。
+- 实现既有 GET /cmdb/search；资产清单 q 支持型号名称、接口 MAC/组件别名反查当前所属资产。MAC 规范化只用于查找，不改变身份；跨租户过滤先于分页。补齐前端 cable/bmc_or_manager 类型入口及 router/storage_appliance/switch_tray 等已有端点功能展示。
+- 针对新增链路验证：空库 goose 1–25 和 CMDB 领域集成通过（版本重放/变更后原清单及精确版本不变/成员封存/当前权限撤销/跨租户；线缆未知、事实分层、有效与获知历史；MAC→Interface→Host 检索）。Go vet/契约编译、生成漂移、TS/目标 ESLint/构建通过；既有 TanStack React Compiler 与 bundle 体积提示未另行重构。新增浏览器 Revision 保存→刷新/移动端、Cable 规划→观测分层→刷新/移动端通过。
+- 浏览器实际发现并修复 URL 导航过渡时旧规划数据可能进入观测表单：事实层立即同步，查询就绪后才允许编辑，且只采用对应事实层数据。没有用规划值冒充观测富化。测试业务只在独立库，不向开发业务库导入演示硬件。
+- 仍未完成：消费者投影的 CMDB 读侧与真实 Release 集成、当前要求中剩余批量/历史交互及必要规则收口、最终有针对性的性能/交付验收。不能把新增清单入口说成 CMDB 整体完成，也不继续使用缺乏逐条验收依据的总体百分比。
+- 本轮已部署 `keel-v2-dev-backend`，开发库 schema 25；8082 readiness 的 database/logs/secrets/storage 全部 available，前端保持现有 0.0.0.0:5174。生成漂移与最终前端构建已通过。

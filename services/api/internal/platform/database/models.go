@@ -41,6 +41,26 @@ type CmdbAssetVersion struct {
 	ModelRevisionID pgtype.UUID
 }
 
+type CmdbCablePeriod struct {
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	CableID        uuid.UUID
+	CableType      string
+	MediaType      string
+	ConnectorAType string
+	ConnectorBType string
+	LengthMm       pgtype.Int8
+	RatedSpeedBps  pgtype.Int8
+	PartNumber     pgtype.Text
+	FactState      string
+	Revision       int64
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Provenance     []byte
+}
+
 type CmdbCi struct {
 	CiID           uuid.UUID
 	TenantID       uuid.UUID
@@ -759,6 +779,54 @@ type CmdbRelationReview struct {
 	ObservedAt    pgtype.Timestamptz
 	RecordedAt    pgtype.Timestamptz
 	CiRevision    int64
+}
+
+type CmdbRevision struct {
+	RevisionID        uuid.UUID
+	TenantID          uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	ValidAt           pgtype.Timestamptz
+	KnownAt           pgtype.Timestamptz
+	SchemaVersion     string
+	SnapshotHash      string
+	AssetSetHash      string
+	SourceRevisionIds []string
+	Manifest          []byte
+	CreatedBy         uuid.UUID
+	CreatedAt         pgtype.Timestamptz
+}
+
+type CmdbRevisionMember struct {
+	TenantID              uuid.UUID
+	RevisionID            uuid.UUID
+	Section               string
+	ObjectID              uuid.UUID
+	VersionRef            uuid.UUID
+	VersionNumber         int64
+	ContentHash           string
+	AssetsRef             pgtype.UUID
+	AssignmentsRef        pgtype.UUID
+	BindingsRef           pgtype.UUID
+	ComponentsRef         pgtype.UUID
+	SlotsRef              pgtype.UUID
+	InstallationsRef      pgtype.UUID
+	RealizationsRef       pgtype.UUID
+	PortsRef              pgtype.UUID
+	InterfacesRef         pgtype.UUID
+	ConnectionsRef        pgtype.UUID
+	PlacementsRef         pgtype.UUID
+	HardwareRelationsRef  pgtype.UUID
+	MigConfigurationsRef  pgtype.UUID
+	MigResourcesRef       pgtype.UUID
+	ExternalRefsRef       pgtype.UUID
+	ObservationsRef       pgtype.UUID
+	ExpectedComponentsRef pgtype.UUID
+	ExpectedSlotsRef      pgtype.UUID
+	ExpectedInterfacesRef pgtype.UUID
+	ExpectedPortsRef      pgtype.UUID
+	CablesRef             pgtype.UUID
+	ModelsRef             pgtype.UUID
 }
 
 type CmdbSlotTemplate struct {

@@ -24,6 +24,10 @@ func (s *Service) command(r *http.Request, operation string, body any, authorize
 	return s.commandInScope(r, iam.Current(r).TenantID, operation, body, authorize, apply)
 }
 func (s *Service) commandInScope(r *http.Request, tenant *uuid.UUID, operation string, body any, authorize func(pgx.Tx, uuid.UUID) error, apply func(pgx.Tx) (commandResult, error)) (commandResult, error) {
+	return s.commandTransaction(r, tenant, operation, body, authorize, apply, false)
+}
+
+func (s *Service) commandTransaction(r *http.Request, tenant *uuid.UUID, operation string, body any, authorize func(pgx.Tx, uuid.UUID) error, apply func(pgx.Tx) (commandResult, error), repeatable bool) (commandResult, error) {
 	var result commandResult
 	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 	if key == "" || len(key) > 200 {
@@ -36,6 +40,11 @@ func (s *Service) commandInScope(r *http.Request, tenant *uuid.UUID, operation s
 	hash := sha256.Sum256(normalized)
 	p := iam.Current(r)
 	e = s.IAM.Transaction(r, operation, "cmdb", func(tx pgx.Tx) error {
+		if repeatable {
+			if _, e := tx.Exec(r.Context(), `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); e != nil {
+				return e
+			}
+		}
 		// 事务级锁只串行化同一主体/操作/key，允许互不相关的批量并发。
 		namespace := "global"
 		scope := "global"

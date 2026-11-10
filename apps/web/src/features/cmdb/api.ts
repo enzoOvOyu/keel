@@ -17,6 +17,8 @@ export const assetTypes = [
   "rack",
   "pdu",
   "ups",
+  "bmc_or_manager",
+  "cable",
   "other",
 ];
 export function useAsset(id?: string) {

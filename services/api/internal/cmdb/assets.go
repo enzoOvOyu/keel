@@ -301,12 +301,12 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
  WHERE c.tenant_id=$1 AND ` + visibleCI + `
  AND ($6='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.project_id::text=$6 AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id::text=$6))
- AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.ci_id=c.ci_id AND er.normalized_value=$7 AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now()))
+ AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR pm.model_name ILIKE '%'||$7||'%' OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.tenant_id=c.tenant_id AND lower(er.normalized_value)=lower($7) AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now() AND (er.ci_id=c.ci_id OR EXISTS(SELECT 1 FROM cmdb.network_interface_period ni WHERE ni.tenant_id=c.tenant_id AND ni.ci_id=er.ci_id AND ni.owner_asset_id=c.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now()) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=er.ci_id AND hp.root_asset_id=c.ci_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()))))
  AND ($17='' OR EXISTS(SELECT 1 FROM cmdb.rack_placement_period rp WHERE rp.tenant_id=c.tenant_id AND rp.asset_id=c.ci_id AND rp.rack_id::text=$17 AND rp.recorded_to IS NULL AND tstzrange(rp.valid_from,rp.valid_to,'[)') @> now()))
  AND ($15='' OR pm.model_id::text=$15) AND ($16='' OR pm.manufacturer_id::text=$16)
  AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
  AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` ($12,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
-	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID)
+	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, searchTerm(q.Get("q")), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID)
 	if e != nil {
 		return e
 	}

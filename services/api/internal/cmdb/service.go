@@ -23,6 +23,11 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/search":                                                           s.search,
+		"GET /cmdb/cables/{id}":                                                      s.getCable,
+		"PUT /cmdb/cables/{id}":                                                      s.recordCable,
+		"POST /cmdb/revisions":                                                       s.captureCMDBRevision,
+		"GET /cmdb/revisions/{revisionId}":                                           s.getCMDBRevision,
 		"GET /ipam/address-domains/{domainId}":                                       s.getAddressDomain,
 		"GET /ipam/address-domains":                                                  s.listAddressDomains,
 		"POST /ipam/address-domains":                                                 s.createAddressDomain,

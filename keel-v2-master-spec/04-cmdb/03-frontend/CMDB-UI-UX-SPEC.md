@@ -286,3 +286,8 @@ Asset 360 的“机柜位置”与关系与位置页的机柜查询复用同一�
 共享 Sheet/RHF/Select/Table/Token；域表单只提供当前项目/当前部署范围，前缀表单明确 CIDR、可选网关、说明，生效时间渐进展开。IP 地址和 CIDR 完整显示并可复制，不把复制按钮替代实际字段；移动端表格内部滚动，避免将 IPv6 的前缀长度拆到下一行。规范化后的前缀从服务端读取，越界网关/重复前缀在原表单显示错误且保留输入。双语、加载/空/错误/禁用/提交状态齐全。
 
 无 IPAM 权限显示具体权限状态，不误报空列表；资产编辑权限不自动获得 IPAM 写权限。未知网关显示“未登记”，未来 valid_from 显示尚未生效；没有虚构利用率、地址分配、网络部署或连通性。租户级地址域授权配置、接口分配/计划提交与发布恢复仍未交付。
+
+### Implemented engineering revision and cable detail interactions
+The existing Overview offers a compact engineering-fact capture action and exact manifest selected by cmdb_revision_id in the URL. Show effective/knowledge times, key section counts and progressively disclosed checksums/reference links. Clearly distinguish the frozen manifest from the live recent-assets list and from Kickoff Release publication. Only assigned authorized assets enter the capture.
+
+Cable Asset 360 reuses the identity tab for typed specifications, planned/observed selection, source evidence, record/correct Sheet and URL-restored valid/known-time queries. Empty numeric fields remain unknown. Never seed an observed form with stale planning query data during a fact-layer switch. Shared tokens/components, bilingual labels, current scope authorization and browser desktop/mobile acceptance apply. Router, storage_appliance, switch_tray and bmc_or_manager reuse the existing endpoint UI where applicable; no additional product page is created.

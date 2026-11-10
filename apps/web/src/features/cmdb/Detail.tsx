@@ -1,3 +1,4 @@
+import { CableProfile } from "./CableProfile";
 import { Placements } from "./Placements";
 import { Connections } from "./Connections";
 import { NetworkEndpoints } from "./NetworkEndpoints";
@@ -34,6 +35,10 @@ import { useAsset, type Asset } from "./api";
 const networkAssetTypes = [
   "server",
   "switch",
+  "router",
+  "storage_appliance",
+  "bmc_or_manager",
+  "switch_tray",
   "storage",
   "compute_tray",
   "rack_scale_system",
@@ -338,6 +343,7 @@ export function AssetDetail() {
                 <Placements assetId={assetId!} rack={a.asset_type === "rack"} />
               </TabsContent>
               <TabsContent value="identity" className="space-y-6">
+                {a.asset_type === "cable" && <CableProfile asset={a} />}
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                   <section className="rounded-xl border bg-surface p-6">
                     <h2 className="mb-6 text-base font-semibold">

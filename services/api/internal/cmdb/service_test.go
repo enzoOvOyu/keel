@@ -1120,6 +1120,18 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				iface := map[string]any{"name": "ib0", "component_id": hca, "interface_kind": "physical", "network_purpose": "compute", "mac_address": "02:11:22:33:44:55", "port_id": portID, "fact_state": "observed", "valid_from": stamp, "evidence_ref": evidence}
 				nic := record("POST", base+"/interfaces", "endpoint-interface", iface, 201)["data"].(map[string]any)
 				ifaceID := nic["ci_id"].(string)
+				search := call(owner, "GET", "/cmdb/search?q=02-11-22-33-44-55", nil, "", 0, 200)["items"].([]any)
+				if len(search) != 1 || search[0].(map[string]any)["ci_id"] != ifaceID {
+					t.Fatal("search did not find exact interface MAC")
+				}
+				hosts := call(owner, "GET", "/cmdb/assets?q=02-11-22-33-44-55", nil, "", 0, 200)["items"].([]any)
+				if len(hosts) != 1 || hosts[0].(map[string]any)["ci_id"] != host {
+					t.Fatal("interface MAC did not resolve owning asset")
+				}
+				if len(call(foreign, "GET", "/cmdb/search?q=02-11-22-33-44-55", nil, "", 0, 200)["items"].([]any)) != 0 {
+					t.Fatal("search leaked tenant identity")
+				}
+
 				iface["name"] = "wrong-parent"
 				iface["component_id"] = nil
 				record("POST", base+"/interfaces", "endpoint-mapping-mismatch", iface, 422)
@@ -1422,6 +1434,86 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			t.Fatal("scoped BDF/DCGM 0 conflated across Hosts")
 		}
 
+	})
+
+	t.Run("CableProfileHistory", func(t *testing.T) {
+		cable := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Cable fixture", "asset_type": "cable", "fact_state": "planned", "provenance": body["provenance"]}, "cable-create", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		call(peer, "GET", "/cmdb/cables/"+cable, nil, "", 0, 404)
+		call(owner, "POST", "/cmdb/ci/"+cable+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC().Add(-time.Hour)}, "cable-assign", 0, 201)
+		start := time.Now().UTC().Add(-time.Minute)
+		payload := map[string]any{"cable_type": "DAC", "media_type": "copper", "connector_a_type": "QSFP", "connector_b_type": "QSFP", "fact_state": "planned", "valid_from": start, "evidence_ref": "cable-datasheet:fixture", "length_mm": 1000}
+		call(owner, "GET", "/cmdb/cables/"+cable, nil, "", 0, 404)
+		call(owner, "PUT", "/cmdb/cables/"+cable, payload, "cable-profile", 2, 200)
+		call(owner, "PUT", "/cmdb/cables/"+cable, payload, "cable-profile", 2, 200)
+		recorded := time.Now().UTC()
+		payload["length_mm"] = 2000
+		payload["valid_from"] = start.Add(10 * time.Second)
+		call(owner, "PUT", "/cmdb/cables/"+cable, payload, "cable-correct", 3, 200)
+		if call(owner, "GET", "/cmdb/cables/"+cable, nil, "", 0, 200)["data"].(map[string]any)["length_mm"] != float64(2000) {
+			t.Fatal("cable correction missing")
+		}
+		past := url.QueryEscape(start.Add(time.Second).Format(time.RFC3339Nano))
+		if call(owner, "GET", "/cmdb/cables/"+cable+"?valid_at="+past, nil, "", 0, 200)["data"].(map[string]any)["length_mm"] != float64(1000) {
+			t.Fatal("cable effective history missing")
+		}
+		if call(owner, "GET", "/cmdb/cables/"+cable+"?known_at="+url.QueryEscape(recorded.Format(time.RFC3339Nano)), nil, "", 0, 200)["data"].(map[string]any)["length_mm"] != float64(1000) {
+			t.Fatal("cable knowledge history missing")
+		}
+		payload["fact_state"] = "observed"
+		payload["length_mm"] = nil
+		observed := call(owner, "PUT", "/cmdb/cables/"+cable, payload, "cable-observed", 4, 200)["data"].(map[string]any)
+		if observed["length_mm"] != nil || observed["fact_state"] != "observed" {
+			t.Fatal("unknown or observed fact lost")
+		}
+		if call(owner, "GET", "/cmdb/cables/"+cable+"?fact_state=planned", nil, "", 0, 200)["data"].(map[string]any)["length_mm"] != float64(2000) {
+			t.Fatal("observed overwrote planning")
+		}
+		call(foreign, "GET", "/cmdb/cables/"+cable, nil, "", 0, 404)
+	})
+
+	t.Run("PinnedCMDBRevision", func(t *testing.T) {
+		fresh := call(owner, "POST", "/cmdb/assets", body, "revision-asset", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		call(owner, "POST", "/cmdb/ci/"+fresh+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "revision-assign", 0, 201)
+
+		input := map[string]any{"project_id": pr, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"engineering:test"}}
+		frozen := call(owner, "POST", "/cmdb/revisions", input, "revision-capture", 0, 201)["data"].(map[string]any)
+		ref := frozen["cmdb_revision"].(map[string]any)
+		rid := ref["revision_id"].(string)
+		replay := call(owner, "POST", "/cmdb/revisions", input, "revision-capture", 0, 201)["data"].(map[string]any)
+		if replay["cmdb_revision"].(map[string]any)["revision_id"] != rid {
+			t.Fatal("capture replay duplicated revision")
+		}
+		input["source_revision_ids"] = []string{"different"}
+		call(owner, "POST", "/cmdb/revisions", input, "revision-capture", 0, 409)
+		before := call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 200)
+		call(foreign, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 404)
+		call(owner, "GET", "/cmdb/revisions/"+uuid.NewString(), nil, "", 0, 404)
+		var aid uuid.UUID
+		var originalName string
+		var originalRevision int64
+		if e := pool.QueryRow(ctx, `SELECT v.ci_id,v.display_name,v.revision FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.ci_id=rm.assets_ref AND v.revision=rm.version_number WHERE rm.revision_id=$1 LIMIT 1`, rid).Scan(&aid, &originalName, &originalRevision); e != nil {
+			t.Fatal(e)
+		}
+		current := call(owner, "GET", "/cmdb/assets/"+aid.String(), nil, "", 0, 200)["data"].(map[string]any)
+		call(owner, "PATCH", "/cmdb/assets/"+aid.String(), map[string]any{"display_name": "After frozen revision"}, "", current["revision"], 200)
+		after := call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 200)
+		b, _ := json.Marshal(before)
+		a, _ := json.Marshal(after)
+		if !bytes.Equal(a, b) {
+			t.Fatal("immutable manifest changed with live asset")
+		}
+		var name string
+		if e := pool.QueryRow(ctx, `SELECT v.display_name FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.ci_id=rm.assets_ref AND v.revision=rm.version_number WHERE rm.revision_id=$1 AND rm.object_id=$2 AND rm.section='assets'`, rid, aid).Scan(&name); e != nil || name != originalName {
+			t.Fatal("pinned fact followed latest", e)
+		}
+		for _, sql := range []string{`UPDATE cmdb.revision SET snapshot_hash=repeat('0',64) WHERE revision_id=$1`, `DELETE FROM cmdb.revision_member WHERE revision_id=$1`, `INSERT INTO cmdb.revision_member SELECT * FROM cmdb.revision_member WHERE revision_id=$1 LIMIT 1`} {
+			if _, e := pool.Exec(ctx, sql, rid); e == nil {
+				t.Fatal("sealed revision accepted mutation")
+			}
+		}
+		exec(`UPDATE project.member SET status='inactive' WHERE user_id=$1 AND project_id=$2`, owner, pr)
+		call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 403)
+		exec(`UPDATE project.member SET status='active' WHERE user_id=$1 AND project_id=$2`, owner, pr)
 	})
 
 }

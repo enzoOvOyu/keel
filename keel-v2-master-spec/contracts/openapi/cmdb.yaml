@@ -2070,10 +2070,65 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: valid_at
+          in: query
+          schema: {type: string, format: date-time}
+        - name: known_at
+          in: query
+          schema: {type: string, format: date-time}
+        - name: fact_state
+          in: query
+          schema: {type: string, enum: [planned, observed]}
         - $ref: "#/components/parameters/XRequestId"
       description: 获取线缆 / Get cable
       security:
         - sessionCookie: []
+    put:
+      operationId: cmdbRecordCable
+      summary: 登记或更正线缆规格 / Record cable specifications
+      tags: [Connectivity]
+      security: [{sessionCookie: []}]
+      x-permission-code: cmdb.assets.update
+      x-scope: tenant/project
+      description: Evidence-backed planned or observed cable profile on an existing cable asset. Corrections retain bitemporal history; serial identity uses external refs. Unknown specifications remain explicit. Does not verify connectivity.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CSRF"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CmdbCableRecord"
+      responses:
+        "200":
+          description: Recorded cable profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmdbCableResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "412":
+          $ref: "#/components/responses/Error412"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
   /cmdb/racks/{rackId}/placements:
     get:
       operationId: cmdbListRackPlacements
@@ -10055,6 +10110,23 @@ components:
         cable_id:
           type: string
           format: uuid
+        part_number:
+          type: [string, "null"]
+        revision:
+          type: integer
+          minimum: 1
+        valid_from:
+          type: string
+          format: date-time
+        valid_to:
+          type: [string, "null"]
+          format: date-time
+        recorded_from:
+          type: string
+          format: date-time
+        recorded_to:
+          type: [string, "null"]
+          format: date-time
         cable_type:
           type: string
         media_type:
@@ -10090,6 +10162,40 @@ components:
         - rated_speed_bps
         - fact_state
         - provenance
+    CmdbCableRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        cable_type:
+          type: string
+          minLength: 1
+        media_type:
+          type: string
+          minLength: 1
+        connector_a_type:
+          type: string
+          minLength: 1
+        connector_b_type:
+          type: string
+          minLength: 1
+        length_mm:
+          type: [integer, "null"]
+          minimum: 0
+        rated_speed_bps:
+          type: [integer, "null"]
+          minimum: 0
+        part_number:
+          type: [string, "null"]
+        fact_state:
+          type: string
+          enum: [planned, observed]
+        valid_from:
+          type: string
+          format: date-time
+        evidence_ref:
+          type: string
+          minLength: 1
+      required: [cable_type, media_type, connector_a_type, connector_b_type, fact_state, valid_from, evidence_ref]
     CmdbIdentifierType:
       type: string
       enum:

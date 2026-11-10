@@ -262,6 +262,24 @@ func (e CmdbBulkItemResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for CmdbCableRecordFactState.
+const (
+	CmdbCableRecordFactStateObserved CmdbCableRecordFactState = "observed"
+	CmdbCableRecordFactStatePlanned  CmdbCableRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbCableRecordFactState enum.
+func (e CmdbCableRecordFactState) Valid() bool {
+	switch e {
+	case CmdbCableRecordFactStateObserved:
+		return true
+	case CmdbCableRecordFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbCatalogPageAssetCountScope.
 const (
 	CmdbCatalogPageAssetCountScopeAuthorizedTenant CmdbCatalogPageAssetCountScope = "authorized_tenant"
@@ -3673,6 +3691,24 @@ func (e CmdbGetAsset360ParamsSections) Valid() bool {
 	}
 }
 
+// Defines values for CmdbGetCableParamsFactState.
+const (
+	CmdbGetCableParamsFactStateObserved CmdbGetCableParamsFactState = "observed"
+	CmdbGetCableParamsFactStatePlanned  CmdbGetCableParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbGetCableParamsFactState enum.
+func (e CmdbGetCableParamsFactState) Valid() bool {
+	switch e {
+	case CmdbGetCableParamsFactStateObserved:
+		return true
+	case CmdbGetCableParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListCatalogParamsCatalogScope.
 const (
 	CmdbListCatalogParamsCatalogScopeGlobal CmdbListCatalogParamsCatalogScope = "global"
@@ -4343,9 +4379,32 @@ type CmdbCable struct {
 	FactState      CmdbFactState       `json:"fact_state"`
 	LengthMm       *int                `json:"length_mm"`
 	MediaType      string              `json:"media_type"`
+	PartNumber     *string             `json:"part_number,omitempty"`
 	Provenance     []CmdbProvenanceRef `json:"provenance"`
 	RatedSpeedBps  *int                `json:"rated_speed_bps"`
+	RecordedFrom   *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo     *time.Time          `json:"recorded_to,omitempty"`
+	Revision       *int                `json:"revision,omitempty"`
+	ValidFrom      *time.Time          `json:"valid_from,omitempty"`
+	ValidTo        *time.Time          `json:"valid_to,omitempty"`
 }
+
+// CmdbCableRecord defines model for CmdbCableRecord.
+type CmdbCableRecord struct {
+	CableType      string                   `json:"cable_type"`
+	ConnectorAType string                   `json:"connector_a_type"`
+	ConnectorBType string                   `json:"connector_b_type"`
+	EvidenceRef    string                   `json:"evidence_ref"`
+	FactState      CmdbCableRecordFactState `json:"fact_state"`
+	LengthMm       *int                     `json:"length_mm,omitempty"`
+	MediaType      string                   `json:"media_type"`
+	PartNumber     *string                  `json:"part_number,omitempty"`
+	RatedSpeedBps  *int                     `json:"rated_speed_bps,omitempty"`
+	ValidFrom      time.Time                `json:"valid_from"`
+}
+
+// CmdbCableRecordFactState defines model for CmdbCableRecord.FactState.
+type CmdbCableRecordFactState string
 
 // CmdbCableResponse defines model for CmdbCableResponse.
 type CmdbCableResponse struct {
@@ -8427,6 +8486,26 @@ type CmdbGetAuthorityPolicyParams struct {
 
 // CmdbGetCableParams defines parameters for CmdbGetCable.
 type CmdbGetCableParams struct {
+	ValidAt   *time.Time                   `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time                   `form:"known_at,omitempty" json:"known_at,omitempty"`
+	FactState *CmdbGetCableParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbGetCableParamsFactState defines parameters for CmdbGetCable.
+type CmdbGetCableParamsFactState string
+
+// CmdbRecordCableParams defines parameters for CmdbRecordCable.
+type CmdbRecordCableParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
@@ -9416,6 +9495,9 @@ type CmdbRetireAssetJSONRequestBody = CmdbLifecycleTransition
 
 // CmdbCreatePhysicalSlotJSONRequestBody defines body for CmdbCreatePhysicalSlot for application/json ContentType.
 type CmdbCreatePhysicalSlotJSONRequestBody = CmdbPhysicalSlotCreate
+
+// CmdbRecordCableJSONRequestBody defines body for CmdbRecordCable for application/json ContentType.
+type CmdbRecordCableJSONRequestBody = CmdbCableRecord
 
 // CmdbAssignCIToProjectJSONRequestBody defines body for CmdbAssignCIToProject for application/json ContentType.
 type CmdbAssignCIToProjectJSONRequestBody = CmdbProjectCIAssignmentCreate
@@ -11309,6 +11391,9 @@ type ServerInterface interface {
 	// CmdbGetCable 获取线缆 / Get cable
 	// (GET /cmdb/cables/{id})
 	CmdbGetCable(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params CmdbGetCableParams)
+	// CmdbRecordCable 登记或更正线缆规格 / Record cable specifications
+	// (PUT /cmdb/cables/{id})
+	CmdbRecordCable(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params CmdbRecordCableParams)
 	// CmdbListCatalog Engineering model catalog projection
 	// (GET /cmdb/catalog)
 	CmdbListCatalog(w http.ResponseWriter, r *http.Request, params CmdbListCatalogParams)
@@ -18341,6 +18426,45 @@ func (siw *ServerInterfaceWrapper) CmdbGetCable(w http.ResponseWriter, r *http.R
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CmdbGetCableParams
 
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Optional header parameter "X-Request-ID" -------------
@@ -18364,6 +18488,125 @@ func (siw *ServerInterfaceWrapper) CmdbGetCable(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbGetCable(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbRecordCable operation middleware
+func (siw *ServerInterfaceWrapper) CmdbRecordCable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbRecordCableParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbRecordCable(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26627,6 +26870,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/slots", wrapper.CmdbCreatePhysicalSlot)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/authority-policy", wrapper.CmdbGetAuthorityPolicy)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/cables/{id}", wrapper.CmdbGetCable)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/cmdb/cables/{id}", wrapper.CmdbRecordCable)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/catalog", wrapper.CmdbListCatalog)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}", wrapper.CmdbGetCI)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/external-refs", wrapper.CmdbListCIExternalRefs)
