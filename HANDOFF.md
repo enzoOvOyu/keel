@@ -539,3 +539,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 定向 PlanningBatch/PinnedEngineering/PinnedCMDBRevision 通过：部分成功、200 项 COPY、幂等、跨批次去重、越权、事务 Outbox、组件改名/端口更正后固定读取、分页绑定。真实浏览器通过新增列、空结果、筛选刷新、Switch 硬件、390px。Go vet、实际 Go/TS 生成与漂移、生产构建、目标 ESLint 通过（既有 TanStack/compiler 与 bundle 提示保留）。空库迁移 1–29 通过。
 - 当前页摘要变更后的定向 1k/5、20、50 并发列表实测无错误，P95 0.27/0.54/1.37s；详见 docs/CMDB-KICKOFF-PREPARATION-PERFORMANCE.json。不把前一版本 10k/50k 指标当本次新查询已重新测过，不重复全量压力测试。
 - **尚未全部关闭 review gap**：G01 的三正式 Release 绑定消费者投影仍未实现；当前工程编制 endpoint 不是它的替代品。Release 权威查询服务尚未开发，不允许绕过发布验证或静默 latest。G08 仅关闭规划创建规则结果部分，未做全领域规则结果统一；G04/G05 部分补齐；IPAM 按用户要求延期。此状态必须继续保留，不宣称全部影响 Kickoff 发布的缺口已完成。
+
+### 2026-11-10 — Kickoff 实施顺序与闭环依赖计划
+
+- 按用户要求阅读当前 05-kickoff 设计、Schema、全局 Phase 4/运行依赖/设计体系及共享消费契约，保存 `docs/KICKOFF-DEVELOPMENT-IMPLEMENTATION-PLAN.md`。本轮仅计划，无业务/API/schema 修改，无部署及重复测试。
+- 八步：可执行契约 → 文件与确定性候选 → Knowledge Sources/Pack/可选 Skill → 聚合审核与 CMDB commit → Topology 与公共 Release → Fabric 输入（待策略确认）→ Provisioning 目标继承 → 集中验收部署。每步记录前置、后端/前端、恢复及退出条件，附设计文档覆盖与跨模块关联表。
+- 确认 kickoff.yaml 仍为空 paths，既有 worker 仅为基础；规划首步补齐可生成契约，不把 Markdown 当已实现 API。CMDB 三个正式消费者投影与对应 Release 同步完成，固定工程编制读取不能替代正式消费查询。
+- 保留用户边界：不启用外部 AI；IP 分配等 Fabric 定制确认后开发；Greenfield 不做旧迁移回切；不提前做 Topology 五视图/执行产品。确定性可用、当前代码交付、完整 Phase 4 外部依赖验收分开记录。
+- 下一步如获开发指令，从计划步骤 1 接步骤 2 开始，不重审整个 CMDB。
