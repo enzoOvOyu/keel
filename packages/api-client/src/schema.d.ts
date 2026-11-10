@@ -119,7 +119,7 @@ export interface paths {
         put?: never;
         /**
          * kickoffCreateImport / 命令
-         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         * @description Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
          */
         post: operations["kickoffCreateImport"];
         delete?: never;
@@ -4385,6 +4385,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/imports/{importId}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List parsed source sections / 读取原始分区
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListSections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply immutable mappings and normalize again / 应用映射并重新标准化
+         * @description 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+         */
+        post: operations["kickoffApplyMapping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4564,6 +4604,11 @@ export interface components {
         /** @enum {string} */
         KickoffImportState: "uploaded" | "scanning" | "quarantined" | "inspecting" | "extracting" | "normalizing" | "resolving" | "validating" | "awaiting_review" | "committing" | "partially_committed" | "projecting" | "completed" | "failed" | "cancelled";
         KickoffVersions: {
+            /**
+             * Format: int64
+             * @description Project revision captured when the import is created; rechecked before formal writes.
+             */
+            project_revision?: number;
             schema_version: string;
             mapping_revision_ids: string[];
             /** Format: uuid */
@@ -4584,6 +4629,24 @@ export interface components {
             skipped: number;
             committed: number;
         };
+        KickoffStageRun: {
+            /** Format: uuid */
+            stage_run_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            stage: string;
+            /** @enum {string} */
+            state: "running" | "succeeded" | "failed" | "cancelled";
+            attempt: number;
+            output_rows: number;
+            /** Format: int64 */
+            source_bytes: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            failure: components["schemas"]["KickoffFailure"] | null;
+        };
         KickoffImport: {
             /** Format: uuid */
             import_id: string;
@@ -4603,6 +4666,7 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            stage_runs?: components["schemas"]["KickoffStageRun"][];
         };
         KickoffImportPage: {
             items: components["schemas"]["KickoffImport"][];
@@ -4646,6 +4710,8 @@ export interface components {
             /** Format: uuid */
             change_set_id: string | null;
             failure: components["schemas"]["KickoffFailure"] | null;
+            row_start?: number;
+            row_count?: number;
         };
         KickoffChunkPage: {
             items: components["schemas"]["KickoffChunk"][];
@@ -8963,6 +9029,31 @@ export interface components {
                 asset_id: string;
                 revision: number;
             }[];
+        };
+        KickoffSection: {
+            /** Format: uuid */
+            section_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            name: string;
+            intent: string | null;
+            headers: string[];
+            metadata: {
+                [key: string]: unknown;
+            };
+            row_count: number;
+        };
+        KickoffSectionPage: {
+            items: components["schemas"]["KickoffSection"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffApplyMapping: {
+            /** Format: int64 */
+            expected_revision: number;
+            mapping_revision_ids: string[];
         };
     };
     responses: {
@@ -18335,6 +18426,74 @@ export interface operations {
             409: components["responses"]["Error409"];
             422: components["responses"]["Error422"];
             500: components["responses"]["Error500"];
+        };
+    };
+    kickoffListSections: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffSectionPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffApplyMapping: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffApplyMapping"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
 }

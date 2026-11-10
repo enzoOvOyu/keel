@@ -1,0 +1,401 @@
+package kickoff
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"reflect"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ingestion"
+	"keel/services/api/internal/kickoff/jobs"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+// fence 与每次候选/状态事务共用租约锁；过期 worker 无法绕过 checkpoint 写入。
+func fence(ctx context.Context, tx pgx.Tx, j jobs.Job) error {
+	var yes bool
+	e := tx.QueryRow(ctx, `SELECT lease_token=$2 AND lease_until>now() AND NOT cancel_requested AND status='running' FROM kickoff.job WHERE job_id=$1 FOR UPDATE`, j.ID, j.Token).Scan(&yes)
+	if e != nil {
+		return e
+	}
+	if !yes {
+		return jobs.ErrLeaseLost
+	}
+	return nil
+}
+func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(json.RawMessage) error) error {
+	var input struct {
+		ImportID uuid.UUID `json:"import_id"`
+		ActorID  uuid.UUID `json:"actor_id"`
+	}
+	if e := json.Unmarshal(j.Payload, &input); e != nil {
+		return e
+	}
+	var dep *uuid.UUID
+	var versions c.KickoffVersions
+	var generationNumber int64
+	var requestedIntents []c.KickoffIntent
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id,versions,normalization_generation,requested_intents FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND worker_job_id=$4`, input.ImportID, j.TenantID, j.ProjectID, j.ID).Scan(&dep, &versions, &generationNumber, &requestedIntents); e != nil {
+		return e
+	}
+	principal := &iam.Principal{UserID: input.ActorID, TenantID: &j.TenantID}
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, principal, j.ProjectID, dep, "kickoff.import.create", true); e != nil {
+		return s.pipelineFailure(ctx, j, input.ImportID, uuid.Nil, "AUTHORIZATION_REVOKED", false)
+	}
+	var file uuid.UUID
+	var key, name, checksum, scan string
+	var sourceBytes int64
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT f.source_document_id,f.object_key,f.filename,f.checksum,f.scan_state,f.size_bytes FROM kickoff.import_file i JOIN kickoff.source_document f USING(source_document_id) WHERE i.import_id=$1 AND i.state IN ('pending','processing') ORDER BY f.source_document_id LIMIT 1`, input.ImportID).Scan(&file, &key, &name, &checksum, &scan, &sourceBytes)
+	if e == pgx.ErrNoRows {
+		return s.finishImport(ctx, j, input.ImportID)
+	}
+	if e != nil {
+		return e
+	}
+	stage := func(name string) error {
+		tx, e := s.IAM.Pool.Begin(ctx)
+		if e != nil {
+			return e
+		}
+		defer tx.Rollback(ctx)
+		if e = fence(ctx, tx, j); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.stage_run SET state='succeeded',finished_at=now() WHERE worker_job_id=$1 AND source_document_id=$2 AND state='running' AND stage<>$3`, j.ID, file, name); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.stage_run(stage_run_id,import_id,source_document_id,worker_job_id,stage,state,attempt,source_bytes) VALUES($1,$2,$3,$4,$5,'running',$6,$7) ON CONFLICT(worker_job_id,source_document_id,stage,attempt) DO UPDATE SET state='running',finished_at=NULL`, uuid.New(), input.ImportID, file, j.ID, name, j.Attempts, sourceBytes); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state=$2,active_stage=$2,updated_at=now() WHERE import_id=$1`, input.ImportID, name); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.import_file SET state='processing' WHERE import_id=$1 AND source_document_id=$2`, input.ImportID, file); e != nil {
+			return e
+		}
+		return tx.Commit(ctx)
+	}
+	if scan != "scan_passed" {
+		if e = stage("scanning"); e != nil {
+			return e
+		}
+	}
+	store, e := s.Store(ctx)
+	if e != nil {
+		return s.pipelineFailure(ctx, j, input.ImportID, file, "STORAGE_UNAVAILABLE", true)
+	}
+	body, e := store.Get(ctx, key)
+	if e != nil {
+		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_UNAVAILABLE", true)
+	}
+	temp, e := os.CreateTemp("", "keel-ingest-*")
+	if e != nil {
+		body.Close()
+		return e
+	}
+	defer os.Remove(temp.Name())
+	defer temp.Close()
+	hash := sha256.New()
+	_, e = io.Copy(io.MultiWriter(temp, hash), io.LimitReader(body, 64<<20+1))
+	body.Close()
+	if e != nil {
+		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_READ_FAILED", true)
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != checksum {
+		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_CHECKSUM_MISMATCH", false)
+	}
+	if scan != "scan_passed" {
+		temp.Seek(0, 0)
+		e = s.Scanner.Scan(ctx, temp)
+		if e != nil {
+			code := "SCANNER_UNAVAILABLE"
+			retry := true
+			if errors.Is(e, ingestion.ErrInfected) {
+				code = "FILE_QUARANTINED"
+				retry = false
+			}
+			return s.pipelineFailure(ctx, j, input.ImportID, file, code, retry)
+		}
+		tx, e := s.IAM.Pool.Begin(ctx)
+		if e != nil {
+			return e
+		}
+		defer tx.Rollback(ctx)
+		if e = fence(ctx, tx, j); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.source_document SET scan_state='scan_passed',revision=revision+1,failure=NULL WHERE source_document_id=$1`, file); e != nil {
+			return e
+		}
+		if e = tx.Commit(ctx); e != nil {
+			return e
+		}
+	}
+	if e = stage("extracting"); e != nil {
+		return e
+	}
+	maps := []c.KickoffMappingProfile{}
+	if len(requestedIntents) == 1 {
+		maps = append(maps, c.KickoffMappingProfile{Intent: requestedIntents[0], Fields: []c.KickoffMappingField{}})
+	}
+	if len(versions.MappingRevisionIds) > 0 {
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT `+mappingJSON+` FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m USING(profile_id) WHERE mapping_revision_id=ANY($1::uuid[]) AND p.tenant_id=$2 AND p.project_id=$3 ORDER BY array_position($1::uuid[],mapping_revision_id)`, versions.MappingRevisionIds, j.TenantID, j.ProjectID)
+		if e != nil {
+			return e
+		}
+		for rows.Next() {
+			var b []byte
+			if e = rows.Scan(&b); e != nil {
+				rows.Close()
+				return e
+			}
+			var v c.KickoffMappingProfile
+			if e = json.Unmarshal(b, &v); e != nil {
+				rows.Close()
+				return e
+			}
+			maps = append(maps, v)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+	}
+	generation := fmt.Sprintf("%x", sha256.Sum256(marsh([]any{versions.MappingRevisionIds, generationNumber})))
+	batch := []ingestion.Row{}
+	var persistenceError error
+	count := 0
+	chunks := 0
+	var resume struct {
+		FileID uuid.UUID `json:"file_id"`
+		Rows   int       `json:"rows_processed"`
+	}
+	_ = json.Unmarshal(j.Checkpoint, &resume)
+	if resume.FileID != file {
+		resume.Rows = 0
+	}
+	flush := func() error {
+		if len(batch) == 0 {
+			return nil
+		}
+		e := s.storeChunk(ctx, j, input.ImportID, file, generation, batch, maps, principal, dep)
+		if e != nil {
+			persistenceError = e
+			return e
+		}
+		batch = nil
+		if err := checkpoint(json.RawMessage(marsh(map[string]any{"file_id": file, "rows_processed": count}))); err != nil {
+			return err
+		}
+		chunks++
+		if chunks >= 10 {
+			return jobs.ErrYield
+		}
+		return nil
+	}
+	e = ingestion.Parse(ctx, temp.Name(), name, func(row ingestion.Row) error {
+		if len(batch) > 0 && (batch[0].Section != row.Section || !reflect.DeepEqual(batch[0].Headers, row.Headers)) {
+			if e := flush(); e != nil {
+				return e
+			}
+		}
+		count++
+		if count <= resume.Rows {
+			return nil
+		}
+		batch = append(batch, row)
+		if len(batch) >= 200 {
+			return flush()
+		}
+		return nil
+	})
+	if e == nil {
+		e = flush()
+	}
+	if e != nil {
+		if errors.Is(e, jobs.ErrYield) {
+			return jobs.ErrYield
+		}
+		if persistenceError != nil {
+			return persistenceError
+		}
+		if errors.Is(e, jobs.ErrLeaseLost) || errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
+			return e
+		}
+		code := "PARSE_FAILED"
+		if errors.Is(e, ingestion.ErrUnsupported) {
+			code = "UNSUPPORTED_FORMAT"
+		}
+		return s.pipelineFailure(ctx, j, input.ImportID, file, code, false, ingestion.ErrorSummary(e))
+	}
+	if count == 0 {
+		return s.pipelineFailure(ctx, j, input.ImportID, file, "EMPTY_DOCUMENT", false)
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.stage_run SET state='succeeded',output_rows=$3,finished_at=now() WHERE worker_job_id=$1 AND source_document_id=$2 AND state='running'`, j.ID, file, count); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.import_file SET state='succeeded',failure=NULL WHERE import_id=$1 AND source_document_id=$2`, input.ImportID, file); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.source_document SET parse_state='completed',failure=NULL,revision=revision+1 WHERE source_document_id=$1`, file); e != nil {
+		return e
+	}
+	if e = tx.Commit(ctx); e != nil {
+		return e
+	}
+	return jobs.ErrYield
+}
+func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uuid.UUID, generation string, rows []ingestion.Row, mappings []c.KickoffMappingProfile, principal *iam.Principal, dep *uuid.UUID) error {
+	section := uuid.NewSHA1(importID, []byte(file.String()+rows[0].Section))
+	chunk := uuid.NewSHA1(section, []byte(fmt.Sprint(rows[0].Number)+generation))
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	if e = s.Projects.CheckEngineeringScope(ctx, tx, principal, j.ProjectID, dep, "kickoff.import.create", true); e != nil {
+		return e
+	}
+	var exists bool
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM kickoff.chunk_run WHERE chunk_id=$1 AND state='succeeded')`, chunk).Scan(&exists); e != nil {
+		return e
+	}
+	if exists {
+		return nil
+	}
+	fields := []c.KickoffMappingField{}
+	intent := ""
+	for _, m := range mappings {
+		match := true
+		for _, f := range m.Fields {
+			found := false
+			for _, header := range rows[0].Headers {
+				if f.SourceColumn == header {
+					found = true
+				}
+			}
+			if !found {
+				match = false
+			}
+		}
+		if match {
+			fields = append(fields, m.Fields...)
+			intent = string(m.Intent)
+		}
+	}
+	first := normalize(rows[0], uuid.NewSHA1(chunk, []byte(fmt.Sprint(rows[0].Number))), fields, intent)
+	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=(SELECT jsonb_agg(DISTINCT value) FROM jsonb_array_elements(kickoff.section.headers||EXCLUDED.headers)),intent=EXCLUDED.intent,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(rows[0].Metadata), len(rows))
+	if e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count,finished_at) VALUES($1,$2,$3,$4,'normalize','succeeded',$5,$6,$7,now())`, chunk, importID, file, section, generation, rows[0].Number, len(rows)); e != nil {
+		return e
+	}
+	candidateRows := [][]any{}
+	evidenceRows := [][]any{}
+	for _, row := range rows {
+		id := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
+		v := normalize(row, id, fields, intent)
+		candidateRows = append(candidateRows, []any{id, importID, file, chunk, v.State, marsh(v.Content), v.Issue})
+		for _, ev := range v.Evidence {
+			evidenceRows = append(evidenceRows, []any{ev.ID, importID, file, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized), "kickoff-normalize-v1"})
+		}
+	}
+	if _, e = tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "evidence"}, []string{"evidence_id", "import_id", "source_document_id", "locator", "raw_value", "normalized_value", "normalization_rule_revision"}, pgx.CopyFromRows(evidenceRows)); e != nil {
+		return e
+	}
+	if _, e = tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "candidate"}, []string{"candidate_id", "import_id", "source_document_id", "chunk_id", "review_state", "content", "issue_type"}, pgx.CopyFromRows(candidateRows)); e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+func (s *Service) pipelineFailure(ctx context.Context, j jobs.Job, id, file uuid.UUID, code string, retry bool, messages ...string) error {
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	message := code
+	if len(messages) > 0 {
+		message = messages[0]
+	}
+	detail := marsh(map[string]any{"code": code, "message": message, "retryable": retry, "stage": "ingestion", "chunk_id": nil, "evidence_refs": []any{}, "request_id": j.ID})
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.stage_run SET state='failed',failure=$3,finished_at=now() WHERE worker_job_id=$1 AND source_document_id=$2 AND state='running'`, j.ID, file, detail); e != nil {
+		return e
+	}
+	if file == uuid.Nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state='failed',failure=$2,active_stage=NULL,revision=revision+1 WHERE import_id=$1`, id, detail); e != nil {
+			return e
+		}
+	} else {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.import_file SET state='failed',failure=$3 WHERE import_id=$1 AND source_document_id=$2`, id, file, detail); e != nil {
+			return e
+		}
+		scan := "quarantined"
+		parse := "failed"
+		if code == "UNSUPPORTED_FORMAT" {
+			parse = "unsupported"
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.source_document SET scan_state=CASE WHEN scan_state='scan_passed' THEN scan_state ELSE $2 END,parse_state=$3,failure=$4,revision=revision+1 WHERE source_document_id=$1`, file, scan, parse, detail); e != nil {
+			return e
+		}
+	}
+	if e = tx.Commit(ctx); e != nil {
+		return e
+	}
+	if file == uuid.Nil {
+		return nil
+	}
+	return jobs.ErrYield
+}
+func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	var failed, total int
+	if e = tx.QueryRow(ctx, `SELECT count(*) FILTER(WHERE state='failed'),count(*) FROM kickoff.import_file WHERE import_id=$1`, id).Scan(&failed, &total); e != nil {
+		return e
+	}
+	state := "awaiting_review"
+	var detail any
+	if failed == total {
+		state = "failed"
+	}
+	if failed > 0 {
+		detail = marsh(map[string]any{"code": "FILES_REQUIRE_ATTENTION", "message": "One or more files require attention", "retryable": true, "stage": "ingestion", "chunk_id": nil, "evidence_refs": []any{}, "request_id": j.ID})
+	}
+	_, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state=$2,active_stage=NULL,failure=$3,revision=revision+1,updated_at=$4 WHERE import_id=$1`, id, state, detail, time.Now().UTC())
+	if e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}

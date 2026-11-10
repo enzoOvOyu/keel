@@ -1,0 +1,1417 @@
+import { useRef, useState } from "react";
+import {
+  Link,
+  useSearchParams,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
+  useMutation,
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Upload,
+  FileSpreadsheet,
+  FileText,
+  Check,
+  Loader2,
+  ArrowLeft,
+  SlidersHorizontal,
+  Search,
+  CircleAlert,
+  Layers3,
+  ScanLine,
+  X,
+} from "lucide-react";
+import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Button } from "@keel/ui/components/button";
+import { Badge } from "@keel/ui/components/badge";
+import { Input } from "@keel/ui/components/input";
+import { Label } from "@keel/ui/components/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@keel/ui/components/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@keel/ui/components/sheet";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import { useEngineering } from "../project/context";
+import { useSession } from "../auth/session";
+import { ErrorNotice } from "../admin/common";
+
+type Schemas = components["schemas"];
+type Import = Schemas["KickoffImport"];
+type Candidate = Schemas["KickoffCandidate"];
+type Section = Schemas["KickoffSection"];
+const headers = (key?: string) => ({
+  ...csrfHeaders(),
+  "Idempotency-Key": key || crypto.randomUUID(),
+});
+const active = (state?: string) =>
+  !!state &&
+  [
+    "scanning",
+    "inspecting",
+    "extracting",
+    "normalizing",
+    "resolving",
+    "validating",
+  ].includes(state);
+function useWords() {
+  const { i18n } = useTranslation();
+  return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
+}
+function State({ state }: { state: string }) {
+  const w = useWords();
+  const names: Record<string, string> = {
+    uploaded: w("待开始", "Ready to start"),
+    scanning: w("安全扫描", "Scanning"),
+    extracting: w("读取资料", "Extracting"),
+    normalizing: w("标准化", "Normalizing"),
+    awaiting_review: w("解析完成", "Extracted"),
+    cancelled: w("已取消", "Cancelled"),
+    failed: w("处理失败", "Failed"),
+    completed: w("已完成", "Completed"),
+    pending: w("等待处理", "Queued"),
+    scan_passed: w("扫描通过", "Scan passed"),
+    quarantined: w("已隔离", "Quarantined"),
+    unsupported: w("不支持", "Unsupported"),
+    processing: w("解析中", "Parsing"),
+    partial: w("部分完成", "Partial"),
+    not_started: w("尚未解析", "Not parsed"),
+  };
+  return (
+    <Badge variant="outline" className="gap-1.5 font-normal">
+      {active(state) && <Loader2 className="size-3 animate-spin" />}
+      {names[state] || state}
+    </Badge>
+  );
+}
+export function KickoffWorkspace() {
+  const navigate = useNavigate();
+  const overview = useLocation().pathname === "/kickoff";
+  const w = useWords();
+  const scope = useEngineering();
+  const { session } = useSession();
+  const engineering = useEngineering();
+  const can = (permission: string) =>
+    !!engineering.data?.permissions.includes(permission);
+  const [params, setParams] = useSearchParams();
+  const id = params.get("import");
+  const project = scope.data?.project_id;
+  const key = [
+    "kickoff",
+    session?.tenant_id,
+    project,
+    scope.data?.deployment_id,
+  ];
+  const imports = useInfiniteQuery({
+    queryKey: [...key, "imports"],
+    enabled: !!project && can("kickoff.import.read"),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/kickoff/imports", {
+          params: {
+            query: {
+              project_id: project!,
+              deployment_id: scope.data?.deployment_id || undefined,
+              limit: 20,
+              cursor: pageParam,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-7">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            <Layers3 className="size-3.5" />
+            Engineering kickoff
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {w("让工程事实，从这里就绪", "A clear start for every deployment")}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {w(
+              "汇集项目资料，保留每一条来源，让待补充的信息浮出水面。",
+              "Bring project sources together. Keep their provenance. Surface what needs attention.",
+            )}
+          </p>
+        </div>
+        <Badge variant="secondary" className="font-normal">
+          {w("项目资料 · 私有空间", "Project sources · Private workspace")}
+        </Badge>
+      </header>
+      <nav
+        aria-label={w("开局导航", "Kickoff navigation")}
+        className="flex gap-6 overflow-x-auto border-b text-sm"
+      >
+        <Link
+          to="/kickoff"
+          className={`whitespace-nowrap border-b-2 pb-3 ${overview ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
+        >
+          {w("工程开局", "Overview")}
+        </Link>
+        <Link
+          to="/kickoff/imports"
+          className={`whitespace-nowrap border-b-2 pb-3 ${!overview ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
+        >
+          {w("资料导入", "Source imports")}
+        </Link>
+        {[w("场景准备", "Scenarios"), w("发布记录", "Releases")].map((x) => (
+          <span
+            key={x}
+            title={w(
+              "后续实施步骤开放",
+              "Available in a later implementation step",
+            )}
+            aria-disabled="true"
+            className="whitespace-nowrap pb-3 text-muted-foreground/50"
+          >
+            {x}
+          </span>
+        ))}
+      </nav>
+      <ErrorNotice
+        error={scope.error || imports.error}
+        retry={() => void imports.refetch()}
+      />
+      {!project ? (
+        <div className="rounded-xl border bg-card px-6 py-12 text-center">
+          <Layers3 className="mx-auto mb-4 size-8 text-muted-foreground" />
+          <h2 className="font-semibold">
+            {w("先选择一个项目", "Choose a project to begin")}
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {w(
+              "资料、候选与来源证据始终保留在当前项目内。",
+              "Sources, candidates and evidence stay within your project.",
+            )}
+          </p>
+          <Button asChild variant="outline" className="mt-5">
+            <Link to="/projects">
+              {w("前往项目", "Open projects")}
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      ) : !can("kickoff.import.read") ? (
+        <p role="alert">
+          {w("没有此项目的导入读取权限", "Import read access is required")}
+        </p>
+      ) : id ? (
+        <ImportDetail
+          key={key.join(":") + id}
+          id={id}
+          project={project}
+          queryKey={key}
+          close={() => setParams({})}
+        />
+      ) : (
+        <>
+          {overview && (
+            <div className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-card p-6">
+              <div>
+                <h2 className="font-semibold">
+                  {w("从项目资料开始", "Begin with your project sources")}
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {w(
+                    "导入现有清单，集中处理待补充字段，并保留完整来源。",
+                    "Import existing inventories, resolve missing fields and preserve provenance.",
+                  )}
+                </p>
+              </div>
+              <Button asChild>
+                <Link to="/kickoff/imports">
+                  {w("导入资料", "Import sources")}
+                  <ArrowRight />
+                </Link>
+              </Button>
+            </div>
+          )}
+          {!overview && can("kickoff.import.create") && (
+            <UploadPanel
+              key={key.join(":")}
+              project={project}
+              deployment={scope.data?.deployment_id || null}
+              onCreated={(id) => {
+                void imports.refetch();
+                setParams({ import: id });
+              }}
+            />
+          )}
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold">
+                {w("最近导入", "Recent imports")}
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                {w(
+                  "可随时离开，后台继续处理",
+                  "Processing continues when you leave",
+                )}
+              </span>
+            </div>
+            <div className="overflow-hidden rounded-xl border bg-card">
+              {imports.isLoading ? (
+                <Skeleton className="m-5 h-24" />
+              ) : !imports.data?.pages[0].items.length ? (
+                <p className="px-6 py-8 text-sm text-muted-foreground">
+                  {w(
+                    "尚无导入记录。添加设备清单、上架表或连接表，开始整理工程资料。",
+                    "No imports yet. Start with an inventory, placement plan or connection schedule.",
+                  )}
+                </p>
+              ) : (
+                imports.data.pages
+                  .flatMap((p) => p.items)
+                  .map((item) => (
+                    <button
+                      key={item.import_id}
+                      onClick={() =>
+                        navigate(`/kickoff/imports?import=${item.import_id}`)
+                      }
+                      className="flex w-full items-center gap-4 border-b px-5 py-4 text-left last:border-0 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {item.display_name}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {new Date(item.created_at).toLocaleString()} ·{" "}
+                          {item.counts.processed}{" "}
+                          {w("条已解析", "records extracted")}
+                        </p>
+                      </div>
+                      <State state={item.state} />
+                      <ArrowUpRight className="size-4 text-muted-foreground" />
+                    </button>
+                  ))
+              )}
+            </div>
+            {imports.hasNextPage && (
+              <Button
+                variant="ghost"
+                className="mt-3"
+                onClick={() => void imports.fetchNextPage()}
+                disabled={imports.isFetchingNextPage}
+              >
+                {w("加载更多", "Load more")}
+              </Button>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+function UploadPanel({
+  project,
+  deployment,
+  onCreated,
+}: {
+  project: string;
+  deployment: string | null;
+  onCreated: (id: string) => void;
+}) {
+  const w = useWords();
+  const input = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [drag, setDrag] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [mode, setMode] = useState<Schemas["KickoffImportMode"]>("initial");
+  const uploaded = useRef(new Map<File, string>());
+  const requestKeys = useRef(new Map<string, string>());
+  const stableKey = (key: string) => {
+    let value = requestKeys.current.get(key);
+    if (!value) {
+      value = crypto.randomUUID();
+      requestKeys.current.set(key, value);
+    }
+    return value;
+  };
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const ids: string[] = [];
+      for (const file of files) {
+        setProgress(file.name);
+        const existing = uploaded.current.get(file);
+        if (existing) {
+          ids.push(existing);
+          continue;
+        }
+        const form = new FormData();
+        form.set("project_id", project);
+        if (deployment) form.set("deployment_id", deployment);
+        form.set("file", file);
+        const data = unwrap(
+          await api.POST("/kickoff/files", {
+            params: {
+              header: headers(
+                stableKey(
+                  `file:${file.name}:${file.size}:${file.lastModified}`,
+                ),
+              ),
+            },
+            body: { project_id: project, file: "" },
+            bodySerializer: () => form,
+          }),
+        );
+        uploaded.current.set(file, data.source_document_id);
+        ids.push(data.source_document_id);
+      }
+      const job = unwrap(
+        await api.POST("/kickoff/imports", {
+          params: {
+            header: headers(stableKey(`import:${mode}:${ids.join(",")}`)),
+          },
+          body: {
+            project_id: project,
+            deployment_id: deployment,
+            display_name:
+              files.length === 1
+                ? files[0].name
+                : `${files[0].name} + ${files.length - 1}`,
+            mode,
+            source_document_ids: ids,
+          },
+        }),
+      );
+      if (job.state === "uploaded")
+        unwrap(
+          await api.POST("/kickoff/imports/{importId}/start", {
+            params: {
+              path: { importId: job.import_id },
+              header: headers(stableKey("start:" + job.import_id)),
+            },
+            body: { expected_revision: job.revision },
+          }),
+        );
+      onCreated(job.import_id);
+    },
+  });
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="grid lg:grid-cols-[1fr_1.1fr]">
+        <div className="flex flex-col justify-center p-6 lg:p-8">
+          <div className="mb-5 flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Upload className="size-5" />
+          </div>
+          <h2 className="text-xl font-semibold tracking-tight">
+            {w("把资料交给 Keel", "Start with what you have")}
+          </h2>
+          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+            {w(
+              "上传现有表格与文档。系统扫描、分区解析并保留原始证据；你只需关注无法确定的字段。",
+              "Upload your spreadsheets and documents. Keel scans, extracts and preserves the evidence. Focus on the fields that need your input.",
+            )}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <ScanLine className="size-3.5" />
+              {w("先扫描，后解析", "Scan before parsing")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check className="size-3.5" />
+              {w("原始文件可追溯", "Source provenance retained")}
+            </span>
+          </div>
+        </div>
+        <div className="border-t bg-muted/20 p-5 lg:border-t-0 lg:border-l lg:p-6">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!mutation.isPending) setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              if (!mutation.isPending)
+                setFiles((prev) => [
+                  ...prev,
+                  ...Array.from(e.dataTransfer.files),
+                ]);
+            }}
+            className={`flex min-h-44 flex-col items-center justify-center rounded-lg border border-dashed p-5 text-center transition-colors ${drag ? "border-primary bg-primary/5" : "border-border bg-background"}`}
+          >
+            <Upload className="mb-3 size-6 text-muted-foreground" />
+            <p className="text-sm font-medium">
+              {w(
+                "拖入项目资料，或选择文件",
+                "Drop project sources, or choose files",
+              )}
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              XLSX · CSV · JSON · YAML · PDF
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {w(
+                "每个文件不超过 64 MB · PDF 仅提取文本",
+                "Up to 64 MB per file · Text PDFs only",
+              )}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              disabled={mutation.isPending}
+              onClick={() => input.current?.click()}
+            >
+              {w("选择文件", "Choose files")}
+            </Button>
+            <input
+              ref={input}
+              type="file"
+              multiple
+              accept=".xlsx,.csv,.json,.yaml,.yml,.pdf"
+              aria-label={w("上传项目资料", "Upload project sources")}
+              className="sr-only"
+              disabled={mutation.isPending}
+              onChange={(e) => {
+                setFiles((prev) => [
+                  ...prev,
+                  ...Array.from(e.target.files || []),
+                ]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {files.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {files.map((f, i) => (
+                <div key={i} className="flex items-center gap-2 text-xs">
+                  <FileText className="size-3.5 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                  <span
+                    className={
+                      f.size > 64 * 1024 * 1024
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {(f.size / 1024 / 1024).toFixed(1)} MB
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-6"
+                    aria-label={w("移除 ", "Remove ") + f.name}
+                    disabled={mutation.isPending}
+                    onClick={() => setFiles(files.filter((_, j) => i !== j))}
+                  >
+                    <X className="size-3" />
+                  </Button>
+                </div>
+              ))}
+              <Select
+                value={mode}
+                onValueChange={(v) =>
+                  setMode(v as Schemas["KickoffImportMode"])
+                }
+                disabled={mutation.isPending}
+              >
+                <SelectTrigger aria-label={w("导入方式", "Import mode")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[
+                    ["initial", w("初始资料", "Initial sources")],
+                    ["incremental", w("增量补充", "Incremental enrichment")],
+                    ["reconcile", w("核对资料", "Reconciliation")],
+                    ["correction", w("纠正资料", "Correction")],
+                  ].map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                className="mt-3 w-full"
+                disabled={
+                  mutation.isPending ||
+                  files.some(
+                    (f) => f.size === 0 || f.size > 64 * 1024 * 1024,
+                  ) ||
+                  files.length > 200
+                }
+                onClick={() => mutation.mutate()}
+              >
+                {mutation.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <ArrowRight />
+                )}
+                {mutation.isPending
+                  ? w("正在上传", "Uploading")
+                  : w("开始解析", "Start import")}
+              </Button>
+              {mutation.isPending && (
+                <p
+                  aria-live="polite"
+                  className="truncate text-xs text-muted-foreground"
+                >
+                  {progress}
+                </p>
+              )}
+            </div>
+          )}
+          <ErrorNotice error={mutation.error} />
+        </div>
+      </div>
+      <div className="border-t px-6 py-3 text-xs text-muted-foreground">
+        {w(
+          "当前使用确定性解析，外部 AI 未启用。解析结果保留为候选，不会自动写入正式工程事实。",
+          "Deterministic extraction · External AI is off · Extracted candidates do not automatically become engineering facts.",
+        )}
+      </div>
+    </section>
+  );
+}
+function ImportDetail({
+  id,
+  project,
+  queryKey,
+  close,
+}: {
+  id: string;
+  project: string;
+  queryKey: unknown[];
+  close: () => void;
+}) {
+  const w = useWords();
+  const navigate = useNavigate();
+  const engineering = useEngineering();
+  const can = (permission: string) =>
+    !!engineering.data?.permissions.includes(permission);
+  const cache = useQueryClient();
+  const [view, setView] = useState("needs_input");
+  const [candidate, setCandidate] = useState<Candidate>();
+  const [mapping, setMapping] = useState<Section>();
+  const job = useQuery({
+    queryKey: [...queryKey, id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}", {
+          params: { path: { importId: id } },
+        }),
+      ),
+    refetchInterval: (q) => (active(q.state.data?.state) ? 1500 : false),
+  });
+  const running = active(job.data?.state);
+  const files = useQuery({
+    queryKey: [...queryKey, id, "files", job.data?.state],
+    enabled: !!job.data,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}/files", {
+          params: { path: { importId: id }, query: { limit: 200 } },
+        }),
+      ),
+    refetchInterval: running ? 2500 : false,
+  });
+  const sections = useQuery({
+    queryKey: [...queryKey, id, "sections", job.data?.state],
+    enabled: !!job.data,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}/sections", {
+          params: { path: { importId: id }, query: { limit: 200 } },
+        }),
+      ),
+    refetchInterval: running ? 2500 : false,
+  });
+  const candidates = useInfiniteQuery({
+    queryKey: [...queryKey, id, "candidates", view, job.data?.state],
+    enabled: !!job.data,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}/candidates", {
+          params: {
+            path: { importId: id },
+            query: {
+              limit: 50,
+              cursor: pageParam,
+              review_state: view === "all" ? undefined : "needs_input",
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+    refetchInterval: running ? 2500 : false,
+  });
+  const command = useMutation({
+    mutationFn: async (action: "start" | "retry" | "cancel") => {
+      if (!job.data) return;
+      const options = {
+        params: { path: { importId: id }, header: headers() },
+        body: { expected_revision: job.data.revision },
+      };
+      if (action === "start")
+        return unwrap(
+          await api.POST("/kickoff/imports/{importId}/start", options),
+        );
+      if (action === "retry")
+        return unwrap(
+          await api.POST("/kickoff/imports/{importId}/retry", options),
+        );
+      return unwrap(
+        await api.POST("/kickoff/imports/{importId}/cancel", options),
+      );
+    },
+    onSettled: () => cache.invalidateQueries({ queryKey }),
+  });
+  const reprocess = useMutation({
+    mutationFn: async () => {
+      if (!job.data || !files.data) return;
+      const old = job.data;
+      const next = unwrap(
+        await api.POST("/kickoff/imports", {
+          params: { header: headers(`${id}:reprocess:${old.revision}`) },
+          body: {
+            project_id: project,
+            deployment_id: old.scope.deployment_id,
+            display_name: old.display_name,
+            mode: old.mode,
+            source_document_ids: files.data.items.map(
+              (f) => f.source_document_id,
+            ),
+            mapping_revision_ids: old.versions.mapping_revision_ids,
+            reprocess_of_import_id: id,
+          },
+        }),
+      );
+      if (next.state === "uploaded")
+        unwrap(
+          await api.POST("/kickoff/imports/{importId}/start", {
+            params: {
+              path: { importId: next.import_id },
+              header: headers(`${next.import_id}:start`),
+            },
+            body: { expected_revision: next.revision },
+          }),
+        );
+      return next.import_id;
+    },
+    onSuccess: (next) => {
+      void cache.invalidateQueries({ queryKey });
+      if (next) navigate(`/kickoff/imports?import=${next}`);
+    },
+  });
+  if (job.isLoading) return <Skeleton className="h-64" />;
+  if (!job.data)
+    return <ErrorNotice error={job.error} retry={() => void job.refetch()} />;
+  const data = job.data;
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={w("返回导入列表", "Back to imports")}
+            onClick={close}
+          >
+            <ArrowLeft />
+          </Button>
+          <div className="min-w-0">
+            <h2 className="truncate font-semibold">{data.display_name}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {new Date(data.created_at).toLocaleString()}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <State state={data.state} />
+          {can("kickoff.import.create") && (
+            <>
+              {data.state === "awaiting_review" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={reprocess.isPending || !files.data}
+                  onClick={() => reprocess.mutate()}
+                >
+                  {reprocess.isPending && <Loader2 className="animate-spin" />}
+                  {w("重新处理全部", "Reprocess all sources")}
+                </Button>
+              )}
+              {data.state === "uploaded" && (
+                <Button
+                  size="sm"
+                  disabled={command.isPending}
+                  onClick={() => command.mutate("start")}
+                >
+                  {w("开始解析", "Start import")}
+                </Button>
+              )}
+              {(["failed", "cancelled"].includes(data.state) ||
+                (data.state === "awaiting_review" &&
+                  data.counts.failed > 0)) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={command.isPending}
+                  onClick={() => command.mutate("retry")}
+                >
+                  {w("重试未完成文件", "Retry unfinished files")}
+                </Button>
+              )}
+              {running && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={command.isPending}
+                  onClick={() => command.mutate("cancel")}
+                >
+                  {w("取消处理", "Cancel")}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <ErrorNotice
+        error={
+          job.error ||
+          command.error ||
+          reprocess.error ||
+          files.error ||
+          candidates.error ||
+          sections.error
+        }
+      />
+      {data.failure && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          <div>
+            {w(
+              "部分资料未能完成处理，已成功解析的数据仍保留。",
+              "Some sources could not be processed. Successfully extracted data is retained.",
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {data.failure.code}
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-3 rounded-lg border bg-card px-5 py-4">
+        <div className="flex items-baseline gap-2">
+          <strong className="text-2xl font-semibold tabular-nums">
+            {data.counts.processed}
+          </strong>
+          <span className="text-xs text-muted-foreground">
+            {w("已解析记录", "extracted records")}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-2">
+          <strong className="text-2xl font-semibold tabular-nums">
+            {data.counts.unresolved}
+          </strong>
+          <span className="text-xs text-muted-foreground">
+            {w("待补充记录", "need attention")}
+          </span>
+        </div>
+        <p className="ml-auto max-w-md text-xs leading-5 text-muted-foreground">
+          {w(
+            "先处理不确定信息。正式身份匹配、审核和入库在后续步骤开放。",
+            "Resolve uncertainty first. Formal identity resolution, approval and CMDB writes follow in a later step.",
+          )}
+        </p>
+      </div>
+      {(data.stage_runs?.length || 0) > 0 && (
+        <div
+          className="flex flex-wrap gap-4 text-xs text-muted-foreground"
+          aria-live="polite"
+        >
+          {data.stage_runs
+            ?.filter((s) => s.state === "running")
+            .map((s) => (
+              <span key={s.stage_run_id} className="flex items-center gap-2">
+                <Loader2 className="size-3 animate-spin" />
+                {s.stage === "scanning"
+                  ? w("安全扫描", "Security scan")
+                  : w("解析与标准化", "Extract & normalize")}
+              </span>
+            ))}
+          {!running && (
+            <span className="flex items-center gap-2">
+              <Check className="size-3" />
+              {w(
+                "处理阶段已记录，可追溯来源与重试历史",
+                "Processing stages and retry history are retained",
+              )}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <aside className="space-y-3">
+          <h3 className="px-1 text-xs font-medium text-muted-foreground">
+            {w("项目资料", "Project sources")}
+          </h3>
+          {files.data?.items.map((file) => (
+            <div
+              key={file.source_document_id}
+              className="rounded-lg border bg-card p-3"
+            >
+              <div className="flex gap-2">
+                <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <p className="break-words text-sm font-medium">
+                  {file.filename}
+                </p>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <State state={file.scan_state} />
+                <State state={file.parse_state} />
+              </div>
+              {file.failure && (
+                <p className="mt-2 break-words text-xs text-destructive">
+                  {file.failure.message}
+                </p>
+              )}
+              {sections.data?.items
+                .filter((s) => s.source_document_id === file.source_document_id)
+                .map((s) => (
+                  <div key={s.section_id} className="mt-3 border-t pt-3">
+                    <p className="truncate text-xs font-medium">{s.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {s.row_count} {w("行", "rows")} · {s.headers.length}{" "}
+                      {w("列", "columns")}
+                    </p>
+                    {can("kickoff.import.create") && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2 h-7 px-1 text-xs"
+                        disabled={
+                          running ||
+                          !["awaiting_review", "failed"].includes(data.state)
+                        }
+                        onClick={() => setMapping(s)}
+                      >
+                        <SlidersHorizontal className="size-3" />
+                        {w("调整字段映射", "Map columns")}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+            </div>
+          ))}
+        </aside>
+        <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <div className="flex gap-1">
+              <Button
+                variant={view === "needs_input" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setView("needs_input")}
+              >
+                {w("需要关注", "Needs attention")}
+                <span className="ml-1 text-xs text-muted-foreground">
+                  {data.counts.unresolved}
+                </span>
+              </Button>
+              <Button
+                variant={view === "all" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setView("all")}
+              >
+                {w("全部记录", "All records")}
+              </Button>
+            </div>
+            {running && (
+              <Loader2
+                aria-label={w("处理中", "Processing")}
+                className="size-4 animate-spin text-muted-foreground"
+              />
+            )}
+          </div>
+          {candidates.isLoading ? (
+            <Skeleton className="m-5 h-36" />
+          ) : !candidates.data?.pages[0].items.length ? (
+            <div className="px-5 py-14 text-center">
+              <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-muted">
+                {running ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <Check className="size-5 text-muted-foreground" />
+                )}
+              </div>
+              <h3 className="text-sm font-medium">
+                {running
+                  ? w("正在整理项目资料", "Preparing your sources")
+                  : view === "needs_input"
+                    ? w("当前没有需要补充的字段", "No fields need attention")
+                    : w("还没有解析记录", "No records extracted yet")}
+              </h3>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {running
+                  ? w(
+                      "可离开此页面，处理结果会自动保存。",
+                      "You can leave this page. Progress is saved automatically.",
+                    )
+                  : w(
+                      "标准化记录可在「全部记录」查看；此处不代表已完成工程校验。",
+                      "See All records for extracted data. Extraction is not engineering validation.",
+                    )}
+              </p>
+            </div>
+          ) : (
+            <div>
+              {candidates.data.pages
+                .flatMap((p) => p.items)
+                .map((c) => (
+                  <button
+                    key={c.candidate_id}
+                    onClick={() => setCandidate(c)}
+                    className="flex w-full items-start gap-3 border-b px-4 py-4 text-left last:border-0 hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <span
+                      className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ${c.review_state === "needs_input" ? "bg-warning/10 text-warning" : "bg-muted text-muted-foreground"}`}
+                    >
+                      {c.review_state === "needs_input" ? (
+                        <CircleAlert className="size-4" />
+                      ) : (
+                        <FileText className="size-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {String(
+                          (c.content.attributes as Record<string, unknown>)
+                            .display_name ||
+                            (c.content.attributes as Record<string, unknown>)
+                              .serial_number ||
+                            w("待识别记录", "Unclassified record"),
+                        )}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {Object.entries(c.content.attributes)
+                          .slice(0, 4)
+                          .map(([k, v]) => `${fieldLabel(k, w)}: ${String(v)}`)
+                          .join(" · ") ||
+                          w(
+                            "原始字段尚未映射",
+                            "Source columns are not mapped yet",
+                          )}
+                      </p>
+                      {c.content.unresolved_fields.length > 0 && (
+                        <p className="mt-2 truncate text-xs text-muted-foreground">
+                          {w("待补充：", "Needs input: ")}
+                          {c.content.unresolved_fields.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                    <Search className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
+            </div>
+          )}
+          {candidates.hasNextPage && (
+            <Button
+              variant="ghost"
+              className="m-3"
+              disabled={candidates.isFetchingNextPage}
+              onClick={() => void candidates.fetchNextPage()}
+            >
+              {w("加载更多", "Load more")}
+            </Button>
+          )}
+        </div>
+      </div>
+      <Evidence
+        candidate={candidate}
+        close={() => setCandidate(undefined)}
+        queryKey={queryKey}
+      />
+      {mapping && (
+        <Mapping
+          key={mapping.section_id}
+          section={mapping}
+          job={data}
+          project={project}
+          close={() => setMapping(undefined)}
+          done={() => {
+            setMapping(undefined);
+            void cache.invalidateQueries({ queryKey });
+          }}
+        />
+      )}
+    </section>
+  );
+}
+function Evidence({
+  candidate,
+  close,
+  queryKey,
+}: {
+  candidate?: Candidate;
+  close: () => void;
+  queryKey: unknown[];
+}) {
+  const w = useWords();
+  const [evidence, setEvidence] = useState<string>();
+  const data = useQuery({
+    queryKey: [...queryKey, "evidence", evidence],
+    enabled: !!candidate && !!evidence,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/evidence/{evidenceId}", {
+          params: { path: { evidenceId: evidence! } },
+        }),
+      ),
+  });
+  return (
+    <Sheet
+      open={!!candidate}
+      onOpenChange={(open) => {
+        if (!open) {
+          close();
+          setEvidence(undefined);
+        }
+      }}
+    >
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>
+            {w("记录与来源证据", "Record & source evidence")}
+          </SheetTitle>
+          <SheetDescription>
+            {w(
+              "原始值始终保留，标准化不会改写来源。",
+              "Original values are retained. Normalization never rewrites the source.",
+            )}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="space-y-5 px-5 pb-6">
+          {candidate?.content.warnings.map((x, i) => (
+            <p key={i} className="text-sm text-destructive">
+              {x}
+            </p>
+          ))}
+          <div className="divide-y rounded-lg border">
+            {candidate?.content.field_evidence.map((field, i) => (
+              <button
+                key={i}
+                className="block w-full px-4 py-3 text-left hover:bg-muted/40"
+                onClick={() =>
+                  setEvidence(field.project_evidence_ref || undefined)
+                }
+              >
+                <span className="text-xs text-muted-foreground">
+                  {fieldLabel(field.field_path, w)}
+                </span>
+                <p className="mt-1 break-words text-sm">
+                  {typeof field.normalized_value === "object"
+                    ? JSON.stringify(field.normalized_value)
+                    : String(field.normalized_value ?? field.raw_value ?? "—")}
+                </p>
+              </button>
+            ))}
+          </div>
+          <ErrorNotice error={data.error} />
+          {data.isFetching && <Skeleton className="h-24" />}
+          {data.data && (
+            <div className="space-y-3 rounded-lg bg-muted/40 p-4">
+              <h3 className="text-sm font-semibold">
+                {w("原始证据", "Original evidence")}
+              </h3>
+              <p className="break-words text-xs text-muted-foreground">
+                {JSON.stringify(data.data.locator)}
+              </p>
+              <pre className="whitespace-pre-wrap break-all text-sm">
+                {JSON.stringify(data.data.raw_value, null, 2)}
+              </pre>
+            </div>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+const fieldNames: Record<string, [string, string]> = {
+  display_name: ["设备名称", "Device name"],
+  asset_type: ["设备类型", "Device type"],
+  model_name: ["型号", "Model"],
+  manufacturer: ["厂商", "Manufacturer"],
+  serial_number: ["序列号", "Serial number"],
+  asset_id: ["已有资产标识", "Existing asset ID"],
+  rack_name: ["机柜", "Rack"],
+  u_start: ["起始 U 位", "Start U"],
+  u_height: ["高度 U", "Height U"],
+  interface_name: ["接口", "Interface"],
+  mac: ["MAC 地址", "MAC address"],
+  address: ["IP 地址", "IP address"],
+  cidr: ["网段", "CIDR"],
+  network_name: ["网络名称", "Network"],
+  endpoint_a: ["A 端", "Endpoint A"],
+  endpoint_b: ["B 端", "Endpoint B"],
+  cable_type: ["线缆类型", "Cable type"],
+  length_mm: ["长度 (mm)", "Length (mm)"],
+  component_type: ["组件类型", "Component type"],
+  parent_asset_id: ["所属资产标识", "Parent asset ID"],
+  slot_name: ["槽位", "Slot"],
+  os_family: ["操作系统", "OS family"],
+  image_digest: ["镜像摘要", "Image digest"],
+  firmware_version: ["固件版本", "Firmware version"],
+  power_w: ["功率 (W)", "Power (W)"],
+  power_feed: ["供电支路", "Power feed"],
+};
+const fieldLabel = (key: string, w: (zh: string, en: string) => string) =>
+  fieldNames[key] ? w(...fieldNames[key]) : key.replace(/^source\./, "");
+const fields = [
+  "display_name",
+  "asset_type",
+  "model_name",
+  "manufacturer",
+  "serial_number",
+  "asset_id",
+  "rack_name",
+  "u_start",
+  "u_height",
+  "interface_name",
+  "mac",
+  "address",
+  "cidr",
+  "network_name",
+  "endpoint_a",
+  "endpoint_b",
+  "cable_type",
+  "length_mm",
+  "component_type",
+  "parent_asset_id",
+  "slot_name",
+  "os_family",
+  "image_digest",
+  "firmware_version",
+  "power_w",
+  "power_feed",
+];
+function Mapping({
+  section,
+  job,
+  project,
+  close,
+  done,
+}: {
+  section: Section;
+  job: Import;
+  project: string;
+  close: () => void;
+  done: () => void;
+}) {
+  const w = useWords();
+  const [name, setName] = useState(section.name);
+  const [intent, setIntent] =
+    useState<Schemas["KickoffIntent"]>("asset_inventory");
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [profile, setProfile] = useState("new");
+  const profiles = useQuery({
+    queryKey: ["kickoff", project, "mappings"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/mapping-profiles", {
+          params: { query: { project_id: project, limit: 200 } },
+        }),
+      ),
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      const revision =
+        profile === "new"
+          ? unwrap(
+              await api.POST("/kickoff/mapping-profiles", {
+                params: { header: headers() },
+                body: {
+                  project_id: project,
+                  display_name: name,
+                  intent,
+                  fields: Object.entries(mapping)
+                    .filter(([, v]) => v !== "none")
+                    .map(([source_column, target_field_path]) => ({
+                      source_column,
+                      target_field_path,
+                      normalizer: "trim" as const,
+                    })),
+                },
+              }),
+            ).mapping_revision_id
+          : profile;
+      return unwrap(
+        await api.POST("/kickoff/imports/{importId}/mapping", {
+          params: { path: { importId: job.import_id }, header: headers() },
+          body: {
+            expected_revision: job.revision,
+            mapping_revision_ids: [
+              ...new Set([...job.versions.mapping_revision_ids, revision]),
+            ],
+          },
+        }),
+      );
+    },
+    onSuccess: done,
+  });
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open && !save.isPending) close();
+      }}
+    >
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>{w("字段映射", "Column mapping")}</SheetTitle>
+          <SheetDescription>
+            {section.name} ·{" "}
+            {w(
+              "保存为项目内可复用规则，重新生成候选，保留原始证据。",
+              "Save a reusable project rule. Rebuild candidates while preserving original evidence.",
+            )}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="space-y-5 px-5 pb-6">
+          <Label>{w("映射规则", "Mapping profile")}</Label>
+          <Select value={profile} onValueChange={setProfile}>
+            <SelectTrigger aria-label={w("映射规则", "Mapping profile")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="new">
+                {w("新建字段映射", "Create a mapping")}
+              </SelectItem>
+              {profiles.data?.items.map((p) => (
+                <SelectItem
+                  key={p.mapping_revision_id}
+                  value={p.mapping_revision_id}
+                >
+                  {p.display_name} · v{p.revision}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {profile === "new" && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="mapping-name">
+                  {w("规则名称", "Profile name")}
+                </Label>
+                <Input
+                  id="mapping-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{w("资料用途", "Source intent")}</Label>
+                <Select
+                  value={intent}
+                  onValueChange={(v) =>
+                    setIntent(v as Schemas["KickoffIntent"])
+                  }
+                >
+                  <SelectTrigger aria-label={w("资料用途", "Source intent")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(
+                      [
+                        ["asset_inventory", w("设备清单", "Asset inventory")],
+                        ["rack_placement", w("上架位置", "Rack placement")],
+                        [
+                          "physical_connectivity",
+                          w("物理连接", "Physical connections"),
+                        ],
+                        ["ip_plan", w("现有 IP 计划", "Existing IP plan")],
+                        ["hardware_inventory", w("硬件组件", "Components")],
+                        [
+                          "provisioning_target",
+                          w("装机目标", "Provisioning targets"),
+                        ],
+                        ["power_plan", w("供电计划", "Power plan")],
+                      ] as const
+                    ).map(([k, v]) => (
+                      <SelectItem value={k} key={k}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-3">
+                {section.headers.map((h, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3"
+                  >
+                    <Label className="break-words">{h}</Label>
+                    <Select
+                      value={mapping[h] || "none"}
+                      onValueChange={(v) => setMapping({ ...mapping, [h]: v })}
+                    >
+                      <SelectTrigger aria-label={h}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          {w(
+                            "保留原值 / 自动识别",
+                            "Keep original / Auto-detect",
+                          )}
+                        </SelectItem>
+                        {fields.map((f) => (
+                          <SelectItem key={f} value={f}>
+                            {fieldLabel(f, w)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          <ErrorNotice error={profiles.error || save.error} />
+          <Button
+            className="w-full"
+            disabled={
+              save.isPending ||
+              (profile === "new" &&
+                (!name.trim() ||
+                  !Object.values(mapping).some((v) => v !== "none")))
+            }
+            onClick={() => save.mutate()}
+          >
+            {save.isPending && <Loader2 className="animate-spin" />}
+            {w("保存并重新解析", "Apply and reprocess")}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

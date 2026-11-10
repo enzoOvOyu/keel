@@ -1,0 +1,367 @@
+package ingestion
+
+import (
+	"bufio"
+	"context"
+	"encoding/csv"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/xuri/excelize/v2"
+	"gopkg.in/yaml.v3"
+)
+
+type Cell struct {
+	Raw     string
+	Locator map[string]any
+	Formula string
+	Hidden  bool
+}
+type Row struct {
+	Section  string
+	Number   int
+	Headers  []string
+	Cells    []Cell
+	Metadata map[string]any
+}
+type Emit func(Row) error
+
+var ErrUnsupported = errors.New("UNSUPPORTED_FORMAT")
+
+// Stream Rows 到持久化分块；只缓存一行。PDF 仅提供页级证据，不猜表格边界。
+func Parse(ctx context.Context, path, filename string, emit Emit) (err error) {
+	// 第三方解析器对畸形文档的 panic 仅隔离当前文件，不让 worker 退出。
+	defer func() {
+		if recover() != nil {
+			err = errors.New("MALFORMED_DOCUMENT")
+		}
+	}()
+	format := strings.ToLower(filepath.Ext(filename))
+	version := map[string]string{".xlsx": "excelize/2.10.1", ".csv": "go/" + runtime.Version(), ".json": "go/" + runtime.Version(), ".yaml": "yaml.v3/3.0.1", ".yml": "yaml.v3/3.0.1", ".pdf": "poppler/25.04.0"}[format]
+	originalEmit := emit
+	emit = func(row Row) error {
+		if row.Metadata == nil {
+			row.Metadata = map[string]any{}
+		}
+		row.Metadata["parser_revision"] = version
+		return originalEmit(row)
+	}
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".csv":
+		return parseCSV(ctx, path, emit)
+	case ".xlsx":
+		return parseXLSX(ctx, path, emit)
+	case ".json", ".yaml", ".yml":
+		return parseStructured(ctx, path, strings.ToLower(filepath.Ext(filename)), emit)
+	case ".pdf":
+		return parsePDF(ctx, path, emit)
+	default:
+		return ErrUnsupported
+	}
+}
+func parseCSV(ctx context.Context, path string, emit Emit) error {
+	f, e := os.Open(path)
+	if e != nil {
+		return e
+	}
+	defer f.Close()
+	br := bufio.NewReader(f)
+	prefix, _ := br.Peek(3)
+	if string(prefix) == "\xef\xbb\xbf" {
+		br.Discard(3)
+	}
+	first, _ := br.Peek(4096)
+	line := strings.SplitN(string(first), "\n", 2)[0]
+	delim := ','
+	for _, v := range []rune{'\t', ';'} {
+		if strings.Count(line, string(v)) > strings.Count(line, string(delim)) {
+			delim = v
+		}
+	}
+	r := csv.NewReader(br)
+	r.Comma = delim
+	r.FieldsPerRecord = -1
+	headers, e := r.Read()
+	if e != nil {
+		return fmt.Errorf("CSV_HEADER: %w", e)
+	}
+	for i := range headers {
+		headers[i] = strings.TrimSpace(headers[i])
+		if !utf8.ValidString(headers[i]) || strings.ContainsRune(headers[i], 0) {
+			return errors.New("CSV_ENCODING_UTF8_REQUIRED")
+		}
+	}
+	if len(headers) > 200 {
+		return errors.New("COLUMN_LIMIT")
+	}
+	for n := 2; ; n++ {
+		if e = ctx.Err(); e != nil {
+			return e
+		}
+		values, e := r.Read()
+		if e == io.EOF {
+			return nil
+		}
+		if e != nil {
+			return fmt.Errorf("CSV_ROW_%d: %w", n, e)
+		}
+		if n > 100001 {
+			return errors.New("ROW_LIMIT")
+		}
+		row := Row{Section: "CSV", Number: n, Headers: headers, Metadata: map[string]any{"delimiter": string(delim)}}
+		for i, v := range values {
+			if !utf8.ValidString(v) || strings.ContainsRune(v, 0) {
+				return errors.New("CSV_ENCODING_UTF8_REQUIRED")
+			}
+			row.Cells = append(row.Cells, Cell{Raw: v, Locator: map[string]any{"kind": "csv", "row": n, "column": fmt.Sprint(i + 1)}})
+		}
+		if e = emit(row); e != nil {
+			return e
+		}
+	}
+}
+func parseXLSX(ctx context.Context, path string, emit Emit) error {
+	f, e := excelize.OpenFile(path, excelize.Options{RawCellValue: true, UnzipSizeLimit: 256 << 20, UnzipXMLSizeLimit: 16 << 20})
+	if e != nil {
+		return e
+	}
+	defer f.Close()
+	for _, sheet := range f.GetSheetList() {
+		rows, e := f.Rows(sheet)
+		if e != nil {
+			return e
+		}
+		headers := []string{}
+		n := 0
+		headerRow := 0
+		merged, e := f.GetMergeCells(sheet)
+		if e != nil {
+			rows.Close()
+			return e
+		}
+		ranges := []string{}
+		for _, m := range merged {
+			ranges = append(ranges, m.GetStartAxis()+":"+m.GetEndAxis())
+		}
+		visible, _ := f.GetSheetVisible(sheet)
+		for rows.Next() {
+			n++
+			if e = ctx.Err(); e != nil {
+				rows.Close()
+				return e
+			}
+			if n > 100001 {
+				rows.Close()
+				return errors.New("ROW_LIMIT")
+			}
+			vals, e := rows.Columns(excelize.Options{RawCellValue: true})
+			if e != nil {
+				rows.Close()
+				return e
+			}
+			if len(vals) == 0 {
+				continue
+			}
+			if len(vals) > 200 {
+				rows.Close()
+				return errors.New("COLUMN_LIMIT")
+			}
+			if len(headers) == 0 {
+				for _, v := range vals {
+					headers = append(headers, strings.TrimSpace(v))
+				}
+				headerRow = n
+				continue
+			}
+			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow}}
+			for i, v := range vals {
+				axis, _ := excelize.CoordinatesToCellName(i+1, n)
+				formula, e := f.GetCellFormula(sheet, axis)
+				if e != nil {
+					rows.Close()
+					return e
+				}
+				rv, _ := f.GetRowVisible(sheet, n)
+				col, _ := excelize.ColumnNumberToName(i + 1)
+				cv, _ := f.GetColVisible(sheet, col)
+				row.Cells = append(row.Cells, Cell{Raw: v, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}})
+			}
+			if e = emit(row); e != nil {
+				rows.Close()
+				return e
+			}
+		}
+		e = rows.Error()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func parseStructured(ctx context.Context, path, ext string, emit Emit) error {
+	f, e := os.Open(path)
+	if e != nil {
+		return e
+	}
+	defer f.Close()
+	output := func(v any, n int, loc string) error {
+		m, ok := v.(map[string]any)
+		if !ok {
+			return errors.New("STRUCTURED_OBJECT_ROWS_REQUIRED")
+		}
+		headers := make([]string, 0, len(m))
+		for k := range m {
+			headers = append(headers, k)
+		}
+		sort.Strings(headers)
+		row := Row{Section: "records", Number: n, Headers: headers, Metadata: map[string]any{}}
+		kind := "json"
+		if ext != ".json" {
+			kind = "yaml"
+		}
+		for _, k := range headers {
+			value := m[k]
+			s, ok := value.(string)
+			if !ok {
+				b, _ := json.Marshal(value)
+				s = string(b)
+			}
+			row.Cells = append(row.Cells, Cell{Raw: s, Locator: map[string]any{"kind": kind, "path": loc + "[" + fmt.Sprintf("%q", k) + "]"}})
+		}
+		return emit(row)
+	}
+	if ext == ".json" {
+		d := json.NewDecoder(f)
+		d.UseNumber()
+		t, e := d.Token()
+		if e != nil {
+			return e
+		}
+		if t != json.Delim('[') {
+			return errors.New("JSON_ARRAY_REQUIRED")
+		}
+		n := 0
+		for d.More() {
+			if e = ctx.Err(); e != nil {
+				return e
+			}
+			n++
+			if n > 100000 {
+				return errors.New("ROW_LIMIT")
+			}
+			var v any
+			if e = d.Decode(&v); e != nil {
+				return e
+			}
+			if e = output(v, n, fmt.Sprintf("$[%d]", n-1)); e != nil {
+				return e
+			}
+		}
+		if _, e = d.Token(); e != nil {
+			return e
+		}
+		var extra any
+		if e = d.Decode(&extra); e != io.EOF {
+			return errors.New("JSON_TRAILING_CONTENT")
+		}
+		return nil
+	}
+	var rows []map[string]any
+	d := yaml.NewDecoder(f)
+	if e = d.Decode(&rows); e != nil {
+		return e
+	}
+	if len(rows) > 100000 {
+		return errors.New("ROW_LIMIT")
+	}
+	for i, v := range rows {
+		if e = ctx.Err(); e != nil {
+			return e
+		}
+		if e = output(v, i+1, fmt.Sprintf("$[%d]", i)); e != nil {
+			return e
+		}
+	}
+	var extra any
+	if e = d.Decode(&extra); e != io.EOF {
+		return errors.New("YAML_MULTIPLE_DOCUMENTS_UNSUPPORTED")
+	}
+	return nil
+}
+func parsePDF(ctx context.Context, path string, emit Emit) error {
+	cmd := exec.CommandContext(ctx, "pdftotext", "-layout", "-enc", "UTF-8", path, "-")
+	out, e := cmd.StdoutPipe()
+	if e != nil {
+		return e
+	}
+	if e = cmd.Start(); e != nil {
+		return errors.New("PDF_PARSER_UNAVAILABLE")
+	}
+	defer func() {
+		if cmd.ProcessState == nil {
+			cmd.Process.Kill()
+			cmd.Wait()
+		}
+	}()
+	limited := &io.LimitedReader{R: out, N: 32<<20 + 1}
+	reader := bufio.NewReader(limited)
+	found := false
+	for page := 1; ; page++ {
+		body, e := reader.ReadString('\f')
+		if limited.N == 0 {
+			return errors.New("PDF_TEXT_LIMIT")
+		}
+		if strings.TrimSpace(body) != "" {
+			found = true
+			if err := emit(Row{Section: fmt.Sprintf("Page %d", page), Number: page, Headers: []string{"document_text"}, Cells: []Cell{{Raw: body, Locator: map[string]any{"kind": "pdf", "page": page}}}, Metadata: map[string]any{"requires_mapping": true}}); err != nil {
+				return err
+			}
+		}
+		if e == io.EOF {
+			break
+		}
+		if e != nil {
+			return e
+		}
+		if page > 10000 {
+			return errors.New("PAGE_LIMIT")
+		}
+	}
+	if e = cmd.Wait(); e != nil {
+		return errors.New("PDF_EXTRACTION_FAILED")
+	}
+	if !found {
+		return ErrUnsupported
+	}
+	return nil
+}
+
+// Explain parser locations without exposing internal SQL, temporary paths or a stack trace.
+func ErrorSummary(err error) string {
+	var csvError *csv.ParseError
+	if errors.As(err, &csvError) {
+		return fmt.Sprintf("CSV row %d, byte %d: %s", csvError.Line, csvError.Column, csvError.Err.Error())
+	}
+	var jsonError *json.SyntaxError
+	if errors.As(err, &jsonError) {
+		return fmt.Sprintf("JSON byte %d: %s", jsonError.Offset, jsonError.Error())
+	}
+	if strings.HasPrefix(err.Error(), "yaml:") {
+		return err.Error()
+	}
+	switch err.Error() {
+	case "ROW_LIMIT", "COLUMN_LIMIT", "CSV_ENCODING_UTF8_REQUIRED", "JSON_ARRAY_REQUIRED", "STRUCTURED_OBJECT_ROWS_REQUIRED", "JSON_TRAILING_CONTENT", "PDF_TEXT_LIMIT", "PDF_PARSER_UNAVAILABLE", "PDF_EXTRACTION_FAILED", "MALFORMED_DOCUMENT":
+		return err.Error()
+	}
+	return "Source could not be parsed. Check the file format and structure."
+}

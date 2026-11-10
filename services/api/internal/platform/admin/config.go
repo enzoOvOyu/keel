@@ -174,34 +174,44 @@ func (a *Admin) BootstrapStorage(ctx context.Context) error {
 	return e
 }
 func (a *Admin) StorageHealth(ctx context.Context) error { return a.storageProbe(ctx, false) }
-func (a *Admin) storageProbe(ctx context.Context, write bool) error {
+
+// ObjectStorage resolves the currently configured S3 provider; modules never fall back to local files.
+func (a *Admin) ObjectStorage(ctx context.Context) (storage.ObjectStore, error) {
 	var c storage.Config
 	var access, secret uuid.UUID
 	var owner string
 	if e := a.IAM.Pool.QueryRow(ctx, `SELECT endpoint,region,bucket,path_style,max_bytes,access_secret_ref,secret_secret_ref,secret_owner FROM platform.storage_config WHERE singleton`).Scan(&c.Endpoint, &c.Region, &c.Bucket, &c.PathStyle, &c.MaxBytes, &access, &secret, &owner); e != nil {
-		return e
+		return nil, e
 	}
 	if a.Policy.Validate(c.Endpoint) != nil {
-		return iam.Invalid
+		return nil, iam.Invalid
 	}
 	key, e := a.Secrets.Get(ctx, access, secretstore.Identity{Purpose: "s3_access_key", Scope: "platform", Owner: owner})
 	if e != nil {
-		return e
+		return nil, e
 	}
 	defer clear(key)
 	value, e := a.Secrets.Get(ctx, secret, secretstore.Identity{Purpose: "s3_secret_key", Scope: "platform", Owner: owner})
 	if e != nil {
-		return e
+		return nil, e
 	}
 	defer clear(value)
 	c.AccessKey, c.SecretKey = string(key), string(value)
 	c.HTTPClient = a.Policy.Client(15 * time.Second)
 	store, e := storage.New(ctx, c)
 	if e != nil {
+		return nil, e
+	}
+	return store, nil
+}
+func (a *Admin) storageProbe(ctx context.Context, write bool) error {
+	store, e := a.ObjectStorage(ctx)
+	if e != nil {
 		return e
 	}
+
 	if !write {
-		return store.Ping(ctx)
+		return store.(*storage.Store).Ping(ctx)
 	}
 	name := ".keel/connection-tests/" + uuid.NewString()
 	if e = store.Put(ctx, name, strings.NewReader("keel"), 4, "text/plain", ""); e != nil {

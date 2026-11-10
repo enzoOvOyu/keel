@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+var ErrYield = errors.New("checkpoint completed; continue next file")
+
 var ErrLeaseLost = errors.New("job lease lost or cancelled")
 
 type Job struct {
@@ -64,6 +66,10 @@ func (w *Worker) checkpoint(ctx context.Context, j Job, value json.RawMessage) e
 	return nil
 }
 func (w *Worker) finish(ctx context.Context, j Job, runErr error) error {
+	if errors.Is(runErr, ErrYield) {
+		_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status='queued',attempts=0,available_at=now(),lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now() AND NOT cancel_requested`, j.ID, j.Token)
+		return err
+	}
 	ok := runErr == nil
 	_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' WHEN $3 THEN 'succeeded' WHEN attempts>=max_attempts THEN 'failed' ELSE 'queued' END,error_code=CASE WHEN $3 THEN NULL ELSE 'JOB_FAILED' END,available_at=now()+least(60,attempts*attempts)*interval '1 second',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE job_id=$1 AND lease_token=$2 AND status='running' AND lease_until>now()`, j.ID, j.Token, ok)
 	return err

@@ -5,6 +5,14 @@ x-keel-labels: &keel-labels
   com.keel.environment: "development"
   com.keel.managed-by: "docker-compose"
 services:
+  clamav:
+    image: clamav/clamav:1.4.3
+    container_name: keel-v2-dev-clamav
+    restart: unless-stopped
+    labels: *keel-labels
+    ports: ["127.0.0.1:3310:3310"]
+    volumes: [clamav-data:/var/lib/clamav]
+    networks: [keel-v2-dev-net]
   postgres:
     image: postgres:17.6
     container_name: keel-v2-dev-postgres
@@ -74,6 +82,7 @@ services:
       KEEL_ENVIRONMENT: development
       KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
       KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}
+      CLAMAV_ADDRESS: clamav:3310
       MIGRATIONS_DIR: /workspace/db/migrations
       S3_ENDPOINT: http://minio:9000
       S3_REGION: us-east-1
@@ -166,6 +175,7 @@ networks:
     driver: bridge
     labels: *keel-labels
 volumes:
+  clamav-data: {name: keel-v2-dev-clamav-data, labels: *keel-labels}
   postgres-data: {name: keel-v2-dev-postgres-data, labels: *keel-labels}
   minio-data: {name: keel-v2-dev-minio-data, labels: *keel-labels}
   loki-data: {name: keel-v2-dev-loki-data, labels: *keel-labels}

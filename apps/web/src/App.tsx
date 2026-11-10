@@ -1,3 +1,4 @@
+import { KickoffWorkspace } from "./features/kickoff/Workspace";
 import { CMDBOverview } from "./features/cmdb/Overview";
 import { Relationships } from "./features/cmdb/Relationships";
 import { ModelCatalog, ModelDetail } from "./features/cmdb/Catalog";
@@ -80,6 +81,8 @@ export function App() {
         <Route path="/cmdb/models/:modelId" element={<ModelDetail />} />
         <Route path="/cmdb/assets" element={<Assets />} />
         <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
+        <Route path="/kickoff" element={<KickoffWorkspace />} />
+        <Route path="/kickoff/imports" element={<KickoffWorkspace />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route path="/admin" element={<Navigate to={first} replace />} />

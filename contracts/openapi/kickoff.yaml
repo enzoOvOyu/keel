@@ -72,7 +72,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -124,7 +124,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: fileId
           in: path
@@ -163,7 +163,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: project_id
           in: query
@@ -215,14 +215,15 @@ paths:
       operationId: kickoffCreateImport
       summary: kickoffCreateImport / 命令
       description:
-        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
-        command.
+        Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id
+        explicitly creates a new run of the same scoped sources. Commands remain idempotent
+        per key.
       tags:
         - kickoff
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -274,7 +275,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -313,7 +314,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -365,7 +366,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -417,7 +418,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -482,7 +483,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -542,7 +543,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -602,7 +603,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: importId
           in: path
@@ -720,7 +721,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.review.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: candidateId
           in: path
@@ -759,7 +760,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.review.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: evidenceId
           in: path
@@ -798,7 +799,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.review.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: project_id
           in: query
@@ -1030,7 +1031,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: project_id
           in: query
@@ -1089,7 +1090,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -1141,7 +1142,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: profileId
           in: path
@@ -1180,7 +1181,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: profileId
           in: path
@@ -1233,7 +1234,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.create
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: profileId
           in: path
@@ -1291,7 +1292,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.import.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: profileId
           in: path
@@ -2641,6 +2642,118 @@ paths:
           $ref: ./platform.yaml#/components/responses/Error
         "503":
           $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/sections:
+    get:
+      operationId: kickoffListSections
+      summary: List parsed source sections / 读取原始分区
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: implemented
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffSectionPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/mapping:
+    post:
+      operationId: kickoffApplyMapping
+      summary: Apply immutable mappings and normalize again / 应用映射并重新标准化
+      description:
+        异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion;
+        safe cancellation; commit rechecks domain permissions and approved candidates.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: implemented
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffApplyMapping"
 components:
   securitySchemes:
     sessionCookie:
@@ -2777,6 +2890,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        project_revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Project revision captured when the import is created; rechecked before formal writes.
         schema_version:
           type: string
           minLength: 1
@@ -3073,6 +3191,10 @@ components:
         updated_at:
           type: string
           format: date-time
+        stage_runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffStageRun"
       required:
         - import_id
         - scope
@@ -3163,6 +3285,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/KickoffFailure"
             - type: "null"
+        row_start:
+          type: integer
+          minimum: 0
+        row_count:
+          type: integer
+          minimum: 0
       required:
         - chunk_id
         - import_id
@@ -4911,3 +5039,135 @@ components:
         - items
         - next_cursor
         - has_more
+    KickoffApplyMapping:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_revision
+        - mapping_revision_ids
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        mapping_revision_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    KickoffSection:
+      type: object
+      additionalProperties: false
+      required:
+        - section_id
+        - import_id
+        - source_document_id
+        - name
+        - intent
+        - headers
+        - metadata
+        - row_count
+      properties:
+        section_id:
+          type: string
+          format: uuid
+        import_id:
+          type: string
+          format: uuid
+        source_document_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        intent:
+          type:
+            - string
+            - "null"
+        headers:
+          type: array
+          items:
+            type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        row_count:
+          type: integer
+          minimum: 0
+    KickoffSectionPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - next_cursor
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffSection"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+    KickoffStageRun:
+      type: object
+      additionalProperties: false
+      required:
+        - stage_run_id
+        - source_document_id
+        - stage
+        - state
+        - attempt
+        - output_rows
+        - source_bytes
+        - started_at
+        - finished_at
+        - failure
+      properties:
+        stage_run_id:
+          type: string
+          format: uuid
+        source_document_id:
+          type: string
+          format: uuid
+        stage:
+          type: string
+        state:
+          type: string
+          enum:
+            - running
+            - succeeded
+            - failed
+            - cancelled
+          x-enum-varnames:
+            - KickoffStageRunning
+            - KickoffStageSucceeded
+            - KickoffStageFailed
+            - KickoffStageCancelled
+        attempt:
+          type: integer
+          minimum: 1
+        output_rows:
+          type: integer
+          minimum: 0
+        source_bytes:
+          type: integer
+          format: int64
+          minimum: 0
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/KickoffFailure"
+            - type: "null"

@@ -1,0 +1,150 @@
+package kickoff
+
+import (
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/iam"
+	c "keel/services/api/internal/kickoffclient"
+	"net/http"
+	"reflect"
+	"strings"
+)
+
+func (s *Service) enqueue(r *http.Request, tx pgx.Tx, id, p uuid.UUID, revision int64) error {
+	job := uuid.New()
+	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID})
+	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, p, id.String()+":"+string(marsh(revision)), payload); e != nil {
+		return e
+	}
+	_, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='scanning',active_stage='scan',failure=NULL,worker_job_id=$2,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, job)
+	return e
+}
+func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
+	id, p, d, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.create")
+	if e != nil {
+		return e
+	}
+	var in c.KickoffRetry
+	if e = iam.Decode(r, &in); e != nil {
+		return e
+	}
+	action := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+	_, e = s.write(r, "import_"+action, map[string]any{"id": id, "command": in}, func(tx pgx.Tx) (uuid.UUID, error) {
+		if e := s.scope(r, tx, p, d, "kickoff.import.create"); e != nil {
+			return id, e
+		}
+		// Lock order matches the worker fence (job, then import), including cancellation.
+		if _, err := tx.Exec(r.Context(), `SELECT w.job_id FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id WHERE i.import_id=$1 FOR UPDATE OF w`, id); err != nil {
+			return id, err
+		}
+		var state string
+		var revision int64
+		var worker *uuid.UUID
+		if e := tx.QueryRow(r.Context(), `SELECT state,revision,worker_job_id FROM kickoff.import_job WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &revision, &worker); e != nil {
+			return id, e
+		}
+		if revision != in.ExpectedRevision {
+			return id, iam.Conflict
+		}
+		if action == "cancel" {
+			if state == "completed" || state == "committing" {
+				return id, failure("UNSAFE_CANCEL")
+			}
+			if worker != nil {
+				if _, e := tx.Exec(r.Context(), `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=$1`, worker); e != nil {
+					return id, e
+				}
+			}
+			_, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='cancelled',active_stage=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id)
+			return id, e
+		}
+		if action == "start" && state != "uploaded" {
+			return id, failure("IMPORT_ALREADY_STARTED")
+		}
+		if action == "retry" && state != "failed" && state != "cancelled" && state != "quarantined" && state != "awaiting_review" {
+			return id, failure("IMPORT_NOT_RETRYABLE")
+		}
+		// 已成功文件与 chunk 不重复处理。此步骤的失败发生在文件解析边界。
+		if action == "retry" {
+			if in.FailedChunkIds != nil && len(*in.FailedChunkIds) > 0 {
+				return id, failure("RETRY_FILE_BOUNDARY_REQUIRED")
+			}
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_file SET state='pending',failure=NULL WHERE import_id=$1 AND state IN ('failed','processing')`, id); e != nil {
+				return id, e
+			}
+		}
+		return id, s.enqueue(r, tx, id, p, revision)
+	})
+	if e != nil {
+		return e
+	}
+	return s.showJob(w, r, id)
+}
+func (s *Service) applyMapping(w http.ResponseWriter, r *http.Request) error {
+	id, p, d, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.create")
+	if e != nil {
+		return e
+	}
+	var in c.KickoffApplyMapping
+	if e = iam.Decode(r, &in); e != nil {
+		return e
+	}
+	if len(in.MappingRevisionIds) == 0 || len(in.MappingRevisionIds) > 200 {
+		return iam.Invalid
+	}
+	seen := map[uuid.UUID]bool{}
+	for _, revision := range in.MappingRevisionIds {
+		if seen[revision] {
+			return iam.Invalid
+		}
+		seen[revision] = true
+	}
+	_, e = s.write(r, "apply_mapping", map[string]any{"id": id, "command": in}, func(tx pgx.Tx) (uuid.UUID, error) {
+		if e := s.scope(r, tx, p, d, "kickoff.import.create"); e != nil {
+			return id, e
+		}
+		if e := s.checkMappings(r, tx, p, in.MappingRevisionIds); e != nil {
+			return id, e
+		}
+		// Lock order matches the worker fence (job, then import), including cancellation.
+		if _, err := tx.Exec(r.Context(), `SELECT w.job_id FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id WHERE i.import_id=$1 FOR UPDATE OF w`, id); err != nil {
+			return id, err
+		}
+		var state string
+		var rev int64
+		var versions map[string]any
+		if e := tx.QueryRow(r.Context(), `SELECT state,revision,versions FROM kickoff.import_job WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &rev, &versions); e != nil {
+			return id, e
+		}
+		if rev != in.ExpectedRevision {
+			return id, iam.Conflict
+		}
+		if state != "awaiting_review" && state != "failed" {
+			return id, failure("MAPPING_REQUIRES_IDLE_IMPORT")
+		}
+		var old []uuid.UUID
+		_ = json.Unmarshal(marsh(versions["mapping_revision_ids"]), &old)
+		if reflect.DeepEqual(old, in.MappingRevisionIds) {
+			return id, failure("MAPPING_UNCHANGED")
+		}
+		versions["mapping_revision_ids"] = in.MappingRevisionIds
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0 WHERE import_id=$1`, id); e != nil {
+			return id, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded' WHERE import_id=$1`, id); e != nil {
+			return id, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_file SET state='pending',failure=NULL WHERE import_id=$1`, id); e != nil {
+			return id, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=$2,normalization_generation=normalization_generation+1 WHERE import_id=$1`, id, json.RawMessage(marsh(versions))); e != nil {
+			return id, e
+		}
+		return id, s.enqueue(r, tx, id, p, rev)
+	})
+	if e != nil {
+		return e
+	}
+	return s.showJob(w, r, id)
+}

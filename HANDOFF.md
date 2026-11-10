@@ -558,3 +558,16 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 新增 Go Kickoff 生成客户端、bundle，扩展生成与漂移脚本；根 TS 类型/Go HTTP 类型真实生成。新枚举显式命名避免污染其他模块，readiness 服务仅适配生成器的 ReadinessStatusReady 常量名，HTTP wire 行为不变。
 - 验证：40 个载荷正反例、全部 bundled Schema 编译、操作/权限/root 引用/分页/CSRF/幂等检查、真实生成 Go 客户端 HTTP 编解码通过；现有 readiness 定向测试、全 Go 包编译（不重复业务测试）、目标 Go vet、前端 tsc 通过。生成漂移及 OpenAPI lint 检查通过，既有共享契约/根 OIDC lint 提示保留。数据库无修改，不运行无关迁移/压力/浏览器测试，不部署未实现业务端点。
 - 更新原 API 规范 §12、实施计划状态与本记录。所有 operation 标注 contract_only，未注册业务路由；知识来源服务未上线、外部 AI 未启用。下一步：步骤 2 的上传→扫描→确定性解析→证据/候选→任务恢复及真实前端。
+
+### 2026-11-10 — Kickoff 第 2 步：资料导入与确定性候选
+
+- 当前阶段为 Kickoff 八步计划的步骤 2。新增 `/kickoff` 总览任务摘要和 `/kickoff/imports` 工作台：共享 AppShell/tokens/shadcn、响应式双语、多文件上传、近期任务、后台轮询、例外优先候选、原始证据 Sheet、项目映射复用、取消/失败恢复。权限来自服务端 engineering-context，而非仅租户 Session 权限。
+- 新增迁移 `00030_kickoff_ingestion.sql`：SourceDocument、ImportJob、ImportFile、StageRun、Section、ChunkRun、Mapping Profile/Revision、Evidence、Candidate、CommandReceipt。范围由后端校验；文件 S3 key 不接受浏览器任意指定。阶段/候选不是正式 CMDB 事实。
+- 复用既有 MinIO、加密凭证、pgx/COPY、有限 PostgreSQL worker；真实 ClamAV INSTREAM 在解析前阻断感染/不可用文件。解析器 Excelize 2.10.1、Go CSV/JSON、yaml.v3 3.0.1、开发镜像固定 Poppler 25.04.0-r0。CSV UTF-8、JSON/YAML 对象数组、文本 PDF；没有 OCR 或外部 AI。
+- 每 200 行事务保存候选/证据，最多 10 个 chunk 后让出 worker，从文件/行检查点恢复。文件 hash、项目 revision、Mapping/Schema/规则版本固定；取消和租约失效受锁保护，终止 worker 回写真实失败。重复文件复用原任务；显式 reprocess 创建新任务；重新映射保留历史候选和证据。
+- 契约新增 sections GET、mapping POST，Import 增补真实 StageRun 与 project_revision；Go/TS/sqlc 生成文件同步。其他 review/Skill/scenario/release 操作仍 contract_only。正式身份匹配、CMDB 写入/审核、Knowledge Pack、SkillRunner、场景和 Release 未冒充完成。
+- 定向验证：隔离空库迁移至 30；真实 PostgreSQL/MinIO/ClamAV 上传→解析→映射复用→重处理→取消恢复；2,001 行/11 chunks 的让出恢复且无重复；EICAR 测试文件隔离且零候选；既有 worker 租约/抢占/重试测试；XLSX/CSV/JSON/YAML 原值与定位、容器内真实 Poppler 文本/空 PDF；OpenAPI 响应 Schema 校验。Playwright 1440px/390px 真实 API 上传、证据、映射、刷新恢复与中英切换通过。
+- 工程检查：前端 lint/TS/build 和全 Go 编译；已有 CMDB TanStack 编译器警告与前端包体提示保留，不在本步骤重构。仅清理本轮隔离测试库与临时对象，未动开发业务数据。
+- 已部署到 `keel-v2-dev-backend` / 现有前端 5174，增加 `keel-v2-dev-clamav`。保留用户原有未提交设计文档。
+- 当前边界：重试以未完成文件解析为单位，内部复用成功 chunk；`failed_chunk_ids` 的正式提交选择属于步骤 4。未识别/复杂 PDF 结构保留原始证据等待人工或步骤 3，不声称自动理解完成。
+- 下一步：步骤 3——官方知识来源上传/扫描/人工批准、不可变 Knowledge Pack 与受约束 Go SkillRunner；继续保持外部 AI 关闭，先做协议与降级路径。

@@ -8,6 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff"
+	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/platform/admin"
 	"keel/services/api/internal/platform/database"
@@ -148,11 +150,19 @@ func run() error {
 	}
 	configuration := &admin.Admin{IAM: identity, Secrets: secrets, Policy: policy, LokiURL: os.Getenv("LOKI_URL"), InitialStorage: storage.Config{Endpoint: os.Getenv("S3_ENDPOINT"), Region: os.Getenv("S3_REGION"), Bucket: os.Getenv("S3_BUCKET"), PathStyle: true, AccessKey: access, SecretKey: secret}}
 	oidc := &iam.OIDC{IAM: identity, Secrets: secrets, Policy: policy}
+	worker := &jobs.Worker{Pool: pool, Concurrency: 2, Lease: 2 * time.Minute, Handlers: map[string]jobs.Handler{}}
+	projects := &project.Service{IAM: identity}
+	scanner := os.Getenv("CLAMAV_ADDRESS")
+	if scanner == "" {
+		scanner = "127.0.0.1:3310"
+	}
+	kickoffService := &kickoff.Service{IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
+	worker.Handlers["import"] = kickoffService.HandleImport
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		configuration.Register(mux)
 		oidc.Register(mux)
-		projects := &project.Service{IAM: identity}
 		projects.Register(mux)
+		kickoffService.Register(mux)
 		(&cmdb.Service{IAM: identity, Projects: projects}).Register(mux)
 	}
 	app.Register = identity.Register
@@ -162,7 +172,6 @@ func run() error {
 		}
 	}
 	app.Storage = configuration.StorageHealth
-	worker := &jobs.Worker{Pool: pool, Concurrency: 2, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{}}
 	go func() { _ = worker.Run(ctx) }()
 	address := os.Getenv("KEEL_HTTP_ADDR")
 	if address == "" {

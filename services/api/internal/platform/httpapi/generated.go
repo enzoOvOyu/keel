@@ -4396,6 +4396,30 @@ func (e KickoffSourceFileScanState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffStageRunState.
+const (
+	KickoffStageCancelled KickoffStageRunState = "cancelled"
+	KickoffStageFailed    KickoffStageRunState = "failed"
+	KickoffStageRunning   KickoffStageRunState = "running"
+	KickoffStageSucceeded KickoffStageRunState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffStageRunState enum.
+func (e KickoffStageRunState) Valid() bool {
+	switch e {
+	case KickoffStageCancelled:
+		return true
+	case KickoffStageFailed:
+		return true
+	case KickoffStageRunning:
+		return true
+	case KickoffStageSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffTopologyPreparationScenarioKey.
 const (
 	KickoffTopologyPreparationScenarioKeyTopology KickoffTopologyPreparationScenarioKey = "topology"
@@ -9023,6 +9047,12 @@ type InvitationWrite struct {
 	Username    string              `json:"username"`
 }
 
+// KickoffApplyMapping defines model for KickoffApplyMapping.
+type KickoffApplyMapping struct {
+	ExpectedRevision   int64                `json:"expected_revision"`
+	MappingRevisionIds []openapi_types.UUID `json:"mapping_revision_ids"`
+}
+
 // KickoffBatchResult defines model for KickoffBatchResult.
 type KickoffBatchResult struct {
 	CommandId openapi_types.UUID       `json:"command_id"`
@@ -9069,6 +9099,8 @@ type KickoffChunk struct {
 	Counts             KickoffCounts       `json:"counts"`
 	Failure            *KickoffFailure     `json:"failure"`
 	ImportId           openapi_types.UUID  `json:"import_id"`
+	RowCount           *int                `json:"row_count,omitempty"`
+	RowStart           *int                `json:"row_start,omitempty"`
 	SourceDocumentId   openapi_types.UUID  `json:"source_document_id"`
 	Stage              string              `json:"stage"`
 	State              KickoffChunkState   `json:"state"`
@@ -9174,6 +9206,7 @@ type KickoffImport struct {
 	Mode        KickoffImportMode    `json:"mode"`
 	Revision    int64                `json:"revision"`
 	Scope       KickoffScope         `json:"scope"`
+	StageRuns   *[]KickoffStageRun   `json:"stage_runs,omitempty"`
 	State       KickoffImportState   `json:"state"`
 	UpdatedAt   time.Time            `json:"updated_at"`
 	Versions    KickoffVersions      `json:"versions"`
@@ -9639,6 +9672,25 @@ type KickoffScope struct {
 	ProjectId    openapi_types.UUID  `json:"project_id"`
 }
 
+// KickoffSection defines model for KickoffSection.
+type KickoffSection struct {
+	Headers          []string               `json:"headers"`
+	ImportId         openapi_types.UUID     `json:"import_id"`
+	Intent           *string                `json:"intent"`
+	Metadata         map[string]interface{} `json:"metadata"`
+	Name             string                 `json:"name"`
+	RowCount         int                    `json:"row_count"`
+	SectionId        openapi_types.UUID     `json:"section_id"`
+	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
+}
+
+// KickoffSectionPage defines model for KickoffSectionPage.
+type KickoffSectionPage struct {
+	HasMore    bool             `json:"has_more"`
+	Items      []KickoffSection `json:"items"`
+	NextCursor *string          `json:"next_cursor"`
+}
+
 // KickoffSourceFile defines model for KickoffSourceFile.
 type KickoffSourceFile struct {
 	Checksum         string                      `json:"checksum"`
@@ -9659,6 +9711,23 @@ type KickoffSourceFileParseState string
 
 // KickoffSourceFileScanState defines model for KickoffSourceFile.ScanState.
 type KickoffSourceFileScanState string
+
+// KickoffStageRun defines model for KickoffStageRun.
+type KickoffStageRun struct {
+	Attempt          int                  `json:"attempt"`
+	Failure          *KickoffFailure      `json:"failure"`
+	FinishedAt       *time.Time           `json:"finished_at"`
+	OutputRows       int                  `json:"output_rows"`
+	SourceBytes      int64                `json:"source_bytes"`
+	SourceDocumentId openapi_types.UUID   `json:"source_document_id"`
+	Stage            string               `json:"stage"`
+	StageRunId       openapi_types.UUID   `json:"stage_run_id"`
+	StartedAt        time.Time            `json:"started_at"`
+	State            KickoffStageRunState `json:"state"`
+}
+
+// KickoffStageRunState defines model for KickoffStageRun.State.
+type KickoffStageRunState string
 
 // KickoffTopologyPreparation defines model for KickoffTopologyPreparation.
 type KickoffTopologyPreparation struct {
@@ -9684,8 +9753,11 @@ type KickoffVersions struct {
 	BaseCmdbRevisionId    *openapi_types.UUID  `json:"base_cmdb_revision_id"`
 	KnowledgePackRevision *openapi_types.UUID  `json:"knowledge_pack_revision"`
 	MappingRevisionIds    []openapi_types.UUID `json:"mapping_revision_ids"`
-	RuleRevision          string               `json:"rule_revision"`
-	SchemaVersion         string               `json:"schema_version"`
+
+	// ProjectRevision Project revision captured when the import is created; rechecked before formal writes.
+	ProjectRevision *int64 `json:"project_revision,omitempty"`
+	RuleRevision    string `json:"rule_revision"`
+	SchemaVersion   string `json:"schema_version"`
 }
 
 // LogEntry defines model for LogEntry.
@@ -11955,10 +12027,22 @@ type KickoffListImportFilesParams struct {
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// KickoffApplyMappingParams defines parameters for KickoffApplyMapping.
+type KickoffApplyMappingParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffRetryImportParams defines parameters for KickoffRetryImport.
 type KickoffRetryImportParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListSectionsParams defines parameters for KickoffListSections.
+type KickoffListSectionsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // KickoffStartImportParams defines parameters for KickoffStartImport.
@@ -12521,6 +12605,9 @@ type KickoffCancelImportJSONRequestBody = KickoffRevisionCommand
 
 // KickoffCommitImportJSONRequestBody defines body for KickoffCommitImport for application/json ContentType.
 type KickoffCommitImportJSONRequestBody = KickoffCommit
+
+// KickoffApplyMappingJSONRequestBody defines body for KickoffApplyMapping for application/json ContentType.
+type KickoffApplyMappingJSONRequestBody = KickoffApplyMapping
 
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
@@ -15326,9 +15413,15 @@ type ServerInterface interface {
 	// KickoffListImportFiles kickoffListImportFiles / 查询
 	// (GET /kickoff/imports/{importId}/files)
 	KickoffListImportFiles(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListImportFilesParams)
+	// KickoffApplyMapping Apply immutable mappings and normalize again / 应用映射并重新标准化
+	// (POST /kickoff/imports/{importId}/mapping)
+	KickoffApplyMapping(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffApplyMappingParams)
 	// KickoffRetryImport kickoffRetryImport / 命令
 	// (POST /kickoff/imports/{importId}/retry)
 	KickoffRetryImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffRetryImportParams)
+	// KickoffListSections List parsed source sections / 读取原始分区
+	// (GET /kickoff/imports/{importId}/sections)
+	KickoffListSections(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListSectionsParams)
 	// KickoffStartImport kickoffStartImport / 命令
 	// (POST /kickoff/imports/{importId}/start)
 	KickoffStartImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffStartImportParams)
@@ -30614,6 +30707,83 @@ func (siw *ServerInterfaceWrapper) KickoffListImportFiles(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffApplyMapping operation middleware
+func (siw *ServerInterfaceWrapper) KickoffApplyMapping(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffApplyMappingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffApplyMapping(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffRetryImport operation middleware
 func (siw *ServerInterfaceWrapper) KickoffRetryImport(w http.ResponseWriter, r *http.Request) {
 
@@ -30682,6 +30852,61 @@ func (siw *ServerInterfaceWrapper) KickoffRetryImport(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KickoffRetryImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListSections operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListSections(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListSectionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListSections(w, r, importId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34478,7 +34703,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/chunks", wrapper.KickoffListImportChunks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/commit", wrapper.KickoffCommitImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/files", wrapper.KickoffListImportFiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/mapping", wrapper.KickoffApplyMapping)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/retry", wrapper.KickoffRetryImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffListMappingProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffCreateMappingProfile)

@@ -34,8 +34,8 @@ tags:
     description: IP 地址管理 / IP address management
   - name: Consumer Contracts
     description:
-      CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
-      remain Kickoff-owned.
+      CMDB-owned immutable fact projections consumed by Topology, Fabric
+      and Provision; Kickoff releases remain Kickoff-owned.
 paths:
   /kickoff/scenarios/{scenarioKey}/preparation:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation
@@ -447,28 +447,26 @@ paths:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations
   /cmdb/ci/{ciId}/relation-observations/{observationId}/review:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations~1{observationId}~1review
-
   /cmdb/assets/{assetId}/ports/{endpointId}:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports~1{endpointId}
   /cmdb/assets/{assetId}/interfaces/{endpointId}:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces~1{endpointId}
-
   /cmdb/connections/{connectionId}/close:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1connections~1{connectionId}~1close
-
   /cmdb/assets/{assetId}/placements:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1placements
-
   /cmdb/placements/{id}/close:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1placements~1{id}~1close
-
   /cmdb/racks/{rackId}/geometry:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1racks~1{rackId}~1geometry
-
   /ipam/address-domains/{domainId}:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1address-domains~1{domainId}
   /cmdb/assets/model-bindings/bulk:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1model-bindings~1bulk
+  /kickoff/imports/{importId}/sections:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1sections
+  /kickoff/imports/{importId}/mapping:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1mapping
 components:
   securitySchemes:
     sessionCookie:

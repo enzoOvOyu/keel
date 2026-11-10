@@ -1006,6 +1006,89 @@ type IntegrationOutboxEvent struct {
 	DeliveredAt       pgtype.Timestamptz
 }
 
+type KickoffCandidate struct {
+	CandidateID      uuid.UUID
+	ImportID         uuid.UUID
+	SourceDocumentID uuid.UUID
+	ChunkID          uuid.UUID
+	Revision         int64
+	ReviewState      string
+	ChangeKind       string
+	Content          []byte
+	Risk             string
+	RuleResults      []byte
+	IssueType        string
+	CreatedAt        pgtype.Timestamptz
+}
+
+type KickoffChunkRun struct {
+	ChunkID               uuid.UUID
+	ImportID              uuid.UUID
+	SourceDocumentID      uuid.UUID
+	SectionID             pgtype.UUID
+	Stage                 string
+	State                 string
+	Attempt               int32
+	NormalizationRevision string
+	RowStart              int32
+	RowCount              int32
+	CheckpointRevision    int64
+	Failure               []byte
+	StartedAt             pgtype.Timestamptz
+	FinishedAt            pgtype.Timestamptz
+}
+
+type KickoffCommandReceipt struct {
+	TenantID       uuid.UUID
+	ActorID        uuid.UUID
+	Operation      string
+	IdempotencyKey string
+	RequestHash    string
+	ResourceID     uuid.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
+type KickoffEvidence struct {
+	EvidenceID                uuid.UUID
+	ImportID                  uuid.UUID
+	SourceDocumentID          uuid.UUID
+	Locator                   []byte
+	RawValue                  []byte
+	NormalizedValue           []byte
+	NormalizationRuleRevision string
+}
+
+type KickoffImportFile struct {
+	ImportID         uuid.UUID
+	SourceDocumentID uuid.UUID
+	TenantID         uuid.UUID
+	ProjectID        uuid.UUID
+	State            string
+	Failure          []byte
+}
+
+type KickoffImportJob struct {
+	ImportID                uuid.UUID
+	TenantID                uuid.UUID
+	ProjectID               uuid.UUID
+	DeploymentID            pgtype.UUID
+	CreatedBy               uuid.UUID
+	DisplayName             string
+	Mode                    string
+	State                   string
+	Revision                int64
+	Versions                []byte
+	RequestedIntents        []byte
+	ActiveStage             pgtype.Text
+	Failure                 []byte
+	WorkerJobID             pgtype.UUID
+	CreatedAt               pgtype.Timestamptz
+	UpdatedAt               pgtype.Timestamptz
+	NormalizationGeneration int64
+	SourceFingerprint       pgtype.Text
+	ReprocessOfImportID     pgtype.UUID
+}
+
 type KickoffJob struct {
 	JobID           uuid.UUID
 	TenantID        uuid.UUID
@@ -1024,6 +1107,69 @@ type KickoffJob struct {
 	ErrorCode       pgtype.Text
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
+}
+
+type KickoffMappingProfile struct {
+	ProfileID   uuid.UUID
+	TenantID    uuid.UUID
+	ProjectID   uuid.UUID
+	DisplayName string
+	Revision    int64
+	CreatedBy   uuid.UUID
+}
+
+type KickoffMappingRevision struct {
+	MappingRevisionID uuid.UUID
+	ProfileID         uuid.UUID
+	Revision          int64
+	Intent            string
+	Fields            []byte
+	Reason            string
+	CreatedAt         pgtype.Timestamptz
+}
+
+type KickoffSection struct {
+	SectionID        uuid.UUID
+	ImportID         uuid.UUID
+	SourceDocumentID uuid.UUID
+	Name             string
+	Intent           pgtype.Text
+	Headers          []byte
+	Metadata         []byte
+	RowCount         int32
+}
+
+type KickoffSourceDocument struct {
+	SourceDocumentID uuid.UUID
+	TenantID         uuid.UUID
+	ProjectID        uuid.UUID
+	DeploymentID     pgtype.UUID
+	CreatedBy        uuid.UUID
+	Filename         string
+	MimeType         string
+	SizeBytes        int64
+	Checksum         string
+	ObjectKey        string
+	ScanState        string
+	ParseState       string
+	Revision         int64
+	Failure          []byte
+	CreatedAt        pgtype.Timestamptz
+}
+
+type KickoffStageRun struct {
+	StageRunID       uuid.UUID
+	ImportID         uuid.UUID
+	SourceDocumentID uuid.UUID
+	WorkerJobID      uuid.UUID
+	Stage            string
+	State            string
+	Attempt          int32
+	OutputRows       int32
+	SourceBytes      int64
+	StartedAt        pgtype.Timestamptz
+	FinishedAt       pgtype.Timestamptz
+	Failure          []byte
 }
 
 type PlatformAiModel struct {

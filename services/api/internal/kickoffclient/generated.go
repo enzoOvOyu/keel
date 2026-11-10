@@ -769,6 +769,30 @@ func (e KickoffSourceFileScanState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffStageRunState.
+const (
+	KickoffStageCancelled KickoffStageRunState = "cancelled"
+	KickoffStageFailed    KickoffStageRunState = "failed"
+	KickoffStageRunning   KickoffStageRunState = "running"
+	KickoffStageSucceeded KickoffStageRunState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffStageRunState enum.
+func (e KickoffStageRunState) Valid() bool {
+	switch e {
+	case KickoffStageCancelled:
+		return true
+	case KickoffStageFailed:
+		return true
+	case KickoffStageRunning:
+		return true
+	case KickoffStageSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffTopologyPreparationScenarioKey.
 const (
 	KickoffTopologyPreparationScenarioKeyTopology KickoffTopologyPreparationScenarioKey = "topology"
@@ -1077,6 +1101,12 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
+// KickoffApplyMapping defines model for KickoffApplyMapping.
+type KickoffApplyMapping struct {
+	ExpectedRevision   int64                `json:"expected_revision"`
+	MappingRevisionIds []openapi_types.UUID `json:"mapping_revision_ids"`
+}
+
 // KickoffBatchResult defines model for KickoffBatchResult.
 type KickoffBatchResult struct {
 	CommandId openapi_types.UUID       `json:"command_id"`
@@ -1123,6 +1153,8 @@ type KickoffChunk struct {
 	Counts             KickoffCounts       `json:"counts"`
 	Failure            *KickoffFailure     `json:"failure"`
 	ImportId           openapi_types.UUID  `json:"import_id"`
+	RowCount           *int                `json:"row_count,omitempty"`
+	RowStart           *int                `json:"row_start,omitempty"`
 	SourceDocumentId   openapi_types.UUID  `json:"source_document_id"`
 	Stage              string              `json:"stage"`
 	State              KickoffChunkState   `json:"state"`
@@ -1228,6 +1260,7 @@ type KickoffImport struct {
 	Mode        KickoffImportMode    `json:"mode"`
 	Revision    int64                `json:"revision"`
 	Scope       KickoffScope         `json:"scope"`
+	StageRuns   *[]KickoffStageRun   `json:"stage_runs,omitempty"`
 	State       KickoffImportState   `json:"state"`
 	UpdatedAt   time.Time            `json:"updated_at"`
 	Versions    KickoffVersions      `json:"versions"`
@@ -1693,6 +1726,25 @@ type KickoffScope struct {
 	ProjectId    openapi_types.UUID  `json:"project_id"`
 }
 
+// KickoffSection defines model for KickoffSection.
+type KickoffSection struct {
+	Headers          []string               `json:"headers"`
+	ImportId         openapi_types.UUID     `json:"import_id"`
+	Intent           *string                `json:"intent"`
+	Metadata         map[string]interface{} `json:"metadata"`
+	Name             string                 `json:"name"`
+	RowCount         int                    `json:"row_count"`
+	SectionId        openapi_types.UUID     `json:"section_id"`
+	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
+}
+
+// KickoffSectionPage defines model for KickoffSectionPage.
+type KickoffSectionPage struct {
+	HasMore    bool             `json:"has_more"`
+	Items      []KickoffSection `json:"items"`
+	NextCursor *string          `json:"next_cursor"`
+}
+
 // KickoffSourceFile defines model for KickoffSourceFile.
 type KickoffSourceFile struct {
 	Checksum         string                      `json:"checksum"`
@@ -1713,6 +1765,23 @@ type KickoffSourceFileParseState string
 
 // KickoffSourceFileScanState defines model for KickoffSourceFile.ScanState.
 type KickoffSourceFileScanState string
+
+// KickoffStageRun defines model for KickoffStageRun.
+type KickoffStageRun struct {
+	Attempt          int                  `json:"attempt"`
+	Failure          *KickoffFailure      `json:"failure"`
+	FinishedAt       *time.Time           `json:"finished_at"`
+	OutputRows       int                  `json:"output_rows"`
+	SourceBytes      int64                `json:"source_bytes"`
+	SourceDocumentId openapi_types.UUID   `json:"source_document_id"`
+	Stage            string               `json:"stage"`
+	StageRunId       openapi_types.UUID   `json:"stage_run_id"`
+	StartedAt        time.Time            `json:"started_at"`
+	State            KickoffStageRunState `json:"state"`
+}
+
+// KickoffStageRunState defines model for KickoffStageRun.State.
+type KickoffStageRunState string
 
 // KickoffTopologyPreparation defines model for KickoffTopologyPreparation.
 type KickoffTopologyPreparation struct {
@@ -1738,8 +1807,11 @@ type KickoffVersions struct {
 	BaseCmdbRevisionId    *openapi_types.UUID  `json:"base_cmdb_revision_id"`
 	KnowledgePackRevision *openapi_types.UUID  `json:"knowledge_pack_revision"`
 	MappingRevisionIds    []openapi_types.UUID `json:"mapping_revision_ids"`
-	RuleRevision          string               `json:"rule_revision"`
-	SchemaVersion         string               `json:"schema_version"`
+
+	// ProjectRevision Project revision captured when the import is created; rechecked before formal writes.
+	ProjectRevision *int64 `json:"project_revision,omitempty"`
+	RuleRevision    string `json:"rule_revision"`
+	SchemaVersion   string `json:"schema_version"`
 }
 
 // ConsumerReceipt defines model for consumer_receipt.
@@ -2040,10 +2112,22 @@ type KickoffListImportFilesParams struct {
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// KickoffApplyMappingParams defines parameters for KickoffApplyMapping.
+type KickoffApplyMappingParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffRetryImportParams defines parameters for KickoffRetryImport.
 type KickoffRetryImportParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListSectionsParams defines parameters for KickoffListSections.
+type KickoffListSectionsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // KickoffStartImportParams defines parameters for KickoffStartImport.
@@ -2209,6 +2293,9 @@ type KickoffCancelImportJSONRequestBody = KickoffRevisionCommand
 
 // KickoffCommitImportJSONRequestBody defines body for KickoffCommitImport for application/json ContentType.
 type KickoffCommitImportJSONRequestBody = KickoffCommit
+
+// KickoffApplyMappingJSONRequestBody defines body for KickoffApplyMapping for application/json ContentType.
+type KickoffApplyMappingJSONRequestBody = KickoffApplyMapping
 
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
@@ -2801,7 +2888,7 @@ type ClientInterface interface {
 
 	// KickoffCreateImportWithBody kickoffCreateImport / 命令
 	//
-	// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+	// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -2810,7 +2897,7 @@ type ClientInterface interface {
 
 	// KickoffCreateImport kickoffCreateImport / 命令
 	//
-	// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+	// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -2881,6 +2968,24 @@ type ClientInterface interface {
 	// Corresponds with GET /kickoff/imports/{importId}/files (the `KickoffListImportFiles` operationId).
 	KickoffListImportFiles(ctx context.Context, importId openapi_types.UUID, params *KickoffListImportFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffApplyMappingWithBody Apply immutable mappings and normalize again / 应用映射并重新标准化
+	//
+	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+	KickoffApplyMappingWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffApplyMapping Apply immutable mappings and normalize again / 应用映射并重新标准化
+	//
+	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+	KickoffApplyMapping(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffRetryImportWithBody kickoffRetryImport / 命令
 	//
 	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
@@ -2898,6 +3003,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/imports/{importId}/retry (the `KickoffRetryImport` operationId).
 	KickoffRetryImport(ctx context.Context, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffListSections List parsed source sections / 读取原始分区
+	//
+	// 读取授权范围的版本化数据 / Read authorized versioned data.
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/sections (the `KickoffListSections` operationId).
+	KickoffListSections(ctx context.Context, importId openapi_types.UUID, params *KickoffListSectionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffStartImportWithBody kickoffStartImport / 命令
 	//
@@ -3618,7 +3730,7 @@ func (c *Client) KickoffListImports(ctx context.Context, params *KickoffListImpo
 
 // KickoffCreateImportWithBody kickoffCreateImport / 命令
 //
-// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 //
 // Takes any type of body and a specified content type.
 //
@@ -3637,7 +3749,7 @@ func (c *Client) KickoffCreateImportWithBody(ctx context.Context, params *Kickof
 
 // KickoffCreateImport kickoffCreateImport / 命令
 //
-// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -3798,6 +3910,44 @@ func (c *Client) KickoffListImportFiles(ctx context.Context, importId openapi_ty
 	return c.Client.Do(req)
 }
 
+// KickoffApplyMappingWithBody Apply immutable mappings and normalize again / 应用映射并重新标准化
+//
+// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+func (c *Client) KickoffApplyMappingWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffApplyMappingRequestWithBody(c.Server, importId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffApplyMapping Apply immutable mappings and normalize again / 应用映射并重新标准化
+//
+// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+func (c *Client) KickoffApplyMapping(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffApplyMappingRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // KickoffRetryImportWithBody kickoffRetryImport / 命令
 //
 // 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
@@ -3826,6 +3976,23 @@ func (c *Client) KickoffRetryImportWithBody(ctx context.Context, importId openap
 // Corresponds with POST /kickoff/imports/{importId}/retry (the `KickoffRetryImport` operationId).
 func (c *Client) KickoffRetryImport(ctx context.Context, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffRetryImportRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffListSections List parsed source sections / 读取原始分区
+//
+// 读取授权范围的版本化数据 / Read authorized versioned data.
+//
+// Corresponds with GET /kickoff/imports/{importId}/sections (the `KickoffListSections` operationId).
+func (c *Client) KickoffListSections(ctx context.Context, importId openapi_types.UUID, params *KickoffListSectionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListSectionsRequest(c.Server, importId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5929,6 +6096,75 @@ func NewKickoffListImportFilesRequest(server string, importId openapi_types.UUID
 	return req, nil
 }
 
+// NewKickoffApplyMappingRequest calls the generic KickoffApplyMapping builder with application/json body
+func NewKickoffApplyMappingRequest(server string, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffApplyMappingRequestWithBody(server, importId, params, "application/json", bodyReader)
+}
+
+// NewKickoffApplyMappingRequestWithBody constructs an http.Request for the KickoffApplyMapping method, with any body, and a specified content type
+func NewKickoffApplyMappingRequestWithBody(server string, importId openapi_types.UUID, params *KickoffApplyMappingParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/mapping", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffRetryImportRequest calls the generic KickoffRetryImport builder with application/json body
 func NewKickoffRetryImportRequest(server string, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -5993,6 +6229,79 @@ func NewKickoffRetryImportRequestWithBody(server string, importId openapi_types.
 
 		req.Header.Set("Idempotency-Key", headerParam1)
 
+	}
+
+	return req, nil
+}
+
+// NewKickoffListSectionsRequest constructs an http.Request for the KickoffListSections method
+func NewKickoffListSectionsRequest(server string, importId openapi_types.UUID, params *KickoffListSectionsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/sections", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -7890,7 +8199,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateImportWithBodyWithResponse kickoffCreateImport / 命令
 	//
-	// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+	// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -7899,7 +8208,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateImportWithResponse kickoffCreateImport / 命令
 	//
-	// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+	// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -7978,6 +8287,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /kickoff/imports/{importId}/files (the `KickoffListImportFiles` operationId).
 	KickoffListImportFilesWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListImportFilesParams, reqEditors ...RequestEditorFn) (*KickoffListImportFilesResponse, error)
 
+	// KickoffApplyMappingWithBodyWithResponse Apply immutable mappings and normalize again / 应用映射并重新标准化
+	//
+	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+	KickoffApplyMappingWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffApplyMappingResponse, error)
+
+	// KickoffApplyMappingWithResponse Apply immutable mappings and normalize again / 应用映射并重新标准化
+	//
+	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+	KickoffApplyMappingWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffApplyMappingResponse, error)
+
 	// KickoffRetryImportWithBodyWithResponse kickoffRetryImport / 命令
 	//
 	// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
@@ -7995,6 +8322,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/imports/{importId}/retry (the `KickoffRetryImport` operationId).
 	KickoffRetryImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffRetryImportResponse, error)
+
+	// KickoffListSectionsWithResponse List parsed source sections / 读取原始分区
+	//
+	// 读取授权范围的版本化数据 / Read authorized versioned data.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/sections (the `KickoffListSections` operationId).
+	KickoffListSectionsWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListSectionsParams, reqEditors ...RequestEditorFn) (*KickoffListSectionsResponse, error)
 
 	// KickoffStartImportWithBodyWithResponse kickoffStartImport / 命令
 	//
@@ -10607,6 +10943,96 @@ func (r KickoffListImportFilesResponse) ContentType() string {
 	return ""
 }
 
+type KickoffApplyMappingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffImport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON202() *KickoffImport {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffApplyMappingResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffApplyMappingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffApplyMappingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffApplyMappingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffApplyMappingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffRetryImportResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10691,6 +11117,96 @@ func (r KickoffRetryImportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffRetryImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffListSectionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffSectionPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON200() *KickoffSectionPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffListSectionsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListSectionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListSectionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListSectionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListSectionsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13069,7 +13585,7 @@ func (c *ClientWithResponses) KickoffListImportsWithResponse(ctx context.Context
 
 // KickoffCreateImportWithBodyWithResponse kickoffCreateImport / 命令
 //
-// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -13084,7 +13600,7 @@ func (c *ClientWithResponses) KickoffCreateImportWithBodyWithResponse(ctx contex
 
 // KickoffCreateImportWithResponse kickoffCreateImport / 命令
 //
-// 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+// Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -13217,6 +13733,36 @@ func (c *ClientWithResponses) KickoffListImportFilesWithResponse(ctx context.Con
 	return ParseKickoffListImportFilesResponse(rsp)
 }
 
+// KickoffApplyMappingWithBodyWithResponse Apply immutable mappings and normalize again / 应用映射并重新标准化
+//
+// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+func (c *ClientWithResponses) KickoffApplyMappingWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffApplyMappingResponse, error) {
+	rsp, err := c.KickoffApplyMappingWithBody(ctx, importId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffApplyMappingResponse(rsp)
+}
+
+// KickoffApplyMappingWithResponse Apply immutable mappings and normalize again / 应用映射并重新标准化
+//
+// 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
+func (c *ClientWithResponses) KickoffApplyMappingWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffApplyMappingResponse, error) {
+	rsp, err := c.KickoffApplyMapping(ctx, importId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffApplyMappingResponse(rsp)
+}
+
 // KickoffRetryImportWithBodyWithResponse kickoffRetryImport / 命令
 //
 // 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
@@ -13245,6 +13791,21 @@ func (c *ClientWithResponses) KickoffRetryImportWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseKickoffRetryImportResponse(rsp)
+}
+
+// KickoffListSectionsWithResponse List parsed source sections / 读取原始分区
+//
+// 读取授权范围的版本化数据 / Read authorized versioned data.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/imports/{importId}/sections (the `KickoffListSections` operationId).
+func (c *ClientWithResponses) KickoffListSectionsWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListSectionsParams, reqEditors ...RequestEditorFn) (*KickoffListSectionsResponse, error) {
+	rsp, err := c.KickoffListSections(ctx, importId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListSectionsResponse(rsp)
 }
 
 // KickoffStartImportWithBodyWithResponse kickoffStartImport / 命令
@@ -15647,6 +16208,81 @@ func ParseKickoffListImportFilesResponse(rsp *http.Response) (*KickoffListImport
 	return response, nil
 }
 
+// ParseKickoffApplyMappingResponse parses an HTTP response from a KickoffApplyMappingWithResponse call
+func ParseKickoffApplyMappingResponse(rsp *http.Response) (*KickoffApplyMappingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffApplyMappingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffImport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseKickoffRetryImportResponse parses an HTTP response from a KickoffRetryImportWithResponse call
 func ParseKickoffRetryImportResponse(rsp *http.Response) (*KickoffRetryImportResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -15667,6 +16303,81 @@ func ParseKickoffRetryImportResponse(rsp *http.Response) (*KickoffRetryImportRes
 			return nil, err
 		}
 		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffListSectionsResponse parses an HTTP response from a KickoffListSectionsWithResponse call
+func ParseKickoffListSectionsResponse(rsp *http.Response) (*KickoffListSectionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListSectionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffSectionPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error

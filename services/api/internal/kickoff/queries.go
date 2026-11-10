@@ -1,0 +1,216 @@
+package kickoff
+
+import (
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/iam"
+	c "keel/services/api/internal/kickoffclient"
+	"net/http"
+	"strings"
+)
+
+const candidateJSON = `jsonb_build_object('candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'revision',c.revision,'review_state',c.review_state,'change_kind',c.change_kind,'content',c.content,'target_ci_id',NULL,'risk',c.risk,'rule_results',c.rule_results)`
+
+func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	switch {
+	case strings.HasSuffix(r.URL.Path, "/files"):
+		return s.page(w, r, `SELECT `+fileJSON+` || jsonb_build_object('parse_state',CASE i.state WHEN 'pending' THEN 'not_started' WHEN 'processing' THEN 'processing' WHEN 'succeeded' THEN 'completed' ELSE 'failed' END,'failure',i.failure),f.source_document_id::text FROM kickoff.source_document f JOIN kickoff.import_file i USING(source_document_id) WHERE i.import_id=$1 AND ($2='' OR f.source_document_id::text>$2) ORDER BY f.source_document_id LIMIT $3`, id)
+	case strings.HasSuffix(r.URL.Path, "/chunks"):
+		return s.page(w, r, `SELECT jsonb_build_object('chunk_id',chunk_id,'import_id',import_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'row_start',row_start,'row_count',row_count,'checkpoint_revision',checkpoint_revision,'change_set_id',NULL,'failure',failure,'counts',jsonb_build_object('total',row_count,'processed',row_count,'created',0,'enriched',0,'updated',0,'conflicting',0,'unresolved',0,'failed',0,'skipped',0,'committed',0)),chunk_id::text FROM kickoff.chunk_run WHERE import_id=$1 AND ($2='' OR chunk_id::text>$2) ORDER BY chunk_id LIMIT $3`, id)
+	case strings.HasSuffix(r.URL.Path, "/sections"):
+		return s.page(w, r, `SELECT to_jsonb(s),s.section_id::text FROM kickoff.section s WHERE import_id=$1 AND ($2='' OR section_id::text>$2) ORDER BY section_id LIMIT $3`, id)
+	default:
+		return s.page(w, r, `SELECT `+candidateJSON+`,c.candidate_id::text FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3) AND ($4='' OR candidate_id::text>$4) ORDER BY candidate_id LIMIT $5`, id, r.URL.Query().Get("review_state"), r.URL.Query().Get("issue_group_id"))
+	}
+}
+func (s *Service) childScope(r *http.Request, table, col, path string) (uuid.UUID, error) {
+	id, e := iam.ID(r, path)
+	if e != nil {
+		return id, e
+	}
+	var p uuid.UUID
+	var d *uuid.UUID
+	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT j.project_id,j.deployment_id FROM kickoff.`+table+` c JOIN kickoff.import_job j USING(import_id) WHERE c.`+col+`=$1 AND j.tenant_id=$2`, id, iam.Current(r).TenantID).Scan(&p, &d)
+	if e != nil {
+		return id, iam.Missing
+	}
+	return id, s.scope(r, s.IAM.Pool, p, d, "kickoff.review.read")
+}
+func (s *Service) candidate(w http.ResponseWriter, r *http.Request) error {
+	id, e := s.childScope(r, "candidate", "candidate_id", "candidateId")
+	if e != nil {
+		return e
+	}
+	return s.one(w, r, `SELECT `+candidateJSON+` FROM kickoff.candidate c WHERE candidate_id=$1`, id)
+}
+func (s *Service) evidence(w http.ResponseWriter, r *http.Request) error {
+	id, e := s.childScope(r, "evidence", "evidence_id", "evidenceId")
+	if e != nil {
+		return e
+	}
+	return s.one(w, r, `SELECT jsonb_build_object('evidence_id',e.evidence_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'source_document_id',e.source_document_id,'locator',e.locator,'raw_value',e.raw_value,'normalized_value',e.normalized_value,'normalization_rule_revision',e.normalization_rule_revision) FROM kickoff.evidence e JOIN kickoff.import_job j USING(import_id) WHERE evidence_id=$1`, id)
+}
+func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
+	p, d, e := queryScope(r)
+	if e != nil {
+		return e
+	}
+	if e = s.scope(r, s.IAM.Pool, p, d, "kickoff.review.read"); e != nil {
+		return e
+	}
+
+	var id *uuid.UUID
+	if raw := r.URL.Query().Get("import_id"); raw != "" {
+		v, err := uuid.Parse(raw)
+		if err != nil {
+			return iam.Invalid
+		}
+		id = &v
+		var yes bool
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.import_job WHERE import_id=$1 AND project_id=$2 AND tenant_id=$3 AND ($4::uuid IS NULL OR deployment_id=$4))`, id, p, iam.Current(r).TenantID, d).Scan(&yes); e != nil {
+			return e
+		}
+		if !yes {
+			return iam.Missing
+		}
+	}
+	return s.page(w, r, `SELECT jsonb_build_object('group_id',c.import_id::text||':'||issue_type,'import_id',c.import_id,'issue_type',issue_type,'severity','warning','count',count(*),'affected_scenarios','[]'::jsonb,'sample_candidate_ids',(array_agg(candidate_id ORDER BY candidate_id))[1:5],'allowed_actions','[]'::jsonb),c.import_id::text||':'||issue_type FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR j.import_id=$4) AND c.review_state='needs_input' AND ($5='' OR c.import_id::text||':'||issue_type>$5) GROUP BY c.import_id,issue_type ORDER BY c.import_id::text||':'||issue_type LIMIT $6`, iam.Current(r).TenantID, p, d, id)
+
+}
+
+const mappingJSON = `jsonb_build_object('profile_id',p.profile_id,'project_id',p.project_id,'display_name',p.display_name,'revision',m.revision,'mapping_revision_id',m.mapping_revision_id,'intent',m.intent,'fields',m.fields,'created_at',m.created_at)`
+
+func (s *Service) checkMappings(r *http.Request, tx pgx.Tx, p uuid.UUID, ids []uuid.UUID) error {
+	for _, id := range ids {
+		var yes bool
+		e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.mapping_revision m JOIN kickoff.mapping_profile p USING(profile_id) WHERE mapping_revision_id=$1 AND p.project_id=$2 AND p.tenant_id=$3)`, id, p, iam.Current(r).TenantID).Scan(&yes)
+		if e != nil {
+			return e
+		}
+		if !yes {
+			return iam.Missing
+		}
+	}
+	return nil
+}
+func (s *Service) mappings(w http.ResponseWriter, r *http.Request) error {
+	p, d, e := queryScope(r)
+	if e != nil {
+		return e
+	}
+	if e = s.scope(r, s.IAM.Pool, p, d, "kickoff.import.read"); e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT `+mappingJSON+`,p.profile_id::text FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m ON m.profile_id=p.profile_id AND m.revision=p.revision WHERE p.project_id=$1 AND p.tenant_id=$2 AND ($3='' OR p.profile_id::text>$3) ORDER BY p.profile_id LIMIT $4`, p, iam.Current(r).TenantID)
+}
+func (s *Service) mappingScope(r *http.Request, permission string) (uuid.UUID, uuid.UUID, error) {
+	id, e := iam.ID(r, "profileId")
+	if e != nil {
+		return id, uuid.Nil, e
+	}
+	var p uuid.UUID
+	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT project_id FROM kickoff.mapping_profile WHERE profile_id=$1 AND tenant_id=$2`, id, iam.Current(r).TenantID).Scan(&p)
+	if e != nil {
+		return id, p, iam.Missing
+	}
+	return id, p, s.scope(r, s.IAM.Pool, p, nil, permission)
+}
+func (s *Service) getMapping(w http.ResponseWriter, r *http.Request) error {
+	id, _, e := s.mappingScope(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	if raw := r.PathValue("revisionId"); raw != "" {
+		rev, e := uuid.Parse(raw)
+		if e != nil {
+			return iam.Invalid
+		}
+		return s.one(w, r, `SELECT `+mappingJSON+` FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m USING(profile_id) WHERE p.profile_id=$1 AND m.mapping_revision_id=$2`, id, rev)
+	}
+	return s.one(w, r, `SELECT `+mappingJSON+` FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m ON p.profile_id=m.profile_id AND p.revision=m.revision WHERE p.profile_id=$1`, id)
+}
+func (s *Service) mappingHistory(w http.ResponseWriter, r *http.Request) error {
+	id, _, e := s.mappingScope(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT `+mappingJSON+`,m.mapping_revision_id::text FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m USING(profile_id) WHERE p.profile_id=$1 AND ($2='' OR m.mapping_revision_id::text>$2) ORDER BY m.mapping_revision_id LIMIT $3`, id)
+}
+func (s *Service) saveMapping(w http.ResponseWriter, r *http.Request) error {
+	var in c.KickoffMappingCreate
+	var expected int64
+	var pid uuid.UUID
+	reason := "Initial mapping"
+	if r.PathValue("profileId") != "" {
+		var e error
+		pid, in.ProjectId, e = s.mappingScope(r, "kickoff.import.create")
+		if e != nil {
+			return e
+		}
+		var v c.KickoffMappingRevisionCreate
+		if e = iam.Decode(r, &v); e != nil {
+			return e
+		}
+		in.Fields = v.Fields
+		in.Intent = v.Intent
+		expected = v.ExpectedRevision
+		reason = v.Reason
+	} else {
+		if e := iam.Decode(r, &in); e != nil {
+			return e
+		}
+		if strings.TrimSpace(in.DisplayName) == "" {
+			return iam.Invalid
+		}
+	}
+	if e := s.scope(r, s.IAM.Pool, in.ProjectId, nil, "kickoff.import.create"); e != nil {
+		return e
+	}
+	if len(in.Fields) == 0 || len(in.Fields) > 200 || !in.Intent.Valid() {
+		return iam.Invalid
+	}
+	seen := map[string]bool{}
+	for _, f := range in.Fields {
+		if !allowedField(f.TargetFieldPath) || f.SourceColumn == "" || seen[f.SourceColumn] || !f.Normalizer.Valid() {
+			return iam.Invalid
+		}
+		seen[f.SourceColumn] = true
+		if f.Normalizer == "unit" && (f.SourceUnit == nil || f.TargetUnit == nil) {
+			return iam.Invalid
+		}
+	}
+	id, e := s.write(r, "mapping", map[string]any{"profile": pid, "input": in, "expected": expected, "reason": reason}, func(tx pgx.Tx) (uuid.UUID, error) {
+		if e := s.scope(r, tx, in.ProjectId, nil, "kickoff.import.create"); e != nil {
+			return uuid.Nil, e
+		}
+		rev := int64(1)
+		if pid == uuid.Nil {
+			pid = uuid.New()
+			if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.mapping_profile(profile_id,tenant_id,project_id,display_name,created_by) VALUES($1,$2,$3,$4,$5)`, pid, iam.Current(r).TenantID, in.ProjectId, in.DisplayName, iam.Current(r).UserID); e != nil {
+				return uuid.Nil, e
+			}
+		} else {
+			if e := tx.QueryRow(r.Context(), `SELECT revision FROM kickoff.mapping_profile WHERE profile_id=$1 FOR UPDATE`, pid).Scan(&rev); e != nil {
+				return uuid.Nil, e
+			}
+			if rev != expected {
+				return uuid.Nil, iam.Conflict
+			}
+			rev++
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.mapping_profile SET revision=$2 WHERE profile_id=$1`, pid, rev); e != nil {
+				return uuid.Nil, e
+			}
+		}
+		id := uuid.New()
+		_, e := tx.Exec(r.Context(), `INSERT INTO kickoff.mapping_revision(mapping_revision_id,profile_id,revision,intent,fields,reason) VALUES($1,$2,$3,$4,$5,$6)`, id, pid, rev, in.Intent, marsh(in.Fields), reason)
+		return id, e
+	})
+	if e != nil {
+		return e
+	}
+	return s.one(w, r, `SELECT `+mappingJSON+` FROM kickoff.mapping_profile p JOIN kickoff.mapping_revision m USING(profile_id) WHERE mapping_revision_id=$1`, id)
+}
