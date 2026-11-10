@@ -298,3 +298,10 @@ The CMDB source now defines immutable revision capture/read, current/exact autho
 - Existing identity conflict list/decision operations are now implemented for inventory candidates; list is asset-scoped, decision requires reason/evidence, exact revision and idempotency. Actual component/alias/Host projections become readable only after successful reconciliation.
 
 Wire definitions and generated client types remain in the single CMDB OpenAPI. These additions do not create consumer-owned facts or claim downstream Release/snapshot exporters are implemented.
+
+### CMDB hardware composition increment (2026-11-10)
+
+Authoritative operations are in `contracts/openapi/cmdb.yaml` and generated Go/TypeScript clients:
+- `cmdbListComponentExpectations`, `cmdbListComponentRealizations`, `cmdbCreateComponentRealization`, `cmdbCloseComponentRealization`.
+- `cmdbListPhysicalSlots`, `cmdbCreatePhysicalSlot`, `cmdbListComponentInstallations`, existing `cmdbInstallComponent`, and `cmdbRemoveComponent`.
+- Asset scope and permission context are inherited server-side; writes use asset If-Match, CSRF, idempotency and evidence. Temporal read cursors pin valid/known time. These operations record canonical engineering facts, not Kickoff workflows or hardware execution.

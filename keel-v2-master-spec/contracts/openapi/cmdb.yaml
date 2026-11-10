@@ -1586,6 +1586,63 @@ paths:
       security:
         - sessionCookie: []
   /cmdb/assets/{assetId}/component-installations:
+    get:
+      operationId: cmdbListComponentInstallations
+      summary: Read current or historical component installations
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.read
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentInstallationListResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
     post:
       operationId: cmdbInstallComponent
       summary: 安装/替换组件 / Install or replace component
@@ -1625,6 +1682,7 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - $ref: '#/components/parameters/IfMatch'
         - name: assetId
           in: path
           required: true
@@ -4618,6 +4676,398 @@ paths:
       security:
       - sessionCookie: []
 
+  /cmdb/assets/{assetId}/component-expectations:
+    get:
+      operationId: cmdbListComponentExpectations
+      summary: Expected components and explicit realization counts
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.read
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentExpectationListResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /cmdb/assets/{assetId}/component-realizations:
+    get:
+      operationId: cmdbListComponentRealizations
+      summary: Explicit component realizations at valid/known time
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.read
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentRealizationListResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+    post:
+      operationId: cmdbCreateComponentRealization
+      summary: Associate actual hardware with an expectation
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentRealizationResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbComponentRealizationCreate'
+      description: Explicit expectation-to-physical-component link. Requires asset If-Match.
+        Confirmation starts at server time; does not claim installation or verified
+        hardware. Same Host and component type; exact component model when specified.
+        Capacity and temporal uniqueness enforced. Model rebinding closes links at its
+        effective time. No physical CI is created. Close preserves bitemporal history
+        and records reason/evidence.
+  /cmdb/assets/{assetId}/component-realizations/{realizationId}/close:
+    post:
+      operationId: cmdbCloseComponentRealization
+      summary: Close an explicit realization preserving history
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: realizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentRealizationResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbComponentRealizationClose'
+      description: Explicit expectation-to-physical-component link. Requires asset If-Match.
+        Confirmation starts at server time; does not claim installation or verified
+        hardware. Same Host and component type; exact component model when specified.
+        Capacity and temporal uniqueness enforced. Model rebinding closes links at its
+        effective time. No physical CI is created. Close preserves bitemporal history
+        and records reason/evidence.
+  /cmdb/assets/{assetId}/slots:
+    get:
+      operationId: cmdbListPhysicalSlots
+      summary: Read observed physical slots
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.read
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPhysicalSlotListResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      description: CMDB hardware domain command/query. Physical slots are independently
+        evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the
+        current authorized Host. Installation/removal retain bitemporal history; removing
+        a slot association does not delete or retire the component.
+    post:
+      operationId: cmdbCreatePhysicalSlot
+      summary: Record a physical single-position slot from evidence
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPhysicalSlotResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbPhysicalSlotCreate'
+      description: CMDB hardware domain command/query. Physical slots are independently
+        evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the
+        current authorized Host. Installation/removal retain bitemporal history; removing
+        a slot association does not delete or retire the component.
+  /cmdb/assets/{assetId}/component-installations/{installationId}/close:
+    post:
+      operationId: cmdbRemoveComponent
+      summary: End a component installation, retaining hardware identity
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: installationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbComponentInstallationResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbInstallationClose'
+      description: CMDB hardware domain command/query. Physical slots are independently
+        evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the
+        current authorized Host. Installation/removal retain bitemporal history; removing
+        a slot association does not delete or retire the component.
 components:
   securitySchemes:
     sessionCookie:
@@ -5659,13 +6109,15 @@ components:
           type: string
           format: uuid
         fact_state:
-          $ref: "#/components/schemas/CmdbFactState"
+          type: string
+          enum: [observed]
         source_ref:
           type: string
       required:
         - component_ci_id
         - slot_ci_id
         - fact_state
+        - source_ref
     CmdbComponentInstallationResponse:
       type: object
       additionalProperties: false
@@ -8342,6 +8794,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        parent_display_name:
+          type: string
+        slot_name:
+          anyOf:
+            - type: string
+            - type: "null"
         ci_id:
           type: string
           format: uuid
@@ -8406,6 +8864,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        component_display_name:
+          type: string
+          description: Authorized human-readable component name; identity remains component_id.
         realization_id:
           type: string
           format: uuid
@@ -11674,6 +12135,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        component_display_name:
+          type: string
+        slot_name:
+          type: string
+        evidence_ref:
+          type: string
         installation_id:
           type: string
           format: uuid
@@ -12775,6 +13242,269 @@ components:
         - captured_at
         - review_state
         - unit
+    CmdbComponentExpectationStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        expectation_id:
+          type: string
+          format: uuid
+        asset_id:
+          type: string
+          format: uuid
+        binding_id:
+          type: string
+          format: uuid
+        source_model_revision_id:
+          type: string
+          format: uuid
+        template_path:
+          type: string
+          minLength: 1
+        component_type:
+          type: string
+          minLength: 1
+        component_model_revision_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        quantity:
+          type: integer
+          minimum: 1
+        realized_count:
+          type: integer
+          minimum: 0
+        unlinked_count:
+          type: integer
+          minimum: 0
+      required:
+      - expectation_id
+      - asset_id
+      - binding_id
+      - source_model_revision_id
+      - template_path
+      - component_type
+      - component_model_revision_id
+      - quantity
+      - realized_count
+      - unlinked_count
+    CmdbComponentRealizationCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        expectation_id:
+          type: string
+          format: uuid
+        component_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+        evidence_ref:
+          type: string
+          minLength: 1
+      required:
+      - expectation_id
+      - component_id
+      - reason
+      - evidence_ref
+    CmdbComponentRealizationClose:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+        evidence_ref:
+          type: string
+          minLength: 1
+      required:
+      - reason
+      - evidence_ref
+    CmdbComponentRealizationResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CmdbComponentRealization'
+        asset_revision:
+          type: integer
+          minimum: 1
+      required:
+      - data
+      - asset_revision
+    CmdbComponentExpectationListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentExpectationStatus'
+        has_more:
+          type: boolean
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
+    CmdbComponentRealizationListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentRealization'
+        has_more:
+          type: boolean
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
+    CmdbPhysicalSlot:
+      type: object
+      additionalProperties: false
+      properties:
+        ci_id:
+          type: string
+          format: uuid
+        parent_asset_id:
+          type: string
+          format: uuid
+        parent_ci_id:
+          type: string
+          format: uuid
+        slot_name:
+          type: string
+          minLength: 1
+        slot_type:
+          type: string
+          minLength: 1
+        position:
+          type: string
+        supported_component_types:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        capacity:
+          type: integer
+          const: 1
+        provenance:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbProvenanceRef'
+          minItems: 1
+      required:
+      - ci_id
+      - parent_asset_id
+      - parent_ci_id
+      - slot_name
+      - slot_type
+      - position
+      - supported_component_types
+      - capacity
+      - provenance
+    CmdbPhysicalSlotCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        parent_ci_id:
+          type: string
+          format: uuid
+        slot_name:
+          type: string
+          minLength: 1
+        slot_type:
+          type: string
+          minLength: 1
+        position:
+          type: string
+        supported_component_types:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        evidence_ref:
+          type: string
+          minLength: 1
+      required:
+      - slot_name
+      - slot_type
+      - supported_component_types
+      - evidence_ref
+    CmdbPhysicalSlotResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CmdbPhysicalSlot'
+        asset_revision:
+          type: integer
+      required:
+      - data
+      - asset_revision
+    CmdbInstallationClose:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+        evidence_ref:
+          type: string
+          minLength: 1
+      required:
+      - reason
+      - evidence_ref
+    CmdbPhysicalSlotListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPhysicalSlot'
+        has_more:
+          type: boolean
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
+    CmdbComponentInstallationListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentInstallation'
+        has_more:
+          type: boolean
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
   responses:
     Error400:
       description: Invalid request

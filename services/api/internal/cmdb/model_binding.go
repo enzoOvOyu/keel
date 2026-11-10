@@ -103,6 +103,9 @@ func (s *Service) bindModel(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return commandResult{}, err
 		}
+		if err = closeRealizationPeriods(r, tx, tenant, assetID, nil, effective, recorded); err != nil {
+			return commandResult{}, err
+		}
 		// 新绑定从 effective_at 生效。旧事实关闭 recorded range，保留左段；历史 known_at 仍能还原旧时间线。
 		_, err = tx.Exec(r.Context(), `WITH closed AS(UPDATE cmdb.model_binding_period SET recorded_to=$4 WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND (valid_to IS NULL OR valid_to>$3) RETURNING *)
  INSERT INTO cmdb.model_binding_period(period_id,binding_id,tenant_id,asset_id,model_revision_id,valid_from,valid_to,recorded_from)

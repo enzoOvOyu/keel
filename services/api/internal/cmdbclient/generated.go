@@ -271,6 +271,21 @@ func (e CmdbCatalogRevisionSummaryState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbComponentInstallationCreateFactState.
+const (
+	CmdbComponentInstallationCreateFactStateObserved CmdbComponentInstallationCreateFactState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbComponentInstallationCreateFactState enum.
+func (e CmdbComponentInstallationCreateFactState) Valid() bool {
+	switch e {
+	case CmdbComponentInstallationCreateFactStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbComponentTemplateComponentType.
 const (
 	CmdbComponentTemplateComponentTypeBoard             CmdbComponentTemplateComponentType = "board"
@@ -1098,16 +1113,16 @@ func (e CmdbInfrastructureProfileCategory) Valid() bool {
 
 // Defines values for CmdbInfrastructureProfilePhaseCount.
 const (
-	N1 CmdbInfrastructureProfilePhaseCount = 1
-	N3 CmdbInfrastructureProfilePhaseCount = 3
+	CmdbInfrastructureProfilePhaseCountN1 CmdbInfrastructureProfilePhaseCount = 1
+	CmdbInfrastructureProfilePhaseCountN3 CmdbInfrastructureProfilePhaseCount = 3
 )
 
 // Valid indicates whether the value is a known member of the CmdbInfrastructureProfilePhaseCount enum.
 func (e CmdbInfrastructureProfilePhaseCount) Valid() bool {
 	switch e {
-	case N1:
+	case CmdbInfrastructureProfilePhaseCountN1:
 		return true
-	case N3:
+	case CmdbInfrastructureProfilePhaseCountN3:
 		return true
 	default:
 		return false
@@ -1753,6 +1768,21 @@ func (e CmdbObservedSoftwareFactSoftwareFamily) Valid() bool {
 	case Ofed:
 		return true
 	case Os:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPhysicalSlotCapacity.
+const (
+	CmdbPhysicalSlotCapacityN1 CmdbPhysicalSlotCapacity = 1
+)
+
+// Valid indicates whether the value is a known member of the CmdbPhysicalSlotCapacity enum.
+func (e CmdbPhysicalSlotCapacity) Valid() bool {
+	switch e {
+	case CmdbPhysicalSlotCapacityN1:
 		return true
 	default:
 		return false
@@ -3432,26 +3462,60 @@ type CmdbCatalogRevisionSummary struct {
 // CmdbCatalogRevisionSummaryState defines model for CmdbCatalogRevisionSummary.State.
 type CmdbCatalogRevisionSummaryState string
 
+// CmdbComponentExpectationListResponse defines model for CmdbComponentExpectationListResponse.
+type CmdbComponentExpectationListResponse struct {
+	HasMore    bool                             `json:"has_more"`
+	Items      []CmdbComponentExpectationStatus `json:"items"`
+	NextCursor *string                          `json:"next_cursor"`
+}
+
+// CmdbComponentExpectationStatus defines model for CmdbComponentExpectationStatus.
+type CmdbComponentExpectationStatus struct {
+	AssetId                  openapi_types.UUID  `json:"asset_id"`
+	BindingId                openapi_types.UUID  `json:"binding_id"`
+	ComponentModelRevisionId *openapi_types.UUID `json:"component_model_revision_id"`
+	ComponentType            string              `json:"component_type"`
+	ExpectationId            openapi_types.UUID  `json:"expectation_id"`
+	Quantity                 int                 `json:"quantity"`
+	RealizedCount            int                 `json:"realized_count"`
+	SourceModelRevisionId    openapi_types.UUID  `json:"source_model_revision_id"`
+	TemplatePath             string              `json:"template_path"`
+	UnlinkedCount            int                 `json:"unlinked_count"`
+}
+
 // CmdbComponentInstallation defines model for CmdbComponentInstallation.
 type CmdbComponentInstallation struct {
-	ComponentId    openapi_types.UUID `json:"component_id"`
-	InstallationId openapi_types.UUID `json:"installation_id"`
-	RecordedFrom   time.Time          `json:"recorded_from"`
-	RecordedTo     *time.Time         `json:"recorded_to"`
-	Revision       int                `json:"revision"`
-	SlotId         openapi_types.UUID `json:"slot_id"`
-	ValidFrom      time.Time          `json:"valid_from"`
-	ValidTo        *time.Time         `json:"valid_to"`
+	ComponentDisplayName *string            `json:"component_display_name,omitempty"`
+	ComponentId          openapi_types.UUID `json:"component_id"`
+	EvidenceRef          *string            `json:"evidence_ref,omitempty"`
+	InstallationId       openapi_types.UUID `json:"installation_id"`
+	RecordedFrom         time.Time          `json:"recorded_from"`
+	RecordedTo           *time.Time         `json:"recorded_to"`
+	Revision             int                `json:"revision"`
+	SlotId               openapi_types.UUID `json:"slot_id"`
+	SlotName             *string            `json:"slot_name,omitempty"`
+	ValidFrom            time.Time          `json:"valid_from"`
+	ValidTo              *time.Time         `json:"valid_to"`
 }
 
 // CmdbComponentInstallationCreate defines model for CmdbComponentInstallationCreate.
 type CmdbComponentInstallationCreate struct {
-	ComponentCiId         openapi_types.UUID  `json:"component_ci_id"`
-	FactState             CmdbFactState       `json:"fact_state"`
-	InstalledAt           *time.Time          `json:"installed_at,omitempty"`
-	ReplacesComponentCiId *openapi_types.UUID `json:"replaces_component_ci_id,omitempty"`
-	SlotCiId              openapi_types.UUID  `json:"slot_ci_id"`
-	SourceRef             *string             `json:"source_ref,omitempty"`
+	ComponentCiId         openapi_types.UUID                       `json:"component_ci_id"`
+	FactState             CmdbComponentInstallationCreateFactState `json:"fact_state"`
+	InstalledAt           *time.Time                               `json:"installed_at,omitempty"`
+	ReplacesComponentCiId *openapi_types.UUID                      `json:"replaces_component_ci_id,omitempty"`
+	SlotCiId              openapi_types.UUID                       `json:"slot_ci_id"`
+	SourceRef             string                                   `json:"source_ref"`
+}
+
+// CmdbComponentInstallationCreateFactState defines model for CmdbComponentInstallationCreate.FactState.
+type CmdbComponentInstallationCreateFactState string
+
+// CmdbComponentInstallationListResponse defines model for CmdbComponentInstallationListResponse.
+type CmdbComponentInstallationListResponse struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []CmdbComponentInstallation `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
 }
 
 // CmdbComponentInstallationResponse defines model for CmdbComponentInstallationResponse.
@@ -3461,15 +3525,44 @@ type CmdbComponentInstallationResponse struct {
 
 // CmdbComponentRealization defines model for CmdbComponentRealization.
 type CmdbComponentRealization struct {
-	ComponentId   openapi_types.UUID  `json:"component_id"`
-	ExpectationId openapi_types.UUID  `json:"expectation_id"`
-	FactState     CmdbFactState       `json:"fact_state"`
-	Provenance    []CmdbProvenanceRef `json:"provenance"`
-	RealizationId openapi_types.UUID  `json:"realization_id"`
-	RecordedFrom  time.Time           `json:"recorded_from"`
-	RecordedTo    *time.Time          `json:"recorded_to"`
-	ValidFrom     time.Time           `json:"valid_from"`
-	ValidTo       *time.Time          `json:"valid_to"`
+	// ComponentDisplayName Authorized human-readable component name; identity remains component_id.
+	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
+	ComponentId          openapi_types.UUID  `json:"component_id"`
+	ExpectationId        openapi_types.UUID  `json:"expectation_id"`
+	FactState            CmdbFactState       `json:"fact_state"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	RealizationId        openapi_types.UUID  `json:"realization_id"`
+	RecordedFrom         time.Time           `json:"recorded_from"`
+	RecordedTo           *time.Time          `json:"recorded_to"`
+	ValidFrom            time.Time           `json:"valid_from"`
+	ValidTo              *time.Time          `json:"valid_to"`
+}
+
+// CmdbComponentRealizationClose defines model for CmdbComponentRealizationClose.
+type CmdbComponentRealizationClose struct {
+	EvidenceRef string `json:"evidence_ref"`
+	Reason      string `json:"reason"`
+}
+
+// CmdbComponentRealizationCreate defines model for CmdbComponentRealizationCreate.
+type CmdbComponentRealizationCreate struct {
+	ComponentId   openapi_types.UUID `json:"component_id"`
+	EvidenceRef   string             `json:"evidence_ref"`
+	ExpectationId openapi_types.UUID `json:"expectation_id"`
+	Reason        string             `json:"reason"`
+}
+
+// CmdbComponentRealizationListResponse defines model for CmdbComponentRealizationListResponse.
+type CmdbComponentRealizationListResponse struct {
+	HasMore    bool                       `json:"has_more"`
+	Items      []CmdbComponentRealization `json:"items"`
+	NextCursor *string                    `json:"next_cursor"`
+}
+
+// CmdbComponentRealizationResponse defines model for CmdbComponentRealizationResponse.
+type CmdbComponentRealizationResponse struct {
+	AssetRevision int                      `json:"asset_revision"`
+	Data          CmdbComponentRealization `json:"data"`
 }
 
 // CmdbComponentTemplate defines model for CmdbComponentTemplate.
@@ -3898,15 +3991,17 @@ type CmdbGPUIdentityReference struct {
 
 // CmdbHardwareComponent defines model for CmdbHardwareComponent.
 type CmdbHardwareComponent struct {
-	CiId            openapi_types.UUID                 `json:"ci_id"`
-	ComponentId     openapi_types.UUID                 `json:"component_id"`
-	ComponentType   CmdbHardwareComponentComponentType `json:"component_type"`
-	DisplayName     string                             `json:"display_name"`
-	FactState       CmdbHardwareComponentFactState     `json:"fact_state"`
-	ModelRevisionId *openapi_types.UUID                `json:"model_revision_id"`
-	ParentCiId      openapi_types.UUID                 `json:"parent_ci_id"`
-	Provenance      []CmdbProvenanceRef                `json:"provenance"`
-	SlotId          *openapi_types.UUID                `json:"slot_id"`
+	CiId              openapi_types.UUID                 `json:"ci_id"`
+	ComponentId       openapi_types.UUID                 `json:"component_id"`
+	ComponentType     CmdbHardwareComponentComponentType `json:"component_type"`
+	DisplayName       string                             `json:"display_name"`
+	FactState         CmdbHardwareComponentFactState     `json:"fact_state"`
+	ModelRevisionId   *openapi_types.UUID                `json:"model_revision_id"`
+	ParentCiId        openapi_types.UUID                 `json:"parent_ci_id"`
+	ParentDisplayName *string                            `json:"parent_display_name,omitempty"`
+	Provenance        []CmdbProvenanceRef                `json:"provenance"`
+	SlotId            *openapi_types.UUID                `json:"slot_id"`
+	SlotName          *string                            `json:"slot_name,omitempty"`
 }
 
 // CmdbHardwareComponentComponentType defines model for CmdbHardwareComponent.ComponentType.
@@ -4264,6 +4359,12 @@ type CmdbInfrastructureProfilePhaseCount int
 
 // CmdbInfrastructureProfileSchemaVersion defines model for CmdbInfrastructureProfile.SchemaVersion.
 type CmdbInfrastructureProfileSchemaVersion string
+
+// CmdbInstallationClose defines model for CmdbInstallationClose.
+type CmdbInstallationClose struct {
+	EvidenceRef string `json:"evidence_ref"`
+	Reason      string `json:"reason"`
+}
 
 // CmdbInterface defines model for CmdbInterface.
 type CmdbInterface struct {
@@ -4749,6 +4850,45 @@ type CmdbObservedSoftwareFactFactState string
 
 // CmdbObservedSoftwareFactSoftwareFamily defines model for CmdbObservedSoftwareFact.SoftwareFamily.
 type CmdbObservedSoftwareFactSoftwareFamily string
+
+// CmdbPhysicalSlot defines model for CmdbPhysicalSlot.
+type CmdbPhysicalSlot struct {
+	Capacity                CmdbPhysicalSlotCapacity `json:"capacity"`
+	CiId                    openapi_types.UUID       `json:"ci_id"`
+	ParentAssetId           openapi_types.UUID       `json:"parent_asset_id"`
+	ParentCiId              openapi_types.UUID       `json:"parent_ci_id"`
+	Position                string                   `json:"position"`
+	Provenance              []CmdbProvenanceRef      `json:"provenance"`
+	SlotName                string                   `json:"slot_name"`
+	SlotType                string                   `json:"slot_type"`
+	SupportedComponentTypes []string                 `json:"supported_component_types"`
+}
+
+// CmdbPhysicalSlotCapacity defines model for CmdbPhysicalSlot.Capacity.
+type CmdbPhysicalSlotCapacity int
+
+// CmdbPhysicalSlotCreate defines model for CmdbPhysicalSlotCreate.
+type CmdbPhysicalSlotCreate struct {
+	EvidenceRef             string              `json:"evidence_ref"`
+	ParentCiId              *openapi_types.UUID `json:"parent_ci_id,omitempty"`
+	Position                *string             `json:"position,omitempty"`
+	SlotName                string              `json:"slot_name"`
+	SlotType                string              `json:"slot_type"`
+	SupportedComponentTypes []string            `json:"supported_component_types"`
+}
+
+// CmdbPhysicalSlotListResponse defines model for CmdbPhysicalSlotListResponse.
+type CmdbPhysicalSlotListResponse struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []CmdbPhysicalSlot `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// CmdbPhysicalSlotResponse defines model for CmdbPhysicalSlotResponse.
+type CmdbPhysicalSlotResponse struct {
+	AssetRevision int              `json:"asset_revision"`
+	Data          CmdbPhysicalSlot `json:"data"`
+}
 
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
@@ -5829,8 +5969,26 @@ type CmdbGetAsset360Params struct {
 // CmdbGetAsset360ParamsSections defines parameters for CmdbGetAsset360.
 type CmdbGetAsset360ParamsSections string
 
+// CmdbListComponentExpectationsParams defines parameters for CmdbListComponentExpectations.
+type CmdbListComponentExpectationsParams struct {
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbListComponentInstallationsParams defines parameters for CmdbListComponentInstallations.
+type CmdbListComponentInstallationsParams struct {
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CmdbInstallComponentParams defines parameters for CmdbInstallComponent.
 type CmdbInstallComponentParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
@@ -5838,6 +5996,44 @@ type CmdbInstallComponentParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbRemoveComponentParams defines parameters for CmdbRemoveComponent.
+type CmdbRemoveComponentParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbListComponentRealizationsParams defines parameters for CmdbListComponentRealizations.
+type CmdbListComponentRealizationsParams struct {
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbCreateComponentRealizationParams defines parameters for CmdbCreateComponentRealization.
+type CmdbCreateComponentRealizationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbCloseComponentRealizationParams defines parameters for CmdbCloseComponentRealization.
+type CmdbCloseComponentRealizationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbListAssetComponentsParams defines parameters for CmdbListAssetComponents.
@@ -5919,6 +6115,24 @@ type CmdbRetireAssetParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListPhysicalSlotsParams defines parameters for CmdbListPhysicalSlots.
+type CmdbListPhysicalSlotsParams struct {
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbCreatePhysicalSlotParams defines parameters for CmdbCreatePhysicalSlot.
+type CmdbCreatePhysicalSlotParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbGetAuthorityPolicyParams defines parameters for CmdbGetAuthorityPolicy.
@@ -6559,11 +6773,23 @@ type CmdbUpdateAssetJSONRequestBody = CmdbAssetPatch
 // CmdbInstallComponentJSONRequestBody defines body for CmdbInstallComponent for application/json ContentType.
 type CmdbInstallComponentJSONRequestBody = CmdbComponentInstallationCreate
 
+// CmdbRemoveComponentJSONRequestBody defines body for CmdbRemoveComponent for application/json ContentType.
+type CmdbRemoveComponentJSONRequestBody = CmdbInstallationClose
+
+// CmdbCreateComponentRealizationJSONRequestBody defines body for CmdbCreateComponentRealization for application/json ContentType.
+type CmdbCreateComponentRealizationJSONRequestBody = CmdbComponentRealizationCreate
+
+// CmdbCloseComponentRealizationJSONRequestBody defines body for CmdbCloseComponentRealization for application/json ContentType.
+type CmdbCloseComponentRealizationJSONRequestBody = CmdbComponentRealizationClose
+
 // CmdbBindAssetModelJSONRequestBody defines body for CmdbBindAssetModel for application/json ContentType.
 type CmdbBindAssetModelJSONRequestBody = CmdbModelBindingCreate
 
 // CmdbRetireAssetJSONRequestBody defines body for CmdbRetireAsset for application/json ContentType.
 type CmdbRetireAssetJSONRequestBody = CmdbLifecycleTransition
+
+// CmdbCreatePhysicalSlotJSONRequestBody defines body for CmdbCreatePhysicalSlot for application/json ContentType.
+type CmdbCreatePhysicalSlotJSONRequestBody = CmdbPhysicalSlotCreate
 
 // CmdbAssignCIToProjectJSONRequestBody defines body for CmdbAssignCIToProject for application/json ContentType.
 type CmdbAssignCIToProjectJSONRequestBody = CmdbProjectCIAssignmentCreate
@@ -8226,6 +8452,16 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/360 (the `CmdbGetAsset360` operationId).
 	CmdbGetAsset360(ctx context.Context, assetId openapi_types.UUID, params *CmdbGetAsset360Params, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListComponentExpectations Expected components and explicit realization counts
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-expectations (the `CmdbListComponentExpectations` operationId).
+	CmdbListComponentExpectations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentExpectationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbListComponentInstallations Read current or historical component installations
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-installations (the `CmdbListComponentInstallations` operationId).
+	CmdbListComponentInstallations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbInstallComponentWithBody 安装/替换组件 / Install or replace component
 	//
 	// Takes any type of body and a specified content type.
@@ -8239,6 +8475,65 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/component-installations (the `CmdbInstallComponent` operationId).
 	CmdbInstallComponent(ctx context.Context, assetId openapi_types.UUID, params *CmdbInstallComponentParams, body CmdbInstallComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRemoveComponentWithBody End a component installation, retaining hardware identity
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+	CmdbRemoveComponentWithBody(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRemoveComponent End a component installation, retaining hardware identity
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+	CmdbRemoveComponent(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, body CmdbRemoveComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbListComponentRealizations Explicit component realizations at valid/known time
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-realizations (the `CmdbListComponentRealizations` operationId).
+	CmdbListComponentRealizations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentRealizationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreateComponentRealizationWithBody Associate actual hardware with an expectation
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+	CmdbCreateComponentRealizationWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreateComponentRealization Associate actual hardware with an expectation
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+	CmdbCreateComponentRealization(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, body CmdbCreateComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCloseComponentRealizationWithBody Close an explicit realization preserving history
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+	CmdbCloseComponentRealizationWithBody(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCloseComponentRealization Close an explicit realization preserving history
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+	CmdbCloseComponentRealization(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, body CmdbCloseComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbListAssetComponents 资产组件 / Asset components
 	//
@@ -8297,6 +8592,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
 	CmdbRetireAsset(ctx context.Context, assetId openapi_types.UUID, params *CmdbRetireAssetParams, body CmdbRetireAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbListPhysicalSlots Read observed physical slots
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/slots (the `CmdbListPhysicalSlots` operationId).
+	CmdbListPhysicalSlots(ctx context.Context, assetId openapi_types.UUID, params *CmdbListPhysicalSlotsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreatePhysicalSlotWithBody Record a physical single-position slot from evidence
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+	CmdbCreatePhysicalSlotWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCreatePhysicalSlot Record a physical single-position slot from evidence
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+	CmdbCreatePhysicalSlot(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, body CmdbCreatePhysicalSlotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbGetAuthorityPolicy 读取字段权威策略 / Read field authority policy
 	//
@@ -9027,6 +9347,36 @@ func (c *Client) CmdbGetAsset360(ctx context.Context, assetId openapi_types.UUID
 	return c.Client.Do(req)
 }
 
+// CmdbListComponentExpectations Expected components and explicit realization counts
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-expectations (the `CmdbListComponentExpectations` operationId).
+func (c *Client) CmdbListComponentExpectations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentExpectationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListComponentExpectationsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListComponentInstallations Read current or historical component installations
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-installations (the `CmdbListComponentInstallations` operationId).
+func (c *Client) CmdbListComponentInstallations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListComponentInstallationsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbInstallComponentWithBody 安装/替换组件 / Install or replace component
 //
 // Takes any type of body and a specified content type.
@@ -9051,6 +9401,135 @@ func (c *Client) CmdbInstallComponentWithBody(ctx context.Context, assetId opena
 // Corresponds with POST /cmdb/assets/{assetId}/component-installations (the `CmdbInstallComponent` operationId).
 func (c *Client) CmdbInstallComponent(ctx context.Context, assetId openapi_types.UUID, params *CmdbInstallComponentParams, body CmdbInstallComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbInstallComponentRequest(c.Server, assetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRemoveComponentWithBody End a component installation, retaining hardware identity
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+func (c *Client) CmdbRemoveComponentWithBody(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRemoveComponentRequestWithBody(c.Server, assetId, installationId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRemoveComponent End a component installation, retaining hardware identity
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+func (c *Client) CmdbRemoveComponent(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, body CmdbRemoveComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRemoveComponentRequest(c.Server, assetId, installationId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListComponentRealizations Explicit component realizations at valid/known time
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-realizations (the `CmdbListComponentRealizations` operationId).
+func (c *Client) CmdbListComponentRealizations(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentRealizationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListComponentRealizationsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreateComponentRealizationWithBody Associate actual hardware with an expectation
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+func (c *Client) CmdbCreateComponentRealizationWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreateComponentRealizationRequestWithBody(c.Server, assetId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreateComponentRealization Associate actual hardware with an expectation
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+func (c *Client) CmdbCreateComponentRealization(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, body CmdbCreateComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreateComponentRealizationRequest(c.Server, assetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCloseComponentRealizationWithBody Close an explicit realization preserving history
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+func (c *Client) CmdbCloseComponentRealizationWithBody(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCloseComponentRealizationRequestWithBody(c.Server, assetId, realizationId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCloseComponentRealization Close an explicit realization preserving history
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+func (c *Client) CmdbCloseComponentRealization(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, body CmdbCloseComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCloseComponentRealizationRequest(c.Server, assetId, realizationId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9209,6 +9688,61 @@ func (c *Client) CmdbRetireAssetWithBody(ctx context.Context, assetId openapi_ty
 // Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
 func (c *Client) CmdbRetireAsset(ctx context.Context, assetId openapi_types.UUID, params *CmdbRetireAssetParams, body CmdbRetireAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbRetireAssetRequest(c.Server, assetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListPhysicalSlots Read observed physical slots
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Corresponds with GET /cmdb/assets/{assetId}/slots (the `CmdbListPhysicalSlots` operationId).
+func (c *Client) CmdbListPhysicalSlots(ctx context.Context, assetId openapi_types.UUID, params *CmdbListPhysicalSlotsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListPhysicalSlotsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreatePhysicalSlotWithBody Record a physical single-position slot from evidence
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+func (c *Client) CmdbCreatePhysicalSlotWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreatePhysicalSlotRequestWithBody(c.Server, assetId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCreatePhysicalSlot Record a physical single-position slot from evidence
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+func (c *Client) CmdbCreatePhysicalSlot(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, body CmdbCreatePhysicalSlotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCreatePhysicalSlotRequest(c.Server, assetId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11182,6 +11716,200 @@ func NewCmdbGetAsset360Request(server string, assetId openapi_types.UUID, params
 	return req, nil
 }
 
+// NewCmdbListComponentExpectationsRequest constructs an http.Request for the CmdbListComponentExpectations method
+func NewCmdbListComponentExpectationsRequest(server string, assetId openapi_types.UUID, params *CmdbListComponentExpectationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-expectations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbListComponentInstallationsRequest constructs an http.Request for the CmdbListComponentInstallations method
+func NewCmdbListComponentInstallationsRequest(server string, assetId openapi_types.UUID, params *CmdbListComponentInstallationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-installations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbInstallComponentRequest calls the generic CmdbInstallComponent builder with application/json body
 func NewCmdbInstallComponentRequest(server string, assetId openapi_types.UUID, params *CmdbInstallComponentParams, body CmdbInstallComponentJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -11230,32 +11958,386 @@ func NewCmdbInstallComponentRequestWithBody(server string, assetId openapi_types
 
 		var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam0)
+		req.Header.Set("If-Match", headerParam0)
 
 		var headerParam1 string
 
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-CSRF-Token", headerParam1)
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 		if params.XRequestID != nil {
-			var headerParam2 string
+			var headerParam3 string
 
-			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam3, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 			if err != nil {
 				return nil, err
 			}
 
-			req.Header.Set("X-Request-ID", headerParam2)
+			req.Header.Set("X-Request-ID", headerParam3)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbRemoveComponentRequest calls the generic CmdbRemoveComponent builder with application/json body
+func NewCmdbRemoveComponentRequest(server string, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, body CmdbRemoveComponentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRemoveComponentRequestWithBody(server, assetId, installationId, params, "application/json", bodyReader)
+}
+
+// NewCmdbRemoveComponentRequestWithBody constructs an http.Request for the CmdbRemoveComponent method, with any body, and a specified content type
+func NewCmdbRemoveComponentRequestWithBody(server string, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "installationId", installationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-installations/%s/close", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListComponentRealizationsRequest constructs an http.Request for the CmdbListComponentRealizations method
+func NewCmdbListComponentRealizationsRequest(server string, assetId openapi_types.UUID, params *CmdbListComponentRealizationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-realizations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbCreateComponentRealizationRequest calls the generic CmdbCreateComponentRealization builder with application/json body
+func NewCmdbCreateComponentRealizationRequest(server string, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, body CmdbCreateComponentRealizationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbCreateComponentRealizationRequestWithBody(server, assetId, params, "application/json", bodyReader)
+}
+
+// NewCmdbCreateComponentRealizationRequestWithBody constructs an http.Request for the CmdbCreateComponentRealization method, with any body, and a specified content type
+func NewCmdbCreateComponentRealizationRequestWithBody(server string, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-realizations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbCloseComponentRealizationRequest calls the generic CmdbCloseComponentRealization builder with application/json body
+func NewCmdbCloseComponentRealizationRequest(server string, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, body CmdbCloseComponentRealizationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbCloseComponentRealizationRequestWithBody(server, assetId, realizationId, params, "application/json", bodyReader)
+}
+
+// NewCmdbCloseComponentRealizationRequestWithBody constructs an http.Request for the CmdbCloseComponentRealization method, with any body, and a specified content type
+func NewCmdbCloseComponentRealizationRequestWithBody(server string, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "realizationId", realizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/component-realizations/%s/close", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -11968,6 +13050,181 @@ func NewCmdbRetireAssetRequestWithBody(server string, assetId openapi_types.UUID
 
 			req.Header.Set("X-Request-ID", headerParam3)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListPhysicalSlotsRequest constructs an http.Request for the CmdbListPhysicalSlots method
+func NewCmdbListPhysicalSlotsRequest(server string, assetId openapi_types.UUID, params *CmdbListPhysicalSlotsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/slots", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbCreatePhysicalSlotRequest calls the generic CmdbCreatePhysicalSlot builder with application/json body
+func NewCmdbCreatePhysicalSlotRequest(server string, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, body CmdbCreatePhysicalSlotJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbCreatePhysicalSlotRequestWithBody(server, assetId, params, "application/json", bodyReader)
+}
+
+// NewCmdbCreatePhysicalSlotRequestWithBody constructs an http.Request for the CmdbCreatePhysicalSlot method, with any body, and a specified content type
+func NewCmdbCreatePhysicalSlotRequestWithBody(server string, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/slots", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -17142,6 +18399,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/360 (the `CmdbGetAsset360` operationId).
 	CmdbGetAsset360WithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbGetAsset360Params, reqEditors ...RequestEditorFn) (*CmdbGetAsset360Response, error)
 
+	// CmdbListComponentExpectationsWithResponse Expected components and explicit realization counts
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-expectations (the `CmdbListComponentExpectations` operationId).
+	CmdbListComponentExpectationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentExpectationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentExpectationsResponse, error)
+
+	// CmdbListComponentInstallationsWithResponse Read current or historical component installations
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-installations (the `CmdbListComponentInstallations` operationId).
+	CmdbListComponentInstallationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentInstallationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentInstallationsResponse, error)
+
 	// CmdbInstallComponentWithBodyWithResponse 安装/替换组件 / Install or replace component
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -17155,6 +18426,67 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/component-installations (the `CmdbInstallComponent` operationId).
 	CmdbInstallComponentWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbInstallComponentParams, body CmdbInstallComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbInstallComponentResponse, error)
+
+	// CmdbRemoveComponentWithBodyWithResponse End a component installation, retaining hardware identity
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+	CmdbRemoveComponentWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRemoveComponentResponse, error)
+
+	// CmdbRemoveComponentWithResponse End a component installation, retaining hardware identity
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+	CmdbRemoveComponentWithResponse(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, body CmdbRemoveComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRemoveComponentResponse, error)
+
+	// CmdbListComponentRealizationsWithResponse Explicit component realizations at valid/known time
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/component-realizations (the `CmdbListComponentRealizations` operationId).
+	CmdbListComponentRealizationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentRealizationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentRealizationsResponse, error)
+
+	// CmdbCreateComponentRealizationWithBodyWithResponse Associate actual hardware with an expectation
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+	CmdbCreateComponentRealizationWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreateComponentRealizationResponse, error)
+
+	// CmdbCreateComponentRealizationWithResponse Associate actual hardware with an expectation
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+	CmdbCreateComponentRealizationWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, body CmdbCreateComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateComponentRealizationResponse, error)
+
+	// CmdbCloseComponentRealizationWithBodyWithResponse Close an explicit realization preserving history
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+	CmdbCloseComponentRealizationWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCloseComponentRealizationResponse, error)
+
+	// CmdbCloseComponentRealizationWithResponse Close an explicit realization preserving history
+	//
+	// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+	CmdbCloseComponentRealizationWithResponse(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, body CmdbCloseComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCloseComponentRealizationResponse, error)
 
 	// CmdbListAssetComponentsWithResponse 资产组件 / Asset components
 	//
@@ -17225,6 +18557,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
 	CmdbRetireAssetWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRetireAssetParams, body CmdbRetireAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRetireAssetResponse, error)
+
+	// CmdbListPhysicalSlotsWithResponse Read observed physical slots
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/slots (the `CmdbListPhysicalSlots` operationId).
+	CmdbListPhysicalSlotsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListPhysicalSlotsParams, reqEditors ...RequestEditorFn) (*CmdbListPhysicalSlotsResponse, error)
+
+	// CmdbCreatePhysicalSlotWithBodyWithResponse Record a physical single-position slot from evidence
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+	CmdbCreatePhysicalSlotWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreatePhysicalSlotResponse, error)
+
+	// CmdbCreatePhysicalSlotWithResponse Record a physical single-position slot from evidence
+	//
+	// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+	CmdbCreatePhysicalSlotWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, body CmdbCreatePhysicalSlotJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreatePhysicalSlotResponse, error)
 
 	// CmdbGetAuthorityPolicyWithResponse 读取字段权威策略 / Read field authority policy
 	//
@@ -18504,6 +19863,200 @@ func (r CmdbGetAsset360Response) ContentType() string {
 	return ""
 }
 
+type CmdbListComponentExpectationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbComponentExpectationListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON200() *CmdbComponentExpectationListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListComponentExpectationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListComponentExpectationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListComponentExpectationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListComponentExpectationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListComponentExpectationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListComponentInstallationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbComponentInstallationListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON200() *CmdbComponentInstallationListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListComponentInstallationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListComponentInstallationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListComponentInstallationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListComponentInstallationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListComponentInstallationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbInstallComponentResponse201Headers the declared response headers of an HTTP 201 response for CmdbInstallComponent
 type CmdbInstallComponentResponse201Headers struct {
 	ETag       *string
@@ -18603,6 +20156,394 @@ func (r CmdbInstallComponentResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbInstallComponentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbRemoveComponentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbComponentInstallationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON200() *CmdbComponentInstallationResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRemoveComponentResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRemoveComponentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRemoveComponentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRemoveComponentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRemoveComponentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListComponentRealizationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbComponentRealizationListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON200() *CmdbComponentRealizationListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListComponentRealizationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListComponentRealizationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListComponentRealizationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListComponentRealizationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListComponentRealizationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbCreateComponentRealizationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *CmdbComponentRealizationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON201() *CmdbComponentRealizationResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbCreateComponentRealizationResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbCreateComponentRealizationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbCreateComponentRealizationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbCreateComponentRealizationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbCreateComponentRealizationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbCloseComponentRealizationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbComponentRealizationResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON200() *CmdbComponentRealizationResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbCloseComponentRealizationResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbCloseComponentRealizationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbCloseComponentRealizationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbCloseComponentRealizationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbCloseComponentRealizationResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -19443,6 +21384,200 @@ func (r CmdbRetireAssetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbRetireAssetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListPhysicalSlotsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPhysicalSlotListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON200() *CmdbPhysicalSlotListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListPhysicalSlotsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListPhysicalSlotsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListPhysicalSlotsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListPhysicalSlotsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListPhysicalSlotsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbCreatePhysicalSlotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *CmdbPhysicalSlotResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON201() *CmdbPhysicalSlotResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbCreatePhysicalSlotResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbCreatePhysicalSlotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbCreatePhysicalSlotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbCreatePhysicalSlotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbCreatePhysicalSlotResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25643,6 +27778,32 @@ func (c *ClientWithResponses) CmdbGetAsset360WithResponse(ctx context.Context, a
 	return ParseCmdbGetAsset360Response(rsp)
 }
 
+// CmdbListComponentExpectationsWithResponse Expected components and explicit realization counts
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-expectations (the `CmdbListComponentExpectations` operationId).
+func (c *ClientWithResponses) CmdbListComponentExpectationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentExpectationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentExpectationsResponse, error) {
+	rsp, err := c.CmdbListComponentExpectations(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListComponentExpectationsResponse(rsp)
+}
+
+// CmdbListComponentInstallationsWithResponse Read current or historical component installations
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-installations (the `CmdbListComponentInstallations` operationId).
+func (c *ClientWithResponses) CmdbListComponentInstallationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentInstallationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentInstallationsResponse, error) {
+	rsp, err := c.CmdbListComponentInstallations(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListComponentInstallationsResponse(rsp)
+}
+
 // CmdbInstallComponentWithBodyWithResponse 安装/替换组件 / Install or replace component
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -25667,6 +27828,109 @@ func (c *ClientWithResponses) CmdbInstallComponentWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseCmdbInstallComponentResponse(rsp)
+}
+
+// CmdbRemoveComponentWithBodyWithResponse End a component installation, retaining hardware identity
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+func (c *ClientWithResponses) CmdbRemoveComponentWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRemoveComponentResponse, error) {
+	rsp, err := c.CmdbRemoveComponentWithBody(ctx, assetId, installationId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRemoveComponentResponse(rsp)
+}
+
+// CmdbRemoveComponentWithResponse End a component installation, retaining hardware identity
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-installations/{installationId}/close (the `CmdbRemoveComponent` operationId).
+func (c *ClientWithResponses) CmdbRemoveComponentWithResponse(ctx context.Context, assetId openapi_types.UUID, installationId openapi_types.UUID, params *CmdbRemoveComponentParams, body CmdbRemoveComponentJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRemoveComponentResponse, error) {
+	rsp, err := c.CmdbRemoveComponent(ctx, assetId, installationId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRemoveComponentResponse(rsp)
+}
+
+// CmdbListComponentRealizationsWithResponse Explicit component realizations at valid/known time
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/component-realizations (the `CmdbListComponentRealizations` operationId).
+func (c *ClientWithResponses) CmdbListComponentRealizationsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListComponentRealizationsParams, reqEditors ...RequestEditorFn) (*CmdbListComponentRealizationsResponse, error) {
+	rsp, err := c.CmdbListComponentRealizations(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListComponentRealizationsResponse(rsp)
+}
+
+// CmdbCreateComponentRealizationWithBodyWithResponse Associate actual hardware with an expectation
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+func (c *ClientWithResponses) CmdbCreateComponentRealizationWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreateComponentRealizationResponse, error) {
+	rsp, err := c.CmdbCreateComponentRealizationWithBody(ctx, assetId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreateComponentRealizationResponse(rsp)
+}
+
+// CmdbCreateComponentRealizationWithResponse Associate actual hardware with an expectation
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations (the `CmdbCreateComponentRealization` operationId).
+func (c *ClientWithResponses) CmdbCreateComponentRealizationWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreateComponentRealizationParams, body CmdbCreateComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateComponentRealizationResponse, error) {
+	rsp, err := c.CmdbCreateComponentRealization(ctx, assetId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreateComponentRealizationResponse(rsp)
+}
+
+// CmdbCloseComponentRealizationWithBodyWithResponse Close an explicit realization preserving history
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+func (c *ClientWithResponses) CmdbCloseComponentRealizationWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCloseComponentRealizationResponse, error) {
+	rsp, err := c.CmdbCloseComponentRealizationWithBody(ctx, assetId, realizationId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCloseComponentRealizationResponse(rsp)
+}
+
+// CmdbCloseComponentRealizationWithResponse Close an explicit realization preserving history
+//
+// Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close (the `CmdbCloseComponentRealization` operationId).
+func (c *ClientWithResponses) CmdbCloseComponentRealizationWithResponse(ctx context.Context, assetId openapi_types.UUID, realizationId openapi_types.UUID, params *CmdbCloseComponentRealizationParams, body CmdbCloseComponentRealizationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCloseComponentRealizationResponse, error) {
+	rsp, err := c.CmdbCloseComponentRealization(ctx, assetId, realizationId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCloseComponentRealizationResponse(rsp)
 }
 
 // CmdbListAssetComponentsWithResponse 资产组件 / Asset components
@@ -25797,6 +28061,51 @@ func (c *ClientWithResponses) CmdbRetireAssetWithResponse(ctx context.Context, a
 		return nil, err
 	}
 	return ParseCmdbRetireAssetResponse(rsp)
+}
+
+// CmdbListPhysicalSlotsWithResponse Read observed physical slots
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/slots (the `CmdbListPhysicalSlots` operationId).
+func (c *ClientWithResponses) CmdbListPhysicalSlotsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListPhysicalSlotsParams, reqEditors ...RequestEditorFn) (*CmdbListPhysicalSlotsResponse, error) {
+	rsp, err := c.CmdbListPhysicalSlots(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListPhysicalSlotsResponse(rsp)
+}
+
+// CmdbCreatePhysicalSlotWithBodyWithResponse Record a physical single-position slot from evidence
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+func (c *ClientWithResponses) CmdbCreatePhysicalSlotWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCreatePhysicalSlotResponse, error) {
+	rsp, err := c.CmdbCreatePhysicalSlotWithBody(ctx, assetId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreatePhysicalSlotResponse(rsp)
+}
+
+// CmdbCreatePhysicalSlotWithResponse Record a physical single-position slot from evidence
+//
+// CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/slots (the `CmdbCreatePhysicalSlot` operationId).
+func (c *ClientWithResponses) CmdbCreatePhysicalSlotWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbCreatePhysicalSlotParams, body CmdbCreatePhysicalSlotJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreatePhysicalSlotResponse, error) {
+	rsp, err := c.CmdbCreatePhysicalSlot(ctx, assetId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCreatePhysicalSlotResponse(rsp)
 }
 
 // CmdbGetAuthorityPolicyWithResponse 读取字段权威策略 / Read field authority policy
@@ -27556,6 +29865,170 @@ func ParseCmdbGetAsset360Response(rsp *http.Response) (*CmdbGetAsset360Response,
 	return response, nil
 }
 
+// ParseCmdbListComponentExpectationsResponse parses an HTTP response from a CmdbListComponentExpectationsWithResponse call
+func ParseCmdbListComponentExpectationsResponse(rsp *http.Response) (*CmdbListComponentExpectationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListComponentExpectationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbComponentExpectationListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListComponentInstallationsResponse parses an HTTP response from a CmdbListComponentInstallationsWithResponse call
+func ParseCmdbListComponentInstallationsResponse(rsp *http.Response) (*CmdbListComponentInstallationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListComponentInstallationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbComponentInstallationListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCmdbInstallComponentResponse parses an HTTP response from a CmdbInstallComponentWithResponse call
 func ParseCmdbInstallComponentResponse(rsp *http.Response) (*CmdbInstallComponentResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -27653,6 +30126,334 @@ func ParseCmdbInstallComponentResponse(rsp *http.Response) (*CmdbInstallComponen
 			headers.XRequestID = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbRemoveComponentResponse parses an HTTP response from a CmdbRemoveComponentWithResponse call
+func ParseCmdbRemoveComponentResponse(rsp *http.Response) (*CmdbRemoveComponentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRemoveComponentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbComponentInstallationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListComponentRealizationsResponse parses an HTTP response from a CmdbListComponentRealizationsWithResponse call
+func ParseCmdbListComponentRealizationsResponse(rsp *http.Response) (*CmdbListComponentRealizationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListComponentRealizationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbComponentRealizationListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbCreateComponentRealizationResponse parses an HTTP response from a CmdbCreateComponentRealizationWithResponse call
+func ParseCmdbCreateComponentRealizationResponse(rsp *http.Response) (*CmdbCreateComponentRealizationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbCreateComponentRealizationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CmdbComponentRealizationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbCloseComponentRealizationResponse parses an HTTP response from a CmdbCloseComponentRealizationWithResponse call
+func ParseCmdbCloseComponentRealizationResponse(rsp *http.Response) (*CmdbCloseComponentRealizationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbCloseComponentRealizationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbComponentRealizationResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil
@@ -28469,6 +31270,170 @@ func ParseCmdbRetireAssetResponse(rsp *http.Response) (*CmdbRetireAssetResponse,
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListPhysicalSlotsResponse parses an HTTP response from a CmdbListPhysicalSlotsWithResponse call
+func ParseCmdbListPhysicalSlotsResponse(rsp *http.Response) (*CmdbListPhysicalSlotsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListPhysicalSlotsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPhysicalSlotListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbCreatePhysicalSlotResponse parses an HTTP response from a CmdbCreatePhysicalSlotWithResponse call
+func ParseCmdbCreatePhysicalSlotResponse(rsp *http.Response) (*CmdbCreatePhysicalSlotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbCreatePhysicalSlotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CmdbPhysicalSlotResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

@@ -1,5 +1,6 @@
+import { useCommandHeaders } from "./api";
 import "./observation-i18n";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import {
@@ -10,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { Plus, ClipboardCheck, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -39,15 +40,6 @@ type Producer = components["schemas"]["CmdbObservationProducer"];
 type Key = components["schemas"]["CmdbIdentityKey"];
 function isPastObservation(value: string) {
   return new Date(value).getTime() <= Date.now();
-}
-function useCommandHeaders() {
-  const attempt = useRef<{ signature: string; key: string } | null>(null);
-  return (body: unknown) => {
-    const signature = JSON.stringify(body);
-    if (attempt.current?.signature !== signature)
-      attempt.current = { signature, key: crypto.randomUUID() };
-    return { ...csrfHeaders(), "Idempotency-Key": attempt.current.key };
-  };
 }
 
 export function ObservationReview({ assetId }: { assetId: string }) {

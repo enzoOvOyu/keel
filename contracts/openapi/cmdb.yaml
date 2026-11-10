@@ -157,6 +157,16 @@ paths:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1observation-producers
   /cmdb/assets/{assetId}/observations:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1observations
+  /cmdb/assets/{assetId}/component-expectations:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-expectations
+  /cmdb/assets/{assetId}/component-realizations:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-realizations
+  /cmdb/assets/{assetId}/component-realizations/{realizationId}/close:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-realizations~1{realizationId}~1close
+  /cmdb/assets/{assetId}/slots:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1slots
+  /cmdb/assets/{assetId}/component-installations/{installationId}/close:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-installations~1{installationId}~1close
 components:
   securitySchemes:
     sessionCookie:

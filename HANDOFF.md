@@ -365,3 +365,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 不再将导航/展示/单个接口分别作为业务完成口径；每包联合实现后端、契约、前端，再做关键路径验收。当前继续硬件组成；下列修复不表示该包已完成。
 - 修复 inventory reconciliation 非空 model_revision_id 校验引用不存在的 cmdb.model，改为真实 product_model。无 API/schema 变更。集成测试通过正式 API 创建并发布 GPU 型号 Revision，再完成 Observation→人工审核→物理 GPU 查询，确认精确型号保留；后续型号未知的观察不会清空已确认型号。
 - 独立临时数据库 goose 1–17 与 CMDB 集成测试通过，测试数据库自动清理。Expected realization、安装/MIG 等仍未完成，不能从本修复推断完成。
+
+### 2026-11-10 — 硬件组成联合交付：Expected 对账、物理槽位、安装替换
+
+- 复用 Asset 360 硬件 Tab，一起实现预期对账、关联/解除、实际父级/槽位、记录物理槽位、安装/替换/移除、valid_at/known_at 历史查询；没有拆分新的业务管理页面。中英双语，共享 Sheet/Select/Table/Token，权限与错误恢复。
+- OpenAPI 增加资产级 Expected/Realization、物理 slots 和 installation 查询/关闭；补齐既有 installation POST 的资产 If-Match 和必需来源证据。实际生成 Go/TS 客户端及 sqlc models，不手写并行 DTO。
+- Schema 18：realization identity/period、physical slot、installation period，tenant composite FK、双时态排他、预期数量约束、Host/type/exact-model 检查。型号重绑关闭旧 Expected 关联并保留获知历史；不创建/删除物理组件。物理槽位为独立位置，不能从 Expected 聚合模板自动变为实物。
+- 安装/替换更新组件父级/槽位双时态、组件及根资产版本、审计/Outbox/幂等回执，同事务。嵌套槽位父级可为实际组件，禁止自环/祖先环。拆除不自动退役，物理身份仍可查询。观察富化保留已确认 parent/slot；精确型号变化结束不再匹配的关联。
+- 关键 API 集成覆盖：真实型号发布及绑定→数量对账→实物关联→重复提交/过期版本/越权→解除/历史→回溯重绑；物理槽位→安装→占用冲突→显式替换→历史→移除；嵌套及循环拒绝。浏览器新增 `tests/cmdb-composition.spec.ts` 完整走通同一操作链，390px 无页面溢出；保留已有硬件浏览器测试，未覆盖它们。
+- 准确边界：本次是硬件能力包的联合增量，仍不表示完整 CMDB 或 GPU 专项完成。MIG/GI/CI 代际实体调解、PCIe/NVLink/HCA/IB 专业关系、跨 Host 转移、消费者固定 Revision 等仍待后续；不虚构采集器或外部硬件行为。当前安装命令只记录有来源的 observed 事实，不绕过 verified 权威流程。
+- 验证结果：空库 goose 1–18 与集中 CMDB 集成通过；Go 客户端/HTTP 契约编译测试、vet、前端 TS/生产构建、目标 ESLint、生成漂移检查通过。浏览器完整链路通过；视觉检查后修正长组件名称/证据列的换行。保留既有 bundle 体积提示，不为此引入新框架或无关重构。
+- 已部署至 keel-v2-dev：开发库 goose 18、后端 healthy，readiness database/logs/secrets/storage 均 available，前端继续 0.0.0.0:5174。未将浏览器夹具写入开发业务库，未修改用户原有文档变更。

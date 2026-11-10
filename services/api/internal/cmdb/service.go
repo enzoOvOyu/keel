@@ -23,33 +23,42 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
-		"GET /cmdb/observation-producers":                                s.listProducers,
-		"POST /cmdb/observation-producers":                               s.registerManualProducer,
-		"GET /cmdb/assets/{assetId}/observations":                        s.listAssetObservations,
-		"GET /cmdb/identity/conflicts":                                   s.listIdentityConflicts,
-		"POST /cmdb/identity/conflicts/{conflictId}/decision":            s.decideInventoryIdentity,
-		"PUT /cmdb/models/{modelId}/revisions/{revisionId}":              s.createModelRevision,
-		"POST /cmdb/observations/bulk":                                   s.ingestObservations,
-		"GET /cmdb/model-extension-schemas":                              s.listExtensionSchemas,
-		"POST /cmdb/model-extension-schemas":                             s.createExtensionSchema,
-		"GET /cmdb/assets/{assetId}/components":                          s.listHardware,
-		"GET /cmdb/ci/{ciId}/relationships":                              s.hardwareRelationships,
-		"GET /cmdb/catalog":                                              s.catalogProjection,
-		"POST /cmdb/assets/{assetId}/model-binding":                      s.bindModel,
-		"GET /cmdb/models/{modelId}/revisions/{revisionId}/preview":      s.previewRevision,
-		"POST /cmdb/models/{modelId}/revisions/{revisionId}/transitions": s.transitionRevision,
-		"GET /cmdb/models/{modelId}/revisions":                           s.listRevisions,
-		"GET /cmdb/models/{modelId}/revisions/{revisionId}":              s.getRevision,
-		"POST /cmdb/models/{modelId}/variants":                           s.createVariant,
-		"GET /cmdb/models/{modelId}/variants":                            s.listVariants,
-		"POST /cmdb/models/{modelId}/revisions":                          s.createModelRevision,
-		"GET /cmdb/identity/lookup":                                      s.lookup,
-		"GET /cmdb/manufacturers":                                        s.manufacturers,
-		"GET /cmdb/models":                                               s.listModels,
-		"GET /cmdb/models/{modelId}":                                     s.getModel,
-		"POST /cmdb/models":                                              s.createModel,
-		"GET /cmdb/authority-policy":                                     s.authorityPolicy,
-		"GET /cmdb/assets":                                               s.listAssets, "POST /cmdb/assets": s.createAsset,
+		"GET /cmdb/assets/{assetId}/slots":                                           s.physicalSlots,
+		"POST /cmdb/assets/{assetId}/slots":                                          s.createPhysicalSlot,
+		"GET /cmdb/assets/{assetId}/component-installations":                         s.installations,
+		"POST /cmdb/assets/{assetId}/component-installations":                        s.installComponent,
+		"POST /cmdb/assets/{assetId}/component-installations/{installationId}/close": s.removeComponent,
+		"GET /cmdb/assets/{assetId}/component-expectations":                          s.componentExpectations,
+		"GET /cmdb/assets/{assetId}/component-realizations":                          s.componentRealizations,
+		"POST /cmdb/assets/{assetId}/component-realizations":                         s.mutateRealization,
+		"POST /cmdb/assets/{assetId}/component-realizations/{realizationId}/close":   s.mutateRealization,
+		"GET /cmdb/observation-producers":                                            s.listProducers,
+		"POST /cmdb/observation-producers":                                           s.registerManualProducer,
+		"GET /cmdb/assets/{assetId}/observations":                                    s.listAssetObservations,
+		"GET /cmdb/identity/conflicts":                                               s.listIdentityConflicts,
+		"POST /cmdb/identity/conflicts/{conflictId}/decision":                        s.decideInventoryIdentity,
+		"PUT /cmdb/models/{modelId}/revisions/{revisionId}":                          s.createModelRevision,
+		"POST /cmdb/observations/bulk":                                               s.ingestObservations,
+		"GET /cmdb/model-extension-schemas":                                          s.listExtensionSchemas,
+		"POST /cmdb/model-extension-schemas":                                         s.createExtensionSchema,
+		"GET /cmdb/assets/{assetId}/components":                                      s.listHardware,
+		"GET /cmdb/ci/{ciId}/relationships":                                          s.hardwareRelationships,
+		"GET /cmdb/catalog":                                                          s.catalogProjection,
+		"POST /cmdb/assets/{assetId}/model-binding":                                  s.bindModel,
+		"GET /cmdb/models/{modelId}/revisions/{revisionId}/preview":                  s.previewRevision,
+		"POST /cmdb/models/{modelId}/revisions/{revisionId}/transitions":             s.transitionRevision,
+		"GET /cmdb/models/{modelId}/revisions":                                       s.listRevisions,
+		"GET /cmdb/models/{modelId}/revisions/{revisionId}":                          s.getRevision,
+		"POST /cmdb/models/{modelId}/variants":                                       s.createVariant,
+		"GET /cmdb/models/{modelId}/variants":                                        s.listVariants,
+		"POST /cmdb/models/{modelId}/revisions":                                      s.createModelRevision,
+		"GET /cmdb/identity/lookup":                                                  s.lookup,
+		"GET /cmdb/manufacturers":                                                    s.manufacturers,
+		"GET /cmdb/models":                                                           s.listModels,
+		"GET /cmdb/models/{modelId}":                                                 s.getModel,
+		"POST /cmdb/models":                                                          s.createModel,
+		"GET /cmdb/authority-policy":                                                 s.authorityPolicy,
+		"GET /cmdb/assets":                                                           s.listAssets, "POST /cmdb/assets": s.createAsset,
 		"GET /cmdb/assets/{assetId}": s.getAsset, "PATCH /cmdb/assets/{assetId}": s.updateAsset,
 		"GET /projects/{projectId}/cmdb/assets": s.listAssets,
 		"GET /cmdb/ci/{ciId}":                   s.getCI, "GET /cmdb/ci/{ciId}/external-refs": s.externalRefs,
@@ -129,11 +138,13 @@ const directVisibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND a.recorded_to IS NULL))))`
 
 // 组件不复制项目归属；访问由当前有效物理 Host 的授权派生。
-const visibleCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
+const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
  JOIN cmdb.ci host ON host.tenant_id=hp.tenant_id AND host.ci_id=hp.root_asset_id
  WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=c.ci_id AND hp.recorded_to IS NULL
  AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=host.ci_id AND ` + directVisibleCI + `)))`
+
+const visibleCI = `(` + visibleHardwareCI + ` OR EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.tenant_id=c.tenant_id AND hs.ci_id=c.ci_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hs.root_asset_id AND ` + directVisibleCI + `)))`
 
 func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
 	scope, e := s.scope(r, permission)

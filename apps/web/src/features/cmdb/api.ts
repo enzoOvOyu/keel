@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@keel/api-client/index";
+import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
@@ -39,4 +40,14 @@ export function useAsset(id?: string) {
         }),
       ).data,
   });
+}
+
+export function useCommandHeaders() {
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
+  return (body: unknown) => {
+    const signature = JSON.stringify(body);
+    if (attempt.current?.signature !== signature)
+      attempt.current = { signature, key: crypto.randomUUID() };
+    return { ...csrfHeaders(), "Idempotency-Key": attempt.current.key };
+  };
 }

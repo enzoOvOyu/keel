@@ -1,3 +1,5 @@
+import { Installations } from "./Installations";
+import { ComponentExpectations } from "./ComponentExpectations";
 import "./hardware-i18n";
 import { ObservationReview } from "./ObservationReview";
 import { useState } from "react";
@@ -39,6 +41,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
   });
   return (
     <section className="space-y-4">
+      <ComponentExpectations assetId={assetId} />
       <div className="flex items-center gap-2">
         <Cpu className="size-4 text-muted-foreground" />
         <h2 className="font-semibold">{t("hw.inventory")}</h2>
@@ -64,6 +67,20 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
               accessorKey: "component_type",
               header: t("cm.type"),
               cell: ({ row }) => row.original.component_type.toUpperCase(),
+            },
+            {
+              id: "physical_parent",
+              header: t("inst.parent"),
+              cell: ({ row }) => (
+                <div className="min-w-40 max-w-56 whitespace-normal break-all text-xs">
+                  <p>{row.original.parent_display_name}</p>
+                  {row.original.slot_name && (
+                    <p className="text-muted-foreground">
+                      {row.original.slot_name}
+                    </p>
+                  )}
+                </div>
+              ),
             },
             {
               accessorKey: "fact_state",
@@ -122,6 +139,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
           </Button>
         )}
       </div>
+      <Installations assetId={assetId} />
       <ObservationReview assetId={assetId} />
     </section>
   );

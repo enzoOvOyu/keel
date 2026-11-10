@@ -242,3 +242,11 @@ Required states: loading, empty, unavailable/retry, disabled permission/scope, s
 - Overview reads at most eight authorized current-project assets ordered by `updated_at desc`. Do not turn page length into total inventory or invent GPU/health metrics. Statistics wait for actual aggregate queries.
 - Relationships initially exposes only source-backed physical component containment, with device search, server-side fact-state filtering, valid/known-time selectors and scoped cursor pagination. Parameters survive reload. Endpoint labels come from authorized CI reads, not UUIDs as names. Ports/connections/placements remain visibly unavailable until implemented; no substitute topology canvas.
 - Expected realization, physical slots and installation remain separate subsequent domain slices, not implied by navigation or relationship read capability.
+
+### Asset 360 hardware composition workflow (2026-11-10)
+
+Within the existing hardware tab, compose three domain sections: Expected-versus-physical correspondence, observed hardware, and slots/installations; keep observation review available below. Do not create a separate management product. Tables use shared components/tokens, readable names, bounded columns and inner horizontal scrolling; create/link/install actions use shared Sheets, with bilingual loading, empty, permission, conflict, retry and success states.
+
+Expected comparison shows source template/type, expected quantity, explicitly linked physical count and unlinked count. Unlinked never means missing hardware. Association selects a real reviewed component from the same Host, matching type and exact model when specified; reason and evidence are required. Close shows that hardware remains. Historical valid/known-time comparison is read-only, with an explicit return-to-current action.
+
+Record individual physical slots from evidence, optionally parented to an actual component. Install/replace shows the target slot and the current occupant before confirmation. Remove ends installation only; it does not delete/retire the CI. Current and historical installation lists show readable component/slot names, times and evidence. Actual hardware shows its parent and slot when known. Refresh preserves failed form input and permits retry with updated asset revision. No template generates observed slots/components or a fabricated topology.

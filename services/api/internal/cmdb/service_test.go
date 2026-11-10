@@ -783,6 +783,99 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(owner, "POST", "/cmdb/identity/conflicts/"+bad+"/decision", map[string]any{"decision": "reject_candidate", "reason": "Contradictory GPU UUID", "evidence_refs": []string{evidence}}, "review-reject", 1, 200)
 		secondary := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(45*time.Minute), []any{identityKey("serial_number", "BOARD-SERIAL-SECONDARY", host, nil, nil)}, "review-secondary"), "review-secondary", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
 		call(owner, "POST", "/cmdb/identity/conflicts/"+secondary+"/decision", decision, "review-secondary-accept", 1, 200)
+		t.Run("ExpectedRealization", func(t *testing.T) {
+			body := map[string]any{"variant_id": variant, "revision_label": "Realization R1", "specification": map[string]any{"u_height": 2}, "component_templates": []any{map[string]any{"template_path": "gpu", "component_type": "gpu", "model_revision_id": gpuRevision, "quantity": 1}}, "source_evidence": []any{
+				map[string]any{"field_path": "specification.u_height", "source_url": evidence, "source_title": "Reviewed chassis", "applicable_variant_id": variant, "source_revision": "R1", "captured_at": now, "review_state": "approved"},
+				map[string]any{"field_path": "component_templates.gpu", "source_url": evidence, "source_title": "Reviewed BOM", "applicable_variant_id": variant, "source_revision": "R1", "captured_at": now, "review_state": "approved"}}}
+			rid := call(owner, "POST", "/cmdb/models/"+modelID+"/revisions", body, "real-model-rev", 0, 201)["data"].(map[string]any)["model_revision_id"].(string)
+			rpath := "/cmdb/models/" + modelID + "/revisions/" + rid
+			call(owner, "GET", rpath, nil, "", 0, 200)
+			call(owner, "POST", rpath+"/transitions", publish, "real-model-publish", lastETag, 200)
+			bound := call(owner, "POST", "/cmdb/assets/"+host+"/model-binding", map[string]any{"model_revision_id": rid}, "real-binding", 1, 200)["data"].(map[string]any)
+			base := "/cmdb/assets/" + host
+			expected := call(owner, "GET", base+"/component-expectations", nil, "", 0, 200)["items"].([]any)[0].(map[string]any)
+			if expected["quantity"] != float64(1) || expected["realized_count"] != float64(0) {
+				t.Fatal("expected count must not imply physical inventory")
+			}
+			input := map[string]any{"expectation_id": expected["expectation_id"], "component_id": physical, "reason": "BOM and physical identity reviewed", "evidence_ref": evidence}
+			call(foreign, "POST", base+"/component-realizations", input, "real-foreign", 2, 404)
+			link := call(owner, "POST", base+"/component-realizations", input, "real-create", 2, 201)["data"].(map[string]any)
+			call(owner, "POST", base+"/component-realizations", input, "real-create", 2, 201)
+			call(owner, "POST", base+"/component-realizations", input, "real-stale", 2, 412)
+			call(owner, "POST", base+"/component-realizations", input, "real-full", 3, 409)
+			linkedAt := time.Now().UTC().Format(time.RFC3339Nano)
+			linked := call(owner, "GET", base+"/component-expectations", nil, "", 0, 200)["items"].([]any)[0].(map[string]any)
+			if linked["realized_count"] != float64(1) || linked["unlinked_count"] != float64(0) {
+				t.Fatal("realization comparison mismatch")
+			}
+			closePath := base + "/component-realizations/" + link["realization_id"].(string) + "/close"
+			closeBody := map[string]any{"reason": "Association corrected, hardware remains", "evidence_ref": evidence}
+			call(owner, "POST", closePath, closeBody, "real-close", 3, 200)
+			call(owner, "POST", closePath, closeBody, "real-close", 3, 200)
+			if len(call(owner, "GET", base+"/component-realizations", nil, "", 0, 200)["items"].([]any)) != 0 {
+				t.Fatal("closed link still current")
+			}
+			if len(call(owner, "GET", base+"/component-realizations?valid_at="+linkedAt+"&known_at="+linkedAt, nil, "", 0, 200)["items"].([]any)) != 1 {
+				t.Fatal("closing erased historical link")
+			}
+			call(owner, "POST", base+"/component-realizations", input, "real-reconnect", 4, 201)
+			// Backdated rebinding withdraws the old association, preserving what was known before correction.
+			call(owner, "POST", base+"/model-binding", map[string]any{"model_revision_id": rid, "effective_at": bound["effective_at"]}, "real-rebind", 5, 200)
+			if len(call(owner, "GET", base+"/component-realizations", nil, "", 0, 200)["items"].([]any)) != 0 {
+				t.Fatal("rebind carried old realization into new expectation")
+			}
+			if len(call(owner, "GET", base+"/component-realizations?valid_at="+linkedAt+"&known_at="+linkedAt, nil, "", 0, 200)["items"].([]any)) != 1 {
+				t.Fatal("rebind erased prior knowledge")
+			}
+			if len(call(owner, "GET", base+"/components", nil, "", 0, 200)["items"].([]any)) != 2 {
+				t.Fatal("closing realization deleted hardware")
+			}
+			slotBody := map[string]any{"slot_name": "GPU slot 1", "slot_type": "SXM", "supported_component_types": []string{"gpu"}, "evidence_ref": evidence}
+			slot := call(owner, "POST", base+"/slots", slotBody, "slot-create", 6, 201)["data"].(map[string]any)
+			installBody := map[string]any{"slot_ci_id": slot["ci_id"], "component_ci_id": physical, "fact_state": "observed", "source_ref": evidence}
+			installed := call(owner, "POST", base+"/component-installations", installBody, "install", 7, 201)["data"].(map[string]any)
+			call(owner, "POST", base+"/component-installations", installBody, "install", 7, 201)
+			installedAt := time.Now().UTC().Format(time.RFC3339Nano)
+			var replacement uuid.UUID
+			if e := pool.QueryRow(ctx, `SELECT ci_id FROM cmdb.hardware_component_period WHERE root_asset_id=$1 AND ci_id<>$2 AND recorded_to IS NULL AND valid_to IS NULL`, host, physical).Scan(&replacement); e != nil {
+				t.Fatal(e)
+			}
+			installBody["component_ci_id"] = replacement
+			call(owner, "POST", base+"/component-installations", installBody, "occupied", 8, 409)
+			installBody["replaces_component_ci_id"] = physical
+			replaced := call(owner, "POST", base+"/component-installations", installBody, "replace", 8, 201)["data"].(map[string]any)
+			old := call(owner, "GET", base+"/component-installations?valid_at="+installedAt+"&known_at="+installedAt, nil, "", 0, 200)["items"].([]any)
+			if len(old) != 1 || old[0].(map[string]any)["installation_id"] != installed["installation_id"] {
+				t.Fatal("replacement lost historical installation")
+			}
+			current := call(owner, "GET", base+"/component-installations", nil, "", 0, 200)["items"].([]any)
+			if len(current) != 1 || current[0].(map[string]any)["component_id"] != replacement.String() {
+				t.Fatal("replacement not current")
+			}
+			call(owner, "POST", base+"/component-installations/"+replaced["installation_id"].(string)+"/close", closeBody, "remove", 9, 200)
+			if len(call(owner, "GET", base+"/component-installations", nil, "", 0, 200)["items"].([]any)) != 0 {
+				t.Fatal("removed installation remains current")
+			}
+			if len(call(owner, "GET", base+"/components", nil, "", 0, 200)["items"].([]any)) != 2 {
+				t.Fatal("removal deleted physical identity")
+			}
+			slotBody["slot_name"] = "Nested GPU position"
+			slotBody["parent_ci_id"] = physical
+			nestedSlot := call(owner, "POST", base+"/slots", slotBody, "nested-slot", 10, 201)["data"].(map[string]any)
+			delete(installBody, "replaces_component_ci_id")
+			installBody["slot_ci_id"] = nestedSlot["ci_id"]
+			call(owner, "POST", base+"/component-installations", installBody, "nested-install", 11, 201)
+			slotBody["slot_name"] = "Cycle attempt position"
+			slotBody["parent_ci_id"] = replacement
+			cycleSlot := call(owner, "POST", base+"/slots", slotBody, "cycle-slot", 12, 201)["data"].(map[string]any)
+			installBody["slot_ci_id"] = cycleSlot["ci_id"]
+			installBody["component_ci_id"] = physical
+			call(owner, "POST", base+"/component-installations", installBody, "cycle-install", 13, 409)
+			call(foreign, "GET", base+"/slots", nil, "", 0, 404)
+			call(owner, "GET", "/cmdb/ci/"+nestedSlot["ci_id"].(string), nil, "", 0, 200)
+
+		})
+
 		assetBody["display_name"] = "Second reconciliation Host"
 		host2 := call(owner, "POST", "/cmdb/assets", assetBody, "review-host2", 0, 201)["data"].(map[string]any)["ci_id"].(string)
 		refs2 := []any{identityKey("gpu_uuid", "GPU-"+uuid.New().String(), nil, nil, nil), identityKey("pci_bdf", "0000:41:00.0", host2, "boot1", nil), identityKey("dcgm_entity_id", "0", host2, "engine1", "hostengine-a")}

@@ -108,6 +108,10 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 		return uuid.Nil, e
 	}
 	root := v.Inventory.ParentCiId
+	// Hardware writes and realization commands share root-before-component lock ordering.
+	if _, e := tx.Exec(ctx, `SELECT ci_id FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=$2 FOR UPDATE`, tenant, root); e != nil {
+		return uuid.Nil, e
+	}
 	var asset bool
 	if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.asset WHERE tenant_id=$1 AND ci_id=$2)`, tenant, root).Scan(&asset); e != nil {
 		return uuid.Nil, e
@@ -195,6 +199,8 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 		}
 	}
 	revision := int64(1)
+	physicalParent := root
+	var physicalSlot *uuid.UUID
 	retainedProvenance := []contract.CmdbProvenanceRef{}
 	if in.Decision == "same_ci" {
 		var componentType string
@@ -203,7 +209,7 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 		var state string
 		var previousRoot uuid.UUID
 		var previousModel *uuid.UUID
-		e = tx.QueryRow(ctx, `SELECT h.component_type,c.revision,p.period_id,p.valid_from,p.fact_state,p.root_asset_id,p.model_revision_id FROM cmdb.hardware_component h JOIN cmdb.ci c USING(tenant_id,ci_id) JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id) WHERE h.tenant_id=$1 AND h.ci_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL FOR UPDATE OF c,p`, tenant, ci).Scan(&componentType, &revision, &period, &from, &state, &previousRoot, &previousModel)
+		e = tx.QueryRow(ctx, `SELECT h.component_type,c.revision,p.period_id,p.valid_from,p.fact_state,p.root_asset_id,p.model_revision_id,p.parent_ci_id,p.slot_id FROM cmdb.hardware_component h JOIN cmdb.ci c USING(tenant_id,ci_id) JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id) WHERE h.tenant_id=$1 AND h.ci_id=$2 AND p.recorded_to IS NULL AND p.valid_to IS NULL FOR UPDATE OF c,p`, tenant, ci).Scan(&componentType, &revision, &period, &from, &state, &previousRoot, &previousModel, &physicalParent, &physicalSlot)
 		if e == pgx.ErrNoRows {
 			return invalid("COMPONENT_NOT_CURRENT", "Selected CI has no current physical inventory period")
 		}
@@ -247,6 +253,35 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 				}
 			}
 		}
+		if previousModel != nil && v.Inventory.ModelRevisionId != nil && *previousModel != *v.Inventory.ModelRevisionId {
+			var links []uuid.UUID
+			rows, err := tx.Query(ctx, `SELECT l.realization_id FROM cmdb.component_realization l JOIN cmdb.expected_component e USING(tenant_id,asset_id,expectation_id) JOIN cmdb.component_template t USING(model_revision_id,template_path) WHERE l.tenant_id=$1 AND l.component_id=$2 AND t.component_model_revision_id IS NOT NULL AND t.component_model_revision_id<>$3`, tenant, ci, v.Inventory.ModelRevisionId)
+			if err != nil {
+				return uuid.Nil, err
+			}
+			for rows.Next() {
+				var id uuid.UUID
+				if err = rows.Scan(&id); err != nil {
+					rows.Close()
+					return uuid.Nil, err
+				}
+				links = append(links, id)
+			}
+			err = rows.Err()
+			rows.Close()
+			if err != nil {
+				return uuid.Nil, err
+			}
+			var recorded time.Time
+			if err = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&recorded); err != nil {
+				return uuid.Nil, err
+			}
+			for _, id := range links {
+				if err = closeRealizationPeriods(r, tx, tenant, root, &id, v.Item.ObservedAt, recorded); err != nil {
+					return uuid.Nil, err
+				}
+			}
+		}
 		// Supersede knowledge, retain the old valid interval for both time axes.
 		_, e = tx.Exec(ctx, `UPDATE cmdb.hardware_component_period SET recorded_to=now() WHERE period_id=$1`, period)
 		if e != nil {
@@ -279,7 +314,7 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 		}
 	}
 	provenance, _ := json.Marshal(append([]contract.CmdbProvenanceRef{v.Provenance}, retainedProvenance...))
-	_, e = tx.Exec(ctx, `INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,model_revision_id,fact_state,provenance,valid_from) VALUES($1,$2,$3,$4,$4,$5,'observed',$6,$7)`, uuid.New(), tenant, ci, root, v.Inventory.ModelRevisionId, provenance, v.Item.ObservedAt)
+	_, e = tx.Exec(ctx, `INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,model_revision_id,fact_state,provenance,valid_from,slot_id) VALUES($1,$2,$3,$4,$8,$5,'observed',$6,$7,$9)`, uuid.New(), tenant, ci, root, v.Inventory.ModelRevisionId, provenance, v.Item.ObservedAt, physicalParent, physicalSlot)
 	if e != nil {
 		return uuid.Nil, e
 	}

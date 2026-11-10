@@ -15,7 +15,7 @@ import (
 
 const hardwareJSON = `jsonb_build_object('ci_id',h.ci_id,'component_id',h.ci_id,'parent_ci_id',p.parent_ci_id,
  'component_type',h.component_type,'display_name',c.display_name,'model_revision_id',p.model_revision_id,
- 'slot_id',p.slot_id,'fact_state',p.fact_state,'provenance',p.provenance)`
+ 'slot_id',p.slot_id,'slot_name',(SELECT slot_name FROM cmdb.hardware_slot s WHERE s.tenant_id=p.tenant_id AND s.ci_id=p.slot_id),'parent_display_name',(SELECT display_name FROM cmdb.ci parent WHERE parent.tenant_id=p.tenant_id AND parent.ci_id=p.parent_ci_id),'fact_state',p.fact_state,'provenance',p.provenance)`
 const containmentJSON = `jsonb_build_object('relationship_id',p.period_id,'from_ci_id',p.ci_id,'to_ci_id',p.parent_ci_id,
  'relationship_type','component_of','direction','directed','attributes','{}'::jsonb,'fact_state',p.fact_state,
  'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)`

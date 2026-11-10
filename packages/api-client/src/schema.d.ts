@@ -2140,7 +2140,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read current or historical component installations */
+        get: operations["cmdbListComponentInstallations"];
         put?: never;
         /**
          * 安装/替换组件 / Install or replace component
@@ -2985,6 +2986,108 @@ export interface paths {
         get: operations["cmdbListAssetObservations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/component-expectations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expected components and explicit realization counts */
+        get: operations["cmdbListComponentExpectations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/component-realizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explicit component realizations at valid/known time */
+        get: operations["cmdbListComponentRealizations"];
+        put?: never;
+        /**
+         * Associate actual hardware with an expectation
+         * @description Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+         */
+        post: operations["cmdbCreateComponentRealization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/component-realizations/{realizationId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an explicit realization preserving history
+         * @description Explicit expectation-to-physical-component link. Requires asset If-Match. Confirmation starts at server time; does not claim installation or verified hardware. Same Host and component type; exact component model when specified. Capacity and temporal uniqueness enforced. Model rebinding closes links at its effective time. No physical CI is created. Close preserves bitemporal history and records reason/evidence.
+         */
+        post: operations["cmdbCloseComponentRealization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read observed physical slots
+         * @description CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+         */
+        get: operations["cmdbListPhysicalSlots"];
+        put?: never;
+        /**
+         * Record a physical single-position slot from evidence
+         * @description CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+         */
+        post: operations["cmdbCreatePhysicalSlot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/component-installations/{installationId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a component installation, retaining hardware identity
+         * @description CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
+         */
+        post: operations["cmdbRemoveComponent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4247,6 +4350,8 @@ export interface components {
             data: components["schemas"]["CmdbModelBinding"];
         };
         CmdbHardwareComponent: {
+            parent_display_name?: string;
+            slot_name?: string | null;
             /** Format: uuid */
             ci_id: string;
             /** Format: uuid */
@@ -4308,19 +4413,10 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        CmdbComponentInstallationCreate: {
-            /** Format: uuid */
-            component_ci_id: string;
-            /** Format: uuid */
-            slot_ci_id: string;
-            /** Format: date-time */
-            installed_at?: string;
-            /** Format: uuid */
-            replaces_component_ci_id?: string;
-            fact_state: components["schemas"]["CmdbFactState"];
-            source_ref?: string;
-        };
         CmdbComponentInstallation: {
+            component_display_name?: string;
+            slot_name?: string;
+            evidence_ref?: string;
             /** Format: uuid */
             installation_id: string;
             /** Format: uuid */
@@ -4334,6 +4430,24 @@ export interface components {
             recorded_from: string;
             recorded_to: string | null;
             revision: number;
+        };
+        CmdbComponentInstallationListResponse: {
+            items: components["schemas"]["CmdbComponentInstallation"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbComponentInstallationCreate: {
+            /** Format: uuid */
+            component_ci_id: string;
+            /** Format: uuid */
+            slot_ci_id: string;
+            /** Format: date-time */
+            installed_at?: string;
+            /** Format: uuid */
+            replaces_component_ci_id?: string;
+            /** @enum {string} */
+            fact_state: "observed";
+            source_ref: string;
         };
         CmdbComponentInstallationResponse: {
             data: components["schemas"]["CmdbComponentInstallation"];
@@ -5249,6 +5363,8 @@ export interface components {
             asset_set_hash: string;
         };
         CmdbComponentRealization: {
+            /** @description Authorized human-readable component name; identity remains component_id. */
+            component_display_name?: string;
             /** Format: uuid */
             realization_id: string;
             /** Format: uuid */
@@ -6197,6 +6313,85 @@ export interface components {
             items: components["schemas"]["CmdbAssetObservation"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        CmdbComponentExpectationStatus: {
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            binding_id: string;
+            /** Format: uuid */
+            source_model_revision_id: string;
+            template_path: string;
+            component_type: string;
+            component_model_revision_id: string | null;
+            quantity: number;
+            realized_count: number;
+            unlinked_count: number;
+        };
+        CmdbComponentExpectationListResponse: {
+            items: components["schemas"]["CmdbComponentExpectationStatus"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbComponentRealizationListResponse: {
+            items: components["schemas"]["CmdbComponentRealization"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbComponentRealizationCreate: {
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            component_id: string;
+            reason: string;
+            evidence_ref: string;
+        };
+        CmdbComponentRealizationResponse: {
+            data: components["schemas"]["CmdbComponentRealization"];
+            asset_revision: number;
+        };
+        CmdbComponentRealizationClose: {
+            reason: string;
+            evidence_ref: string;
+        };
+        CmdbPhysicalSlot: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            parent_asset_id: string;
+            /** Format: uuid */
+            parent_ci_id: string;
+            slot_name: string;
+            slot_type: string;
+            position: string;
+            supported_component_types: string[];
+            /** @constant */
+            capacity: 1;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbPhysicalSlotListResponse: {
+            items: components["schemas"]["CmdbPhysicalSlot"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPhysicalSlotCreate: {
+            /** Format: uuid */
+            parent_ci_id?: string;
+            slot_name: string;
+            slot_type: string;
+            position?: string;
+            supported_component_types: string[];
+            evidence_ref: string;
+        };
+        CmdbPhysicalSlotResponse: {
+            data: components["schemas"]["CmdbPhysicalSlot"];
+            asset_revision: number;
+        };
+        CmdbInstallationClose: {
+            reason: string;
+            evidence_ref: string;
         };
     };
     responses: {
@@ -10777,10 +10972,47 @@ export interface operations {
             500: components["responses"]["Error500"];
         };
     };
+    cmdbListComponentInstallations: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentInstallationListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     cmdbInstallComponent: {
         parameters: {
             query?: never;
             header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
                 /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
                 "X-CSRF-Token": components["parameters"]["CSRF"];
@@ -12724,6 +12956,273 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbAssetObservationPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListComponentExpectations: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentExpectationListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListComponentRealizations: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentRealizationListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbCreateComponentRealization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbComponentRealizationCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentRealizationResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbCloseComponentRealization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+                realizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbComponentRealizationClose"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentRealizationResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListPhysicalSlots: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPhysicalSlotListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbCreatePhysicalSlot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPhysicalSlotCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPhysicalSlotResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbRemoveComponent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbInstallationClose"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbComponentInstallationResponse"];
                 };
             };
             400: components["responses"]["Error400"];

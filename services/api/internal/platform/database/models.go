@@ -74,6 +74,46 @@ type CmdbCommandReceipt struct {
 	OwnerScope     pgtype.UUID
 }
 
+type CmdbComponentInstallation struct {
+	PeriodID       uuid.UUID
+	InstallationID uuid.UUID
+	TenantID       uuid.UUID
+	AssetID        uuid.UUID
+	ComponentID    uuid.UUID
+	SlotID         uuid.UUID
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Revision       int32
+	Reason         string
+	EvidenceRef    string
+}
+
+type CmdbComponentRealization struct {
+	RealizationID uuid.UUID
+	TenantID      uuid.UUID
+	AssetID       uuid.UUID
+	ExpectationID uuid.UUID
+	ComponentID   uuid.UUID
+	CreatedBy     uuid.UUID
+	Reason        string
+}
+
+type CmdbComponentRealizationPeriod struct {
+	PeriodID      uuid.UUID
+	TenantID      uuid.UUID
+	RealizationID uuid.UUID
+	ComponentID   uuid.UUID
+	ExpectationID uuid.UUID
+	ValidFrom     pgtype.Timestamptz
+	ValidTo       pgtype.Timestamptz
+	RecordedFrom  pgtype.Timestamptz
+	RecordedTo    pgtype.Timestamptz
+	FactState     string
+	Provenance    []byte
+}
+
 type CmdbComponentTemplate struct {
 	ModelRevisionID          uuid.UUID
 	TemplatePath             string
@@ -193,6 +233,19 @@ type CmdbHardwareComponentPeriod struct {
 	ValidTo         pgtype.Timestamptz
 	RecordedFrom    pgtype.Timestamptz
 	RecordedTo      pgtype.Timestamptz
+}
+
+type CmdbHardwareSlot struct {
+	TenantID                uuid.UUID
+	CiID                    uuid.UUID
+	RootAssetID             uuid.UUID
+	ParentCiID              uuid.UUID
+	SlotName                string
+	SlotType                string
+	Position                string
+	SupportedComponentTypes []string
+	Provenance              []byte
+	CreatedAt               pgtype.Timestamptz
 }
 
 type CmdbIdentityCandidate struct {
