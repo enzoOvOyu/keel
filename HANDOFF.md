@@ -348,3 +348,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 后续边界：Expected→实际 Component 的显式 realization、物理 Slot/installation 与 Host 迁移、嵌套组件、MIG/GI/CI 动态资源、其余字段调解、可信外部适配器登记及消费者固定 Revision/Release 事实投影仍待后续步骤。当前命令明确拒绝用物理 inventory 绕过这些领域边界；不会把模板当实物。当前观察列表覆盖直接 Host inventory 及其已知物理组件的 UNKNOWN 等证据。
 - 规范同步至已有 Backend/API/DB/Asset360 UX/API Inventory/permission catalog；对用户已有改动的三个文件只提交本次新增段落/权限行，其余用户改动保留。
 - 隔离浏览器 API/Vite 进程与测试数据库已清理，未影响现有 5174/8082 开发服务。
+
+### 2026-11-10 — CMDB 二级导航与真实查询工作区
+
+- 阅读用户指定的 `CMDB-DOMAIN-AND-BACKEND-SUMMARY.md`：文件明确是 Navigation Only；资产规则落实到其指向的 ASSET-AND-MODEL-RULES、Canonical Model、数据库/身份/时态/权威/API/Query/UX 规范，不在 Summary 复制规则。
+- Sidebar 增加 CMDB 二级菜单：资产总览、资产清单、型号目录、关系与位置；`/cmdb` 转到 `/cmdb/overview`。既有 `/cmdb/assets`、`/cmdb/assets/:assetId`、型号路由保留，详情选择父级菜单。使用共享 Radix Collapsible/Sidebar/DropdownMenu，支持图标折叠、键盘、移动端选中关闭。
+- 总览读取当前项目已授权资产，按 updated_at desc 展示最多 8 条；无虚构总数/GPU/健康指标。关系工作区目前只呈现真实 component_of，含当前项目设备搜索、服务端事实状态过滤、valid/known-time、URL 恢复、游标、授权 CI 名称、来源证据、加载/空/错误/重试。端口连接和机柜位置明确尚未开放，不冒充完整关系模块。
+- 既有 `GET /cmdb/ci/{ciId}/relationships` 增加可选 fact_state，过滤先于分页并绑定游标；仍检查当前组件/父级/Host 权限。无数据库 schema 变更；开发库保持 17。生成 Go/TS 客户端与漂移、契约编译/校验、vet、目标 ESLint、TS/生产构建通过（保留既有 bundle 提示）。
+- 空库 CMDB 集成通过，新增事实状态过滤、非法状态和跨租户断言。真实浏览器通过总览→设备关系→事实过滤→历史获知时间→刷新恢复→资产 360→折叠菜单型号目录→移动导航，总览 390px 无页面溢出，桌面视觉核对通过；原资产/型号绑定浏览器用例两项回归通过。测试数据通过真实 CMDB API 建立。
+- 已部署 keel-v2-dev，前端继续 5174，后端 readiness 检查通过。用户已有文档改动保留；仅提交本次 UX 规范追加段落。此切片是主计划 P4 的增量，不代表主计划 P3/P4 或 GPU 路线全部完成。
+- 下一领域切片为 Expected→实际 Component 的显式 realization；当前契约已有读取对象，但缺少独立关联/解除命令与资产级 Expected 对账入口，需先补齐既有 OpenAPI，再实现数量/型号/父级/时态约束及 UI。槽位安装、MIG、IPAM、固定 Revision/消费者仍按既定后续顺序，不列为本次完成项。

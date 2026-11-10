@@ -1,3 +1,4 @@
+import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -119,33 +120,36 @@ function Navigation() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            {planned.map(([key, path, Icon]) => (
-              <SidebarMenuItem key={path}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === path ||
-                    ((path === "/projects" || path === "/cmdb") &&
-                      pathname.startsWith(path + "/"))
-                  }
-                  tooltip={{
-                    children:
-                      path === "/projects"
-                        ? t(key)
-                        : t(key) + " · " + t("p1.phaseLater"),
-                    hidden: isMobile,
-                  }}
-                >
-                  <Link to={path} onClick={() => setOpenMobile(false)}>
-                    <Icon />
-                    <span>{t(key)}</span>
-                    {path !== "/projects" && (
-                      <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
-                    )}
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {planned.map(([key, path, Icon]) =>
+              key === "cmdb" ? (
+                <CMDBNavigation key={path} />
+              ) : (
+                <SidebarMenuItem key={path}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={
+                      pathname === path ||
+                      (path === "/projects" && pathname.startsWith(path + "/"))
+                    }
+                    tooltip={{
+                      children:
+                        path === "/projects"
+                          ? t(key)
+                          : t(key) + " · " + t("p1.phaseLater"),
+                      hidden: isMobile,
+                    }}
+                  >
+                    <Link to={path} onClick={() => setOpenMobile(false)}>
+                      <Icon />
+                      <span>{t(key)}</span>
+                      {path !== "/projects" && (
+                        <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
+                      )}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ),
+            )}
           </SidebarMenu>
         </SidebarGroup>
         {[

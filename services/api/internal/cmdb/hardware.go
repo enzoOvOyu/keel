@@ -113,7 +113,11 @@ func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) 
 	if e != nil {
 		return e
 	}
-	cursor, binding, limit, e := catalogCursor(r, "hardware-rel:"+id.String()+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
+	state := r.URL.Query().Get("fact_state")
+	if state != "" && state != "planned" && state != "expected" && state != "observed" && state != "verified" {
+		return iam.Invalid
+	}
+	cursor, binding, limit, e := catalogCursor(r, "hardware-rel:"+id.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
 		return e
 	}
@@ -127,7 +131,7 @@ func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) 
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.ci_id AND `+visibleCI+`)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.parent_ci_id AND `+visibleCI+`)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.root_asset_id AND `+directVisibleCI+`)
- ORDER BY p.period_id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1)
+ AND ($11='' OR p.fact_state=$11) ORDER BY p.period_id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1, state)
 	if e != nil {
 		return e
 	}

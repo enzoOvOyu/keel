@@ -1,3 +1,5 @@
+import { CMDBOverview } from "./features/cmdb/Overview";
+import { Relationships } from "./features/cmdb/Relationships";
 import { ModelCatalog, ModelDetail } from "./features/cmdb/Catalog";
 import { Assets } from "./features/cmdb/Assets";
 import { AssetDetail } from "./features/cmdb/Detail";
@@ -68,7 +70,12 @@ export function App() {
     <Workspace>
       <Routes>
         <Route path="/" element={<Overview />} />
-        <Route path="/cmdb" element={<Navigate to="/cmdb/assets" replace />} />
+        <Route
+          path="/cmdb"
+          element={<Navigate to="/cmdb/overview" replace />}
+        />
+        <Route path="/cmdb/overview" element={<CMDBOverview />} />
+        <Route path="/cmdb/relationships" element={<Relationships />} />
         <Route path="/cmdb/models" element={<ModelCatalog />} />
         <Route path="/cmdb/models/:modelId" element={<ModelDetail />} />
         <Route path="/cmdb/assets" element={<Assets />} />

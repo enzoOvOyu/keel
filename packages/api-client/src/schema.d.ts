@@ -11554,6 +11554,8 @@ export interface operations {
     cmdbGetCIRelationshipsAsOf: {
         parameters: {
             query?: {
+                /** @description Filter server-side by fact state; omission returns all authorized relationships. */
+                fact_state?: components["schemas"]["CmdbFactState"];
                 valid_at?: string;
                 known_at?: string;
                 cursor?: components["parameters"]["Cursor"];

@@ -421,6 +421,19 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if len(rels["items"].([]any)) != 1 {
 		t.Fatal("component relationship missing")
 	}
+	for _, state := range []string{"planned", "expected", "verified"} {
+		filtered := call(owner, "GET", "/cmdb/ci/"+gpu1.String()+"/relationships?fact_state="+state, nil, "", 0, 200)
+		if len(filtered["items"].([]any)) != 0 {
+			t.Fatal("relationship fact filter ignored")
+		}
+	}
+	observedRelationships := call(owner, "GET", "/cmdb/ci/"+gpu1.String()+"/relationships?fact_state=observed", nil, "", 0, 200)
+	if len(observedRelationships["items"].([]any)) != 1 {
+		t.Fatal("observed containment missing")
+	}
+	call(owner, "GET", "/cmdb/ci/"+gpu1.String()+"/relationships?fact_state=bogus", nil, "", 0, 400)
+	call(foreign, "GET", "/cmdb/ci/"+gpu1.String()+"/relationships?fact_state=observed", nil, "", 0, 404)
+
 	if _, e := pool.Exec(ctx, `UPDATE cmdb.hardware_component_period SET parent_ci_id=$2 WHERE period_id=$1`, period, host1); e == nil {
 		t.Fatal("hardware history mutable")
 	}

@@ -47,7 +47,11 @@ test("CMDB planned identity, assignment, edit and scoped inventory", async ({
     }),
   ).toBeVisible();
   await expect(page).toHaveURL(assetURL);
-  await page.getByRole("link", { name: "资产清单", exact: true }).click();
+  await page
+    .locator("main")
+    .last()
+    .getByRole("link", { name: "资产清单", exact: true })
+    .click();
   await page
     .getByRole("row")
     .filter({ has: page.getByRole("link", { name: renamed, exact: true }) })

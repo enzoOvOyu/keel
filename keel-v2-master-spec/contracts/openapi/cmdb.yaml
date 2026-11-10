@@ -2828,6 +2828,11 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - name: fact_state
+          in: query
+          description: Filter server-side by fact state; omission returns all authorized relationships.
+          schema:
+            $ref: '#/components/schemas/CmdbFactState'
         - name: ciId
           in: path
           required: true

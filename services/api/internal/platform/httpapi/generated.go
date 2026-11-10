@@ -7580,10 +7580,12 @@ type CmdbCloseCIProjectAssignmentParams struct {
 
 // CmdbGetCIRelationshipsAsOfParams defines parameters for CmdbGetCIRelationshipsAsOf.
 type CmdbGetCIRelationshipsAsOfParams struct {
-	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
-	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
-	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
+	// FactState Filter server-side by fact state; omission returns all authorized relationships.
+	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -16484,6 +16486,19 @@ func (siw *ServerInterfaceWrapper) CmdbGetCIRelationshipsAsOf(w http.ResponseWri
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CmdbGetCIRelationshipsAsOfParams
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "valid_at" -------------
 

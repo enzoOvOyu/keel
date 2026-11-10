@@ -6003,10 +6003,12 @@ type CmdbCloseCIProjectAssignmentParams struct {
 
 // CmdbGetCIRelationshipsAsOfParams defines parameters for CmdbGetCIRelationshipsAsOf.
 type CmdbGetCIRelationshipsAsOfParams struct {
-	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
-	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
-	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
+	// FactState Filter server-side by fact state; omission returns all authorized relationships.
+	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -12672,6 +12674,18 @@ func NewCmdbGetCIRelationshipsAsOfRequest(server string, ciId openapi_types.UUID
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.FactState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fact_state", *params.FactState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.ValidAt != nil {
 
