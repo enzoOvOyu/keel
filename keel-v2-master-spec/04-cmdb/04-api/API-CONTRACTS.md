@@ -334,3 +334,7 @@ Current UI and usable role baseline target project/deployment address spaces. Te
 Existing POST /cmdb/revisions and GET /cmdb/revisions/{revisionId} now capture/read the immutable manifest. Scope comes from authenticated tenant and checked project/deployment grants. No Release endpoint is simulated; three consumer projection endpoints retain their published Release preconditions for later integration.
 GET /cmdb/cables/{id} supports fact_state/valid_at/known_at; PUT on the same path records/corrects planned or observed specifications using asset If-Match, idempotency and evidence. Returned cable profiles include optional temporal fields, revision and part_number. Missing profile returns CABLE_PROFILE_NOT_FOUND; no observed profile silently substitutes planning when a fact layer was requested.
 GET /cmdb/search implements authorized CI/name/identifier/model search with cursor pagination. Asset list search additionally maps interface MAC/component aliases to their current root asset, keeping MAC off the Asset identity.
+
+### 批量型号绑定实现补充（2026-11-10）
+
+`POST /api/v1/cmdb/assets/model-bindings/bulk`：权威请求为 OpenAPI `CmdbBulkModelBindingCreate`，包含 `model_revision_id`、可选 `reason`、1–200 项 `asset_id/revision`。使用 Idempotency-Key；每项 revision 是该资产的乐观锁版本。授权失败拒绝请求；预期领域/版本冲突按项返回 `CmdbBulkResult`，成功项保留，失败项不产生绑定。重试失败项前重新读取资产版本，使用新的请求幂等键；原请求同键重放返回原批次结果。每项沿用单资产绑定、预期结构、事实历史与事件规则；未知内部错误整批回滚。

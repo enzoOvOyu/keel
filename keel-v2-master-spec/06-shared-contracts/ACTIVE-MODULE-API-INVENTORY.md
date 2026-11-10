@@ -337,3 +337,7 @@ Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, 
 
 ### CMDB implemented runtime increment — fixed Revision, cable profiles, search
 POST /cmdb/revisions; GET /cmdb/revisions/{revisionId}; GET/PUT /cmdb/cables/{id}; GET /cmdb/search. Cable read adds explicit fact/time selectors, cable write uses root asset revision and evidence. Consumer Release-bound projection operations remain dependent on the published Release service; do not equate manifest availability with three-consumer integration acceptance.
+
+### CMDB 批量型号绑定（2026-11-10）
+
+- `POST /api/v1/cmdb/assets/model-bindings/bulk` / `cmdbBulkBindAssetModels`：明确 Revision 模板与逐资产乐观锁版本，Idempotency-Key，按项成功/冲突结果；权限和领域规则沿用单资产绑定。OpenAPI 是字段来源，Go/TypeScript 生成和漂移已验证。

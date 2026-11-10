@@ -3782,6 +3782,16 @@ type CmdbBulkItemResult struct {
 // CmdbBulkItemResultStatus defines model for CmdbBulkItemResult.Status.
 type CmdbBulkItemResultStatus string
 
+// CmdbBulkModelBindingCreate defines model for CmdbBulkModelBindingCreate.
+type CmdbBulkModelBindingCreate struct {
+	Items []struct {
+		AssetId  openapi_types.UUID `json:"asset_id"`
+		Revision int                `json:"revision"`
+	} `json:"items"`
+	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+	Reason          *string            `json:"reason,omitempty"`
+}
+
 // CmdbBulkResult defines model for CmdbBulkResult.
 type CmdbBulkResult struct {
 	AcceptedCount  int                  `json:"accepted_count"`
@@ -6648,6 +6658,17 @@ type CmdbBulkUpdateAssetsParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbBulkBindAssetModelsParams defines parameters for CmdbBulkBindAssetModels.
+type CmdbBulkBindAssetModelsParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbGetAssetParams defines parameters for CmdbGetAsset.
 type CmdbGetAssetParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -7633,6 +7654,9 @@ type CmdbCreateAssetJSONRequestBody = CmdbAssetCreate
 
 // CmdbBulkUpdateAssetsJSONRequestBody defines body for CmdbBulkUpdateAssets for application/json ContentType.
 type CmdbBulkUpdateAssetsJSONRequestBody = CmdbAssetBulkUpdate
+
+// CmdbBulkBindAssetModelsJSONRequestBody defines body for CmdbBulkBindAssetModels for application/json ContentType.
+type CmdbBulkBindAssetModelsJSONRequestBody = CmdbBulkModelBindingCreate
 
 // CmdbUpdateAssetJSONRequestBody defines body for CmdbUpdateAsset for application/json ContentType.
 type CmdbUpdateAssetJSONRequestBody = CmdbAssetPatch
@@ -9322,6 +9346,24 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/assets/bulk-update (the `CmdbBulkUpdateAssets` operationId).
 	CmdbBulkUpdateAssets(ctx context.Context, params *CmdbBulkUpdateAssetsParams, body CmdbBulkUpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbBulkBindAssetModelsWithBody 批量绑定精确型号版本 / Bind one model revision to selected assets
+	//
+	// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+	CmdbBulkBindAssetModelsWithBody(ctx context.Context, params *CmdbBulkBindAssetModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbBulkBindAssetModels 批量绑定精确型号版本 / Bind one model revision to selected assets
+	//
+	// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+	CmdbBulkBindAssetModels(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetAsset 获取资产 / Get asset
 	//
 	// Corresponds with GET /cmdb/assets/{assetId} (the `CmdbGetAsset` operationId).
@@ -10373,6 +10415,44 @@ func (c *Client) CmdbBulkUpdateAssetsWithBody(ctx context.Context, params *CmdbB
 // Corresponds with POST /cmdb/assets/bulk-update (the `CmdbBulkUpdateAssets` operationId).
 func (c *Client) CmdbBulkUpdateAssets(ctx context.Context, params *CmdbBulkUpdateAssetsParams, body CmdbBulkUpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbBulkUpdateAssetsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkBindAssetModelsWithBody 批量绑定精确型号版本 / Bind one model revision to selected assets
+//
+// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+func (c *Client) CmdbBulkBindAssetModelsWithBody(ctx context.Context, params *CmdbBulkBindAssetModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkBindAssetModelsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkBindAssetModels 批量绑定精确型号版本 / Bind one model revision to selected assets
+//
+// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+func (c *Client) CmdbBulkBindAssetModels(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkBindAssetModelsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13005,6 +13085,79 @@ func NewCmdbBulkUpdateAssetsRequestWithBody(server string, params *CmdbBulkUpdat
 	}
 
 	operationPath := fmt.Sprintf("/cmdb/assets/bulk-update")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		if params.XRequestID != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbBulkBindAssetModelsRequest calls the generic CmdbBulkBindAssetModels builder with application/json body
+func NewCmdbBulkBindAssetModelsRequest(server string, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbBulkBindAssetModelsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbBulkBindAssetModelsRequestWithBody constructs an http.Request for the CmdbBulkBindAssetModels method, with any body, and a specified content type
+func NewCmdbBulkBindAssetModelsRequestWithBody(server string, params *CmdbBulkBindAssetModelsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/model-bindings/bulk")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -21342,6 +21495,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/assets/bulk-update (the `CmdbBulkUpdateAssets` operationId).
 	CmdbBulkUpdateAssetsWithResponse(ctx context.Context, params *CmdbBulkUpdateAssetsParams, body CmdbBulkUpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkUpdateAssetsResponse, error)
 
+	// CmdbBulkBindAssetModelsWithBodyWithResponse 批量绑定精确型号版本 / Bind one model revision to selected assets
+	//
+	// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+	CmdbBulkBindAssetModelsWithBodyWithResponse(ctx context.Context, params *CmdbBulkBindAssetModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkBindAssetModelsResponse, error)
+
+	// CmdbBulkBindAssetModelsWithResponse 批量绑定精确型号版本 / Bind one model revision to selected assets
+	//
+	// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+	CmdbBulkBindAssetModelsWithResponse(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkBindAssetModelsResponse, error)
+
 	// CmdbGetAssetWithResponse 获取资产 / Get asset
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -22731,6 +22902,96 @@ func (r CmdbBulkUpdateAssetsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbBulkUpdateAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbBulkBindAssetModelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbBulkResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON200() *CmdbBulkResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbBulkBindAssetModelsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbBulkBindAssetModelsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbBulkBindAssetModelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbBulkBindAssetModelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbBulkBindAssetModelsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -32394,6 +32655,36 @@ func (c *ClientWithResponses) CmdbBulkUpdateAssetsWithResponse(ctx context.Conte
 	return ParseCmdbBulkUpdateAssetsResponse(rsp)
 }
 
+// CmdbBulkBindAssetModelsWithBodyWithResponse 批量绑定精确型号版本 / Bind one model revision to selected assets
+//
+// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+func (c *ClientWithResponses) CmdbBulkBindAssetModelsWithBodyWithResponse(ctx context.Context, params *CmdbBulkBindAssetModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkBindAssetModelsResponse, error) {
+	rsp, err := c.CmdbBulkBindAssetModelsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkBindAssetModelsResponse(rsp)
+}
+
+// CmdbBulkBindAssetModelsWithResponse 批量绑定精确型号版本 / Bind one model revision to selected assets
+//
+// Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
+func (c *ClientWithResponses) CmdbBulkBindAssetModelsWithResponse(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkBindAssetModelsResponse, error) {
+	rsp, err := c.CmdbBulkBindAssetModels(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkBindAssetModelsResponse(rsp)
+}
+
 // CmdbGetAssetWithResponse 获取资产 / Get asset
 //
 // Returns a wrapper object for the known response body format(s).
@@ -34584,6 +34875,81 @@ func ParseCmdbBulkUpdateAssetsResponse(rsp *http.Response) (*CmdbBulkUpdateAsset
 			headers.XRequestID = &value
 		}
 		response.Headers202 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbBulkBindAssetModelsResponse parses an HTTP response from a CmdbBulkBindAssetModelsWithResponse call
+func ParseCmdbBulkBindAssetModelsResponse(rsp *http.Response) (*CmdbBulkBindAssetModelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbBulkBindAssetModelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbBulkResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

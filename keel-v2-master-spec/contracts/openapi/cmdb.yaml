@@ -5953,6 +5953,46 @@ paths:
         prefix views.
       security:
       - sessionCookie: []
+  /cmdb/assets/model-bindings/bulk:
+    post:
+      operationId: cmdbBulkBindAssetModels
+      summary: 批量绑定精确型号版本 / Bind one model revision to selected assets
+      description: Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+      tags: [Assets]
+      security: [{sessionCookie: []}]
+      x-permission-code: cmdb.assets.update
+      x-scope: tenant/project
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CSRF"
+        - $ref: "#/components/parameters/XRequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CmdbBulkModelBindingCreate"
+      responses:
+        "200":
+          description: Completed batch with explicit per-item results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmdbBulkResult"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
 components:
   securitySchemes:
     sessionCookie:
@@ -15031,6 +15071,31 @@ components:
           - mounting_width_inches
       required:
       - data
+    CmdbBulkModelBindingCreate:
+      type: object
+      additionalProperties: false
+      required: [model_revision_id, items]
+      properties:
+        model_revision_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [asset_id, revision]
+            properties:
+              asset_id:
+                type: string
+                format: uuid
+              revision:
+                type: integer
+                minimum: 1
   responses:
     Error400:
       description: Invalid request

@@ -3337,6 +3337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cmdb/assets/model-bindings/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量绑定精确型号版本 / Bind one model revision to selected assets
+         * @description Synchronous bounded batch using existing per-asset model-binding rules. Authorize all targets before writing; each item's optimistic/domain failure rolls back that item and returns its result. Successful item facts, events and the batch idempotency receipt commit together. No implicit model upgrade or physical component creation.
+         */
+        post: operations["cmdbBulkBindAssetModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6853,6 +6873,16 @@ export interface components {
                 usable_depth_mm: number | null;
                 mounting_width_inches: number | null;
             };
+        };
+        CmdbBulkModelBindingCreate: {
+            /** Format: uuid */
+            model_revision_id: string;
+            reason?: string;
+            items: {
+                /** Format: uuid */
+                asset_id: string;
+                revision: number;
+            }[];
         };
     };
     responses: {
@@ -14293,6 +14323,43 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbBulkBindAssetModels: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbBulkModelBindingCreate"];
+            };
+        };
+        responses: {
+            /** @description Completed batch with explicit per-item results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbBulkResult"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
             422: components["responses"]["Error422"];
             500: components["responses"]["Error500"];
         };

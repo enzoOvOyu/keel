@@ -350,6 +350,41 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci WHERE ci_id IN(SELECT expectation_id FROM cmdb.expected_component WHERE asset_id=$1)`, bindID).Scan(&physical); err != nil || expected != 1 || physical != 0 {
 		t.Fatal("expected structure created physical CIs or duplicated on replay")
 	}
+
+	additionalBoundAssets := 0
+	t.Run("BulkModelBinding", func(t *testing.T) {
+		good := call(owner, "POST", "/cmdb/assets", body, "bulk-good", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		stale := call(owner, "POST", "/cmdb/assets", body, "bulk-stale", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		call(owner, "PATCH", "/cmdb/assets/"+stale, map[string]any{"display_name": "Changed after selection"}, "", 1, 200)
+		items := []any{map[string]any{"asset_id": good, "revision": 1}, map[string]any{"asset_id": stale, "revision": 1}}
+		for i := 2; i < 64; i++ {
+			extra := call(owner, "POST", "/cmdb/assets", body, fmt.Sprintf("bulk-scale-%d", i), 0, 201)["data"].(map[string]any)["ci_id"].(string)
+			items = append(items, map[string]any{"asset_id": extra, "revision": 1})
+		}
+		batch := map[string]any{"model_revision_id": revisionID, "items": items}
+		out := call(owner, "POST", "/cmdb/assets/model-bindings/bulk", batch, "bulk-bind", 0, 200)
+		if out["succeeded_count"] != float64(63) || out["failed_count"] != float64(1) {
+			t.Fatal("bulk result lost item failure", out)
+		}
+		replay := call(owner, "POST", "/cmdb/assets/model-bindings/bulk", batch, "bulk-bind", 0, 200)
+		if replay["batch_id"] != out["batch_id"] {
+			t.Fatal("batch retry duplicated work")
+		}
+		var count int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.model_binding WHERE asset_id=$1`, good).Scan(&count); e != nil || count != 1 {
+			t.Fatal("bulk replay duplicated binding", e)
+		}
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.model_binding WHERE asset_id=$1`, stale).Scan(&count); e != nil || count != 0 {
+			t.Fatal("failed item left facts", e)
+		}
+		batch["items"] = []any{map[string]any{"asset_id": stale, "revision": 2}}
+		retry := call(owner, "POST", "/cmdb/assets/model-bindings/bulk", batch, "bulk-retry-failed", 0, 200)
+		if retry["succeeded_count"] != float64(1) {
+			t.Fatal("failed item recovery failed")
+		}
+		call(peer, "POST", "/cmdb/assets/model-bindings/bulk", batch, "bulk-unauthorized", 0, 404)
+		additionalBoundAssets = 64
+	})
 	call(owner, "POST", revisionPath+"/transitions", map[string]any{"action": "deprecate", "confirmed": true}, "deprecate-1", publishedTag, 200)
 	call(owner, "POST", "/cmdb/assets/"+bindID+"/model-binding", bindBody, "bind-deprecated", 2, 422)
 	retained := call(owner, "GET", "/cmdb/assets/"+bindID, nil, "", 0, 200)["data"].(map[string]any)
@@ -414,7 +449,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatal("catalog scope/rows incorrect")
 	}
 	entry := catalog["items"].([]any)[0].(map[string]any)
-	if entry["manufacturer_name"] != "Generic" || entry["asset_count"].(float64) != 1 || entry["revision"].(map[string]any)["model_revision_id"] != nextRevision || entry["variant"].(map[string]any)["name"] != "SXM platform" {
+	if entry["manufacturer_name"] != "Generic" || entry["asset_count"].(float64) != float64(1+additionalBoundAssets) || entry["revision"].(map[string]any)["model_revision_id"] != nextRevision || entry["variant"].(map[string]any)["name"] != "SXM platform" {
 		t.Fatalf("catalog projection lost facts: %v", entry)
 	}
 	peerCatalog := call(peer, "GET", "/cmdb/catalog?model_id="+modelID, nil, "", 0, 200)

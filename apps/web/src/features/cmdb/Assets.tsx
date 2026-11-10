@@ -1,3 +1,6 @@
+import "./bulk-i18n";
+import { ModelBinding } from "./ModelBinding";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import { GPUIdentitySearch } from "./Hardware";
 import "./catalog-i18n";
 import "./cable-i18n";
@@ -63,6 +66,19 @@ export function Assets() {
   const [create, setCreate] = useState(false);
   const [preview, setPreview] = useState<Asset | null>(null);
   const project = scope.data?.project_id;
+  const selectionScope = [
+    session?.tenant_id,
+    project,
+    scope.data?.deployment_id,
+  ].join(":");
+  const [selection, setSelection] = useState<{
+    scope: string;
+    assets: Record<string, Asset>;
+  }>({ scope: selectionScope, assets: {} });
+  const selected = selection.scope === selectionScope ? selection.assets : {};
+  const chosen = Object.values(selected);
+  const [binding, setBinding] = useState<Asset[]>();
+  const canBind = scope.data?.permissions.includes("cmdb.assets.update");
   const permitted = scope.data?.permissions.includes("cmdb.assets.create");
   const queryText = params.get("q") || "";
   const [draft, setDraft] = useState({ query: queryText, value: queryText });
@@ -129,6 +145,30 @@ export function Assets() {
       ),
   });
   const columns: ColumnDef<Asset>[] = [
+    {
+      id: "selection",
+      header: ({ table }) => (
+        <Checkbox
+          aria-label={t("bulk.selectAll")}
+          checked={
+            table.getIsAllPageRowsSelected()
+              ? true
+              : table.getIsSomePageRowsSelected()
+                ? "indeterminate"
+                : false
+          }
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          aria-label={t("bulk.select", { name: row.original.display_name })}
+          checked={row.getIsSelected()}
+          onClick={(e) => e.stopPropagation()}
+          onCheckedChange={(v) => row.toggleSelected(!!v)}
+        />
+      ),
+    },
     {
       accessorKey: "display_name",
       header: t("cm.name"),
@@ -205,6 +245,32 @@ export function Assets() {
   const table = useReactTable({
     data: query.data?.items || [],
     columns,
+    getRowId: (row) => row.asset_id,
+    state: {
+      rowSelection: Object.fromEntries(
+        Object.keys(selected).map((id) => [id, true]),
+      ),
+    },
+    onRowSelectionChange: (updater) =>
+      setSelection((previous) => {
+        const old = previous.scope === selectionScope ? previous.assets : {};
+        const previousFlags = Object.fromEntries(
+          Object.keys(old).map((id) => [id, true]),
+        );
+        const flags =
+          typeof updater === "function" ? updater(previousFlags) : updater;
+        const current = Object.fromEntries(
+          (query.data?.items || []).map((a) => [a.asset_id, a]),
+        );
+        return {
+          scope: selectionScope,
+          assets: Object.fromEntries(
+            Object.keys(flags)
+              .filter((id) => flags[id] && (old[id] || current[id]))
+              .map((id) => [id, old[id] || current[id]]),
+          ),
+        };
+      }),
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
     manualSorting: true,
@@ -299,6 +365,79 @@ export function Assets() {
             )}
           </div>
           <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+          {chosen.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-surface p-3">
+              <span className="mr-auto text-sm font-medium">
+                {t("bulk.selected", { count: chosen.length })}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={
+                  !canBind ||
+                  chosen.length > 200 ||
+                  new Set(chosen.map((a) => a.asset_type)).size > 1
+                }
+                title={
+                  chosen.length > 200
+                    ? t("bulk.limit")
+                    : new Set(chosen.map((a) => a.asset_type)).size > 1
+                      ? t("bulk.sameType")
+                      : undefined
+                }
+                onClick={() => setBinding(chosen)}
+              >
+                {t("bulk.bind")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const fields = [
+                    "asset_id",
+                    "display_name",
+                    "asset_type",
+                    "fact_state",
+                    "lifecycle_state",
+                    "model_revision_id",
+                    "revision",
+                  ] as const;
+                  const escape = (v: unknown) => {
+                    let value = String(v ?? "");
+                    if (/^[=+@-]/.test(value)) value = "'" + value;
+                    return '"' + value.replaceAll('"', '""') + '"';
+                  };
+                  const csv =
+                    "\uFEFF" +
+                    [
+                      fields.join(","),
+                      ...chosen.map((a) =>
+                        fields.map((k) => escape(a[k])).join(","),
+                      ),
+                    ].join("\r\n");
+                  const url = URL.createObjectURL(
+                    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+                  );
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "keel-assets.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                {t("bulk.export")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  setSelection({ scope: selectionScope, assets: {} })
+                }
+              >
+                {t("bulk.clear")}
+              </Button>
+            </div>
+          )}
           {query.isPending ? (
             <div className="space-y-3 rounded-xl border bg-surface p-5">
               {[0, 1, 2, 3, 4].map((i) => (
@@ -387,6 +526,16 @@ export function Assets() {
             </div>
           )}
         </>
+      )}
+      {binding && binding.length > 0 && selection.scope === selectionScope && (
+        <ModelBinding
+          asset={binding[0]}
+          assets={binding}
+          onClose={() => {
+            setBinding(undefined);
+            setSelection({ scope: selectionScope, assets: {} });
+          }}
+        />
       )}
       {create && project && (
         <AssetForm

@@ -456,3 +456,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 浏览器实际发现并修复 URL 导航过渡时旧规划数据可能进入观测表单：事实层立即同步，查询就绪后才允许编辑，且只采用对应事实层数据。没有用规划值冒充观测富化。测试业务只在独立库，不向开发业务库导入演示硬件。
 - 仍未完成：消费者投影的 CMDB 读侧与真实 Release 集成、当前要求中剩余批量/历史交互及必要规则收口、最终有针对性的性能/交付验收。不能把新增清单入口说成 CMDB 整体完成，也不继续使用缺乏逐条验收依据的总体百分比。
 - 本轮已部署 `keel-v2-dev-backend`，开发库 schema 25；8082 readiness 的 database/logs/secrets/storage 全部 available，前端保持现有 0.0.0.0:5174。生成漂移与最终前端构建已通过。
+
+### 2026-11-10 — 同型号资产批量绑定与例外恢复
+
+- 落实本阶段“64 台同型号服务器复用一次模板、单独处理例外”的要求：资产清单增加跨页选择、同类型批量绑定、选择项 CSV 导出，复用原型号目录、预览与共享 Sheet，不增加独立管理页面。选择按租户/项目/部署隔离；批量结果逐台显示，刷新失败项后只重试失败项。
+- 新增 POST /api/v1/cmdb/assets/model-bindings/bulk，输入明确 model_revision_id 与每台 asset_id/revision，1–200 项；返回既有 CmdbBulkResult。全量授权检查、稳定顺序锁定、单项 savepoint、原 applyModelBinding 领域规则与预期结构生成、成功项和批次幂等回执同事务。版本冲突不吞掉其他设备的成功结果；意外数据库错误整批回滚。不新增表或修改 schema，仍为 25。
+- 验证：64 台实际 API 集成中 63 成功/1 过期冲突；重放不重复绑定，失败项无残留，刷新后单项成功，越权拒绝。只运行新增 BulkModelBinding 子测试及必要共享准备，没有重跑整个 GPU 关系测试。Go/TS 契约实际生成与漂移、前端构建和目标 ESLint 通过（保留已有 TanStack/bundle 提示）。独立库真实浏览器走通选择→CSV→模板→部分成功→刷新失败项→重试成功，桌面与移动端通过。
+- 本项不代表型号以外全部批量操作、到货身份登记、消费者 Release 读侧或 CMDB 总体验收完成。型号规则仍由原服务验证；不引入 Fabric IP 分配与 Kickoff 工作流。
+- 已部署 keel-v2-dev-backend；8082 readiness 四项 available，前端沿用 0.0.0.0:5174。用户原有设计文件改动保留，共享 UX/Inventory 只提交本次追加内容。

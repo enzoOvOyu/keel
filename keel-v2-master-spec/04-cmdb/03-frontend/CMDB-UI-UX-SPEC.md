@@ -291,3 +291,7 @@ Asset 360 的“机柜位置”与关系与位置页的机柜查询复用同一�
 The existing Overview offers a compact engineering-fact capture action and exact manifest selected by cmdb_revision_id in the URL. Show effective/knowledge times, key section counts and progressively disclosed checksums/reference links. Clearly distinguish the frozen manifest from the live recent-assets list and from Kickoff Release publication. Only assigned authorized assets enter the capture.
 
 Cable Asset 360 reuses the identity tab for typed specifications, planned/observed selection, source evidence, record/correct Sheet and URL-restored valid/known-time queries. Empty numeric fields remain unknown. Never seed an observed form with stale planning query data during a fact-layer switch. Shared tokens/components, bilingual labels, current scope authorization and browser desktop/mobile acceptance apply. Router, storage_appliance, switch_tray and bmc_or_manager reuse the existing endpoint UI where applicable; no additional product page is created.
+
+### 同型号批量绑定（2026-11-10）
+
+资产清单支持跨页选择，选择随工程上下文隔离；同类型选择可复用现有型号目录/Revision 预览执行批量绑定，首台预览仅为参考，服务端逐台检查。结果明确成功与冲突，保留名称与原因；刷新失败项后仅重试失败项，不能重复提交已成功设备。CSV 导出仅包含当前已授权选择项。复用共享 Checkbox/Table/Sheet，支持中英双语与移动端表格内部滚动。

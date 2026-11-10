@@ -365,6 +365,8 @@ paths:
 
   /ipam/address-domains/{domainId}:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1address-domains~1{domainId}
+  /cmdb/assets/model-bindings/bulk:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1model-bindings~1bulk
 components:
   securitySchemes:
     sessionCookie:
