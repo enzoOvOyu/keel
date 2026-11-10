@@ -803,6 +803,19 @@ function ImportDetail({
           sections.error
         }
       />
+      {!running && data.ai_state !== "available" && (
+        <p role="status" className="text-sm leading-6 text-muted-foreground">
+          {data.ai_state === "disabled"
+            ? w(
+                "AI 语义增强未开启；可继续查看原文、调整字段映射和处理候选。",
+                "AI enrichment is disabled. Review source evidence, adjust field mappings and continue with candidates.",
+              )
+            : w(
+                "AI 语义增强未完整完成；确定性结果已保留，请人工核对待处理项。",
+                "AI enrichment is incomplete. Deterministic results are retained; review the outstanding items manually.",
+              )}
+        </p>
+      )}
       {data.failure && (
         <div
           role="status"
@@ -1077,6 +1090,8 @@ function Evidence({
 }) {
   const w = useWords();
   const [evidence, setEvidence] = useState<string>();
+  const [reference, setReference] =
+    useState<Candidate["content"]["field_evidence"][number]>();
   const data = useQuery({
     queryKey: [...queryKey, "evidence", evidence],
     enabled: !!candidate && !!evidence,
@@ -1094,6 +1109,7 @@ function Evidence({
         if (!open) {
           close();
           setEvidence(undefined);
+          setReference(undefined);
         }
       }}
     >
@@ -1120,9 +1136,12 @@ function Evidence({
               <button
                 key={i}
                 className="block w-full px-4 py-3 text-left hover:bg-muted/40"
-                onClick={() =>
-                  setEvidence(field.project_evidence_ref || undefined)
-                }
+                onClick={() => {
+                  setEvidence(field.project_evidence_ref || undefined);
+                  setReference(
+                    field.source_kind === "knowledge_pack" ? field : undefined,
+                  );
+                }}
               >
                 <span className="text-xs text-muted-foreground">
                   {fieldLabel(field.field_path, w)}
@@ -1135,9 +1154,46 @@ function Evidence({
               </button>
             ))}
           </div>
+          {reference && (
+            <div className="space-y-3 rounded-lg bg-muted/40 p-4">
+              <h3 className="text-sm font-semibold">
+                {String(
+                  reference.resolved_locator.title ||
+                    w("知识来源原文", "Knowledge source excerpt"),
+                )}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {String(reference.resolved_locator.document_version || "")} ·{" "}
+                {reference.resolved_locator.page
+                  ? `${w("页", "Page")} ${String(reference.resolved_locator.page)}`
+                  : String(reference.resolved_locator.section || "")}
+              </p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                {typeof reference.raw_value === "string"
+                  ? reference.raw_value
+                  : JSON.stringify(reference.raw_value)}
+              </p>
+              {typeof reference.resolved_locator.canonical_url === "string" && (
+                <a
+                  href={reference.resolved_locator.canonical_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-primary underline"
+                >
+                  {w("查看官方来源", "Open official reference")} ↗
+                </a>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {w(
+                  "此处保留本次候选引用的原文快照；正式采用前仍需规则校验与人工审核。",
+                  "This is the evidence snapshot cited by this candidate. Deterministic validation and review are still required.",
+                )}
+              </p>
+            </div>
+          )}
           <ErrorNotice error={data.error} />
           {data.isFetching && <Skeleton className="h-24" />}
-          {data.data && (
+          {evidence && data.data && (
             <div className="space-y-3 rounded-lg bg-muted/40 p-4">
               <h3 className="text-sm font-semibold">
                 {w("原始证据", "Original evidence")}

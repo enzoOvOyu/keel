@@ -571,3 +571,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 已部署到 `keel-v2-dev-backend` / 现有前端 5174，增加 `keel-v2-dev-clamav`。保留用户原有未提交设计文档。
 - 当前边界：重试以未完成文件解析为单位，内部复用成功 chunk；`failed_chunk_ids` 的正式提交选择属于步骤 4。未识别/复杂 PDF 结构保留原始证据等待人工或步骤 3，不声称自动理解完成。
 - 下一步：步骤 3——官方知识来源上传/扫描/人工批准、不可变 Knowledge Pack 与受约束 Go SkillRunner；继续保持外部 AI 关闭，先做协议与降级路径。
+
+### 2026-11-10 — Kickoff 第 3 步：知识来源与受约束语义增强（外部 AI 关闭）
+
+- 新增 Admin AI 现有路由的知识来源 Tab：双语/响应式共享组件，上传、扫描、真实原文分页、审核/拒绝/撤回、新修订、Pack 构建/回归结果/激活。浏览器实际验证 1440px 与 390px 上传→扫描→预览→审核；修复后台扫描完成后的原文缓存刷新。导入页明确显示 AI 禁用/不可用，不阻断人工映射。
+- `00031_kickoff_knowledge.sql` 增加平台来源/文本块/不可变 Pack/激活指针/幂等命令、Skill 调用版本记录，以及模型结构化输出能力模式。复用有限 PostgreSQL worker，真实全局任务使用 null tenant/project；无伪造项目。原文存 MinIO，扫描先于解析，批量 COPY，失败/租约/权限撤回正确落状态。来源替代保留旧 Pack 可读；撤回停止检索并清除受影响的激活版本。
+- API 的 Knowledge 操作改为 implemented；补充原文元数据、前置修订和回归结果。预览严格绑定 source_id/source_revision_id。Go/TS/sqlc 已生成并检查漂移。新导入固定 active Pack，旧任务不漂移。其他正式审核/场景/发布仍 contract_only。
+- Go SkillRunner：代码拥有的版本化 prompt、动态封闭字段 Schema、最多 32 个/24KB 证据切片、凭据脱敏、最多一次 Schema 修复、项目/知识证据归属验证、服务端 ID/版本/locator 注入。初始适配器处理不确定资产文档 section，错误或不可用保留确定性结果；型号适用范围不明确时保持人工处理，不混入不相关代际知识。仅 staging/needs_input，正式 Resolver/Validator/CMDB 提交属于步骤 4。
+- 补齐此前缺少的 OpenAI-compatible text Gateway：真实 SecretStore/授权/当前能力版本/允许租户/数据政策/上下文与输出限制、按 tenant/provider 并发及 import token 预算预留、有限 fallback、JSON Schema 校验、纯元数据 usage；拒绝模型工具调用/截断输出，禁用时零请求。能力测试只用合成文本，支持 JSON mode 或本地校验的 JSON text。**当前 server composition 仍明确关闭外部 AI**，未读取生产模型密钥或调用任何外部模型。
+- NVIDIA 下载：`docs/knowledge/nvidia-source-manifest.json` + `var/knowledge-sources/nvidia/`（原文不进 Git）。11 份有效 PDF，共 166,513,024 bytes，含 B300/B200、H100/H200、GB200/GB300、SN5000/SN5610、ConnectX-7、Quantum-2/3、MIG、H100 机房设计、H200 SXM/NVL。另 1 份 LinkX PDF 实际为废弃通知，明确排除。全部下载原文经过 ClamAV；保留官方 URL/解析 URL/hash/版本证据/适用范围/许可。没有把网页链接清单冒充已批准知识。
+- 资料状态必须准确：原文已在工作目录下载、扫描，**尚未上传开发环境 Admin 库、尚未批准/激活**。提供显式下载校验与经过正常认证的批量上传/扫描脚本；不伪造管理员会话或人工审批。未知版本保持未确认；旧版/预发布资料保持真实适用范围。当前 DCGM HTML 未冒充 PDF 或已覆盖来源。
+- 验证：隔离空库迁移到 31；现有导入关键路径含禁用 Skill，知识来源/实际扫描/检索/替代版本/错误 revision/撤回及未知回归集失败通过；Runner 非法 JSON/字段/关系/跨项目或伪造证据/凭据脱敏/超时/一次修复测试通过；Gateway 本地 HTTP 协议、实际数据库授权/政策/旧能力版本/预算/使用量及 synthetic capability fallback 通过。前端 TS/build、目标 lint（保留原有 React Hook Form/TanStack 警告）、全 Go 编译、生成漂移检查通过。协议测试用本地模拟 Provider，绝不代表真实模型质量通过。
+- 保留用户全部原有未提交设计改动。剩余门禁：真实 Provider/模型/Task Routing 配置及对应管理入口、实际 capability acceptance、官方资料上传人工审核及代表性文档质量评估。当前 Provider 页面仍是原有连接配置，不宣称模型/路由管理已开放。下一项可继续步骤 4 确定性聚合核查→CMDB；外部 AI 和 Fabric 分配边界保持关闭。

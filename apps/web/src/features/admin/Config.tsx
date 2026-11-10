@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -27,6 +32,8 @@ import {
   ErrorNotice,
   useSave,
 } from "./common";
+import { KnowledgeSources } from "./Knowledge";
+import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Choice } from "./Choice";
 type Schemas = components["schemas"];
 export function SecretInput({
@@ -67,8 +74,13 @@ export function SecretInput({
   );
 }
 export function Providers({ oidc = false }: { oidc?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const can = useCan();
+  const [search, setSearch] = useSearchParams();
+  const knowledge =
+    !oidc &&
+    search.get("tab") === "knowledge" &&
+    can("platform.ai.knowledge.read");
   const filter = useList();
   const navigate = useNavigate();
   const base = oidc ? "/admin/auth/providers" : "/admin/ai/providers";
@@ -77,6 +89,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
     : "platform.ai.providers.manage";
   const query = useQuery({
     queryKey: ["admin", "provider-list", oidc, filter.q, filter.cursor],
+    enabled: !knowledge,
     queryFn: async () => {
       const params = { query: { q: filter.q, cursor: filter.cursor } };
       return oidc
@@ -90,6 +103,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
         title={t(oidc ? "p1.sso" : "p1.providers")}
         description={t(oidc ? "p1.ssoHelp" : "p1.providersHelp")}
         action={
+          !knowledge &&
           can(permission) && (
             <Button asChild>
               <Link to={base + "/new"}>
@@ -100,62 +114,88 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
           )
         }
       />
-      {!oidc && (
-        <p className="mb-6 border-l-2 border-primary/40 pl-4 text-sm leading-6 text-muted-foreground">
-          {t("p1.aiDeferred")}
-        </p>
+      {!oidc && can("platform.ai.knowledge.read") && (
+        <Tabs
+          value={knowledge ? "knowledge" : "providers"}
+          onValueChange={(v) => setSearch(v === "knowledge" ? { tab: v } : {})}
+          className="mb-6"
+        >
+          <TabsList>
+            <TabsTrigger value="providers">{t("p1.providers")}</TabsTrigger>
+            <TabsTrigger value="knowledge">
+              {i18n.language.startsWith("zh")
+                ? "知识来源"
+                : "Knowledge Sources"}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       )}
-      <Collection<Schemas["Provider"] | Schemas["OIDCProvider"]>
-        query={query}
-        filter={filter}
-        columns={[
-          {
-            header: t("p1.name"),
-            cell: ({ row }) => (
-              <Link
-                className="font-medium hover:text-primary"
-                to={base + "/" + row.original.provider_id}
-              >
-                {row.original.display_name}
-              </Link>
-            ),
-          },
-          {
-            header: t("p1.endpoint"),
-            cell: ({ row }) => (
-              <span className="block max-w-sm truncate text-muted-foreground">
-                {"base_url" in row.original
-                  ? row.original.base_url
-                  : row.original.issuer_url}
-              </span>
-            ),
-          },
-          {
-            header: t("p1.status"),
-            cell: ({ row }) => (
-              <Status value={row.original.enabled ? "enabled" : "configured"} />
-            ),
-          },
-          {
-            header: t("p1.lastTest"),
-            cell: ({ row }) => <DateValue value={row.original.last_test_at} />,
-          },
-          {
-            id: "actions",
-            cell: ({ row }) => (
-              <RowMenu
-                items={[
-                  {
-                    label: t("p1.details"),
-                    onSelect: () =>
-                      navigate(base + "/" + row.original.provider_id),
-                  },
-                ]}
-              />
-            ),
-          },
-        ]}
-      />
+      {knowledge ? (
+        <KnowledgeSources />
+      ) : (
+        <>
+          {!oidc && (
+            <p className="mb-6 border-l-2 border-primary/40 pl-4 text-sm leading-6 text-muted-foreground">
+              {t("p1.aiDeferred")}
+            </p>
+          )}
+          <Collection<Schemas["Provider"] | Schemas["OIDCProvider"]>
+            query={query}
+            filter={filter}
+            columns={[
+              {
+                header: t("p1.name"),
+                cell: ({ row }) => (
+                  <Link
+                    className="font-medium hover:text-primary"
+                    to={base + "/" + row.original.provider_id}
+                  >
+                    {row.original.display_name}
+                  </Link>
+                ),
+              },
+              {
+                header: t("p1.endpoint"),
+                cell: ({ row }) => (
+                  <span className="block max-w-sm truncate text-muted-foreground">
+                    {"base_url" in row.original
+                      ? row.original.base_url
+                      : row.original.issuer_url}
+                  </span>
+                ),
+              },
+              {
+                header: t("p1.status"),
+                cell: ({ row }) => (
+                  <Status
+                    value={row.original.enabled ? "enabled" : "configured"}
+                  />
+                ),
+              },
+              {
+                header: t("p1.lastTest"),
+                cell: ({ row }) => (
+                  <DateValue value={row.original.last_test_at} />
+                ),
+              },
+              {
+                id: "actions",
+                cell: ({ row }) => (
+                  <RowMenu
+                    items={[
+                      {
+                        label: t("p1.details"),
+                        onSelect: () =>
+                          navigate(base + "/" + row.original.provider_id),
+                      },
+                    ]}
+                  />
+                ),
+              },
+            ]}
+          />
+        </>
+      )}
     </>
   );
 }

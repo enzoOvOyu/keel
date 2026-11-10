@@ -1339,18 +1339,24 @@ type KickoffKnowledgeDecision struct {
 
 // KickoffKnowledgePack defines model for KickoffKnowledgePack.
 type KickoffKnowledgePack struct {
-	Active                    bool                      `json:"active"`
-	CanonicalSchemaVersion    string                    `json:"canonical_schema_version"`
-	ContentHash               string                    `json:"content_hash"`
-	CreatedAt                 time.Time                 `json:"created_at"`
-	DisplayName               string                    `json:"display_name"`
-	MappingRevisionIds        []openapi_types.UUID      `json:"mapping_revision_ids"`
-	RegressionDatasetRevision string                    `json:"regression_dataset_revision"`
-	RetrievalConfigRevision   string                    `json:"retrieval_config_revision"`
-	RevisionId                openapi_types.UUID        `json:"revision_id"`
-	RuleRevisionIds           []string                  `json:"rule_revision_ids"`
-	SourceRevisionIds         []openapi_types.UUID      `json:"source_revision_ids"`
-	State                     KickoffKnowledgePackState `json:"state"`
+	Active                    bool                 `json:"active"`
+	CanonicalSchemaVersion    string               `json:"canonical_schema_version"`
+	ContentHash               string               `json:"content_hash"`
+	CreatedAt                 time.Time            `json:"created_at"`
+	DisplayName               string               `json:"display_name"`
+	MappingRevisionIds        []openapi_types.UUID `json:"mapping_revision_ids"`
+	RegressionDatasetRevision string               `json:"regression_dataset_revision"`
+	RegressionResults         *[]struct {
+		Code             string              `json:"code"`
+		Passed           bool                `json:"passed"`
+		Query            *string             `json:"query,omitempty"`
+		SourceRevisionId *openapi_types.UUID `json:"source_revision_id,omitempty"`
+	} `json:"regression_results,omitempty"`
+	RetrievalConfigRevision string                    `json:"retrieval_config_revision"`
+	RevisionId              openapi_types.UUID        `json:"revision_id"`
+	RuleRevisionIds         []string                  `json:"rule_revision_ids"`
+	SourceRevisionIds       []openapi_types.UUID      `json:"source_revision_ids"`
+	State                   KickoffKnowledgePackState `json:"state"`
 }
 
 // KickoffKnowledgePackState defines model for KickoffKnowledgePack.State.
@@ -1376,21 +1382,27 @@ type KickoffKnowledgePackPage struct {
 
 // KickoffKnowledgeSource defines model for KickoffKnowledgeSource.
 type KickoffKnowledgeSource struct {
-	Applicability    string                      `json:"applicability"`
-	CanonicalUrl     string                      `json:"canonical_url"`
-	Checksum         string                      `json:"checksum"`
-	CreatedAt        time.Time                   `json:"created_at"`
-	DocumentVersion  string                      `json:"document_version"`
-	DomainTags       []string                    `json:"domain_tags"`
-	LicenseNote      string                      `json:"license_note"`
-	Publisher        string                      `json:"publisher"`
-	ReviewedAt       *time.Time                  `json:"reviewed_at"`
-	ReviewedBy       *openapi_types.UUID         `json:"reviewed_by"`
-	Revision         int64                       `json:"revision"`
-	SourceId         openapi_types.UUID          `json:"source_id"`
-	SourceRevisionId openapi_types.UUID          `json:"source_revision_id"`
-	State            KickoffKnowledgeSourceState `json:"state"`
-	Title            string                      `json:"title"`
+	Applicability        string                      `json:"applicability"`
+	CanonicalUrl         string                      `json:"canonical_url"`
+	Checksum             string                      `json:"checksum"`
+	CreatedAt            time.Time                   `json:"created_at"`
+	DocumentVersion      string                      `json:"document_version"`
+	DomainTags           []string                    `json:"domain_tags"`
+	FailureCode          *string                     `json:"failure_code,omitempty"`
+	Filename             *string                     `json:"filename,omitempty"`
+	LicenseNote          string                      `json:"license_note"`
+	MimeType             *string                     `json:"mime_type,omitempty"`
+	Publisher            string                      `json:"publisher"`
+	ReviewReason         *string                     `json:"review_reason,omitempty"`
+	ReviewedAt           *time.Time                  `json:"reviewed_at"`
+	ReviewedBy           *openapi_types.UUID         `json:"reviewed_by"`
+	Revision             int64                       `json:"revision"`
+	SizeBytes            *int64                      `json:"size_bytes,omitempty"`
+	SourceId             openapi_types.UUID          `json:"source_id"`
+	SourceRevisionId     openapi_types.UUID          `json:"source_revision_id"`
+	State                KickoffKnowledgeSourceState `json:"state"`
+	SupersedesRevisionId *openapi_types.UUID         `json:"supersedes_revision_id,omitempty"`
+	Title                string                      `json:"title"`
 }
 
 // KickoffKnowledgeSourceState defines model for KickoffKnowledgeSource.State.
@@ -1405,14 +1417,15 @@ type KickoffKnowledgeSourcePage struct {
 
 // KickoffKnowledgeUpload defines model for KickoffKnowledgeUpload.
 type KickoffKnowledgeUpload struct {
-	Applicability   string             `json:"applicability"`
-	CanonicalUrl    string             `json:"canonical_url"`
-	DocumentVersion string             `json:"document_version"`
-	DomainTags      []string           `json:"domain_tags"`
-	File            openapi_types.File `json:"file"`
-	LicenseNote     string             `json:"license_note"`
-	Publisher       string             `json:"publisher"`
-	Title           string             `json:"title"`
+	Applicability        string              `json:"applicability"`
+	CanonicalUrl         string              `json:"canonical_url"`
+	DocumentVersion      string              `json:"document_version"`
+	DomainTags           []string            `json:"domain_tags"`
+	File                 openapi_types.File  `json:"file"`
+	LicenseNote          string              `json:"license_note"`
+	Publisher            string              `json:"publisher"`
+	SupersedesRevisionId *openapi_types.UUID `json:"supersedes_revision_id,omitempty"`
+	Title                string              `json:"title"`
 }
 
 // KickoffLocator defines model for KickoffLocator.

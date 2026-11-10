@@ -11,7 +11,10 @@ import (
 	"keel/services/api/internal/kickoff"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/knowledge"
+	"keel/services/api/internal/kickoff/skill"
 	"keel/services/api/internal/platform/admin"
+	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/platform/database"
 	"keel/services/api/internal/platform/egress"
 	"keel/services/api/internal/platform/httpapi"
@@ -157,9 +160,15 @@ func run() error {
 		scanner = "127.0.0.1:3310"
 	}
 	kickoffService := &kickoff.Service{IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
+	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	kickoffService.Knowledge = knowledgeService
+	kickoffService.Skill = &skill.Runner{Gateway: &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: false}}
+	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
+	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		configuration.Register(mux)
+		knowledgeService.Register(mux)
 		oidc.Register(mux)
 		projects.Register(mux)
 		kickoffService.Register(mux)

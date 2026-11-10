@@ -14,3 +14,5 @@ playwright-report/
 /bin/
 *.swp
 *.swo
+
+/var/knowledge-sources/

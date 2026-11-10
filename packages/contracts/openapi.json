@@ -80,7 +80,7 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -186,7 +186,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3157,7 +3157,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "cursor",
@@ -3226,7 +3226,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.manage",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -3307,7 +3307,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3368,7 +3368,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.manage",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3458,7 +3458,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.publish",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3548,7 +3548,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.manage",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3638,7 +3638,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.publish",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "source_id",
@@ -3728,7 +3728,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "cursor",
@@ -3797,7 +3797,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.manage",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -3878,7 +3878,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [],
         "responses": {
           "200": {
@@ -3929,7 +3929,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "revision_id",
@@ -3990,7 +3990,7 @@
           }
         ],
         "x-permission": "platform.ai.knowledge.publish",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "revision_id",
@@ -25612,6 +25612,35 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "review_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supersedes_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
@@ -25697,6 +25726,10 @@
           "license_note": {
             "type": "string",
             "minLength": 1
+          },
+          "supersedes_revision_id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -25799,6 +25832,32 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "regression_results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "source_revision_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "query": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "passed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "code",
+                "passed"
+              ]
+            }
           }
         },
         "required": [

@@ -373,6 +373,9 @@ func (s *Service) pipelineFailure(ctx context.Context, j jobs.Job, id, file uuid
 	return jobs.ErrYield
 }
 func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	if e := s.enrichImport(ctx, j, id); e != nil {
+		return e
+	}
 	tx, e := s.IAM.Pool.Begin(ctx)
 	if e != nil {
 		return e

@@ -20,6 +20,8 @@ import (
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/knowledge"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/platform/database"
 	"keel/services/api/internal/platform/storage"
@@ -27,11 +29,14 @@ import (
 )
 
 type Service struct {
-	IAM      *iam.Service
-	Projects *project.Service
-	Store    func(context.Context) (storage.ObjectStore, error)
-	Scanner  ingestion.FileScanner
-	Worker   *jobs.Worker
+	Skill        *skill.Runner
+	SkillEnabled bool
+	Knowledge    *knowledge.Service
+	IAM          *iam.Service
+	Projects     *project.Service
+	Store        func(context.Context) (storage.ObjectStore, error)
+	Scanner      ingestion.FileScanner
+	Worker       *jobs.Worker
 }
 
 func failure(code string) error { return &iam.Failure{Status: 409, Code: code, Message: code} }
@@ -59,7 +64,7 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 }
 
 const fileJSON = `jsonb_build_object('source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
-const jobJSON = `jsonb_build_object('import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'ai_state','disabled','created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',0,'enriched',0,'updated',0,'conflicting',0,'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',(SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed'),'skipped',0,'committed',0))`
+const jobJSON = `jsonb_build_object('import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='unavailable') THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',0,'enriched',0,'updated',0,'conflicting',0,'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',(SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed'),'skipped',0,'committed',0))`
 
 func (s *Service) one(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
 	var out json.RawMessage
@@ -380,7 +385,11 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 		if e := tx.QueryRow(r.Context(), `SELECT revision FROM project.project WHERE project_id=$1`, in.ProjectId).Scan(&projectRevision); e != nil {
 			return uuid.Nil, e
 		}
-		versions := map[string]any{"project_revision": projectRevision, "schema_version": "1.0.0", "mapping_revision_ids": maps, "knowledge_pack_revision": nil, "base_cmdb_revision_id": nil, "rule_revision": "kickoff-normalize-v1"}
+		var knowledgeRevision *uuid.UUID
+		if e := tx.QueryRow(r.Context(), `SELECT revision_id FROM platform.knowledge_active WHERE singleton FOR SHARE`).Scan(&knowledgeRevision); e != nil {
+			return uuid.Nil, e
+		}
+		versions := map[string]any{"project_revision": projectRevision, "schema_version": "1.0.0", "mapping_revision_ids": maps, "knowledge_pack_revision": knowledgeRevision, "base_cmdb_revision_id": nil, "rule_revision": "kickoff-normalize-v1"}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,deployment_id,created_by,display_name,mode,versions,source_fingerprint,reprocess_of_import_id,requested_intents) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, id, iam.Current(r).TenantID, in.ProjectId, in.DeploymentId, iam.Current(r).UserID, in.DisplayName, in.Mode, marsh(versions), fingerprint, in.ReprocessOfImportId, marsh(intentsOrEmpty(in.Intents)))
 		if e != nil {
 			return uuid.Nil, e

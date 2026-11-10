@@ -11,6 +11,7 @@ import (
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
 	"keel/services/api/internal/platform/storage"
 	"keel/services/api/internal/project"
 	"mime/multipart"
@@ -66,7 +67,7 @@ func TestIngestionLifecycle(t *testing.T) {
 	}()
 	identity := &iam.Service{Pool: pool}
 	projects := &project.Service{IAM: identity}
-	svc := &Service{IAM: identity, Projects: projects, Store: func(context.Context) (storage.ObjectStore, error) { return store, nil }, Scanner: ingestion.ClamAV{Address: "127.0.0.1:3310"}}
+	svc := &Service{Skill: &skill.Runner{Gateway: skill.DisabledGateway{}}, IAM: identity, Projects: projects, Store: func(context.Context) (storage.ObjectStore, error) { return store, nil }, Scanner: ingestion.ClamAV{Address: "127.0.0.1:3310"}}
 	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second}
 	worker.Handlers = map[string]jobs.Handler{"import": svc.HandleImport}
 	svc.Worker = worker

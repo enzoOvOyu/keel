@@ -1918,7 +1918,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: cursor
           in: query
@@ -1965,7 +1965,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.manage
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -2017,7 +2017,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -2058,7 +2058,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.manage
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -2118,7 +2118,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.publish
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -2178,7 +2178,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.manage
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -2238,7 +2238,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.publish
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -2296,7 +2296,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: cursor
           in: query
@@ -2343,7 +2343,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.manage
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -2395,7 +2395,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters: []
       responses:
         "200":
@@ -2428,7 +2428,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: revision_id
           in: path
@@ -2469,7 +2469,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.publish
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: revision_id
           in: path
@@ -2527,7 +2527,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: kickoff.scenario.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: scenarioKey
           in: path
@@ -2596,7 +2596,7 @@ paths:
       security:
         - sessionCookie: []
       x-permission: platform.ai.knowledge.read
-      x-implementation-status: contract_only
+      x-implementation-status: implemented
       parameters:
         - name: source_id
           in: path
@@ -4528,6 +4528,7 @@ components:
         license_note:
           type: string
           minLength: 1
+        supersedes_revision_id: { type: string, format: uuid }
       required:
         - file
         - title
@@ -4620,6 +4621,12 @@ components:
         created_at:
           type: string
           format: date-time
+        filename: { "type": "string" }
+        mime_type: { "type": "string" }
+        size_bytes: { "type": "integer", "format": "int64" }
+        failure_code: { "type": ["string", "null"] }
+        review_reason: { "type": ["string", "null"] }
+        supersedes_revision_id: { "type": ["string", "null"], "format": "uuid" }
       required:
         - source_id
         - source_revision_id
@@ -4746,6 +4753,17 @@ components:
         created_at:
           type: string
           format: date-time
+        regression_results:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              source_revision_id: { type: string, format: uuid }
+              query: { type: string }
+              code: { type: string }
+              passed: { type: boolean }
+            required: [code, passed]
       required:
         - revision_id
         - display_name

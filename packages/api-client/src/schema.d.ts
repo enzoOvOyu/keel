@@ -5185,6 +5185,14 @@ export interface components {
             reviewed_at: string | null;
             /** Format: date-time */
             created_at: string;
+            filename?: string;
+            mime_type?: string;
+            /** Format: int64 */
+            size_bytes?: number;
+            failure_code?: string | null;
+            review_reason?: string | null;
+            /** Format: uuid */
+            supersedes_revision_id?: string | null;
         };
         KickoffKnowledgeSourcePage: {
             items: components["schemas"]["KickoffKnowledgeSource"][];
@@ -5202,6 +5210,8 @@ export interface components {
             applicability: string;
             domain_tags: string[];
             license_note: string;
+            /** Format: uuid */
+            supersedes_revision_id?: string;
         };
         KickoffKnowledgeDecision: {
             /** Format: int64 */
@@ -5224,6 +5234,13 @@ export interface components {
             active: boolean;
             /** Format: date-time */
             created_at: string;
+            regression_results?: {
+                /** Format: uuid */
+                source_revision_id?: string;
+                query?: string;
+                code: string;
+                passed: boolean;
+            }[];
         };
         KickoffKnowledgePackPage: {
             items: components["schemas"]["KickoffKnowledgePack"][];

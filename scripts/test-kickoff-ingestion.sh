@@ -8,5 +8,5 @@ cleanup() { docker exec keel-v2-dev-postgres sh -c 'exec dropdb -U "$POSTGRES_US
 trap cleanup EXIT
 export KEEL_TEST_DATABASE="$database"
 (cd services/api && ../../scripts/with-dev-env.py go run ./cmd/migrate)
-(cd services/api && INTEGRATION=1 ../../scripts/with-dev-env.py go test -p 1 ./internal/kickoff/... ./internal/kickoffcontract)
+(cd services/api && INTEGRATION=1 ../../scripts/with-dev-env.py go test -p 1 ./internal/kickoff/... ./internal/kickoffcontract ./internal/platform/aigateway)
 docker exec keel-v2-dev-backend go test ./internal/kickoff/ingestion -run TestDigitalPDFAndNoOCR -count=1

@@ -1091,8 +1091,8 @@ type KickoffImportJob struct {
 
 type KickoffJob struct {
 	JobID           uuid.UUID
-	TenantID        uuid.UUID
-	ProjectID       uuid.UUID
+	TenantID        pgtype.UUID
+	ProjectID       pgtype.UUID
 	Kind            string
 	IdempotencyKey  string
 	Payload         []byte
@@ -1137,6 +1137,24 @@ type KickoffSection struct {
 	Headers          []byte
 	Metadata         []byte
 	RowCount         int32
+}
+
+type KickoffSkillInvocation struct {
+	InvocationID            uuid.UUID
+	ImportID                uuid.UUID
+	SectionID               uuid.UUID
+	NormalizationGeneration int64
+	TaskProfile             string
+	SkillVersion            string
+	PromptVersion           string
+	KnowledgePackRevision   pgtype.UUID
+	ProviderID              pgtype.UUID
+	ModelID                 pgtype.UUID
+	State                   string
+	FailureCode             string
+	Attempts                int32
+	Envelope                []byte
+	CreatedAt               pgtype.Timestamptz
 }
 
 type KickoffSourceDocument struct {
@@ -1184,6 +1202,7 @@ type PlatformAiModel struct {
 	Revision               int64
 	DisplayName            string
 	LastTestAt             pgtype.Timestamptz
+	StructuredOutputMode   string
 }
 
 type PlatformAiProvider struct {
@@ -1258,6 +1277,74 @@ type PlatformAuditEvent struct {
 	AfterSummary  []byte
 	ProjectID     pgtype.UUID
 	DeploymentID  pgtype.UUID
+}
+
+type PlatformKnowledgeActive struct {
+	Singleton  bool
+	RevisionID pgtype.UUID
+}
+
+type PlatformKnowledgeChunk struct {
+	ChunkID          uuid.UUID
+	SourceRevisionID uuid.UUID
+	Ordinal          int32
+	Text             string
+	Page             pgtype.Int4
+	Section          pgtype.Text
+	ContentHash      string
+	SearchVector     interface{}
+}
+
+type PlatformKnowledgeCommand struct {
+	ActorID        uuid.UUID
+	Operation      string
+	IdempotencyKey string
+	RequestHash    string
+	ResourceID     uuid.UUID
+}
+
+type PlatformKnowledgePack struct {
+	RevisionID                uuid.UUID
+	DisplayName               string
+	SourceRevisionIds         []uuid.UUID
+	CanonicalSchemaVersion    string
+	RuleRevisionIds           []string
+	MappingRevisionIds        []uuid.UUID
+	RetrievalConfigRevision   string
+	RegressionDatasetRevision string
+	ContentHash               string
+	State                     string
+	RegressionResults         []byte
+	CreatedBy                 uuid.UUID
+	WorkerJobID               pgtype.UUID
+	CreatedAt                 pgtype.Timestamptz
+}
+
+type PlatformKnowledgeSource struct {
+	SourceID             uuid.UUID
+	SourceRevisionID     uuid.UUID
+	Revision             int64
+	Title                string
+	Publisher            string
+	CanonicalUrl         string
+	DocumentVersion      string
+	Applicability        string
+	DomainTags           []string
+	LicenseNote          string
+	Filename             string
+	MimeType             string
+	ObjectKey            string
+	Checksum             string
+	SizeBytes            int64
+	State                string
+	CreatedBy            uuid.UUID
+	ReviewedBy           pgtype.UUID
+	ReviewedAt           pgtype.Timestamptz
+	ReviewReason         pgtype.Text
+	SupersedesRevisionID pgtype.UUID
+	FailureCode          pgtype.Text
+	WorkerJobID          pgtype.UUID
+	CreatedAt            pgtype.Timestamptz
 }
 
 type PlatformSecretRecord struct {

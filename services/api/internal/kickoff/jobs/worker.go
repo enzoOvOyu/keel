@@ -1,4 +1,4 @@
-// Package jobs 仅运行 Kickoff import/projection；不提供设备执行、任意工作流或公共入队 API。
+// Package jobs 运行 Kickoff 导入/投影及知识资料任务；不提供设备执行、任意工作流或公共入队 API。
 package jobs
 
 import (
@@ -89,7 +89,7 @@ func (w *Worker) Run(ctx context.Context) error {
 		return errors.New("invalid worker bounds")
 	}
 	for k, h := range w.Handlers {
-		if (k != "import" && k != "projection") || h == nil {
+		if (k != "import" && k != "projection" && k != "knowledge_ingest" && k != "knowledge_pack") || h == nil {
 			return errors.New("unsupported job handler")
 		}
 	}
