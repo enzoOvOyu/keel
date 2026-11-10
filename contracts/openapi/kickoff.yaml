@@ -1,12 +1,4913 @@
 openapi: 3.1.0
 info:
-  title: Keel kickoff API
-  version: 0.1.0
-  description: 模块契约预留，业务接口尚未实现 / Reserved; no business endpoints in Phase 0.
+  title: Keel Kickoff API
+  version: 1.0.0
+  description:
+    开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
+    follow in implementation steps.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
   - url: /api/v1
 security: []
-paths: {}
+tags:
+  - name: kickoff
+    description: 工程开局 / Engineering preparation
+paths:
+  /kickoff/overview:
+    get:
+      operationId: kickoffGetOverview
+      summary: kickoffGetOverview / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffOverview"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/files:
+    post:
+      operationId: kickoffUploadFile
+      summary: kickoffUploadFile / 命令
+      description:
+        上传至隔离对象；不绕过扫描，不接受任意 S3 key。/ Upload scoped quarantined bytes; not
+        arbitrary storage references.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffSourceFile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/KickoffFileUpload"
+  /kickoff/files/{fileId}:
+    get:
+      operationId: kickoffGetFile
+      summary: kickoffGetFile / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffSourceFile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports:
+    get:
+      operationId: kickoffListImports
+      summary: kickoffListImports / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImportPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffCreateImport
+      summary: kickoffCreateImport / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffImportCreate"
+  /kickoff/imports/{importId}:
+    get:
+      operationId: kickoffGetImport
+      summary: kickoffGetImport / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/files:
+    get:
+      operationId: kickoffListImportFiles
+      summary: kickoffListImportFiles / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffFilePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/chunks:
+    get:
+      operationId: kickoffListImportChunks
+      summary: kickoffListImportChunks / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffChunkPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/candidates:
+    get:
+      operationId: kickoffListImportCandidates
+      summary: kickoffListImportCandidates / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: review_state
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/KickoffReviewState"
+        - name: issue_group_id
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffCandidatePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/imports/{importId}/start:
+    post:
+      operationId: kickoffStartImport
+      summary: kickoffStartImport / 命令
+      description:
+        异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion;
+        safe cancellation; commit rechecks domain permissions and approved candidates.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffRevisionCommand"
+  /kickoff/imports/{importId}/cancel:
+    post:
+      operationId: kickoffCancelImport
+      summary: kickoffCancelImport / 命令
+      description:
+        异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion;
+        safe cancellation; commit rechecks domain permissions and approved candidates.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffRevisionCommand"
+  /kickoff/imports/{importId}/retry:
+    post:
+      operationId: kickoffRetryImport
+      summary: kickoffRetryImport / 命令
+      description:
+        异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion;
+        safe cancellation; commit rechecks domain permissions and approved candidates.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffRetry"
+  /kickoff/imports/{importId}/commit:
+    post:
+      operationId: kickoffCommitImport
+      summary: kickoffCommitImport / 命令
+      description:
+        异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion;
+        safe cancellation; commit rechecks domain permissions and approved candidates.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.approve
+      x-implementation-status: contract_only
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffImport"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffCommit"
+  /kickoff/candidates/{candidateId}:
+    get:
+      operationId: kickoffGetCandidate
+      summary: kickoffGetCandidate / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffCandidate"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/evidence/{evidenceId}:
+    get:
+      operationId: kickoffGetEvidence
+      summary: kickoffGetEvidence / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: evidenceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffEvidence"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/review-queues:
+    get:
+      operationId: kickoffListReviewQueues
+      summary: kickoffListReviewQueues / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: import_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReviewGroupPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/reviews/bulk-confirm:
+    post:
+      operationId: kickoffBulkConfirm
+      summary: kickoffBulkConfirm / 命令
+      description:
+        只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts;
+        no canonical writes.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.approve
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffBatchResult"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffReviewBatch"
+  /kickoff/reviews/bulk-reject:
+    post:
+      operationId: kickoffBulkReject
+      summary: kickoffBulkReject / 命令
+      description:
+        只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts;
+        no canonical writes.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.approve
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffBatchResult"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffReviewBatch"
+  /kickoff/candidates/{candidateId}/resolve:
+    post:
+      operationId: kickoffResolveCandidate
+      summary: kickoffResolveCandidate / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.review.approve
+      x-implementation-status: contract_only
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffCandidate"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffResolve"
+  /kickoff/mapping-profiles:
+    get:
+      operationId: kickoffListMappingProfiles
+      summary: kickoffListMappingProfiles / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffCreateMappingProfile
+      summary: kickoffCreateMappingProfile / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingProfile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffMappingCreate"
+  /kickoff/mapping-profiles/{profileId}:
+    get:
+      operationId: kickoffGetMappingProfile
+      summary: kickoffGetMappingProfile / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingProfile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/mapping-profiles/{profileId}/revisions:
+    get:
+      operationId: kickoffListMappingRevisions
+      summary: kickoffListMappingRevisions / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffCreateMappingRevision
+      summary: kickoffCreateMappingRevision / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.create
+      x-implementation-status: contract_only
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingProfile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffMappingRevisionCreate"
+  /kickoff/mapping-profiles/{profileId}/revisions/{revisionId}:
+    get:
+      operationId: kickoffGetMappingRevision
+      summary: kickoffGetMappingRevision / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.import.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: revisionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffMappingProfile"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/scenarios/{scenarioKey}:
+    get:
+      operationId: kickoffGetScenario
+      summary: kickoffGetScenario / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffScenario"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    patch:
+      operationId: kickoffUpdateScenario
+      summary: kickoffUpdateScenario / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.prepare
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffScenario"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffScenarioPatch"
+  /kickoff/scenarios/{scenarioKey}/validate:
+    post:
+      operationId: kickoffValidateScenario
+      summary: kickoffValidateScenario / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.prepare
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReadiness"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffValidateScenario"
+  /kickoff/scenarios/{scenarioKey}/readiness:
+    get:
+      operationId: kickoffGetReadiness
+      summary: kickoffGetReadiness / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: scenario_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReadiness"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/scenarios/{scenarioKey}/readiness/results:
+    get:
+      operationId: kickoffListReadinessResults
+      summary: kickoffListReadinessResults / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: readiness_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffRulePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/scenarios/{scenarioKey}/releases:
+    get:
+      operationId: kickoffListReleases
+      summary: kickoffListReleases / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReleasePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffPublishScenario
+      summary: kickoffPublishScenario / 命令
+      description:
+        固定 readiness、CMDB/IPAM 与源版本，幂等发布。失败保留已提交 IPAM revision，禁止重新分配。/
+        Pin exact dependencies; publication retry never reallocates addresses.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.release.publish
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffRelease"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffPublish"
+  /kickoff/releases/{releaseId}:
+    get:
+      operationId: kickoffGetRelease
+      summary: kickoffGetRelease / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: releaseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffRelease"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/releases/{releaseId}/status:
+    get:
+      operationId: kickoffGetReleaseStatus
+      summary: kickoffGetReleaseStatus / 查询
+      description:
+        可变 freshness 与不可变发布内容分离 / Mutable freshness separate from immutable
+        release.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: releaseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReleaseStatus"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /kickoff/releases/{releaseId}/consumers:
+    get:
+      operationId: kickoffListConsumers
+      summary: kickoffListConsumers / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: releaseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffReceiptPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /admin/ai/knowledge-sources:
+    get:
+      operationId: kickoffListKnowledgeSources
+      summary: kickoffListKnowledgeSources / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSourcePage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffUploadKnowledgeSource
+      summary: kickoffUploadKnowledgeSource / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.manage
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "201":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeUpload"
+  /admin/ai/knowledge-sources/{source_id}:
+    get:
+      operationId: kickoffGetKnowledgeSource
+      summary: kickoffGetKnowledgeSource / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /admin/ai/knowledge-sources/{source_id}/ingest:
+    post:
+      operationId: kickoffIngestKnowledgeSource
+      summary: kickoffIngestKnowledgeSource / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.manage
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeDecision"
+  /admin/ai/knowledge-sources/{source_id}/approve:
+    post:
+      operationId: kickoffApproveKnowledgeSource
+      summary: kickoffApproveKnowledgeSource / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.publish
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeDecision"
+  /admin/ai/knowledge-sources/{source_id}/reject:
+    post:
+      operationId: kickoffRejectKnowledgeSource
+      summary: kickoffRejectKnowledgeSource / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.manage
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeDecision"
+  /admin/ai/knowledge-sources/{source_id}/withdraw:
+    post:
+      operationId: kickoffWithdrawKnowledgeSource
+      summary: kickoffWithdrawKnowledgeSource / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.publish
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeSource"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeDecision"
+  /admin/ai/knowledge-packs:
+    get:
+      operationId: kickoffListKnowledgePacks
+      summary: kickoffListKnowledgePacks / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgePackPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+    post:
+      operationId: kickoffCreateKnowledgePack
+      summary: kickoffCreateKnowledgePack / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.manage
+      x-implementation-status: contract_only
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "202":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgePack"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgePackCreate"
+  /admin/ai/knowledge-packs/active:
+    get:
+      operationId: kickoffGetActiveKnowledgePack
+      summary: kickoffGetActiveKnowledgePack / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters: []
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgePack"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /admin/ai/knowledge-packs/{revision_id}:
+    get:
+      operationId: kickoffGetKnowledgePack
+      summary: kickoffGetKnowledgePack / 查询
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: revision_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgePack"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /admin/ai/knowledge-packs/{revision_id}/activate:
+    post:
+      operationId: kickoffActivateKnowledgePack
+      summary: kickoffActivateKnowledgePack / 命令
+      description:
+        服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent
+        command.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.publish
+      x-implementation-status: contract_only
+      parameters:
+        - name: revision_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgePack"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KickoffKnowledgeActivate"
+  /kickoff/scenarios/{scenarioKey}/preparation:
+    get:
+      operationId: kickoffListPreparation
+      summary: 读取准备草稿 / Read preparation draft
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: kickoff.scenario.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: scenarioKey
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: scenario_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffPreparationPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+  /admin/ai/knowledge-sources/{source_id}/chunks:
+    get:
+      operationId: kickoffListKnowledgeChunks
+      summary: 查看提取内容 / Review extracted source chunks
+      description: 读取授权范围的版本化数据 / Read authorized versioned data.
+      tags:
+        - kickoff
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.read
+      x-implementation-status: contract_only
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: source_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KickoffKnowledgeChunkPage"
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "422":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: keel_session
+  schemas:
+    KickoffScenarioKey:
+      type: string
+      enum:
+        - topology
+        - fabric
+        - provisioning
+      x-enum-varnames:
+        - KickoffScenarioKeyTopology
+        - KickoffScenarioKeyFabric
+        - KickoffScenarioKeyProvisioning
+    KickoffImportMode:
+      type: string
+      enum:
+        - initial
+        - incremental
+        - reconcile
+        - correction
+      x-enum-varnames:
+        - KickoffImportModeInitial
+        - KickoffImportModeIncremental
+        - KickoffImportModeReconcile
+        - KickoffImportModeCorrection
+    KickoffImportState:
+      type: string
+      enum:
+        - uploaded
+        - scanning
+        - quarantined
+        - inspecting
+        - extracting
+        - normalizing
+        - resolving
+        - validating
+        - awaiting_review
+        - committing
+        - partially_committed
+        - projecting
+        - completed
+        - failed
+        - cancelled
+      x-enum-varnames:
+        - KickoffImportStateUploaded
+        - KickoffImportStateScanning
+        - KickoffImportStateQuarantined
+        - KickoffImportStateInspecting
+        - KickoffImportStateExtracting
+        - KickoffImportStateNormalizing
+        - KickoffImportStateResolving
+        - KickoffImportStateValidating
+        - KickoffImportStateAwaitingReview
+        - KickoffImportStateCommitting
+        - KickoffImportStatePartiallyCommitted
+        - KickoffImportStateProjecting
+        - KickoffImportStateCompleted
+        - KickoffImportStateFailed
+        - KickoffImportStateCancelled
+    KickoffReviewState:
+      type: string
+      enum:
+        - unresolved
+        - suggested
+        - accepted
+        - rejected
+        - needs_input
+        - blocked
+        - superseded
+      x-enum-varnames:
+        - KickoffReviewStateUnresolved
+        - KickoffReviewStateSuggested
+        - KickoffReviewStateAccepted
+        - KickoffReviewStateRejected
+        - KickoffReviewStateNeedsInput
+        - KickoffReviewStateBlocked
+        - KickoffReviewStateSuperseded
+    KickoffScenarioState:
+      type: string
+      enum:
+        - not_started
+        - in_progress
+        - needs_review
+        - blocked
+        - ready
+        - published
+        - stale
+      x-enum-varnames:
+        - KickoffScenarioStateNotStarted
+        - KickoffScenarioStateInProgress
+        - KickoffScenarioStateNeedsReview
+        - KickoffScenarioStateBlocked
+        - KickoffScenarioStateReady
+        - KickoffScenarioStatePublished
+        - KickoffScenarioStateStale
+    KickoffIntent:
+      type: string
+      enum:
+        - asset_inventory
+        - rack_placement
+        - physical_connectivity
+        - ip_plan
+        - hardware_inventory
+        - provisioning_target
+        - power_plan
+      x-enum-varnames:
+        - KickoffIntentAssetInventory
+        - KickoffIntentRackPlacement
+        - KickoffIntentPhysicalConnectivity
+        - KickoffIntentIpPlan
+        - KickoffIntentHardwareInventory
+        - KickoffIntentProvisioningTarget
+        - KickoffIntentPowerPlan
+    KickoffScope:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+      required:
+        - project_id
+        - deployment_id
+    KickoffVersions:
+      type: object
+      additionalProperties: false
+      properties:
+        schema_version:
+          type: string
+          minLength: 1
+        mapping_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        knowledge_pack_revision:
+          type:
+            - string
+            - "null"
+          format: uuid
+        base_cmdb_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        rule_revision:
+          type: string
+          minLength: 1
+      required:
+        - schema_version
+        - mapping_revision_ids
+        - knowledge_pack_revision
+        - base_cmdb_revision_id
+        - rule_revision
+    KickoffCounts:
+      type: object
+      additionalProperties: false
+      properties:
+        total:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        processed:
+          type: integer
+          minimum: 0
+        created:
+          type: integer
+          minimum: 0
+        enriched:
+          type: integer
+          minimum: 0
+        updated:
+          type: integer
+          minimum: 0
+        conflicting:
+          type: integer
+          minimum: 0
+        unresolved:
+          type: integer
+          minimum: 0
+        failed:
+          type: integer
+          minimum: 0
+        skipped:
+          type: integer
+          minimum: 0
+        committed:
+          type: integer
+          minimum: 0
+      required:
+        - total
+        - processed
+        - created
+        - enriched
+        - updated
+        - conflicting
+        - unresolved
+        - failed
+        - skipped
+        - committed
+    KickoffFailure:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        retryable:
+          type: boolean
+        stage:
+          type: string
+          minLength: 1
+        chunk_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+        request_id:
+          type: string
+          minLength: 1
+      required:
+        - code
+        - message
+        - retryable
+        - stage
+        - chunk_id
+        - evidence_refs
+        - request_id
+    KickoffSourceFile:
+      type: object
+      additionalProperties: false
+      properties:
+        source_document_id:
+          type: string
+          format: uuid
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        filename:
+          type: string
+          minLength: 1
+        mime_type:
+          type: string
+          minLength: 1
+        size_bytes:
+          type: integer
+          minimum: 0
+        checksum:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        scan_state:
+          type: string
+          enum:
+            - pending
+            - scanning
+            - scan_passed
+            - quarantined
+            - failed
+          x-enum-varnames:
+            - KickoffSourceFileScan_statePending
+            - KickoffSourceFileScan_stateScanning
+            - KickoffSourceFileScan_stateScanPassed
+            - KickoffSourceFileScan_stateQuarantined
+            - KickoffSourceFileScan_stateFailed
+        parse_state:
+          type: string
+          enum:
+            - not_started
+            - processing
+            - completed
+            - partial
+            - failed
+            - unsupported
+          x-enum-varnames:
+            - KickoffSourceFileParse_stateNotStarted
+            - KickoffSourceFileParse_stateProcessing
+            - KickoffSourceFileParse_stateCompleted
+            - KickoffSourceFileParse_statePartial
+            - KickoffSourceFileParse_stateFailed
+            - KickoffSourceFileParse_stateUnsupported
+        created_at:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/KickoffFailure"
+            - type: "null"
+      required:
+        - source_document_id
+        - scope
+        - filename
+        - mime_type
+        - size_bytes
+        - checksum
+        - scan_state
+        - parse_state
+        - created_at
+        - revision
+        - failure
+    KickoffFileUpload:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        file:
+          type: string
+          format: binary
+      required:
+        - project_id
+        - file
+    KickoffImportCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        display_name:
+          type: string
+          minLength: 1
+        mode:
+          $ref: "#/components/schemas/KickoffImportMode"
+        source_document_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 1
+          uniqueItems: true
+        intents:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffIntent"
+        mapping_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        reprocess_of_import_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+      required:
+        - project_id
+        - display_name
+        - mode
+        - source_document_ids
+    KickoffImport:
+      type: object
+      additionalProperties: false
+      properties:
+        import_id:
+          type: string
+          format: uuid
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        display_name:
+          type: string
+          minLength: 1
+        mode:
+          $ref: "#/components/schemas/KickoffImportMode"
+        state:
+          $ref: "#/components/schemas/KickoffImportState"
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        versions:
+          $ref: "#/components/schemas/KickoffVersions"
+        counts:
+          $ref: "#/components/schemas/KickoffCounts"
+        ai_state:
+          type: string
+          enum:
+            - disabled
+            - available
+            - unavailable
+            - partial
+          x-enum-varnames:
+            - KickoffImportAi_stateDisabled
+            - KickoffImportAi_stateAvailable
+            - KickoffImportAi_stateUnavailable
+            - KickoffImportAi_statePartial
+        active_stage:
+          type:
+            - string
+            - "null"
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/KickoffFailure"
+            - type: "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - import_id
+        - scope
+        - display_name
+        - mode
+        - state
+        - revision
+        - versions
+        - counts
+        - ai_state
+        - active_stage
+        - failure
+        - created_at
+        - updated_at
+    KickoffRevisionCommand:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+        - expected_revision
+    KickoffRetry:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        failed_chunk_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+        - expected_revision
+    KickoffChunk:
+      type: object
+      additionalProperties: false
+      properties:
+        chunk_id:
+          type: string
+          format: uuid
+        import_id:
+          type: string
+          format: uuid
+        source_document_id:
+          type: string
+          format: uuid
+        stage:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          enum:
+            - pending
+            - running
+            - succeeded
+            - failed
+            - skipped
+            - cancelled
+          x-enum-varnames:
+            - KickoffChunkStatePending
+            - KickoffChunkStateRunning
+            - KickoffChunkStateSucceeded
+            - KickoffChunkStateFailed
+            - KickoffChunkStateSkipped
+            - KickoffChunkStateCancelled
+        attempt:
+          type: integer
+          minimum: 0
+        counts:
+          $ref: "#/components/schemas/KickoffCounts"
+        checkpoint_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        change_set_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        failure:
+          oneOf:
+            - $ref: "#/components/schemas/KickoffFailure"
+            - type: "null"
+      required:
+        - chunk_id
+        - import_id
+        - source_document_id
+        - stage
+        - state
+        - attempt
+        - counts
+        - checkpoint_revision
+        - change_set_id
+        - failure
+    KickoffCandidateContent:
+      $ref: ../../keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json#/$defs/persisted_candidate
+    KickoffModelOutput:
+      $ref: ../../keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json#/$defs/model_output
+    KickoffEvidence:
+      type: object
+      additionalProperties: false
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        source_document_id:
+          type: string
+          format: uuid
+        locator:
+          $ref: "#/components/schemas/KickoffLocator"
+        raw_value: {}
+        normalized_value: {}
+        normalization_rule_revision:
+          type:
+            - string
+            - "null"
+      required:
+        - evidence_id
+        - scope
+        - source_document_id
+        - locator
+        - raw_value
+        - normalized_value
+        - normalization_rule_revision
+    KickoffLocator:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - spreadsheet
+            - csv
+            - pdf
+            - json
+            - yaml
+          x-enum-varnames:
+            - KickoffLocatorKindSpreadsheet
+            - KickoffLocatorKindCsv
+            - KickoffLocatorKindPdf
+            - KickoffLocatorKindJson
+            - KickoffLocatorKindYaml
+        sheet:
+          type: string
+        cell_range:
+          type: string
+        row:
+          type: integer
+          minimum: 1
+        column:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+        path:
+          type: string
+      required:
+        - kind
+      allOf:
+        - if:
+            properties:
+              kind:
+                const: spreadsheet
+            required:
+              - kind
+          then:
+            required:
+              - sheet
+              - cell_range
+            properties:
+              sheet:
+                type: string
+              cell_range:
+                type: string
+        - if:
+            properties:
+              kind:
+                const: csv
+            required:
+              - kind
+          then:
+            required:
+              - row
+              - column
+            properties:
+              row:
+                type: integer
+                minimum: 1
+              column:
+                type: string
+        - if:
+            properties:
+              kind:
+                const: pdf
+            required:
+              - kind
+          then:
+            required:
+              - page
+            properties:
+              page:
+                type: integer
+                minimum: 1
+        - if:
+            properties:
+              kind:
+                const: json
+            required:
+              - kind
+          then:
+            required:
+              - path
+            properties:
+              path:
+                type: string
+        - if:
+            properties:
+              kind:
+                const: yaml
+            required:
+              - kind
+          then:
+            required:
+              - path
+            properties:
+              path:
+                type: string
+    KickoffCandidate:
+      type: object
+      additionalProperties: false
+      properties:
+        candidate_id:
+          type: string
+          format: uuid
+        import_id:
+          type: string
+          format: uuid
+        source_document_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        review_state:
+          $ref: "#/components/schemas/KickoffReviewState"
+        change_kind:
+          type: string
+          enum:
+            - create
+            - bind
+            - enrich
+            - update
+            - relationship_add
+            - relationship_remove
+            - conflict
+            - duplicate
+            - unresolved
+            - no_change
+          x-enum-varnames:
+            - KickoffCandidateChange_kindCreate
+            - KickoffCandidateChange_kindBind
+            - KickoffCandidateChange_kindEnrich
+            - KickoffCandidateChange_kindUpdate
+            - KickoffCandidateChange_kindRelationshipAdd
+            - KickoffCandidateChange_kindRelationshipRemove
+            - KickoffCandidateChange_kindConflict
+            - KickoffCandidateChange_kindDuplicate
+            - KickoffCandidateChange_kindUnresolved
+            - KickoffCandidateChange_kindNoChange
+        content:
+          $ref: "#/components/schemas/KickoffCandidateContent"
+        target_ci_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        risk:
+          type: string
+          enum:
+            - low
+            - high
+          x-enum-varnames:
+            - KickoffCandidateRiskLow
+            - KickoffCandidateRiskHigh
+        rule_results:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffRuleResult"
+      required:
+        - candidate_id
+        - import_id
+        - source_document_id
+        - revision
+        - review_state
+        - change_kind
+        - content
+        - target_ci_id
+        - risk
+        - rule_results
+    KickoffRuleResult:
+      type: object
+      additionalProperties: false
+      properties:
+        result_id:
+          type: string
+          format: uuid
+        rule_id:
+          type: string
+          minLength: 1
+        rule_revision:
+          type: string
+          minLength: 1
+        entity_ref:
+          type: string
+          minLength: 1
+        field_path:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum:
+            - pass
+            - fail
+            - unknown
+            - not_applicable
+          x-enum-varnames:
+            - KickoffRuleResultStatusPass
+            - KickoffRuleResultStatusFail
+            - KickoffRuleResultStatusUnknown
+            - KickoffRuleResultStatusNotApplicable
+        severity:
+          type: string
+          enum:
+            - critical
+            - error
+            - warning
+            - info
+          x-enum-varnames:
+            - KickoffRuleResultSeverityCritical
+            - KickoffRuleResultSeverityError
+            - KickoffRuleResultSeverityWarning
+            - KickoffRuleResultSeverityInfo
+        message:
+          type: string
+          minLength: 1
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+        blocks_scenarios:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        conflict_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - result_id
+        - rule_id
+        - rule_revision
+        - entity_ref
+        - field_path
+        - status
+        - severity
+        - message
+        - evidence_refs
+        - blocks_scenarios
+        - conflict_refs
+    KickoffReviewGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        group_id:
+          type: string
+          minLength: 1
+        import_id:
+          type: string
+          format: uuid
+        issue_type:
+          type: string
+          minLength: 1
+        severity:
+          type: string
+          enum:
+            - critical
+            - error
+            - warning
+            - info
+          x-enum-varnames:
+            - KickoffReviewGroupSeverityCritical
+            - KickoffReviewGroupSeverityError
+            - KickoffReviewGroupSeverityWarning
+            - KickoffReviewGroupSeverityInfo
+        count:
+          type: integer
+          minimum: 0
+        affected_scenarios:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffScenarioKey"
+        sample_candidate_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 5
+        allowed_actions:
+          type: array
+          items:
+            type: string
+            enum:
+              - accept
+              - reject
+              - resolve
+              - defer
+            x-enum-varnames:
+              - KickoffReviewGroupAllowed_actionsAccept
+              - KickoffReviewGroupAllowed_actionsReject
+              - KickoffReviewGroupAllowed_actionsResolve
+              - KickoffReviewGroupAllowed_actionsDefer
+      required:
+        - group_id
+        - import_id
+        - issue_type
+        - severity
+        - count
+        - affected_scenarios
+        - sample_candidate_ids
+        - allowed_actions
+    KickoffReviewItem:
+      type: object
+      additionalProperties: false
+      properties:
+        candidate_id:
+          type: string
+          format: uuid
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+        - candidate_id
+        - expected_revision
+    KickoffReviewBatch:
+      type: object
+      additionalProperties: false
+      properties:
+        import_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffReviewItem"
+          maxItems: 200
+          minItems: 1
+        reason:
+          type: string
+          minLength: 1
+        policy_revision:
+          type: string
+          minLength: 1
+      required:
+        - import_id
+        - items
+        - reason
+    KickoffItemResult:
+      type: object
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - succeeded
+            - failed
+            - skipped
+          x-enum-varnames:
+            - KickoffItemResultStatusSucceeded
+            - KickoffItemResultStatusFailed
+            - KickoffItemResultStatusSkipped
+        revision:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+        code:
+          type:
+            - string
+            - "null"
+        message:
+          type:
+            - string
+            - "null"
+      required:
+        - item_id
+        - status
+        - revision
+        - code
+        - message
+    KickoffBatchResult:
+      type: object
+      additionalProperties: false
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - succeeded
+            - partial
+            - failed
+          x-enum-varnames:
+            - KickoffBatchResultStatusSucceeded
+            - KickoffBatchResultStatusPartial
+            - KickoffBatchResultStatusFailed
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffItemResult"
+          maxItems: 200
+      required:
+        - command_id
+        - status
+        - items
+    KickoffFieldCorrection:
+      type: object
+      additionalProperties: false
+      properties:
+        field_path:
+          type: string
+          minLength: 1
+        value: {}
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+      required:
+        - field_path
+        - value
+        - evidence_refs
+    KickoffResolve:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        action:
+          type: string
+          enum:
+            - select_existing
+            - create_planned
+            - correct
+            - apply_mapping
+            - defer
+          x-enum-varnames:
+            - KickoffResolveActionSelectExisting
+            - KickoffResolveActionCreatePlanned
+            - KickoffResolveActionCorrect
+            - KickoffResolveActionApplyMapping
+            - KickoffResolveActionDefer
+        target_ci_id:
+          type: string
+          format: uuid
+        model_revision_id:
+          type: string
+          format: uuid
+        mapping_revision_id:
+          type: string
+          format: uuid
+        corrections:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffFieldCorrection"
+          maxItems: 200
+          minItems: 1
+        reason:
+          type: string
+          minLength: 1
+      required:
+        - expected_revision
+        - action
+        - reason
+      allOf:
+        - if:
+            properties:
+              action:
+                const: select_existing
+            required:
+              - action
+          then:
+            required:
+              - target_ci_id
+            properties:
+              target_ci_id:
+                type: string
+                format: uuid
+        - if:
+            properties:
+              action:
+                const: apply_mapping
+            required:
+              - action
+          then:
+            required:
+              - mapping_revision_id
+            properties:
+              mapping_revision_id:
+                type: string
+                format: uuid
+        - if:
+            properties:
+              action:
+                const: correct
+            required:
+              - action
+          then:
+            required:
+              - corrections
+            properties:
+              corrections:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KickoffFieldCorrection"
+                maxItems: 200
+                minItems: 1
+    KickoffCommit:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        review_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        base_cmdb_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        chunk_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 1
+          uniqueItems: true
+      required:
+        - expected_revision
+        - review_revision
+        - base_cmdb_revision_id
+        - chunk_ids
+      description:
+        仅提交已经批准且重新校验通过的 chunk；chunk 原子，总任务允许 partial。服务端按依赖排序，不信任客户端顺序。
+        / Approved chunks only; each chunk is atomic, job may be partial. Dependencies
+        are server ordered.
+    KickoffMappingField:
+      type: object
+      additionalProperties: false
+      properties:
+        source_column:
+          type: string
+          minLength: 1
+        target_field_path:
+          type: string
+          minLength: 1
+        normalizer:
+          type: string
+          enum:
+            - identity
+            - trim
+            - integer
+            - decimal
+            - unit
+            - enum
+          x-enum-varnames:
+            - KickoffMappingFieldNormalizerIdentity
+            - KickoffMappingFieldNormalizerTrim
+            - KickoffMappingFieldNormalizerInteger
+            - KickoffMappingFieldNormalizerDecimal
+            - KickoffMappingFieldNormalizerUnit
+            - KickoffMappingFieldNormalizerEnum
+        source_unit:
+          type: string
+        target_unit:
+          type: string
+        enum_map:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+        - source_column
+        - target_field_path
+        - normalizer
+    KickoffMappingCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          minLength: 1
+        intent:
+          $ref: "#/components/schemas/KickoffIntent"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffMappingField"
+          maxItems: 200
+          minItems: 1
+      required:
+        - project_id
+        - display_name
+        - intent
+        - fields
+    KickoffMappingRevisionCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        intent:
+          $ref: "#/components/schemas/KickoffIntent"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffMappingField"
+          maxItems: 200
+          minItems: 1
+        reason:
+          type: string
+          minLength: 1
+      required:
+        - expected_revision
+        - intent
+        - fields
+        - reason
+    KickoffMappingProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          minLength: 1
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        mapping_revision_id:
+          type: string
+          format: uuid
+        intent:
+          $ref: "#/components/schemas/KickoffIntent"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffMappingField"
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - profile_id
+        - project_id
+        - display_name
+        - revision
+        - mapping_revision_id
+        - intent
+        - fields
+        - created_at
+    KickoffTopologyPreparation:
+      type: object
+      additionalProperties: false
+      properties:
+        scenario_key:
+          type: string
+          enum:
+            - topology
+          x-enum-varnames:
+            - KickoffTopologyPreparationScenario_keyTopology
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          uniqueItems: true
+        view_scope:
+          type: array
+          items:
+            type: string
+            enum:
+              - global
+              - network_architecture
+              - physical_cabling
+              - link_tracing
+              - rack_detail
+            x-enum-varnames:
+              - KickoffTopologyPreparationView_scopeGlobal
+              - KickoffTopologyPreparationView_scopeNetworkArchitecture
+              - KickoffTopologyPreparationView_scopePhysicalCabling
+              - KickoffTopologyPreparationView_scopeLinkTracing
+              - KickoffTopologyPreparationView_scopeRackDetail
+      required:
+        - scenario_key
+        - asset_ids
+        - view_scope
+    KickoffFabricPreparation:
+      type: object
+      additionalProperties: false
+      properties:
+        scenario_key:
+          type: string
+          enum:
+            - fabric
+          x-enum-varnames:
+            - KickoffFabricPreparationScenario_keyFabric
+        device_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          uniqueItems: true
+        network_profile_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        address_domain_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+        ip_plan_draft_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        source_network_fact_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+        - scenario_key
+        - device_ids
+        - network_profile_revision_id
+        - address_domain_ids
+        - ip_plan_draft_id
+        - source_network_fact_refs
+    KickoffProfileBinding:
+      type: object
+      additionalProperties: false
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        profile_revision_id:
+          type: string
+          format: uuid
+      required:
+        - group_id
+        - profile_revision_id
+    KickoffOverride:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        field_path:
+          type: string
+          minLength: 1
+        value: {}
+        reason:
+          type: string
+          minLength: 1
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - asset_id
+        - field_path
+        - value
+        - reason
+        - evidence_refs
+    KickoffProvisionPreparation:
+      type: object
+      additionalProperties: false
+      properties:
+        scenario_key:
+          type: string
+          enum:
+            - provisioning
+          x-enum-varnames:
+            - KickoffProvisionPreparationScenario_keyProvisioning
+        device_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          uniqueItems: true
+        project_profile_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        group_bindings:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffProfileBinding"
+          maxItems: 200
+        device_overrides:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffOverride"
+          maxItems: 200
+        network_dependency_release_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+        - scenario_key
+        - device_ids
+        - project_profile_revision_id
+        - group_bindings
+        - device_overrides
+        - network_dependency_release_ids
+    KickoffPreparation:
+      oneOf:
+        - $ref: "#/components/schemas/KickoffTopologyPreparation"
+        - $ref: "#/components/schemas/KickoffFabricPreparation"
+        - $ref: "#/components/schemas/KickoffProvisionPreparation"
+      discriminator:
+        propertyName: scenario_key
+        mapping:
+          topology: "#/components/schemas/KickoffTopologyPreparation"
+          fabric: "#/components/schemas/KickoffFabricPreparation"
+          provisioning: "#/components/schemas/KickoffProvisionPreparation"
+      description:
+        单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert
+        by stable ID, never a replacement of the complete project set.
+    KickoffScenarioPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        preparation:
+          $ref: "#/components/schemas/KickoffPreparation"
+        remove_asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          uniqueItems: true
+          description:
+            仅移出场景目标集，不删除/退役 CMDB CI；同时更新依赖和 readiness。/ Remove from scenario
+            membership only, never delete CI.
+      required:
+        - expected_revision
+        - preparation
+    KickoffScenario:
+      type: object
+      additionalProperties: false
+      properties:
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        scenario_key:
+          $ref: "#/components/schemas/KickoffScenarioKey"
+        scenario_revision_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        state:
+          $ref: "#/components/schemas/KickoffScenarioState"
+        cmdb_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        current_release_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        readiness_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        publication_state:
+          type: string
+          enum:
+            - not_started
+            - ready
+            - publishing
+            - published
+            - failed
+            - commit_succeeded_release_pending
+          x-enum-varnames:
+            - KickoffScenarioPublication_stateNotStarted
+            - KickoffScenarioPublication_stateReady
+            - KickoffScenarioPublication_statePublishing
+            - KickoffScenarioPublication_statePublished
+            - KickoffScenarioPublication_stateFailed
+            - KickoffScenarioPublication_stateCommitSucceededReleasePending
+        ip_plan_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - scope
+        - scenario_key
+        - scenario_revision_id
+        - revision
+        - state
+        - cmdb_revision_id
+        - current_release_id
+        - readiness_id
+        - publication_state
+        - ip_plan_revision_id
+        - updated_at
+    KickoffValidateScenario:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        cmdb_revision_id:
+          type: string
+          format: uuid
+      required:
+        - expected_revision
+        - cmdb_revision_id
+    KickoffReadiness:
+      type: object
+      additionalProperties: false
+      properties:
+        readiness_id:
+          type: string
+          format: uuid
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        scenario_key:
+          $ref: "#/components/schemas/KickoffScenarioKey"
+        scenario_revision_id:
+          type: string
+          format: uuid
+        cmdb_revision_id:
+          type: string
+          format: uuid
+        rule_revision:
+          type: string
+          minLength: 1
+        state:
+          $ref: "#/components/schemas/KickoffScenarioState"
+        blocking_count:
+          type: integer
+          minimum: 0
+        warning_count:
+          type: integer
+          minimum: 0
+        unknown_count:
+          type: integer
+          minimum: 0
+        calculated_at:
+          type: string
+          format: date-time
+        source_revision_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        dependency_release_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - readiness_id
+        - scope
+        - scenario_key
+        - scenario_revision_id
+        - cmdb_revision_id
+        - rule_revision
+        - state
+        - blocking_count
+        - warning_count
+        - unknown_count
+        - calculated_at
+        - source_revision_ids
+        - dependency_release_ids
+    KickoffPublish:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        readiness_id:
+          type: string
+          format: uuid
+        scenario_revision_id:
+          type: string
+          format: uuid
+        cmdb_revision_id:
+          type: string
+          format: uuid
+        ip_plan_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        acknowledged_warning_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+        reason:
+          type: string
+          minLength: 1
+      required:
+        - expected_revision
+        - readiness_id
+        - scenario_revision_id
+        - cmdb_revision_id
+        - ip_plan_revision_id
+        - acknowledged_warning_ids
+        - reason
+      description:
+        服务端复核 scope、场景、readiness、源版本和授权警告确认，计算 hash/设备集并封存。客户端不能提交已发布状态或自由构造
+        Release。 / Server validates exact dependencies and seals the release; hashes
+        and membership are server computed.
+    KickoffTopologyRelease:
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/topology_input
+    KickoffNetworkRelease:
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/network_input
+    KickoffProvisionRelease:
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/provision_input
+    KickoffConsumerReceipt:
+      $ref: ../schemas/cmdb-consumer-release.schema.json#/$defs/consumer_receipt
+    KickoffRelease:
+      oneOf:
+        - $ref: "#/components/schemas/KickoffTopologyRelease"
+        - $ref: "#/components/schemas/KickoffNetworkRelease"
+        - $ref: "#/components/schemas/KickoffProvisionRelease"
+      discriminator:
+        propertyName: release_type
+        mapping:
+          topology_input: "#/components/schemas/KickoffTopologyRelease"
+          network_input: "#/components/schemas/KickoffNetworkRelease"
+          provision_input: "#/components/schemas/KickoffProvisionRelease"
+    KickoffReleaseStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        release_id:
+          type: string
+          format: uuid
+        freshness:
+          type: string
+          enum:
+            - current
+            - stale
+            - unknown
+          x-enum-varnames:
+            - KickoffReleaseStatusFreshnessCurrent
+            - KickoffReleaseStatusFreshnessStale
+            - KickoffReleaseStatusFreshnessUnknown
+        stale_reasons:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        changed_source_revision_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - release_id
+        - freshness
+        - stale_reasons
+        - changed_source_revision_ids
+        - updated_at
+    KickoffOverview:
+      type: object
+      additionalProperties: false
+      properties:
+        scope:
+          $ref: "#/components/schemas/KickoffScope"
+        planned_assets:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        observed_assets:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        rack_count:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        connection_count:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        scenario_summaries:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffScenario"
+          maxItems: 3
+        recent_import_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        blocking_count:
+          type: integer
+          minimum: 0
+        generated_at:
+          type: string
+          format: date-time
+      required:
+        - scope
+        - planned_assets
+        - observed_assets
+        - rack_count
+        - connection_count
+        - scenario_summaries
+        - recent_import_id
+        - blocking_count
+        - generated_at
+    KickoffKnowledgeUpload:
+      type: object
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+        title:
+          type: string
+          minLength: 1
+        publisher:
+          type: string
+          minLength: 1
+        canonical_url:
+          type: string
+          format: uri
+        document_version:
+          type: string
+          minLength: 1
+        applicability:
+          type: string
+          minLength: 1
+        domain_tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 30
+        license_note:
+          type: string
+          minLength: 1
+      required:
+        - file
+        - title
+        - publisher
+        - canonical_url
+        - document_version
+        - applicability
+        - domain_tags
+        - license_note
+    KickoffKnowledgeSource:
+      type: object
+      additionalProperties: false
+      properties:
+        source_id:
+          type: string
+          format: uuid
+        source_revision_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+        publisher:
+          type: string
+          minLength: 1
+        canonical_url:
+          type: string
+          format: uri
+        document_version:
+          type: string
+          minLength: 1
+        applicability:
+          type: string
+          minLength: 1
+        domain_tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        license_note:
+          type: string
+          minLength: 1
+        checksum:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        state:
+          type: string
+          enum:
+            - uploaded
+            - scan_pending
+            - scanned
+            - extracting
+            - extracted
+            - pending_review
+            - approved
+            - superseded
+            - withdrawn
+            - quarantined
+            - scan_failed
+            - extraction_failed
+            - rejected
+          x-enum-varnames:
+            - KickoffKnowledgeSourceStateUploaded
+            - KickoffKnowledgeSourceStateScanPending
+            - KickoffKnowledgeSourceStateScanned
+            - KickoffKnowledgeSourceStateExtracting
+            - KickoffKnowledgeSourceStateExtracted
+            - KickoffKnowledgeSourceStatePendingReview
+            - KickoffKnowledgeSourceStateApproved
+            - KickoffKnowledgeSourceStateSuperseded
+            - KickoffKnowledgeSourceStateWithdrawn
+            - KickoffKnowledgeSourceStateQuarantined
+            - KickoffKnowledgeSourceStateScanFailed
+            - KickoffKnowledgeSourceStateExtractionFailed
+            - KickoffKnowledgeSourceStateRejected
+        reviewed_by:
+          type:
+            - string
+            - "null"
+          format: uuid
+        reviewed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - source_id
+        - source_revision_id
+        - revision
+        - title
+        - publisher
+        - canonical_url
+        - document_version
+        - applicability
+        - domain_tags
+        - license_note
+        - checksum
+        - state
+        - reviewed_by
+        - reviewed_at
+        - created_at
+    KickoffKnowledgeDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+      required:
+        - expected_revision
+        - reason
+    KickoffKnowledgePackCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+        source_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 1
+          uniqueItems: true
+        canonical_schema_version:
+          type: string
+          minLength: 1
+        rule_revision_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        mapping_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        retrieval_config_revision:
+          type: string
+          minLength: 1
+        regression_dataset_revision:
+          type: string
+          minLength: 1
+      required:
+        - display_name
+        - source_revision_ids
+        - canonical_schema_version
+        - rule_revision_ids
+        - mapping_revision_ids
+        - retrieval_config_revision
+        - regression_dataset_revision
+    KickoffKnowledgePack:
+      type: object
+      additionalProperties: false
+      properties:
+        revision_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          minLength: 1
+        source_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        canonical_schema_version:
+          type: string
+          minLength: 1
+        rule_revision_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        mapping_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        retrieval_config_revision:
+          type: string
+          minLength: 1
+        regression_dataset_revision:
+          type: string
+          minLength: 1
+        content_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        state:
+          type: string
+          enum:
+            - building
+            - regressing
+            - passed
+            - failed
+          x-enum-varnames:
+            - KickoffKnowledgePackStateBuilding
+            - KickoffKnowledgePackStateRegressing
+            - KickoffKnowledgePackStatePassed
+            - KickoffKnowledgePackStateFailed
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - revision_id
+        - display_name
+        - source_revision_ids
+        - canonical_schema_version
+        - rule_revision_ids
+        - mapping_revision_ids
+        - retrieval_config_revision
+        - regression_dataset_revision
+        - content_hash
+        - state
+        - active
+        - created_at
+    KickoffKnowledgeActivate:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_active_revision_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+      required:
+        - expected_active_revision_id
+    KickoffImportPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffImport"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffFilePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffSourceFile"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffChunkPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffChunk"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffCandidatePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffCandidate"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffReviewGroupPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffReviewGroup"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffMappingPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffMappingProfile"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffRulePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffRuleResult"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffReleasePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffRelease"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffReceiptPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffConsumerReceipt"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffKnowledgeSourcePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffKnowledgeSource"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffKnowledgePackPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffKnowledgePack"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more
+    KickoffPreparationPage:
+      type: object
+      additionalProperties: false
+      properties:
+        scenario_revision_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffPreparation"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - scenario_revision_id
+        - items
+        - next_cursor
+        - has_more
+    KickoffKnowledgeChunk:
+      type: object
+      additionalProperties: false
+      properties:
+        chunk_id:
+          type: string
+          format: uuid
+        source_revision_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        page:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+        section:
+          type:
+            - string
+            - "null"
+        content_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      required:
+        - chunk_id
+        - source_revision_id
+        - text
+        - page
+        - section
+        - content_hash
+    KickoffKnowledgeChunkPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KickoffKnowledgeChunk"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+      required:
+        - items
+        - next_cursor
+        - has_more

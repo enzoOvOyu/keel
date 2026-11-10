@@ -3646,6 +3646,798 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for KickoffBatchResultStatus.
+const (
+	KickoffBatchResultStatusFailed    KickoffBatchResultStatus = "failed"
+	KickoffBatchResultStatusPartial   KickoffBatchResultStatus = "partial"
+	KickoffBatchResultStatusSucceeded KickoffBatchResultStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffBatchResultStatus enum.
+func (e KickoffBatchResultStatus) Valid() bool {
+	switch e {
+	case KickoffBatchResultStatusFailed:
+		return true
+	case KickoffBatchResultStatusPartial:
+		return true
+	case KickoffBatchResultStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffCandidateChangeKind.
+const (
+	KickoffCandidateChangeKindBind               KickoffCandidateChangeKind = "bind"
+	KickoffCandidateChangeKindConflict           KickoffCandidateChangeKind = "conflict"
+	KickoffCandidateChangeKindCreate             KickoffCandidateChangeKind = "create"
+	KickoffCandidateChangeKindDuplicate          KickoffCandidateChangeKind = "duplicate"
+	KickoffCandidateChangeKindEnrich             KickoffCandidateChangeKind = "enrich"
+	KickoffCandidateChangeKindNoChange           KickoffCandidateChangeKind = "no_change"
+	KickoffCandidateChangeKindRelationshipAdd    KickoffCandidateChangeKind = "relationship_add"
+	KickoffCandidateChangeKindRelationshipRemove KickoffCandidateChangeKind = "relationship_remove"
+	KickoffCandidateChangeKindUnresolved         KickoffCandidateChangeKind = "unresolved"
+	KickoffCandidateChangeKindUpdate             KickoffCandidateChangeKind = "update"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateChangeKind enum.
+func (e KickoffCandidateChangeKind) Valid() bool {
+	switch e {
+	case KickoffCandidateChangeKindBind:
+		return true
+	case KickoffCandidateChangeKindConflict:
+		return true
+	case KickoffCandidateChangeKindCreate:
+		return true
+	case KickoffCandidateChangeKindDuplicate:
+		return true
+	case KickoffCandidateChangeKindEnrich:
+		return true
+	case KickoffCandidateChangeKindNoChange:
+		return true
+	case KickoffCandidateChangeKindRelationshipAdd:
+		return true
+	case KickoffCandidateChangeKindRelationshipRemove:
+		return true
+	case KickoffCandidateChangeKindUnresolved:
+		return true
+	case KickoffCandidateChangeKindUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffCandidateRisk.
+const (
+	KickoffCandidateRiskHigh KickoffCandidateRisk = "high"
+	KickoffCandidateRiskLow  KickoffCandidateRisk = "low"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateRisk enum.
+func (e KickoffCandidateRisk) Valid() bool {
+	switch e {
+	case KickoffCandidateRiskHigh:
+		return true
+	case KickoffCandidateRiskLow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffChunkState.
+const (
+	KickoffChunkStateCancelled KickoffChunkState = "cancelled"
+	KickoffChunkStateFailed    KickoffChunkState = "failed"
+	KickoffChunkStatePending   KickoffChunkState = "pending"
+	KickoffChunkStateRunning   KickoffChunkState = "running"
+	KickoffChunkStateSkipped   KickoffChunkState = "skipped"
+	KickoffChunkStateSucceeded KickoffChunkState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffChunkState enum.
+func (e KickoffChunkState) Valid() bool {
+	switch e {
+	case KickoffChunkStateCancelled:
+		return true
+	case KickoffChunkStateFailed:
+		return true
+	case KickoffChunkStatePending:
+		return true
+	case KickoffChunkStateRunning:
+		return true
+	case KickoffChunkStateSkipped:
+		return true
+	case KickoffChunkStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffFabricPreparationScenarioKey.
+const (
+	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
+)
+
+// Valid indicates whether the value is a known member of the KickoffFabricPreparationScenarioKey enum.
+func (e KickoffFabricPreparationScenarioKey) Valid() bool {
+	switch e {
+	case KickoffFabricPreparationScenarioKeyFabric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffImportAiState.
+const (
+	KickoffImportAiStateAvailable   KickoffImportAiState = "available"
+	KickoffImportAiStateDisabled    KickoffImportAiState = "disabled"
+	KickoffImportAiStatePartial     KickoffImportAiState = "partial"
+	KickoffImportAiStateUnavailable KickoffImportAiState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the KickoffImportAiState enum.
+func (e KickoffImportAiState) Valid() bool {
+	switch e {
+	case KickoffImportAiStateAvailable:
+		return true
+	case KickoffImportAiStateDisabled:
+		return true
+	case KickoffImportAiStatePartial:
+		return true
+	case KickoffImportAiStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffImportMode.
+const (
+	KickoffImportModeCorrection  KickoffImportMode = "correction"
+	KickoffImportModeIncremental KickoffImportMode = "incremental"
+	KickoffImportModeInitial     KickoffImportMode = "initial"
+	KickoffImportModeReconcile   KickoffImportMode = "reconcile"
+)
+
+// Valid indicates whether the value is a known member of the KickoffImportMode enum.
+func (e KickoffImportMode) Valid() bool {
+	switch e {
+	case KickoffImportModeCorrection:
+		return true
+	case KickoffImportModeIncremental:
+		return true
+	case KickoffImportModeInitial:
+		return true
+	case KickoffImportModeReconcile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffImportState.
+const (
+	KickoffImportStateAwaitingReview     KickoffImportState = "awaiting_review"
+	KickoffImportStateCancelled          KickoffImportState = "cancelled"
+	KickoffImportStateCommitting         KickoffImportState = "committing"
+	KickoffImportStateCompleted          KickoffImportState = "completed"
+	KickoffImportStateExtracting         KickoffImportState = "extracting"
+	KickoffImportStateFailed             KickoffImportState = "failed"
+	KickoffImportStateInspecting         KickoffImportState = "inspecting"
+	KickoffImportStateNormalizing        KickoffImportState = "normalizing"
+	KickoffImportStatePartiallyCommitted KickoffImportState = "partially_committed"
+	KickoffImportStateProjecting         KickoffImportState = "projecting"
+	KickoffImportStateQuarantined        KickoffImportState = "quarantined"
+	KickoffImportStateResolving          KickoffImportState = "resolving"
+	KickoffImportStateScanning           KickoffImportState = "scanning"
+	KickoffImportStateUploaded           KickoffImportState = "uploaded"
+	KickoffImportStateValidating         KickoffImportState = "validating"
+)
+
+// Valid indicates whether the value is a known member of the KickoffImportState enum.
+func (e KickoffImportState) Valid() bool {
+	switch e {
+	case KickoffImportStateAwaitingReview:
+		return true
+	case KickoffImportStateCancelled:
+		return true
+	case KickoffImportStateCommitting:
+		return true
+	case KickoffImportStateCompleted:
+		return true
+	case KickoffImportStateExtracting:
+		return true
+	case KickoffImportStateFailed:
+		return true
+	case KickoffImportStateInspecting:
+		return true
+	case KickoffImportStateNormalizing:
+		return true
+	case KickoffImportStatePartiallyCommitted:
+		return true
+	case KickoffImportStateProjecting:
+		return true
+	case KickoffImportStateQuarantined:
+		return true
+	case KickoffImportStateResolving:
+		return true
+	case KickoffImportStateScanning:
+		return true
+	case KickoffImportStateUploaded:
+		return true
+	case KickoffImportStateValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffIntent.
+const (
+	KickoffIntentAssetInventory       KickoffIntent = "asset_inventory"
+	KickoffIntentHardwareInventory    KickoffIntent = "hardware_inventory"
+	KickoffIntentIpPlan               KickoffIntent = "ip_plan"
+	KickoffIntentPhysicalConnectivity KickoffIntent = "physical_connectivity"
+	KickoffIntentPowerPlan            KickoffIntent = "power_plan"
+	KickoffIntentProvisioningTarget   KickoffIntent = "provisioning_target"
+	KickoffIntentRackPlacement        KickoffIntent = "rack_placement"
+)
+
+// Valid indicates whether the value is a known member of the KickoffIntent enum.
+func (e KickoffIntent) Valid() bool {
+	switch e {
+	case KickoffIntentAssetInventory:
+		return true
+	case KickoffIntentHardwareInventory:
+		return true
+	case KickoffIntentIpPlan:
+		return true
+	case KickoffIntentPhysicalConnectivity:
+		return true
+	case KickoffIntentPowerPlan:
+		return true
+	case KickoffIntentProvisioningTarget:
+		return true
+	case KickoffIntentRackPlacement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffItemResultStatus.
+const (
+	KickoffItemResultStatusFailed    KickoffItemResultStatus = "failed"
+	KickoffItemResultStatusSkipped   KickoffItemResultStatus = "skipped"
+	KickoffItemResultStatusSucceeded KickoffItemResultStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffItemResultStatus enum.
+func (e KickoffItemResultStatus) Valid() bool {
+	switch e {
+	case KickoffItemResultStatusFailed:
+		return true
+	case KickoffItemResultStatusSkipped:
+		return true
+	case KickoffItemResultStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffKnowledgePackState.
+const (
+	KickoffKnowledgePackStateBuilding   KickoffKnowledgePackState = "building"
+	KickoffKnowledgePackStateFailed     KickoffKnowledgePackState = "failed"
+	KickoffKnowledgePackStatePassed     KickoffKnowledgePackState = "passed"
+	KickoffKnowledgePackStateRegressing KickoffKnowledgePackState = "regressing"
+)
+
+// Valid indicates whether the value is a known member of the KickoffKnowledgePackState enum.
+func (e KickoffKnowledgePackState) Valid() bool {
+	switch e {
+	case KickoffKnowledgePackStateBuilding:
+		return true
+	case KickoffKnowledgePackStateFailed:
+		return true
+	case KickoffKnowledgePackStatePassed:
+		return true
+	case KickoffKnowledgePackStateRegressing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffKnowledgeSourceState.
+const (
+	KickoffKnowledgeSourceStateApproved         KickoffKnowledgeSourceState = "approved"
+	KickoffKnowledgeSourceStateExtracted        KickoffKnowledgeSourceState = "extracted"
+	KickoffKnowledgeSourceStateExtracting       KickoffKnowledgeSourceState = "extracting"
+	KickoffKnowledgeSourceStateExtractionFailed KickoffKnowledgeSourceState = "extraction_failed"
+	KickoffKnowledgeSourceStatePendingReview    KickoffKnowledgeSourceState = "pending_review"
+	KickoffKnowledgeSourceStateQuarantined      KickoffKnowledgeSourceState = "quarantined"
+	KickoffKnowledgeSourceStateRejected         KickoffKnowledgeSourceState = "rejected"
+	KickoffKnowledgeSourceStateScanFailed       KickoffKnowledgeSourceState = "scan_failed"
+	KickoffKnowledgeSourceStateScanPending      KickoffKnowledgeSourceState = "scan_pending"
+	KickoffKnowledgeSourceStateScanned          KickoffKnowledgeSourceState = "scanned"
+	KickoffKnowledgeSourceStateSuperseded       KickoffKnowledgeSourceState = "superseded"
+	KickoffKnowledgeSourceStateUploaded         KickoffKnowledgeSourceState = "uploaded"
+	KickoffKnowledgeSourceStateWithdrawn        KickoffKnowledgeSourceState = "withdrawn"
+)
+
+// Valid indicates whether the value is a known member of the KickoffKnowledgeSourceState enum.
+func (e KickoffKnowledgeSourceState) Valid() bool {
+	switch e {
+	case KickoffKnowledgeSourceStateApproved:
+		return true
+	case KickoffKnowledgeSourceStateExtracted:
+		return true
+	case KickoffKnowledgeSourceStateExtracting:
+		return true
+	case KickoffKnowledgeSourceStateExtractionFailed:
+		return true
+	case KickoffKnowledgeSourceStatePendingReview:
+		return true
+	case KickoffKnowledgeSourceStateQuarantined:
+		return true
+	case KickoffKnowledgeSourceStateRejected:
+		return true
+	case KickoffKnowledgeSourceStateScanFailed:
+		return true
+	case KickoffKnowledgeSourceStateScanPending:
+		return true
+	case KickoffKnowledgeSourceStateScanned:
+		return true
+	case KickoffKnowledgeSourceStateSuperseded:
+		return true
+	case KickoffKnowledgeSourceStateUploaded:
+		return true
+	case KickoffKnowledgeSourceStateWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffLocatorKind.
+const (
+	KickoffLocatorKindCsv         KickoffLocatorKind = "csv"
+	KickoffLocatorKindJson        KickoffLocatorKind = "json"
+	KickoffLocatorKindPdf         KickoffLocatorKind = "pdf"
+	KickoffLocatorKindSpreadsheet KickoffLocatorKind = "spreadsheet"
+	KickoffLocatorKindYaml        KickoffLocatorKind = "yaml"
+)
+
+// Valid indicates whether the value is a known member of the KickoffLocatorKind enum.
+func (e KickoffLocatorKind) Valid() bool {
+	switch e {
+	case KickoffLocatorKindCsv:
+		return true
+	case KickoffLocatorKindJson:
+		return true
+	case KickoffLocatorKindPdf:
+		return true
+	case KickoffLocatorKindSpreadsheet:
+		return true
+	case KickoffLocatorKindYaml:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffMappingFieldNormalizer.
+const (
+	KickoffMappingFieldNormalizerDecimal  KickoffMappingFieldNormalizer = "decimal"
+	KickoffMappingFieldNormalizerEnum     KickoffMappingFieldNormalizer = "enum"
+	KickoffMappingFieldNormalizerIdentity KickoffMappingFieldNormalizer = "identity"
+	KickoffMappingFieldNormalizerInteger  KickoffMappingFieldNormalizer = "integer"
+	KickoffMappingFieldNormalizerTrim     KickoffMappingFieldNormalizer = "trim"
+	KickoffMappingFieldNormalizerUnit     KickoffMappingFieldNormalizer = "unit"
+)
+
+// Valid indicates whether the value is a known member of the KickoffMappingFieldNormalizer enum.
+func (e KickoffMappingFieldNormalizer) Valid() bool {
+	switch e {
+	case KickoffMappingFieldNormalizerDecimal:
+		return true
+	case KickoffMappingFieldNormalizerEnum:
+		return true
+	case KickoffMappingFieldNormalizerIdentity:
+		return true
+	case KickoffMappingFieldNormalizerInteger:
+		return true
+	case KickoffMappingFieldNormalizerTrim:
+		return true
+	case KickoffMappingFieldNormalizerUnit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffProvisionPreparationScenarioKey.
+const (
+	KickoffProvisionPreparationScenarioKeyProvisioning KickoffProvisionPreparationScenarioKey = "provisioning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffProvisionPreparationScenarioKey enum.
+func (e KickoffProvisionPreparationScenarioKey) Valid() bool {
+	switch e {
+	case KickoffProvisionPreparationScenarioKeyProvisioning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReleaseStatusFreshness.
+const (
+	KickoffReleaseStatusFreshnessCurrent KickoffReleaseStatusFreshness = "current"
+	KickoffReleaseStatusFreshnessStale   KickoffReleaseStatusFreshness = "stale"
+	KickoffReleaseStatusFreshnessUnknown KickoffReleaseStatusFreshness = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReleaseStatusFreshness enum.
+func (e KickoffReleaseStatusFreshness) Valid() bool {
+	switch e {
+	case KickoffReleaseStatusFreshnessCurrent:
+		return true
+	case KickoffReleaseStatusFreshnessStale:
+		return true
+	case KickoffReleaseStatusFreshnessUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffResolveAction.
+const (
+	KickoffResolveActionApplyMapping   KickoffResolveAction = "apply_mapping"
+	KickoffResolveActionCorrect        KickoffResolveAction = "correct"
+	KickoffResolveActionCreatePlanned  KickoffResolveAction = "create_planned"
+	KickoffResolveActionDefer          KickoffResolveAction = "defer"
+	KickoffResolveActionSelectExisting KickoffResolveAction = "select_existing"
+)
+
+// Valid indicates whether the value is a known member of the KickoffResolveAction enum.
+func (e KickoffResolveAction) Valid() bool {
+	switch e {
+	case KickoffResolveActionApplyMapping:
+		return true
+	case KickoffResolveActionCorrect:
+		return true
+	case KickoffResolveActionCreatePlanned:
+		return true
+	case KickoffResolveActionDefer:
+		return true
+	case KickoffResolveActionSelectExisting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReviewGroupAllowedActions.
+const (
+	KickoffReviewGroupAllowedActionsAccept  KickoffReviewGroupAllowedActions = "accept"
+	KickoffReviewGroupAllowedActionsDefer   KickoffReviewGroupAllowedActions = "defer"
+	KickoffReviewGroupAllowedActionsReject  KickoffReviewGroupAllowedActions = "reject"
+	KickoffReviewGroupAllowedActionsResolve KickoffReviewGroupAllowedActions = "resolve"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewGroupAllowedActions enum.
+func (e KickoffReviewGroupAllowedActions) Valid() bool {
+	switch e {
+	case KickoffReviewGroupAllowedActionsAccept:
+		return true
+	case KickoffReviewGroupAllowedActionsDefer:
+		return true
+	case KickoffReviewGroupAllowedActionsReject:
+		return true
+	case KickoffReviewGroupAllowedActionsResolve:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReviewGroupSeverity.
+const (
+	KickoffReviewGroupSeverityCritical KickoffReviewGroupSeverity = "critical"
+	KickoffReviewGroupSeverityError    KickoffReviewGroupSeverity = "error"
+	KickoffReviewGroupSeverityInfo     KickoffReviewGroupSeverity = "info"
+	KickoffReviewGroupSeverityWarning  KickoffReviewGroupSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewGroupSeverity enum.
+func (e KickoffReviewGroupSeverity) Valid() bool {
+	switch e {
+	case KickoffReviewGroupSeverityCritical:
+		return true
+	case KickoffReviewGroupSeverityError:
+		return true
+	case KickoffReviewGroupSeverityInfo:
+		return true
+	case KickoffReviewGroupSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReviewState.
+const (
+	KickoffReviewStateAccepted   KickoffReviewState = "accepted"
+	KickoffReviewStateBlocked    KickoffReviewState = "blocked"
+	KickoffReviewStateNeedsInput KickoffReviewState = "needs_input"
+	KickoffReviewStateRejected   KickoffReviewState = "rejected"
+	KickoffReviewStateSuggested  KickoffReviewState = "suggested"
+	KickoffReviewStateSuperseded KickoffReviewState = "superseded"
+	KickoffReviewStateUnresolved KickoffReviewState = "unresolved"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewState enum.
+func (e KickoffReviewState) Valid() bool {
+	switch e {
+	case KickoffReviewStateAccepted:
+		return true
+	case KickoffReviewStateBlocked:
+		return true
+	case KickoffReviewStateNeedsInput:
+		return true
+	case KickoffReviewStateRejected:
+		return true
+	case KickoffReviewStateSuggested:
+		return true
+	case KickoffReviewStateSuperseded:
+		return true
+	case KickoffReviewStateUnresolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRuleResultSeverity.
+const (
+	KickoffRuleResultSeverityCritical KickoffRuleResultSeverity = "critical"
+	KickoffRuleResultSeverityError    KickoffRuleResultSeverity = "error"
+	KickoffRuleResultSeverityInfo     KickoffRuleResultSeverity = "info"
+	KickoffRuleResultSeverityWarning  KickoffRuleResultSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRuleResultSeverity enum.
+func (e KickoffRuleResultSeverity) Valid() bool {
+	switch e {
+	case KickoffRuleResultSeverityCritical:
+		return true
+	case KickoffRuleResultSeverityError:
+		return true
+	case KickoffRuleResultSeverityInfo:
+		return true
+	case KickoffRuleResultSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRuleResultStatus.
+const (
+	KickoffRuleResultStatusFail          KickoffRuleResultStatus = "fail"
+	KickoffRuleResultStatusNotApplicable KickoffRuleResultStatus = "not_applicable"
+	KickoffRuleResultStatusPass          KickoffRuleResultStatus = "pass"
+	KickoffRuleResultStatusUnknown       KickoffRuleResultStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRuleResultStatus enum.
+func (e KickoffRuleResultStatus) Valid() bool {
+	switch e {
+	case KickoffRuleResultStatusFail:
+		return true
+	case KickoffRuleResultStatusNotApplicable:
+		return true
+	case KickoffRuleResultStatusPass:
+		return true
+	case KickoffRuleResultStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffScenarioPublicationState.
+const (
+	KickoffScenarioPublicationStateCommitSucceededReleasePending KickoffScenarioPublicationState = "commit_succeeded_release_pending"
+	KickoffScenarioPublicationStateFailed                        KickoffScenarioPublicationState = "failed"
+	KickoffScenarioPublicationStateNotStarted                    KickoffScenarioPublicationState = "not_started"
+	KickoffScenarioPublicationStatePublished                     KickoffScenarioPublicationState = "published"
+	KickoffScenarioPublicationStatePublishing                    KickoffScenarioPublicationState = "publishing"
+	KickoffScenarioPublicationStateReady                         KickoffScenarioPublicationState = "ready"
+)
+
+// Valid indicates whether the value is a known member of the KickoffScenarioPublicationState enum.
+func (e KickoffScenarioPublicationState) Valid() bool {
+	switch e {
+	case KickoffScenarioPublicationStateCommitSucceededReleasePending:
+		return true
+	case KickoffScenarioPublicationStateFailed:
+		return true
+	case KickoffScenarioPublicationStateNotStarted:
+		return true
+	case KickoffScenarioPublicationStatePublished:
+		return true
+	case KickoffScenarioPublicationStatePublishing:
+		return true
+	case KickoffScenarioPublicationStateReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffScenarioKey.
+const (
+	KickoffScenarioKeyFabric       KickoffScenarioKey = "fabric"
+	KickoffScenarioKeyProvisioning KickoffScenarioKey = "provisioning"
+	KickoffScenarioKeyTopology     KickoffScenarioKey = "topology"
+)
+
+// Valid indicates whether the value is a known member of the KickoffScenarioKey enum.
+func (e KickoffScenarioKey) Valid() bool {
+	switch e {
+	case KickoffScenarioKeyFabric:
+		return true
+	case KickoffScenarioKeyProvisioning:
+		return true
+	case KickoffScenarioKeyTopology:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffScenarioState.
+const (
+	KickoffScenarioStateBlocked     KickoffScenarioState = "blocked"
+	KickoffScenarioStateInProgress  KickoffScenarioState = "in_progress"
+	KickoffScenarioStateNeedsReview KickoffScenarioState = "needs_review"
+	KickoffScenarioStateNotStarted  KickoffScenarioState = "not_started"
+	KickoffScenarioStatePublished   KickoffScenarioState = "published"
+	KickoffScenarioStateReady       KickoffScenarioState = "ready"
+	KickoffScenarioStateStale       KickoffScenarioState = "stale"
+)
+
+// Valid indicates whether the value is a known member of the KickoffScenarioState enum.
+func (e KickoffScenarioState) Valid() bool {
+	switch e {
+	case KickoffScenarioStateBlocked:
+		return true
+	case KickoffScenarioStateInProgress:
+		return true
+	case KickoffScenarioStateNeedsReview:
+		return true
+	case KickoffScenarioStateNotStarted:
+		return true
+	case KickoffScenarioStatePublished:
+		return true
+	case KickoffScenarioStateReady:
+		return true
+	case KickoffScenarioStateStale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSourceFileParseState.
+const (
+	KickoffSourceFileParseStateCompleted   KickoffSourceFileParseState = "completed"
+	KickoffSourceFileParseStateFailed      KickoffSourceFileParseState = "failed"
+	KickoffSourceFileParseStateNotStarted  KickoffSourceFileParseState = "not_started"
+	KickoffSourceFileParseStatePartial     KickoffSourceFileParseState = "partial"
+	KickoffSourceFileParseStateProcessing  KickoffSourceFileParseState = "processing"
+	KickoffSourceFileParseStateUnsupported KickoffSourceFileParseState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSourceFileParseState enum.
+func (e KickoffSourceFileParseState) Valid() bool {
+	switch e {
+	case KickoffSourceFileParseStateCompleted:
+		return true
+	case KickoffSourceFileParseStateFailed:
+		return true
+	case KickoffSourceFileParseStateNotStarted:
+		return true
+	case KickoffSourceFileParseStatePartial:
+		return true
+	case KickoffSourceFileParseStateProcessing:
+		return true
+	case KickoffSourceFileParseStateUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffSourceFileScanState.
+const (
+	KickoffSourceFileScanStateFailed      KickoffSourceFileScanState = "failed"
+	KickoffSourceFileScanStatePending     KickoffSourceFileScanState = "pending"
+	KickoffSourceFileScanStateQuarantined KickoffSourceFileScanState = "quarantined"
+	KickoffSourceFileScanStateScanPassed  KickoffSourceFileScanState = "scan_passed"
+	KickoffSourceFileScanStateScanning    KickoffSourceFileScanState = "scanning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffSourceFileScanState enum.
+func (e KickoffSourceFileScanState) Valid() bool {
+	switch e {
+	case KickoffSourceFileScanStateFailed:
+		return true
+	case KickoffSourceFileScanStatePending:
+		return true
+	case KickoffSourceFileScanStateQuarantined:
+		return true
+	case KickoffSourceFileScanStateScanPassed:
+		return true
+	case KickoffSourceFileScanStateScanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffTopologyPreparationScenarioKey.
+const (
+	KickoffTopologyPreparationScenarioKeyTopology KickoffTopologyPreparationScenarioKey = "topology"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTopologyPreparationScenarioKey enum.
+func (e KickoffTopologyPreparationScenarioKey) Valid() bool {
+	switch e {
+	case KickoffTopologyPreparationScenarioKeyTopology:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffTopologyPreparationViewScope.
+const (
+	KickoffTopologyPreparationViewScopeGlobal              KickoffTopologyPreparationViewScope = "global"
+	KickoffTopologyPreparationViewScopeLinkTracing         KickoffTopologyPreparationViewScope = "link_tracing"
+	KickoffTopologyPreparationViewScopeNetworkArchitecture KickoffTopologyPreparationViewScope = "network_architecture"
+	KickoffTopologyPreparationViewScopePhysicalCabling     KickoffTopologyPreparationViewScope = "physical_cabling"
+	KickoffTopologyPreparationViewScopeRackDetail          KickoffTopologyPreparationViewScope = "rack_detail"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTopologyPreparationViewScope enum.
+func (e KickoffTopologyPreparationViewScope) Valid() bool {
+	switch e {
+	case KickoffTopologyPreparationViewScopeGlobal:
+		return true
+	case KickoffTopologyPreparationViewScopeLinkTracing:
+		return true
+	case KickoffTopologyPreparationViewScopeNetworkArchitecture:
+		return true
+	case KickoffTopologyPreparationViewScopePhysicalCabling:
+		return true
+	case KickoffTopologyPreparationViewScopeRackDetail:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectCreateStatus.
 const (
 	ProjectCreateStatusActive    ProjectCreateStatus = "active"
@@ -3771,13 +4563,13 @@ func (e ReadinessCapabilities) Valid() bool {
 
 // Defines values for ReadinessStatus.
 const (
-	Ready ReadinessStatus = "ready"
+	ReadinessStatusReady ReadinessStatus = "ready"
 )
 
 // Valid indicates whether the value is a known member of the ReadinessStatus enum.
 func (e ReadinessStatus) Valid() bool {
 	switch e {
-	case Ready:
+	case ReadinessStatusReady:
 		return true
 	default:
 		return false
@@ -3880,6 +4672,264 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	case TaskProfileWriteAllowedDataClassesCanonicalRules:
 		return true
 	case TaskProfileWriteAllowedDataClassesProjectEvidence:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConsumerReceiptConsumerModule.
+const (
+	ConsumerReceiptConsumerModuleFabric    ConsumerReceiptConsumerModule = "fabric"
+	ConsumerReceiptConsumerModuleProvision ConsumerReceiptConsumerModule = "provision"
+	ConsumerReceiptConsumerModuleTopology  ConsumerReceiptConsumerModule = "topology"
+)
+
+// Valid indicates whether the value is a known member of the ConsumerReceiptConsumerModule enum.
+func (e ConsumerReceiptConsumerModule) Valid() bool {
+	switch e {
+	case ConsumerReceiptConsumerModuleFabric:
+		return true
+	case ConsumerReceiptConsumerModuleProvision:
+		return true
+	case ConsumerReceiptConsumerModuleTopology:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConsumerReceiptConsumptionStatus.
+const (
+	ConsumerReceiptConsumptionStatusAccepted          ConsumerReceiptConsumptionStatus = "accepted"
+	ConsumerReceiptConsumptionStatusPartiallyAccepted ConsumerReceiptConsumptionStatus = "partially_accepted"
+	ConsumerReceiptConsumptionStatusRejected          ConsumerReceiptConsumptionStatus = "rejected"
+	ConsumerReceiptConsumptionStatusStale             ConsumerReceiptConsumptionStatus = "stale"
+)
+
+// Valid indicates whether the value is a known member of the ConsumerReceiptConsumptionStatus enum.
+func (e ConsumerReceiptConsumptionStatus) Valid() bool {
+	switch e {
+	case ConsumerReceiptConsumptionStatusAccepted:
+		return true
+	case ConsumerReceiptConsumptionStatusPartiallyAccepted:
+		return true
+	case ConsumerReceiptConsumptionStatusRejected:
+		return true
+	case ConsumerReceiptConsumptionStatusStale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NetworkInputReadinessSummaryState.
+const (
+	NetworkInputReadinessSummaryStateReady             NetworkInputReadinessSummaryState = "ready"
+	NetworkInputReadinessSummaryStateReadyWithWarnings NetworkInputReadinessSummaryState = "ready_with_warnings"
+)
+
+// Valid indicates whether the value is a known member of the NetworkInputReadinessSummaryState enum.
+func (e NetworkInputReadinessSummaryState) Valid() bool {
+	switch e {
+	case NetworkInputReadinessSummaryStateReady:
+		return true
+	case NetworkInputReadinessSummaryStateReadyWithWarnings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NetworkInputReleaseType.
+const (
+	NetworkInputReleaseTypeNetworkInput NetworkInputReleaseType = "network_input"
+)
+
+// Valid indicates whether the value is a known member of the NetworkInputReleaseType enum.
+func (e NetworkInputReleaseType) Valid() bool {
+	switch e {
+	case NetworkInputReleaseTypeNetworkInput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NetworkInputSchemaVersion.
+const (
+	NetworkInputSchemaVersionN100 NetworkInputSchemaVersion = "1.0.0"
+)
+
+// Valid indicates whether the value is a known member of the NetworkInputSchemaVersion enum.
+func (e NetworkInputSchemaVersion) Valid() bool {
+	switch e {
+	case NetworkInputSchemaVersionN100:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NetworkInputSourceModule.
+const (
+	NetworkInputSourceModuleKickoff NetworkInputSourceModule = "kickoff"
+)
+
+// Valid indicates whether the value is a known member of the NetworkInputSourceModule enum.
+func (e NetworkInputSourceModule) Valid() bool {
+	switch e {
+	case NetworkInputSourceModuleKickoff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PersistedCandidateFieldEvidenceSourceKind.
+const (
+	DeterministicRule PersistedCandidateFieldEvidenceSourceKind = "deterministic_rule"
+	HumanDecision     PersistedCandidateFieldEvidenceSourceKind = "human_decision"
+	KnowledgePack     PersistedCandidateFieldEvidenceSourceKind = "knowledge_pack"
+	ProjectFile       PersistedCandidateFieldEvidenceSourceKind = "project_file"
+)
+
+// Valid indicates whether the value is a known member of the PersistedCandidateFieldEvidenceSourceKind enum.
+func (e PersistedCandidateFieldEvidenceSourceKind) Valid() bool {
+	switch e {
+	case DeterministicRule:
+		return true
+	case HumanDecision:
+		return true
+	case KnowledgePack:
+		return true
+	case ProjectFile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionInputReadinessSummaryState.
+const (
+	ProvisionInputReadinessSummaryStateReady             ProvisionInputReadinessSummaryState = "ready"
+	ProvisionInputReadinessSummaryStateReadyWithWarnings ProvisionInputReadinessSummaryState = "ready_with_warnings"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionInputReadinessSummaryState enum.
+func (e ProvisionInputReadinessSummaryState) Valid() bool {
+	switch e {
+	case ProvisionInputReadinessSummaryStateReady:
+		return true
+	case ProvisionInputReadinessSummaryStateReadyWithWarnings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionInputReleaseType.
+const (
+	ProvisionInputReleaseTypeProvisionInput ProvisionInputReleaseType = "provision_input"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionInputReleaseType enum.
+func (e ProvisionInputReleaseType) Valid() bool {
+	switch e {
+	case ProvisionInputReleaseTypeProvisionInput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionInputSchemaVersion.
+const (
+	ProvisionInputSchemaVersionN100 ProvisionInputSchemaVersion = "1.0.0"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionInputSchemaVersion enum.
+func (e ProvisionInputSchemaVersion) Valid() bool {
+	switch e {
+	case ProvisionInputSchemaVersionN100:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionInputSourceModule.
+const (
+	ProvisionInputSourceModuleKickoff ProvisionInputSourceModule = "kickoff"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionInputSourceModule enum.
+func (e ProvisionInputSourceModule) Valid() bool {
+	switch e {
+	case ProvisionInputSourceModuleKickoff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyInputReadinessSummaryState.
+const (
+	TopologyInputReadinessSummaryStateReady             TopologyInputReadinessSummaryState = "ready"
+	TopologyInputReadinessSummaryStateReadyWithWarnings TopologyInputReadinessSummaryState = "ready_with_warnings"
+)
+
+// Valid indicates whether the value is a known member of the TopologyInputReadinessSummaryState enum.
+func (e TopologyInputReadinessSummaryState) Valid() bool {
+	switch e {
+	case TopologyInputReadinessSummaryStateReady:
+		return true
+	case TopologyInputReadinessSummaryStateReadyWithWarnings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyInputReleaseType.
+const (
+	TopologyInputReleaseTypeTopologyInput TopologyInputReleaseType = "topology_input"
+)
+
+// Valid indicates whether the value is a known member of the TopologyInputReleaseType enum.
+func (e TopologyInputReleaseType) Valid() bool {
+	switch e {
+	case TopologyInputReleaseTypeTopologyInput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyInputSchemaVersion.
+const (
+	TopologyInputSchemaVersionN100 TopologyInputSchemaVersion = "1.0.0"
+)
+
+// Valid indicates whether the value is a known member of the TopologyInputSchemaVersion enum.
+func (e TopologyInputSchemaVersion) Valid() bool {
+	switch e {
+	case TopologyInputSchemaVersionN100:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyInputSourceModule.
+const (
+	TopologyInputSourceModuleKickoff TopologyInputSourceModule = "kickoff"
+)
+
+// Valid indicates whether the value is a known member of the TopologyInputSourceModule enum.
+func (e TopologyInputSourceModule) Valid() bool {
+	switch e {
+	case TopologyInputSourceModuleKickoff:
 		return true
 	default:
 		return false
@@ -7973,6 +9023,671 @@ type InvitationWrite struct {
 	Username    string              `json:"username"`
 }
 
+// KickoffBatchResult defines model for KickoffBatchResult.
+type KickoffBatchResult struct {
+	CommandId openapi_types.UUID       `json:"command_id"`
+	Items     []KickoffItemResult      `json:"items"`
+	Status    KickoffBatchResultStatus `json:"status"`
+}
+
+// KickoffBatchResultStatus defines model for KickoffBatchResult.Status.
+type KickoffBatchResultStatus string
+
+// KickoffCandidate defines model for KickoffCandidate.
+type KickoffCandidate struct {
+	CandidateId      openapi_types.UUID         `json:"candidate_id"`
+	ChangeKind       KickoffCandidateChangeKind `json:"change_kind"`
+	Content          PersistedCandidate         `json:"content"`
+	ImportId         openapi_types.UUID         `json:"import_id"`
+	ReviewState      KickoffReviewState         `json:"review_state"`
+	Revision         int64                      `json:"revision"`
+	Risk             KickoffCandidateRisk       `json:"risk"`
+	RuleResults      []KickoffRuleResult        `json:"rule_results"`
+	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
+	TargetCiId       *openapi_types.UUID        `json:"target_ci_id"`
+}
+
+// KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
+type KickoffCandidateChangeKind string
+
+// KickoffCandidateRisk defines model for KickoffCandidate.Risk.
+type KickoffCandidateRisk string
+
+// KickoffCandidatePage defines model for KickoffCandidatePage.
+type KickoffCandidatePage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []KickoffCandidate `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// KickoffChunk defines model for KickoffChunk.
+type KickoffChunk struct {
+	Attempt            int                 `json:"attempt"`
+	ChangeSetId        *openapi_types.UUID `json:"change_set_id"`
+	CheckpointRevision int64               `json:"checkpoint_revision"`
+	ChunkId            openapi_types.UUID  `json:"chunk_id"`
+	Counts             KickoffCounts       `json:"counts"`
+	Failure            *KickoffFailure     `json:"failure"`
+	ImportId           openapi_types.UUID  `json:"import_id"`
+	SourceDocumentId   openapi_types.UUID  `json:"source_document_id"`
+	Stage              string              `json:"stage"`
+	State              KickoffChunkState   `json:"state"`
+}
+
+// KickoffChunkState defines model for KickoffChunk.State.
+type KickoffChunkState string
+
+// KickoffChunkPage defines model for KickoffChunkPage.
+type KickoffChunkPage struct {
+	HasMore    bool           `json:"has_more"`
+	Items      []KickoffChunk `json:"items"`
+	NextCursor *string        `json:"next_cursor"`
+}
+
+// KickoffCommit 仅提交已经批准且重新校验通过的 chunk；chunk 原子，总任务允许 partial。服务端按依赖排序，不信任客户端顺序。 / Approved chunks only; each chunk is atomic, job may be partial. Dependencies are server ordered.
+type KickoffCommit struct {
+	BaseCmdbRevisionId *openapi_types.UUID  `json:"base_cmdb_revision_id"`
+	ChunkIds           []openapi_types.UUID `json:"chunk_ids"`
+	ExpectedRevision   int64                `json:"expected_revision"`
+	ReviewRevision     int64                `json:"review_revision"`
+}
+
+// KickoffCounts defines model for KickoffCounts.
+type KickoffCounts struct {
+	Committed   int  `json:"committed"`
+	Conflicting int  `json:"conflicting"`
+	Created     int  `json:"created"`
+	Enriched    int  `json:"enriched"`
+	Failed      int  `json:"failed"`
+	Processed   int  `json:"processed"`
+	Skipped     int  `json:"skipped"`
+	Total       *int `json:"total"`
+	Unresolved  int  `json:"unresolved"`
+	Updated     int  `json:"updated"`
+}
+
+// KickoffEvidence defines model for KickoffEvidence.
+type KickoffEvidence struct {
+	EvidenceId                openapi_types.UUID `json:"evidence_id"`
+	Locator                   KickoffLocator     `json:"locator"`
+	NormalizationRuleRevision *string            `json:"normalization_rule_revision"`
+	NormalizedValue           interface{}        `json:"normalized_value"`
+	RawValue                  interface{}        `json:"raw_value"`
+	Scope                     KickoffScope       `json:"scope"`
+	SourceDocumentId          openapi_types.UUID `json:"source_document_id"`
+}
+
+// KickoffFabricPreparation defines model for KickoffFabricPreparation.
+type KickoffFabricPreparation struct {
+	AddressDomainIds         []openapi_types.UUID                `json:"address_domain_ids"`
+	DeviceIds                []openapi_types.UUID                `json:"device_ids"`
+	IpPlanDraftId            *openapi_types.UUID                 `json:"ip_plan_draft_id"`
+	NetworkProfileRevisionId *openapi_types.UUID                 `json:"network_profile_revision_id"`
+	ScenarioKey              KickoffFabricPreparationScenarioKey `json:"scenario_key"`
+	SourceNetworkFactRefs    []openapi_types.UUID                `json:"source_network_fact_refs"`
+}
+
+// KickoffFabricPreparationScenarioKey defines model for KickoffFabricPreparation.ScenarioKey.
+type KickoffFabricPreparationScenarioKey string
+
+// KickoffFailure defines model for KickoffFailure.
+type KickoffFailure struct {
+	ChunkId      *openapi_types.UUID  `json:"chunk_id"`
+	Code         string               `json:"code"`
+	EvidenceRefs []openapi_types.UUID `json:"evidence_refs"`
+	Message      string               `json:"message"`
+	RequestId    string               `json:"request_id"`
+	Retryable    bool                 `json:"retryable"`
+	Stage        string               `json:"stage"`
+}
+
+// KickoffFieldCorrection defines model for KickoffFieldCorrection.
+type KickoffFieldCorrection struct {
+	EvidenceRefs []openapi_types.UUID `json:"evidence_refs"`
+	FieldPath    string               `json:"field_path"`
+	Value        interface{}          `json:"value"`
+}
+
+// KickoffFilePage defines model for KickoffFilePage.
+type KickoffFilePage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []KickoffSourceFile `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// KickoffFileUpload defines model for KickoffFileUpload.
+type KickoffFileUpload struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	File         openapi_types.File  `json:"file"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+}
+
+// KickoffImport defines model for KickoffImport.
+type KickoffImport struct {
+	ActiveStage *string              `json:"active_stage"`
+	AiState     KickoffImportAiState `json:"ai_state"`
+	Counts      KickoffCounts        `json:"counts"`
+	CreatedAt   time.Time            `json:"created_at"`
+	DisplayName string               `json:"display_name"`
+	Failure     *KickoffFailure      `json:"failure"`
+	ImportId    openapi_types.UUID   `json:"import_id"`
+	Mode        KickoffImportMode    `json:"mode"`
+	Revision    int64                `json:"revision"`
+	Scope       KickoffScope         `json:"scope"`
+	State       KickoffImportState   `json:"state"`
+	UpdatedAt   time.Time            `json:"updated_at"`
+	Versions    KickoffVersions      `json:"versions"`
+}
+
+// KickoffImportAiState defines model for KickoffImport.AiState.
+type KickoffImportAiState string
+
+// KickoffImportCreate defines model for KickoffImportCreate.
+type KickoffImportCreate struct {
+	DeploymentId        *openapi_types.UUID   `json:"deployment_id,omitempty"`
+	DisplayName         string                `json:"display_name"`
+	Intents             *[]KickoffIntent      `json:"intents,omitempty"`
+	MappingRevisionIds  *[]openapi_types.UUID `json:"mapping_revision_ids,omitempty"`
+	Mode                KickoffImportMode     `json:"mode"`
+	ProjectId           openapi_types.UUID    `json:"project_id"`
+	ReprocessOfImportId *openapi_types.UUID   `json:"reprocess_of_import_id,omitempty"`
+	SourceDocumentIds   []openapi_types.UUID  `json:"source_document_ids"`
+}
+
+// KickoffImportMode defines model for KickoffImportMode.
+type KickoffImportMode string
+
+// KickoffImportPage defines model for KickoffImportPage.
+type KickoffImportPage struct {
+	HasMore    bool            `json:"has_more"`
+	Items      []KickoffImport `json:"items"`
+	NextCursor *string         `json:"next_cursor"`
+}
+
+// KickoffImportState defines model for KickoffImportState.
+type KickoffImportState string
+
+// KickoffIntent defines model for KickoffIntent.
+type KickoffIntent string
+
+// KickoffItemResult defines model for KickoffItemResult.
+type KickoffItemResult struct {
+	Code     *string                 `json:"code"`
+	ItemId   openapi_types.UUID      `json:"item_id"`
+	Message  *string                 `json:"message"`
+	Revision *int                    `json:"revision"`
+	Status   KickoffItemResultStatus `json:"status"`
+}
+
+// KickoffItemResultStatus defines model for KickoffItemResult.Status.
+type KickoffItemResultStatus string
+
+// KickoffKnowledgeActivate defines model for KickoffKnowledgeActivate.
+type KickoffKnowledgeActivate struct {
+	ExpectedActiveRevisionId *openapi_types.UUID `json:"expected_active_revision_id"`
+}
+
+// KickoffKnowledgeChunk defines model for KickoffKnowledgeChunk.
+type KickoffKnowledgeChunk struct {
+	ChunkId          openapi_types.UUID `json:"chunk_id"`
+	ContentHash      string             `json:"content_hash"`
+	Page             *int               `json:"page"`
+	Section          *string            `json:"section"`
+	SourceRevisionId openapi_types.UUID `json:"source_revision_id"`
+	Text             string             `json:"text"`
+}
+
+// KickoffKnowledgeChunkPage defines model for KickoffKnowledgeChunkPage.
+type KickoffKnowledgeChunkPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []KickoffKnowledgeChunk `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// KickoffKnowledgeDecision defines model for KickoffKnowledgeDecision.
+type KickoffKnowledgeDecision struct {
+	ExpectedRevision int64  `json:"expected_revision"`
+	Reason           string `json:"reason"`
+}
+
+// KickoffKnowledgePack defines model for KickoffKnowledgePack.
+type KickoffKnowledgePack struct {
+	Active                    bool                      `json:"active"`
+	CanonicalSchemaVersion    string                    `json:"canonical_schema_version"`
+	ContentHash               string                    `json:"content_hash"`
+	CreatedAt                 time.Time                 `json:"created_at"`
+	DisplayName               string                    `json:"display_name"`
+	MappingRevisionIds        []openapi_types.UUID      `json:"mapping_revision_ids"`
+	RegressionDatasetRevision string                    `json:"regression_dataset_revision"`
+	RetrievalConfigRevision   string                    `json:"retrieval_config_revision"`
+	RevisionId                openapi_types.UUID        `json:"revision_id"`
+	RuleRevisionIds           []string                  `json:"rule_revision_ids"`
+	SourceRevisionIds         []openapi_types.UUID      `json:"source_revision_ids"`
+	State                     KickoffKnowledgePackState `json:"state"`
+}
+
+// KickoffKnowledgePackState defines model for KickoffKnowledgePack.State.
+type KickoffKnowledgePackState string
+
+// KickoffKnowledgePackCreate defines model for KickoffKnowledgePackCreate.
+type KickoffKnowledgePackCreate struct {
+	CanonicalSchemaVersion    string               `json:"canonical_schema_version"`
+	DisplayName               string               `json:"display_name"`
+	MappingRevisionIds        []openapi_types.UUID `json:"mapping_revision_ids"`
+	RegressionDatasetRevision string               `json:"regression_dataset_revision"`
+	RetrievalConfigRevision   string               `json:"retrieval_config_revision"`
+	RuleRevisionIds           []string             `json:"rule_revision_ids"`
+	SourceRevisionIds         []openapi_types.UUID `json:"source_revision_ids"`
+}
+
+// KickoffKnowledgePackPage defines model for KickoffKnowledgePackPage.
+type KickoffKnowledgePackPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []KickoffKnowledgePack `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
+// KickoffKnowledgeSource defines model for KickoffKnowledgeSource.
+type KickoffKnowledgeSource struct {
+	Applicability    string                      `json:"applicability"`
+	CanonicalUrl     string                      `json:"canonical_url"`
+	Checksum         string                      `json:"checksum"`
+	CreatedAt        time.Time                   `json:"created_at"`
+	DocumentVersion  string                      `json:"document_version"`
+	DomainTags       []string                    `json:"domain_tags"`
+	LicenseNote      string                      `json:"license_note"`
+	Publisher        string                      `json:"publisher"`
+	ReviewedAt       *time.Time                  `json:"reviewed_at"`
+	ReviewedBy       *openapi_types.UUID         `json:"reviewed_by"`
+	Revision         int64                       `json:"revision"`
+	SourceId         openapi_types.UUID          `json:"source_id"`
+	SourceRevisionId openapi_types.UUID          `json:"source_revision_id"`
+	State            KickoffKnowledgeSourceState `json:"state"`
+	Title            string                      `json:"title"`
+}
+
+// KickoffKnowledgeSourceState defines model for KickoffKnowledgeSource.State.
+type KickoffKnowledgeSourceState string
+
+// KickoffKnowledgeSourcePage defines model for KickoffKnowledgeSourcePage.
+type KickoffKnowledgeSourcePage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []KickoffKnowledgeSource `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// KickoffKnowledgeUpload defines model for KickoffKnowledgeUpload.
+type KickoffKnowledgeUpload struct {
+	Applicability   string             `json:"applicability"`
+	CanonicalUrl    string             `json:"canonical_url"`
+	DocumentVersion string             `json:"document_version"`
+	DomainTags      []string           `json:"domain_tags"`
+	File            openapi_types.File `json:"file"`
+	LicenseNote     string             `json:"license_note"`
+	Publisher       string             `json:"publisher"`
+	Title           string             `json:"title"`
+}
+
+// KickoffLocator defines model for KickoffLocator.
+type KickoffLocator struct {
+	CellRange *string            `json:"cell_range,omitempty"`
+	Column    *string            `json:"column,omitempty"`
+	Kind      KickoffLocatorKind `json:"kind"`
+	Page      *int               `json:"page,omitempty"`
+	Path      *string            `json:"path,omitempty"`
+	Row       *int               `json:"row,omitempty"`
+	Sheet     *string            `json:"sheet,omitempty"`
+}
+
+// KickoffLocatorKind defines model for KickoffLocator.Kind.
+type KickoffLocatorKind string
+
+// KickoffMappingCreate defines model for KickoffMappingCreate.
+type KickoffMappingCreate struct {
+	DisplayName string                `json:"display_name"`
+	Fields      []KickoffMappingField `json:"fields"`
+	Intent      KickoffIntent         `json:"intent"`
+	ProjectId   openapi_types.UUID    `json:"project_id"`
+}
+
+// KickoffMappingField defines model for KickoffMappingField.
+type KickoffMappingField struct {
+	EnumMap         *map[string]string            `json:"enum_map,omitempty"`
+	Normalizer      KickoffMappingFieldNormalizer `json:"normalizer"`
+	SourceColumn    string                        `json:"source_column"`
+	SourceUnit      *string                       `json:"source_unit,omitempty"`
+	TargetFieldPath string                        `json:"target_field_path"`
+	TargetUnit      *string                       `json:"target_unit,omitempty"`
+}
+
+// KickoffMappingFieldNormalizer defines model for KickoffMappingField.Normalizer.
+type KickoffMappingFieldNormalizer string
+
+// KickoffMappingPage defines model for KickoffMappingPage.
+type KickoffMappingPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []KickoffMappingProfile `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// KickoffMappingProfile defines model for KickoffMappingProfile.
+type KickoffMappingProfile struct {
+	CreatedAt         time.Time             `json:"created_at"`
+	DisplayName       string                `json:"display_name"`
+	Fields            []KickoffMappingField `json:"fields"`
+	Intent            KickoffIntent         `json:"intent"`
+	MappingRevisionId openapi_types.UUID    `json:"mapping_revision_id"`
+	ProfileId         openapi_types.UUID    `json:"profile_id"`
+	ProjectId         openapi_types.UUID    `json:"project_id"`
+	Revision          int64                 `json:"revision"`
+}
+
+// KickoffMappingRevisionCreate defines model for KickoffMappingRevisionCreate.
+type KickoffMappingRevisionCreate struct {
+	ExpectedRevision int64                 `json:"expected_revision"`
+	Fields           []KickoffMappingField `json:"fields"`
+	Intent           KickoffIntent         `json:"intent"`
+	Reason           string                `json:"reason"`
+}
+
+// KickoffOverride defines model for KickoffOverride.
+type KickoffOverride struct {
+	AssetId      openapi_types.UUID   `json:"asset_id"`
+	EvidenceRefs []openapi_types.UUID `json:"evidence_refs"`
+	FieldPath    string               `json:"field_path"`
+	Reason       string               `json:"reason"`
+	Value        interface{}          `json:"value"`
+}
+
+// KickoffOverview defines model for KickoffOverview.
+type KickoffOverview struct {
+	BlockingCount     int                 `json:"blocking_count"`
+	ConnectionCount   *int                `json:"connection_count"`
+	GeneratedAt       time.Time           `json:"generated_at"`
+	ObservedAssets    *int                `json:"observed_assets"`
+	PlannedAssets     *int                `json:"planned_assets"`
+	RackCount         *int                `json:"rack_count"`
+	RecentImportId    *openapi_types.UUID `json:"recent_import_id"`
+	ScenarioSummaries []KickoffScenario   `json:"scenario_summaries"`
+	Scope             KickoffScope        `json:"scope"`
+}
+
+// KickoffPreparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
+type KickoffPreparation struct {
+	union json.RawMessage
+}
+
+// KickoffPreparationPage defines model for KickoffPreparationPage.
+type KickoffPreparationPage struct {
+	HasMore            bool                 `json:"has_more"`
+	Items              []KickoffPreparation `json:"items"`
+	NextCursor         *string              `json:"next_cursor"`
+	ScenarioRevisionId openapi_types.UUID   `json:"scenario_revision_id"`
+}
+
+// KickoffProfileBinding defines model for KickoffProfileBinding.
+type KickoffProfileBinding struct {
+	GroupId           openapi_types.UUID `json:"group_id"`
+	ProfileRevisionId openapi_types.UUID `json:"profile_revision_id"`
+}
+
+// KickoffProvisionPreparation defines model for KickoffProvisionPreparation.
+type KickoffProvisionPreparation struct {
+	DeviceIds                   []openapi_types.UUID                   `json:"device_ids"`
+	DeviceOverrides             []KickoffOverride                      `json:"device_overrides"`
+	GroupBindings               []KickoffProfileBinding                `json:"group_bindings"`
+	NetworkDependencyReleaseIds []openapi_types.UUID                   `json:"network_dependency_release_ids"`
+	ProjectProfileRevisionId    *openapi_types.UUID                    `json:"project_profile_revision_id"`
+	ScenarioKey                 KickoffProvisionPreparationScenarioKey `json:"scenario_key"`
+}
+
+// KickoffProvisionPreparationScenarioKey defines model for KickoffProvisionPreparation.ScenarioKey.
+type KickoffProvisionPreparationScenarioKey string
+
+// KickoffPublish 服务端复核 scope、场景、readiness、源版本和授权警告确认，计算 hash/设备集并封存。客户端不能提交已发布状态或自由构造 Release。 / Server validates exact dependencies and seals the release; hashes and membership are server computed.
+type KickoffPublish struct {
+	AcknowledgedWarningIds []openapi_types.UUID `json:"acknowledged_warning_ids"`
+	CmdbRevisionId         openapi_types.UUID   `json:"cmdb_revision_id"`
+	ExpectedRevision       int64                `json:"expected_revision"`
+	IpPlanRevisionId       *openapi_types.UUID  `json:"ip_plan_revision_id"`
+	ReadinessId            openapi_types.UUID   `json:"readiness_id"`
+	Reason                 string               `json:"reason"`
+	ScenarioRevisionId     openapi_types.UUID   `json:"scenario_revision_id"`
+}
+
+// KickoffReadiness defines model for KickoffReadiness.
+type KickoffReadiness struct {
+	BlockingCount        int                  `json:"blocking_count"`
+	CalculatedAt         time.Time            `json:"calculated_at"`
+	CmdbRevisionId       openapi_types.UUID   `json:"cmdb_revision_id"`
+	DependencyReleaseIds []openapi_types.UUID `json:"dependency_release_ids"`
+	ReadinessId          openapi_types.UUID   `json:"readiness_id"`
+	RuleRevision         string               `json:"rule_revision"`
+	ScenarioKey          KickoffScenarioKey   `json:"scenario_key"`
+	ScenarioRevisionId   openapi_types.UUID   `json:"scenario_revision_id"`
+	Scope                KickoffScope         `json:"scope"`
+	SourceRevisionIds    []string             `json:"source_revision_ids"`
+	State                KickoffScenarioState `json:"state"`
+	UnknownCount         int                  `json:"unknown_count"`
+	WarningCount         int                  `json:"warning_count"`
+}
+
+// KickoffReceiptPage defines model for KickoffReceiptPage.
+type KickoffReceiptPage struct {
+	HasMore    bool              `json:"has_more"`
+	Items      []ConsumerReceipt `json:"items"`
+	NextCursor *string           `json:"next_cursor"`
+}
+
+// KickoffRelease defines model for KickoffRelease.
+type KickoffRelease struct {
+	union json.RawMessage
+}
+
+// KickoffReleasePage defines model for KickoffReleasePage.
+type KickoffReleasePage struct {
+	HasMore    bool             `json:"has_more"`
+	Items      []KickoffRelease `json:"items"`
+	NextCursor *string          `json:"next_cursor"`
+}
+
+// KickoffReleaseStatus defines model for KickoffReleaseStatus.
+type KickoffReleaseStatus struct {
+	ChangedSourceRevisionIds []string                      `json:"changed_source_revision_ids"`
+	Freshness                KickoffReleaseStatusFreshness `json:"freshness"`
+	ReleaseId                openapi_types.UUID            `json:"release_id"`
+	StaleReasons             []string                      `json:"stale_reasons"`
+	UpdatedAt                time.Time                     `json:"updated_at"`
+}
+
+// KickoffReleaseStatusFreshness defines model for KickoffReleaseStatus.Freshness.
+type KickoffReleaseStatusFreshness string
+
+// KickoffResolve defines model for KickoffResolve.
+type KickoffResolve struct {
+	Action            KickoffResolveAction      `json:"action"`
+	Corrections       *[]KickoffFieldCorrection `json:"corrections,omitempty"`
+	ExpectedRevision  int64                     `json:"expected_revision"`
+	MappingRevisionId *openapi_types.UUID       `json:"mapping_revision_id,omitempty"`
+	ModelRevisionId   *openapi_types.UUID       `json:"model_revision_id,omitempty"`
+	Reason            string                    `json:"reason"`
+	TargetCiId        *openapi_types.UUID       `json:"target_ci_id,omitempty"`
+}
+
+// KickoffResolveAction defines model for KickoffResolve.Action.
+type KickoffResolveAction string
+
+// KickoffRetry defines model for KickoffRetry.
+type KickoffRetry struct {
+	ExpectedRevision int64                 `json:"expected_revision"`
+	FailedChunkIds   *[]openapi_types.UUID `json:"failed_chunk_ids,omitempty"`
+}
+
+// KickoffReviewBatch defines model for KickoffReviewBatch.
+type KickoffReviewBatch struct {
+	ImportId       openapi_types.UUID  `json:"import_id"`
+	Items          []KickoffReviewItem `json:"items"`
+	PolicyRevision *string             `json:"policy_revision,omitempty"`
+	Reason         string              `json:"reason"`
+}
+
+// KickoffReviewGroup defines model for KickoffReviewGroup.
+type KickoffReviewGroup struct {
+	AffectedScenarios  []KickoffScenarioKey               `json:"affected_scenarios"`
+	AllowedActions     []KickoffReviewGroupAllowedActions `json:"allowed_actions"`
+	Count              int                                `json:"count"`
+	GroupId            string                             `json:"group_id"`
+	ImportId           openapi_types.UUID                 `json:"import_id"`
+	IssueType          string                             `json:"issue_type"`
+	SampleCandidateIds []openapi_types.UUID               `json:"sample_candidate_ids"`
+	Severity           KickoffReviewGroupSeverity         `json:"severity"`
+}
+
+// KickoffReviewGroupAllowedActions defines model for KickoffReviewGroup.AllowedActions.
+type KickoffReviewGroupAllowedActions string
+
+// KickoffReviewGroupSeverity defines model for KickoffReviewGroup.Severity.
+type KickoffReviewGroupSeverity string
+
+// KickoffReviewGroupPage defines model for KickoffReviewGroupPage.
+type KickoffReviewGroupPage struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffReviewGroup `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// KickoffReviewItem defines model for KickoffReviewItem.
+type KickoffReviewItem struct {
+	CandidateId      openapi_types.UUID `json:"candidate_id"`
+	ExpectedRevision int64              `json:"expected_revision"`
+}
+
+// KickoffReviewState defines model for KickoffReviewState.
+type KickoffReviewState string
+
+// KickoffRevisionCommand defines model for KickoffRevisionCommand.
+type KickoffRevisionCommand struct {
+	ExpectedRevision int64 `json:"expected_revision"`
+}
+
+// KickoffRulePage defines model for KickoffRulePage.
+type KickoffRulePage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []KickoffRuleResult `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// KickoffRuleResult defines model for KickoffRuleResult.
+type KickoffRuleResult struct {
+	BlocksScenarios []KickoffScenarioKey      `json:"blocks_scenarios"`
+	ConflictRefs    []openapi_types.UUID      `json:"conflict_refs"`
+	EntityRef       string                    `json:"entity_ref"`
+	EvidenceRefs    []openapi_types.UUID      `json:"evidence_refs"`
+	FieldPath       string                    `json:"field_path"`
+	Message         string                    `json:"message"`
+	ResultId        openapi_types.UUID        `json:"result_id"`
+	RuleId          string                    `json:"rule_id"`
+	RuleRevision    string                    `json:"rule_revision"`
+	Severity        KickoffRuleResultSeverity `json:"severity"`
+	Status          KickoffRuleResultStatus   `json:"status"`
+}
+
+// KickoffRuleResultSeverity defines model for KickoffRuleResult.Severity.
+type KickoffRuleResultSeverity string
+
+// KickoffRuleResultStatus defines model for KickoffRuleResult.Status.
+type KickoffRuleResultStatus string
+
+// KickoffScenario defines model for KickoffScenario.
+type KickoffScenario struct {
+	CmdbRevisionId     *openapi_types.UUID             `json:"cmdb_revision_id"`
+	CurrentReleaseId   *openapi_types.UUID             `json:"current_release_id"`
+	IpPlanRevisionId   *openapi_types.UUID             `json:"ip_plan_revision_id"`
+	PublicationState   KickoffScenarioPublicationState `json:"publication_state"`
+	ReadinessId        *openapi_types.UUID             `json:"readiness_id"`
+	Revision           int64                           `json:"revision"`
+	ScenarioKey        KickoffScenarioKey              `json:"scenario_key"`
+	ScenarioRevisionId openapi_types.UUID              `json:"scenario_revision_id"`
+	Scope              KickoffScope                    `json:"scope"`
+	State              KickoffScenarioState            `json:"state"`
+	UpdatedAt          time.Time                       `json:"updated_at"`
+}
+
+// KickoffScenarioPublicationState defines model for KickoffScenario.PublicationState.
+type KickoffScenarioPublicationState string
+
+// KickoffScenarioKey defines model for KickoffScenarioKey.
+type KickoffScenarioKey string
+
+// KickoffScenarioPatch defines model for KickoffScenarioPatch.
+type KickoffScenarioPatch struct {
+	ExpectedRevision int64 `json:"expected_revision"`
+
+	// Preparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
+	Preparation KickoffPreparation `json:"preparation"`
+
+	// RemoveAssetIds 仅移出场景目标集，不删除/退役 CMDB CI；同时更新依赖和 readiness。/ Remove from scenario membership only, never delete CI.
+	RemoveAssetIds *[]openapi_types.UUID `json:"remove_asset_ids,omitempty"`
+}
+
+// KickoffScenarioState defines model for KickoffScenarioState.
+type KickoffScenarioState string
+
+// KickoffScope defines model for KickoffScope.
+type KickoffScope struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+}
+
+// KickoffSourceFile defines model for KickoffSourceFile.
+type KickoffSourceFile struct {
+	Checksum         string                      `json:"checksum"`
+	CreatedAt        time.Time                   `json:"created_at"`
+	Failure          *KickoffFailure             `json:"failure"`
+	Filename         string                      `json:"filename"`
+	MimeType         string                      `json:"mime_type"`
+	ParseState       KickoffSourceFileParseState `json:"parse_state"`
+	Revision         int64                       `json:"revision"`
+	ScanState        KickoffSourceFileScanState  `json:"scan_state"`
+	Scope            KickoffScope                `json:"scope"`
+	SizeBytes        int                         `json:"size_bytes"`
+	SourceDocumentId openapi_types.UUID          `json:"source_document_id"`
+}
+
+// KickoffSourceFileParseState defines model for KickoffSourceFile.ParseState.
+type KickoffSourceFileParseState string
+
+// KickoffSourceFileScanState defines model for KickoffSourceFile.ScanState.
+type KickoffSourceFileScanState string
+
+// KickoffTopologyPreparation defines model for KickoffTopologyPreparation.
+type KickoffTopologyPreparation struct {
+	AssetIds    []openapi_types.UUID                  `json:"asset_ids"`
+	ScenarioKey KickoffTopologyPreparationScenarioKey `json:"scenario_key"`
+	ViewScope   []KickoffTopologyPreparationViewScope `json:"view_scope"`
+}
+
+// KickoffTopologyPreparationScenarioKey defines model for KickoffTopologyPreparation.ScenarioKey.
+type KickoffTopologyPreparationScenarioKey string
+
+// KickoffTopologyPreparationViewScope defines model for KickoffTopologyPreparation.ViewScope.
+type KickoffTopologyPreparationViewScope string
+
+// KickoffValidateScenario defines model for KickoffValidateScenario.
+type KickoffValidateScenario struct {
+	CmdbRevisionId   openapi_types.UUID `json:"cmdb_revision_id"`
+	ExpectedRevision int64              `json:"expected_revision"`
+}
+
+// KickoffVersions defines model for KickoffVersions.
+type KickoffVersions struct {
+	BaseCmdbRevisionId    *openapi_types.UUID  `json:"base_cmdb_revision_id"`
+	KnowledgePackRevision *openapi_types.UUID  `json:"knowledge_pack_revision"`
+	MappingRevisionIds    []openapi_types.UUID `json:"mapping_revision_ids"`
+	RuleRevision          string               `json:"rule_revision"`
+	SchemaVersion         string               `json:"schema_version"`
+}
+
 // LogEntry defines model for LogEntry.
 type LogEntry struct {
 	Message   string `json:"message"`
@@ -8432,6 +10147,185 @@ type UserWrite struct {
 	Email       openapi_types.Email `json:"email"`
 }
 
+// ConsumerReceipt defines model for consumer_receipt.
+type ConsumerReceipt struct {
+	ConsumedAt        time.Time                        `json:"consumed_at"`
+	ConsumedRevision  openapi_types.UUID               `json:"consumed_revision"`
+	ConsumerModule    ConsumerReceiptConsumerModule    `json:"consumer_module"`
+	ConsumptionStatus ConsumerReceiptConsumptionStatus `json:"consumption_status"`
+	RejectionReasons  []string                         `json:"rejection_reasons"`
+	ReleaseId         openapi_types.UUID               `json:"release_id"`
+}
+
+// ConsumerReceiptConsumerModule defines model for ConsumerReceipt.ConsumerModule.
+type ConsumerReceiptConsumerModule string
+
+// ConsumerReceiptConsumptionStatus defines model for ConsumerReceipt.ConsumptionStatus.
+type ConsumerReceiptConsumptionStatus string
+
+// Items defines model for items.
+type Items struct {
+	Confidence     *float32 `json:"confidence,omitempty"`
+	IdentifierType string   `json:"identifier_type"`
+	Value          string   `json:"value"`
+}
+
+// NetworkInput defines model for network_input.
+type NetworkInput struct {
+	CmdbRevisionId openapi_types.UUID  `json:"cmdb_revision_id"`
+	CreatedAt      time.Time           `json:"created_at"`
+	CreatedBy      openapi_types.UUID  `json:"created_by"`
+	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
+	Payload        struct {
+		DeviceSetHash    string              `json:"device_set_hash"`
+		IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id"`
+		RequiresIpPlan   bool                `json:"requires_ip_plan"`
+	} `json:"payload"`
+	ProjectId        openapi_types.UUID `json:"project_id"`
+	ProvenanceRefs   []string           `json:"provenance_refs"`
+	ReadinessSummary struct {
+		State       NetworkInputReadinessSummaryState `json:"state"`
+		WarningRefs []string                          `json:"warning_refs"`
+	} `json:"readiness_summary"`
+	ReleaseId         openapi_types.UUID        `json:"release_id"`
+	ReleaseType       NetworkInputReleaseType   `json:"release_type"`
+	SchemaVersion     NetworkInputSchemaVersion `json:"schema_version"`
+	SnapshotHash      string                    `json:"snapshot_hash"`
+	SourceModule      NetworkInputSourceModule  `json:"source_module"`
+	SourceObjectId    openapi_types.UUID        `json:"source_object_id"`
+	SourceRevisionIds []string                  `json:"source_revision_ids"`
+	TenantId          openapi_types.UUID        `json:"tenant_id"`
+}
+
+// NetworkInputReadinessSummaryState defines model for NetworkInput.ReadinessSummary.State.
+type NetworkInputReadinessSummaryState string
+
+// NetworkInputReleaseType defines model for NetworkInput.ReleaseType.
+type NetworkInputReleaseType string
+
+// NetworkInputSchemaVersion defines model for NetworkInput.SchemaVersion.
+type NetworkInputSchemaVersion string
+
+// NetworkInputSourceModule defines model for NetworkInput.SourceModule.
+type NetworkInputSourceModule string
+
+// PersistedCandidate defines model for persisted_candidate.
+type PersistedCandidate struct {
+	Attributes map[string]interface{} `json:"attributes"`
+
+	// CandidateId Generated by the backend; never model-generated.
+	CandidateId   openapi_types.UUID `json:"candidate_id"`
+	Confidence    *float32           `json:"confidence,omitempty"`
+	EntityType    string             `json:"entity_type"`
+	FieldEvidence []struct {
+		DecisionRef          *string             `json:"decision_ref,omitempty"`
+		FieldPath            string              `json:"field_path"`
+		KnowledgeEvidenceRef *openapi_types.UUID `json:"knowledge_evidence_ref,omitempty"`
+		NormalizedValue      interface{}         `json:"normalized_value,omitempty"`
+		ProjectEvidenceRef   *openapi_types.UUID `json:"project_evidence_ref,omitempty"`
+		RawValue             interface{}         `json:"raw_value,omitempty"`
+		ResolutionRuleRef    *string             `json:"resolution_rule_ref,omitempty"`
+
+		// ResolvedLocator Resolved by backend from the referenced evidence record; never model-generated.
+		ResolvedLocator map[string]interface{}                    `json:"resolved_locator"`
+		SourceKind      PersistedCandidateFieldEvidenceSourceKind `json:"source_kind"`
+	} `json:"field_evidence"`
+	IdentityCandidates    *[]Items                  `json:"identity_candidates,omitempty"`
+	KnowledgeEvidenceRefs *[]openapi_types.UUID     `json:"knowledge_evidence_refs,omitempty"`
+	Relationships         *[]map[string]interface{} `json:"relationships,omitempty"`
+	UnresolvedFields      []string                  `json:"unresolved_fields"`
+	Warnings              []string                  `json:"warnings"`
+}
+
+// PersistedCandidateFieldEvidenceSourceKind defines model for PersistedCandidate.FieldEvidence.SourceKind.
+type PersistedCandidateFieldEvidenceSourceKind string
+
+// ProvisionInput defines model for provision_input.
+type ProvisionInput struct {
+	CmdbRevisionId openapi_types.UUID  `json:"cmdb_revision_id"`
+	CreatedAt      time.Time           `json:"created_at"`
+	CreatedBy      openapi_types.UUID  `json:"created_by"`
+	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
+	Payload        struct {
+		CompatibilityMatrixRevision *openapi_types.UUID  `json:"compatibility_matrix_revision"`
+		DeviceSetHash               string               `json:"device_set_hash"`
+		NetworkDependencyReleaseIds []openapi_types.UUID `json:"network_dependency_release_ids"`
+		ProfileCatalogRevision      openapi_types.UUID   `json:"profile_catalog_revision"`
+		Targets                     []struct {
+			AssetId                openapi_types.UUID   `json:"asset_id"`
+			GroupId                *openapi_types.UUID  `json:"group_id"`
+			ImageDigest            string               `json:"image_digest"`
+			ImageRef               openapi_types.UUID   `json:"image_ref"`
+			OverrideRefs           []openapi_types.UUID `json:"override_refs"`
+			ResolvedConfigRef      openapi_types.UUID   `json:"resolved_config_ref"`
+			ResolvedConfigRevision openapi_types.UUID   `json:"resolved_config_revision"`
+		} `json:"targets"`
+	} `json:"payload"`
+	ProjectId        openapi_types.UUID `json:"project_id"`
+	ProvenanceRefs   []string           `json:"provenance_refs"`
+	ReadinessSummary struct {
+		State       ProvisionInputReadinessSummaryState `json:"state"`
+		WarningRefs []string                            `json:"warning_refs"`
+	} `json:"readiness_summary"`
+	ReleaseId         openapi_types.UUID          `json:"release_id"`
+	ReleaseType       ProvisionInputReleaseType   `json:"release_type"`
+	SchemaVersion     ProvisionInputSchemaVersion `json:"schema_version"`
+	SnapshotHash      string                      `json:"snapshot_hash"`
+	SourceModule      ProvisionInputSourceModule  `json:"source_module"`
+	SourceObjectId    openapi_types.UUID          `json:"source_object_id"`
+	SourceRevisionIds []string                    `json:"source_revision_ids"`
+	TenantId          openapi_types.UUID          `json:"tenant_id"`
+}
+
+// ProvisionInputReadinessSummaryState defines model for ProvisionInput.ReadinessSummary.State.
+type ProvisionInputReadinessSummaryState string
+
+// ProvisionInputReleaseType defines model for ProvisionInput.ReleaseType.
+type ProvisionInputReleaseType string
+
+// ProvisionInputSchemaVersion defines model for ProvisionInput.SchemaVersion.
+type ProvisionInputSchemaVersion string
+
+// ProvisionInputSourceModule defines model for ProvisionInput.SourceModule.
+type ProvisionInputSourceModule string
+
+// TopologyInput defines model for topology_input.
+type TopologyInput struct {
+	CmdbRevisionId openapi_types.UUID  `json:"cmdb_revision_id"`
+	CreatedAt      time.Time           `json:"created_at"`
+	CreatedBy      openapi_types.UUID  `json:"created_by"`
+	DeploymentId   *openapi_types.UUID `json:"deployment_id"`
+	Payload        struct {
+		AssetSetHash string `json:"asset_set_hash"`
+	} `json:"payload"`
+	ProjectId        openapi_types.UUID `json:"project_id"`
+	ProvenanceRefs   []string           `json:"provenance_refs"`
+	ReadinessSummary struct {
+		State       TopologyInputReadinessSummaryState `json:"state"`
+		WarningRefs []string                           `json:"warning_refs"`
+	} `json:"readiness_summary"`
+	ReleaseId         openapi_types.UUID         `json:"release_id"`
+	ReleaseType       TopologyInputReleaseType   `json:"release_type"`
+	SchemaVersion     TopologyInputSchemaVersion `json:"schema_version"`
+	SnapshotHash      string                     `json:"snapshot_hash"`
+	SourceModule      TopologyInputSourceModule  `json:"source_module"`
+	SourceObjectId    openapi_types.UUID         `json:"source_object_id"`
+	SourceRevisionIds []string                   `json:"source_revision_ids"`
+	TenantId          openapi_types.UUID         `json:"tenant_id"`
+}
+
+// TopologyInputReadinessSummaryState defines model for TopologyInput.ReadinessSummary.State.
+type TopologyInputReadinessSummaryState string
+
+// TopologyInputReleaseType defines model for TopologyInput.ReleaseType.
+type TopologyInputReleaseType string
+
+// TopologyInputSchemaVersion defines model for TopologyInput.SchemaVersion.
+type TopologyInputSchemaVersion string
+
+// TopologyInputSourceModule defines model for TopologyInput.SourceModule.
+type TopologyInputSourceModule string
+
 // CSRF defines model for CSRF.
 type CSRF = string
 
@@ -8473,6 +10367,67 @@ type Error422 = CmdbErrorEnvelope
 
 // Error500 defines model for Error500.
 type Error500 = CmdbErrorEnvelope
+
+// KickoffListKnowledgePacksParams defines parameters for KickoffListKnowledgePacks.
+type KickoffListKnowledgePacksParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateKnowledgePackParams defines parameters for KickoffCreateKnowledgePack.
+type KickoffCreateKnowledgePackParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffActivateKnowledgePackParams defines parameters for KickoffActivateKnowledgePack.
+type KickoffActivateKnowledgePackParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListKnowledgeSourcesParams defines parameters for KickoffListKnowledgeSources.
+type KickoffListKnowledgeSourcesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffUploadKnowledgeSourceParams defines parameters for KickoffUploadKnowledgeSource.
+type KickoffUploadKnowledgeSourceParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffApproveKnowledgeSourceParams defines parameters for KickoffApproveKnowledgeSource.
+type KickoffApproveKnowledgeSourceParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListKnowledgeChunksParams defines parameters for KickoffListKnowledgeChunks.
+type KickoffListKnowledgeChunksParams struct {
+	Cursor           *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit            *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	SourceRevisionId openapi_types.UUID `form:"source_revision_id" json:"source_revision_id"`
+}
+
+// KickoffIngestKnowledgeSourceParams defines parameters for KickoffIngestKnowledgeSource.
+type KickoffIngestKnowledgeSourceParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffRejectKnowledgeSourceParams defines parameters for KickoffRejectKnowledgeSource.
+type KickoffRejectKnowledgeSourceParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffWithdrawKnowledgeSourceParams defines parameters for KickoffWithdrawKnowledgeSource.
+type KickoffWithdrawKnowledgeSourceParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
 
 // ListModelParams defines parameters for ListModel.
 type ListModelParams struct {
@@ -9942,6 +11897,198 @@ type CmdbGetIPPlanRevisionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// KickoffResolveCandidateParams defines parameters for KickoffResolveCandidate.
+type KickoffResolveCandidateParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffUploadFileParams defines parameters for KickoffUploadFile.
+type KickoffUploadFileParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListImportsParams defines parameters for KickoffListImports.
+type KickoffListImportsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateImportParams defines parameters for KickoffCreateImport.
+type KickoffCreateImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffCancelImportParams defines parameters for KickoffCancelImport.
+type KickoffCancelImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListImportCandidatesParams defines parameters for KickoffListImportCandidates.
+type KickoffListImportCandidatesParams struct {
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
+	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
+}
+
+// KickoffListImportChunksParams defines parameters for KickoffListImportChunks.
+type KickoffListImportChunksParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCommitImportParams defines parameters for KickoffCommitImport.
+type KickoffCommitImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListImportFilesParams defines parameters for KickoffListImportFiles.
+type KickoffListImportFilesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffRetryImportParams defines parameters for KickoffRetryImport.
+type KickoffRetryImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffStartImportParams defines parameters for KickoffStartImport.
+type KickoffStartImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListMappingProfilesParams defines parameters for KickoffListMappingProfiles.
+type KickoffListMappingProfilesParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateMappingProfileParams defines parameters for KickoffCreateMappingProfile.
+type KickoffCreateMappingProfileParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListMappingRevisionsParams defines parameters for KickoffListMappingRevisions.
+type KickoffListMappingRevisionsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateMappingRevisionParams defines parameters for KickoffCreateMappingRevision.
+type KickoffCreateMappingRevisionParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffGetOverviewParams defines parameters for KickoffGetOverview.
+type KickoffGetOverviewParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+}
+
+// KickoffListConsumersParams defines parameters for KickoffListConsumers.
+type KickoffListConsumersParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffListReviewQueuesParams defines parameters for KickoffListReviewQueues.
+type KickoffListReviewQueuesParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ImportId     *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+}
+
+// KickoffBulkConfirmParams defines parameters for KickoffBulkConfirm.
+type KickoffBulkConfirmParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffBulkRejectParams defines parameters for KickoffBulkReject.
+type KickoffBulkRejectParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffGetScenarioParams defines parameters for KickoffGetScenario.
+type KickoffGetScenarioParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+}
+
+// KickoffUpdateScenarioParams defines parameters for KickoffUpdateScenario.
+type KickoffUpdateScenarioParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
+// KickoffListPreparationParams defines parameters for KickoffListPreparation.
+type KickoffListPreparationParams struct {
+	ProjectId          openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId       *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor             *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit              *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ScenarioRevisionId openapi_types.UUID  `form:"scenario_revision_id" json:"scenario_revision_id"`
+}
+
+// KickoffGetReadinessParams defines parameters for KickoffGetReadiness.
+type KickoffGetReadinessParams struct {
+	ProjectId          openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId       *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ScenarioRevisionId openapi_types.UUID  `form:"scenario_revision_id" json:"scenario_revision_id"`
+}
+
+// KickoffListReadinessResultsParams defines parameters for KickoffListReadinessResults.
+type KickoffListReadinessResultsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ReadinessId  openapi_types.UUID  `form:"readiness_id" json:"readiness_id"`
+}
+
+// KickoffListReleasesParams defines parameters for KickoffListReleases.
+type KickoffListReleasesParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffPublishScenarioParams defines parameters for KickoffPublishScenario.
+type KickoffPublishScenarioParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
+// KickoffValidateScenarioParams defines parameters for KickoffValidateScenario.
+type KickoffValidateScenarioParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	Q           *string                       `form:"q,omitempty" json:"q,omitempty"`
@@ -10116,6 +12263,27 @@ type GrantTenantRoleParams struct {
 type RevokeTenantRoleParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
+
+// KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
+type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
+
+// KickoffActivateKnowledgePackJSONRequestBody defines body for KickoffActivateKnowledgePack for application/json ContentType.
+type KickoffActivateKnowledgePackJSONRequestBody = KickoffKnowledgeActivate
+
+// KickoffUploadKnowledgeSourceMultipartRequestBody defines body for KickoffUploadKnowledgeSource for multipart/form-data ContentType.
+type KickoffUploadKnowledgeSourceMultipartRequestBody = KickoffKnowledgeUpload
+
+// KickoffApproveKnowledgeSourceJSONRequestBody defines body for KickoffApproveKnowledgeSource for application/json ContentType.
+type KickoffApproveKnowledgeSourceJSONRequestBody = KickoffKnowledgeDecision
+
+// KickoffIngestKnowledgeSourceJSONRequestBody defines body for KickoffIngestKnowledgeSource for application/json ContentType.
+type KickoffIngestKnowledgeSourceJSONRequestBody = KickoffKnowledgeDecision
+
+// KickoffRejectKnowledgeSourceJSONRequestBody defines body for KickoffRejectKnowledgeSource for application/json ContentType.
+type KickoffRejectKnowledgeSourceJSONRequestBody = KickoffKnowledgeDecision
+
+// KickoffWithdrawKnowledgeSourceJSONRequestBody defines body for KickoffWithdrawKnowledgeSource for application/json ContentType.
+type KickoffWithdrawKnowledgeSourceJSONRequestBody = KickoffKnowledgeDecision
 
 // CreateModelJSONRequestBody defines body for CreateModel for application/json ContentType.
 type CreateModelJSONRequestBody = ModelWrite
@@ -10338,6 +12506,48 @@ type CmdbValidateIPPlanDraftJSONRequestBody = CmdbEmptyCommand
 
 // CmdbCreatePrefixJSONRequestBody defines body for CmdbCreatePrefix for application/json ContentType.
 type CmdbCreatePrefixJSONRequestBody = CmdbPrefixCreate
+
+// KickoffResolveCandidateJSONRequestBody defines body for KickoffResolveCandidate for application/json ContentType.
+type KickoffResolveCandidateJSONRequestBody = KickoffResolve
+
+// KickoffUploadFileMultipartRequestBody defines body for KickoffUploadFile for multipart/form-data ContentType.
+type KickoffUploadFileMultipartRequestBody = KickoffFileUpload
+
+// KickoffCreateImportJSONRequestBody defines body for KickoffCreateImport for application/json ContentType.
+type KickoffCreateImportJSONRequestBody = KickoffImportCreate
+
+// KickoffCancelImportJSONRequestBody defines body for KickoffCancelImport for application/json ContentType.
+type KickoffCancelImportJSONRequestBody = KickoffRevisionCommand
+
+// KickoffCommitImportJSONRequestBody defines body for KickoffCommitImport for application/json ContentType.
+type KickoffCommitImportJSONRequestBody = KickoffCommit
+
+// KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
+type KickoffRetryImportJSONRequestBody = KickoffRetry
+
+// KickoffStartImportJSONRequestBody defines body for KickoffStartImport for application/json ContentType.
+type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
+
+// KickoffCreateMappingProfileJSONRequestBody defines body for KickoffCreateMappingProfile for application/json ContentType.
+type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
+
+// KickoffCreateMappingRevisionJSONRequestBody defines body for KickoffCreateMappingRevision for application/json ContentType.
+type KickoffCreateMappingRevisionJSONRequestBody = KickoffMappingRevisionCreate
+
+// KickoffBulkConfirmJSONRequestBody defines body for KickoffBulkConfirm for application/json ContentType.
+type KickoffBulkConfirmJSONRequestBody = KickoffReviewBatch
+
+// KickoffBulkRejectJSONRequestBody defines body for KickoffBulkReject for application/json ContentType.
+type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
+
+// KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
+type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
+
+// KickoffPublishScenarioJSONRequestBody defines body for KickoffPublishScenario for application/json ContentType.
+type KickoffPublishScenarioJSONRequestBody = KickoffPublish
+
+// KickoffValidateScenarioJSONRequestBody defines body for KickoffValidateScenario for application/json ContentType.
+type KickoffValidateScenarioJSONRequestBody = KickoffValidateScenario
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = ProjectCreate
@@ -12213,8 +14423,321 @@ func (t *CmdbTopologyInputResponse) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsKickoffTopologyPreparation returns the union data inside the KickoffPreparation as a KickoffTopologyPreparation
+func (t KickoffPreparation) AsKickoffTopologyPreparation() (KickoffTopologyPreparation, error) {
+	var body KickoffTopologyPreparation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKickoffTopologyPreparation overwrites any union data inside the KickoffPreparation as the provided KickoffTopologyPreparation
+func (t *KickoffPreparation) FromKickoffTopologyPreparation(v KickoffTopologyPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"topology"}`))
+	t.union = b
+	return err
+}
+
+// MergeKickoffTopologyPreparation performs a merge with any union data inside the KickoffPreparation, using the provided KickoffTopologyPreparation
+func (t *KickoffPreparation) MergeKickoffTopologyPreparation(v KickoffTopologyPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"topology"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKickoffFabricPreparation returns the union data inside the KickoffPreparation as a KickoffFabricPreparation
+func (t KickoffPreparation) AsKickoffFabricPreparation() (KickoffFabricPreparation, error) {
+	var body KickoffFabricPreparation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKickoffFabricPreparation overwrites any union data inside the KickoffPreparation as the provided KickoffFabricPreparation
+func (t *KickoffPreparation) FromKickoffFabricPreparation(v KickoffFabricPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"fabric"}`))
+	t.union = b
+	return err
+}
+
+// MergeKickoffFabricPreparation performs a merge with any union data inside the KickoffPreparation, using the provided KickoffFabricPreparation
+func (t *KickoffPreparation) MergeKickoffFabricPreparation(v KickoffFabricPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"fabric"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKickoffProvisionPreparation returns the union data inside the KickoffPreparation as a KickoffProvisionPreparation
+func (t KickoffPreparation) AsKickoffProvisionPreparation() (KickoffProvisionPreparation, error) {
+	var body KickoffProvisionPreparation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKickoffProvisionPreparation overwrites any union data inside the KickoffPreparation as the provided KickoffProvisionPreparation
+func (t *KickoffPreparation) FromKickoffProvisionPreparation(v KickoffProvisionPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"provisioning"}`))
+	t.union = b
+	return err
+}
+
+// MergeKickoffProvisionPreparation performs a merge with any union data inside the KickoffPreparation, using the provided KickoffProvisionPreparation
+func (t *KickoffPreparation) MergeKickoffProvisionPreparation(v KickoffProvisionPreparation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"scenario_key":"provisioning"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KickoffPreparation) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"scenario_key"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t KickoffPreparation) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "fabric":
+		return t.AsKickoffFabricPreparation()
+	case "provisioning":
+		return t.AsKickoffProvisionPreparation()
+	case "topology":
+		return t.AsKickoffTopologyPreparation()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t KickoffPreparation) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KickoffPreparation) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsTopologyInput returns the union data inside the KickoffRelease as a TopologyInput
+func (t KickoffRelease) AsTopologyInput() (TopologyInput, error) {
+	var body TopologyInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTopologyInput overwrites any union data inside the KickoffRelease as the provided TopologyInput
+func (t *KickoffRelease) FromTopologyInput(v TopologyInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"topology_input"}`))
+	t.union = b
+	return err
+}
+
+// MergeTopologyInput performs a merge with any union data inside the KickoffRelease, using the provided TopologyInput
+func (t *KickoffRelease) MergeTopologyInput(v TopologyInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"topology_input"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNetworkInput returns the union data inside the KickoffRelease as a NetworkInput
+func (t KickoffRelease) AsNetworkInput() (NetworkInput, error) {
+	var body NetworkInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNetworkInput overwrites any union data inside the KickoffRelease as the provided NetworkInput
+func (t *KickoffRelease) FromNetworkInput(v NetworkInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"network_input"}`))
+	t.union = b
+	return err
+}
+
+// MergeNetworkInput performs a merge with any union data inside the KickoffRelease, using the provided NetworkInput
+func (t *KickoffRelease) MergeNetworkInput(v NetworkInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"network_input"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProvisionInput returns the union data inside the KickoffRelease as a ProvisionInput
+func (t KickoffRelease) AsProvisionInput() (ProvisionInput, error) {
+	var body ProvisionInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProvisionInput overwrites any union data inside the KickoffRelease as the provided ProvisionInput
+func (t *KickoffRelease) FromProvisionInput(v ProvisionInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"provision_input"}`))
+	t.union = b
+	return err
+}
+
+// MergeProvisionInput performs a merge with any union data inside the KickoffRelease, using the provided ProvisionInput
+func (t *KickoffRelease) MergeProvisionInput(v ProvisionInput) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"release_type":"provision_input"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KickoffRelease) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"release_type"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t KickoffRelease) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "network_input":
+		return t.AsNetworkInput()
+	case "provision_input":
+		return t.AsProvisionInput()
+	case "topology_input":
+		return t.AsTopologyInput()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t KickoffRelease) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KickoffRelease) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
+	// (GET /admin/ai/knowledge-packs)
+	KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request, params KickoffListKnowledgePacksParams)
+	// KickoffCreateKnowledgePack kickoffCreateKnowledgePack / 命令
+	// (POST /admin/ai/knowledge-packs)
+	KickoffCreateKnowledgePack(w http.ResponseWriter, r *http.Request, params KickoffCreateKnowledgePackParams)
+	// KickoffGetActiveKnowledgePack kickoffGetActiveKnowledgePack / 查询
+	// (GET /admin/ai/knowledge-packs/active)
+	KickoffGetActiveKnowledgePack(w http.ResponseWriter, r *http.Request)
+	// KickoffGetKnowledgePack kickoffGetKnowledgePack / 查询
+	// (GET /admin/ai/knowledge-packs/{revision_id})
+	KickoffGetKnowledgePack(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID)
+	// KickoffActivateKnowledgePack kickoffActivateKnowledgePack / 命令
+	// (POST /admin/ai/knowledge-packs/{revision_id}/activate)
+	KickoffActivateKnowledgePack(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params KickoffActivateKnowledgePackParams)
+	// KickoffListKnowledgeSources kickoffListKnowledgeSources / 查询
+	// (GET /admin/ai/knowledge-sources)
+	KickoffListKnowledgeSources(w http.ResponseWriter, r *http.Request, params KickoffListKnowledgeSourcesParams)
+	// KickoffUploadKnowledgeSource kickoffUploadKnowledgeSource / 命令
+	// (POST /admin/ai/knowledge-sources)
+	KickoffUploadKnowledgeSource(w http.ResponseWriter, r *http.Request, params KickoffUploadKnowledgeSourceParams)
+	// KickoffGetKnowledgeSource kickoffGetKnowledgeSource / 查询
+	// (GET /admin/ai/knowledge-sources/{source_id})
+	KickoffGetKnowledgeSource(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID)
+	// KickoffApproveKnowledgeSource kickoffApproveKnowledgeSource / 命令
+	// (POST /admin/ai/knowledge-sources/{source_id}/approve)
+	KickoffApproveKnowledgeSource(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID, params KickoffApproveKnowledgeSourceParams)
+	// KickoffListKnowledgeChunks 查看提取内容 / Review extracted source chunks
+	// (GET /admin/ai/knowledge-sources/{source_id}/chunks)
+	KickoffListKnowledgeChunks(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID, params KickoffListKnowledgeChunksParams)
+	// KickoffIngestKnowledgeSource kickoffIngestKnowledgeSource / 命令
+	// (POST /admin/ai/knowledge-sources/{source_id}/ingest)
+	KickoffIngestKnowledgeSource(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID, params KickoffIngestKnowledgeSourceParams)
+	// KickoffRejectKnowledgeSource kickoffRejectKnowledgeSource / 命令
+	// (POST /admin/ai/knowledge-sources/{source_id}/reject)
+	KickoffRejectKnowledgeSource(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID, params KickoffRejectKnowledgeSourceParams)
+	// KickoffWithdrawKnowledgeSource kickoffWithdrawKnowledgeSource / 命令
+	// (POST /admin/ai/knowledge-sources/{source_id}/withdraw)
+	KickoffWithdrawKnowledgeSource(w http.ResponseWriter, r *http.Request, sourceId openapi_types.UUID, params KickoffWithdrawKnowledgeSourceParams)
 	// ListModel listModel / 平台管理
 	// (GET /admin/ai/models)
 	ListModel(w http.ResponseWriter, r *http.Request, params ListModelParams)
@@ -12764,6 +15287,114 @@ type ServerInterface interface {
 	// CmdbGetIPPlanRevision 获取 IP 规划修订 / Get IP plan revision
 	// (GET /ipam/revisions/{revisionId})
 	CmdbGetIPPlanRevision(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbGetIPPlanRevisionParams)
+	// KickoffGetCandidate kickoffGetCandidate / 查询
+	// (GET /kickoff/candidates/{candidateId})
+	KickoffGetCandidate(w http.ResponseWriter, r *http.Request, candidateId openapi_types.UUID)
+	// KickoffResolveCandidate kickoffResolveCandidate / 命令
+	// (POST /kickoff/candidates/{candidateId}/resolve)
+	KickoffResolveCandidate(w http.ResponseWriter, r *http.Request, candidateId openapi_types.UUID, params KickoffResolveCandidateParams)
+	// KickoffGetEvidence kickoffGetEvidence / 查询
+	// (GET /kickoff/evidence/{evidenceId})
+	KickoffGetEvidence(w http.ResponseWriter, r *http.Request, evidenceId openapi_types.UUID)
+	// KickoffUploadFile kickoffUploadFile / 命令
+	// (POST /kickoff/files)
+	KickoffUploadFile(w http.ResponseWriter, r *http.Request, params KickoffUploadFileParams)
+	// KickoffGetFile kickoffGetFile / 查询
+	// (GET /kickoff/files/{fileId})
+	KickoffGetFile(w http.ResponseWriter, r *http.Request, fileId openapi_types.UUID)
+	// KickoffListImports kickoffListImports / 查询
+	// (GET /kickoff/imports)
+	KickoffListImports(w http.ResponseWriter, r *http.Request, params KickoffListImportsParams)
+	// KickoffCreateImport kickoffCreateImport / 命令
+	// (POST /kickoff/imports)
+	KickoffCreateImport(w http.ResponseWriter, r *http.Request, params KickoffCreateImportParams)
+	// KickoffGetImport kickoffGetImport / 查询
+	// (GET /kickoff/imports/{importId})
+	KickoffGetImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID)
+	// KickoffCancelImport kickoffCancelImport / 命令
+	// (POST /kickoff/imports/{importId}/cancel)
+	KickoffCancelImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffCancelImportParams)
+	// KickoffListImportCandidates kickoffListImportCandidates / 查询
+	// (GET /kickoff/imports/{importId}/candidates)
+	KickoffListImportCandidates(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListImportCandidatesParams)
+	// KickoffListImportChunks kickoffListImportChunks / 查询
+	// (GET /kickoff/imports/{importId}/chunks)
+	KickoffListImportChunks(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListImportChunksParams)
+	// KickoffCommitImport kickoffCommitImport / 命令
+	// (POST /kickoff/imports/{importId}/commit)
+	KickoffCommitImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffCommitImportParams)
+	// KickoffListImportFiles kickoffListImportFiles / 查询
+	// (GET /kickoff/imports/{importId}/files)
+	KickoffListImportFiles(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListImportFilesParams)
+	// KickoffRetryImport kickoffRetryImport / 命令
+	// (POST /kickoff/imports/{importId}/retry)
+	KickoffRetryImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffRetryImportParams)
+	// KickoffStartImport kickoffStartImport / 命令
+	// (POST /kickoff/imports/{importId}/start)
+	KickoffStartImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffStartImportParams)
+	// KickoffListMappingProfiles kickoffListMappingProfiles / 查询
+	// (GET /kickoff/mapping-profiles)
+	KickoffListMappingProfiles(w http.ResponseWriter, r *http.Request, params KickoffListMappingProfilesParams)
+	// KickoffCreateMappingProfile kickoffCreateMappingProfile / 命令
+	// (POST /kickoff/mapping-profiles)
+	KickoffCreateMappingProfile(w http.ResponseWriter, r *http.Request, params KickoffCreateMappingProfileParams)
+	// KickoffGetMappingProfile kickoffGetMappingProfile / 查询
+	// (GET /kickoff/mapping-profiles/{profileId})
+	KickoffGetMappingProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID)
+	// KickoffListMappingRevisions kickoffListMappingRevisions / 查询
+	// (GET /kickoff/mapping-profiles/{profileId}/revisions)
+	KickoffListMappingRevisions(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params KickoffListMappingRevisionsParams)
+	// KickoffCreateMappingRevision kickoffCreateMappingRevision / 命令
+	// (POST /kickoff/mapping-profiles/{profileId}/revisions)
+	KickoffCreateMappingRevision(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params KickoffCreateMappingRevisionParams)
+	// KickoffGetMappingRevision kickoffGetMappingRevision / 查询
+	// (GET /kickoff/mapping-profiles/{profileId}/revisions/{revisionId})
+	KickoffGetMappingRevision(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, revisionId openapi_types.UUID)
+	// KickoffGetOverview kickoffGetOverview / 查询
+	// (GET /kickoff/overview)
+	KickoffGetOverview(w http.ResponseWriter, r *http.Request, params KickoffGetOverviewParams)
+	// KickoffGetRelease kickoffGetRelease / 查询
+	// (GET /kickoff/releases/{releaseId})
+	KickoffGetRelease(w http.ResponseWriter, r *http.Request, releaseId openapi_types.UUID)
+	// KickoffListConsumers kickoffListConsumers / 查询
+	// (GET /kickoff/releases/{releaseId}/consumers)
+	KickoffListConsumers(w http.ResponseWriter, r *http.Request, releaseId openapi_types.UUID, params KickoffListConsumersParams)
+	// KickoffGetReleaseStatus kickoffGetReleaseStatus / 查询
+	// (GET /kickoff/releases/{releaseId}/status)
+	KickoffGetReleaseStatus(w http.ResponseWriter, r *http.Request, releaseId openapi_types.UUID)
+	// KickoffListReviewQueues kickoffListReviewQueues / 查询
+	// (GET /kickoff/review-queues)
+	KickoffListReviewQueues(w http.ResponseWriter, r *http.Request, params KickoffListReviewQueuesParams)
+	// KickoffBulkConfirm kickoffBulkConfirm / 命令
+	// (POST /kickoff/reviews/bulk-confirm)
+	KickoffBulkConfirm(w http.ResponseWriter, r *http.Request, params KickoffBulkConfirmParams)
+	// KickoffBulkReject kickoffBulkReject / 命令
+	// (POST /kickoff/reviews/bulk-reject)
+	KickoffBulkReject(w http.ResponseWriter, r *http.Request, params KickoffBulkRejectParams)
+	// KickoffGetScenario kickoffGetScenario / 查询
+	// (GET /kickoff/scenarios/{scenarioKey})
+	KickoffGetScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetScenarioParams)
+	// KickoffUpdateScenario kickoffUpdateScenario / 命令
+	// (PATCH /kickoff/scenarios/{scenarioKey})
+	KickoffUpdateScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffUpdateScenarioParams)
+	// KickoffListPreparation 读取准备草稿 / Read preparation draft
+	// (GET /kickoff/scenarios/{scenarioKey}/preparation)
+	KickoffListPreparation(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffListPreparationParams)
+	// KickoffGetReadiness kickoffGetReadiness / 查询
+	// (GET /kickoff/scenarios/{scenarioKey}/readiness)
+	KickoffGetReadiness(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetReadinessParams)
+	// KickoffListReadinessResults kickoffListReadinessResults / 查询
+	// (GET /kickoff/scenarios/{scenarioKey}/readiness/results)
+	KickoffListReadinessResults(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffListReadinessResultsParams)
+	// KickoffListReleases kickoffListReleases / 查询
+	// (GET /kickoff/scenarios/{scenarioKey}/releases)
+	KickoffListReleases(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffListReleasesParams)
+	// KickoffPublishScenario kickoffPublishScenario / 命令
+	// (POST /kickoff/scenarios/{scenarioKey}/releases)
+	KickoffPublishScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffPublishScenarioParams)
+	// KickoffValidateScenario kickoffValidateScenario / 命令
+	// (POST /kickoff/scenarios/{scenarioKey}/validate)
+	KickoffValidateScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffValidateScenarioParams)
 	// ListProjects listProjects
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
@@ -12873,6 +15504,753 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// KickoffListKnowledgePacks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListKnowledgePacksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListKnowledgePacks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreateKnowledgePack operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreateKnowledgePack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreateKnowledgePackParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateKnowledgePack(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetActiveKnowledgePack operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetActiveKnowledgePack(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetActiveKnowledgePack(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetKnowledgePack operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetKnowledgePack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "revision_id" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision_id", r.PathValue("revision_id"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetKnowledgePack(w, r, revisionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffActivateKnowledgePack operation middleware
+func (siw *ServerInterfaceWrapper) KickoffActivateKnowledgePack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "revision_id" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revision_id", r.PathValue("revision_id"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffActivateKnowledgePackParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffActivateKnowledgePack(w, r, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListKnowledgeSources operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListKnowledgeSources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListKnowledgeSourcesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListKnowledgeSources(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUploadKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUploadKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUploadKnowledgeSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffUploadKnowledgeSource(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetKnowledgeSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffApproveKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffApproveKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffApproveKnowledgeSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffApproveKnowledgeSource(w, r, sourceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListKnowledgeChunks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListKnowledgeChunks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListKnowledgeChunksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "source_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "source_revision_id", r.URL.Query(), &params.SourceRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_revision_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListKnowledgeChunks(w, r, sourceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffIngestKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffIngestKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffIngestKnowledgeSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffIngestKnowledgeSource(w, r, sourceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffRejectKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffRejectKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffRejectKnowledgeSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffRejectKnowledgeSource(w, r, sourceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffWithdrawKnowledgeSource operation middleware
+func (siw *ServerInterfaceWrapper) KickoffWithdrawKnowledgeSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "source_id" -------------
+	var sourceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "source_id", r.PathValue("source_id"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffWithdrawKnowledgeSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffWithdrawKnowledgeSource(w, r, sourceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListModel operation middleware
 func (siw *ServerInterfaceWrapper) ListModel(w http.ResponseWriter, r *http.Request) {
@@ -26502,6 +29880,2302 @@ func (siw *ServerInterfaceWrapper) CmdbGetIPPlanRevision(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffGetCandidate operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetCandidate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "candidateId" -------------
+	var candidateId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "candidateId", r.PathValue("candidateId"), &candidateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "candidateId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetCandidate(w, r, candidateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffResolveCandidate operation middleware
+func (siw *ServerInterfaceWrapper) KickoffResolveCandidate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "candidateId" -------------
+	var candidateId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "candidateId", r.PathValue("candidateId"), &candidateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "candidateId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffResolveCandidateParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffResolveCandidate(w, r, candidateId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetEvidence operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetEvidence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "evidenceId" -------------
+	var evidenceId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "evidenceId", r.PathValue("evidenceId"), &evidenceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "evidenceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetEvidence(w, r, evidenceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUploadFile operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUploadFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUploadFileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffUploadFile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetFile operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", r.PathValue("fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetFile(w, r, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListImports operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListImports(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListImportsParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListImports(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreateImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreateImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreateImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetImport(w, r, importId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCancelImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCancelImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCancelImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCancelImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListImportCandidates operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListImportCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListImportCandidatesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "review_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "review_state", r.URL.Query(), &params.ReviewState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "review_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "review_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "issue_group_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "issue_group_id", r.URL.Query(), &params.IssueGroupId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "issue_group_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "issue_group_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListImportCandidates(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListImportChunks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListImportChunks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListImportChunksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListImportChunks(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCommitImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCommitImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCommitImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCommitImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListImportFiles operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListImportFiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListImportFilesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListImportFiles(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffRetryImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffRetryImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffRetryImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffRetryImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffStartImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffStartImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffStartImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffStartImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListMappingProfiles operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListMappingProfiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListMappingProfilesParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListMappingProfiles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreateMappingProfile operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreateMappingProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreateMappingProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateMappingProfile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetMappingProfile operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetMappingProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profileId" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profileId", r.PathValue("profileId"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetMappingProfile(w, r, profileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListMappingRevisions operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListMappingRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profileId" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profileId", r.PathValue("profileId"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profileId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListMappingRevisionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListMappingRevisions(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreateMappingRevision operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreateMappingRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profileId" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profileId", r.PathValue("profileId"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profileId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreateMappingRevisionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateMappingRevision(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetMappingRevision operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetMappingRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profileId" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profileId", r.PathValue("profileId"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profileId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetMappingRevision(w, r, profileId, revisionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetOverview operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetOverviewParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetOverview(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetRelease operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetRelease(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "releaseId" -------------
+	var releaseId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "releaseId", r.PathValue("releaseId"), &releaseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "releaseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetRelease(w, r, releaseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListConsumers operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListConsumers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "releaseId" -------------
+	var releaseId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "releaseId", r.PathValue("releaseId"), &releaseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "releaseId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListConsumersParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListConsumers(w, r, releaseId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetReleaseStatus operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetReleaseStatus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "releaseId" -------------
+	var releaseId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "releaseId", r.PathValue("releaseId"), &releaseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "releaseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetReleaseStatus(w, r, releaseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListReviewQueues operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListReviewQueues(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListReviewQueuesParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "import_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "import_id", r.URL.Query(), &params.ImportId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "import_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "import_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListReviewQueues(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffBulkConfirm operation middleware
+func (siw *ServerInterfaceWrapper) KickoffBulkConfirm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffBulkConfirmParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffBulkConfirm(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffBulkReject operation middleware
+func (siw *ServerInterfaceWrapper) KickoffBulkReject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffBulkRejectParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffBulkReject(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetScenario operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetScenario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetScenarioParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetScenario(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUpdateScenario operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUpdateScenario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUpdateScenarioParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffUpdateScenario(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListPreparation operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListPreparation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListPreparationParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scenario_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scenario_revision_id", r.URL.Query(), &params.ScenarioRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scenario_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenario_revision_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListPreparation(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetReadiness operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetReadiness(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetReadinessParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scenario_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scenario_revision_id", r.URL.Query(), &params.ScenarioRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scenario_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenario_revision_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetReadiness(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListReadinessResults operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListReadinessResults(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListReadinessResultsParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "readiness_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "readiness_id", r.URL.Query(), &params.ReadinessId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "readiness_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readiness_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListReadinessResults(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffListReleases operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListReleases(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListReleasesParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListReleases(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffPublishScenario operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPublishScenario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPublishScenarioParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPublishScenario(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffValidateScenario operation middleware
+func (siw *ServerInterfaceWrapper) KickoffValidateScenario(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffValidateScenarioParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffValidateScenario(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjects operation middleware
 func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
 
@@ -28595,6 +34269,19 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffListKnowledgePacks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffCreateKnowledgePack)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs/active", wrapper.KickoffGetActiveKnowledgePack)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs/{revision_id}", wrapper.KickoffGetKnowledgePack)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-packs/{revision_id}/activate", wrapper.KickoffActivateKnowledgePack)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-sources", wrapper.KickoffListKnowledgeSources)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-sources", wrapper.KickoffUploadKnowledgeSource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}", wrapper.KickoffGetKnowledgeSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}/approve", wrapper.KickoffApproveKnowledgeSource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}/chunks", wrapper.KickoffListKnowledgeChunks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}/ingest", wrapper.KickoffIngestKnowledgeSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}/reject", wrapper.KickoffRejectKnowledgeSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-sources/{source_id}/withdraw", wrapper.KickoffWithdrawKnowledgeSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/models", wrapper.ListModel)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/models", wrapper.CreateModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/models/{model_id}", wrapper.ReadModel)
@@ -28778,6 +34465,42 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/prefixes", wrapper.CmdbListPrefixes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/prefixes", wrapper.CmdbCreatePrefix)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/revisions/{revisionId}", wrapper.CmdbGetIPPlanRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/candidates/{candidateId}", wrapper.KickoffGetCandidate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/candidates/{candidateId}/resolve", wrapper.KickoffResolveCandidate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/evidence/{evidenceId}", wrapper.KickoffGetEvidence)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/files", wrapper.KickoffUploadFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/files/{fileId}", wrapper.KickoffGetFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports", wrapper.KickoffListImports)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports", wrapper.KickoffCreateImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}", wrapper.KickoffGetImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/cancel", wrapper.KickoffCancelImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/candidates", wrapper.KickoffListImportCandidates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/chunks", wrapper.KickoffListImportChunks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/commit", wrapper.KickoffCommitImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/files", wrapper.KickoffListImportFiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/retry", wrapper.KickoffRetryImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffListMappingProfiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffCreateMappingProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}", wrapper.KickoffGetMappingProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions", wrapper.KickoffListMappingRevisions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions", wrapper.KickoffCreateMappingRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions/{revisionId}", wrapper.KickoffGetMappingRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/overview", wrapper.KickoffGetOverview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}", wrapper.KickoffGetRelease)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}/consumers", wrapper.KickoffListConsumers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}/status", wrapper.KickoffGetReleaseStatus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/review-queues", wrapper.KickoffListReviewQueues)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-confirm", wrapper.KickoffBulkConfirm)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-reject", wrapper.KickoffBulkReject)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/readiness", wrapper.KickoffGetReadiness)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/readiness/results", wrapper.KickoffListReadinessResults)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/releases", wrapper.KickoffListReleases)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/releases", wrapper.KickoffPublishScenario)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/validate", wrapper.KickoffValidateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/owner-candidates", wrapper.ListProjectOwnerCandidates)

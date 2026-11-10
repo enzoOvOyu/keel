@@ -10,6 +10,8 @@ servers:
   - url: /api/v1
 security: []
 tags:
+  - name: kickoff
+    description: 工程开局 / Engineering preparation
   - name: platform
     description: 平台基础 / Platform foundation
   - name: project
@@ -35,6 +37,90 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
       remain Kickoff-owned.
 paths:
+  /kickoff/scenarios/{scenarioKey}/preparation:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation
+  /admin/ai/knowledge-sources/{source_id}/chunks:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1chunks
+  /kickoff/overview:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1overview
+  /kickoff/files:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1files
+  /kickoff/files/{fileId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1files~1{fileId}
+  /kickoff/imports:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports
+  /kickoff/imports/{importId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}
+  /kickoff/imports/{importId}/files:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1files
+  /kickoff/imports/{importId}/chunks:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1chunks
+  /kickoff/imports/{importId}/candidates:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1candidates
+  /kickoff/imports/{importId}/start:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1start
+  /kickoff/imports/{importId}/cancel:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1cancel
+  /kickoff/imports/{importId}/retry:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1retry
+  /kickoff/imports/{importId}/commit:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1commit
+  /kickoff/candidates/{candidateId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1candidates~1{candidateId}
+  /kickoff/evidence/{evidenceId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1evidence~1{evidenceId}
+  /kickoff/review-queues:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1review-queues
+  /kickoff/reviews/bulk-confirm:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-confirm
+  /kickoff/reviews/bulk-reject:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-reject
+  /kickoff/candidates/{candidateId}/resolve:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1candidates~1{candidateId}~1resolve
+  /kickoff/mapping-profiles:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles
+  /kickoff/mapping-profiles/{profileId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles~1{profileId}
+  /kickoff/mapping-profiles/{profileId}/revisions:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles~1{profileId}~1revisions
+  /kickoff/mapping-profiles/{profileId}/revisions/{revisionId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles~1{profileId}~1revisions~1{revisionId}
+  /kickoff/scenarios/{scenarioKey}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}
+  /kickoff/scenarios/{scenarioKey}/validate:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1validate
+  /kickoff/scenarios/{scenarioKey}/readiness:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1readiness
+  /kickoff/scenarios/{scenarioKey}/readiness/results:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1readiness~1results
+  /kickoff/scenarios/{scenarioKey}/releases:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1releases
+  /kickoff/releases/{releaseId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1releases~1{releaseId}
+  /kickoff/releases/{releaseId}/status:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1releases~1{releaseId}~1status
+  /kickoff/releases/{releaseId}/consumers:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1releases~1{releaseId}~1consumers
+  /admin/ai/knowledge-sources:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources
+  /admin/ai/knowledge-sources/{source_id}:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}
+  /admin/ai/knowledge-sources/{source_id}/ingest:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1ingest
+  /admin/ai/knowledge-sources/{source_id}/approve:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1approve
+  /admin/ai/knowledge-sources/{source_id}/reject:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1reject
+  /admin/ai/knowledge-sources/{source_id}/withdraw:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1withdraw
+  /admin/ai/knowledge-packs:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-packs
+  /admin/ai/knowledge-packs/active:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-packs~1active
+  /admin/ai/knowledge-packs/{revision_id}:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-packs~1{revision_id}
+  /admin/ai/knowledge-packs/{revision_id}/activate:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-packs~1{revision_id}~1activate
   /cmdb/revisions/{revisionId}/engineering:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1engineering
   /cmdb/assets/validate:

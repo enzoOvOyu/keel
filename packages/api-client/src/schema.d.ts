@@ -4,6 +4,874 @@
  */
 
 export interface paths {
+    "/kickoff/scenarios/{scenarioKey}/preparation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取准备草稿 / Read preparation draft
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListPreparation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查看提取内容 / Review extracted source chunks
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListKnowledgeChunks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetOverview / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffUploadFile / 命令
+         * @description 上传至隔离对象；不绕过扫描，不接受任意 S3 key。/ Upload scoped quarantined bytes; not arbitrary storage references.
+         */
+        post: operations["kickoffUploadFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetFile / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListImports / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListImports"];
+        put?: never;
+        /**
+         * kickoffCreateImport / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffCreateImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetImport / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListImportFiles / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListImportFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListImportChunks / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListImportChunks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListImportCandidates / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListImportCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffStartImport / 命令
+         * @description 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+         */
+        post: operations["kickoffStartImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffCancelImport / 命令
+         * @description 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+         */
+        post: operations["kickoffCancelImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffRetryImport / 命令
+         * @description 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+         */
+        post: operations["kickoffRetryImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/imports/{importId}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffCommitImport / 命令
+         * @description 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
+         */
+        post: operations["kickoffCommitImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/candidates/{candidateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetCandidate / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetCandidate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/evidence/{evidenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetEvidence / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/review-queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListReviewQueues / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListReviewQueues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/reviews/bulk-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffBulkConfirm / 命令
+         * @description 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+         */
+        post: operations["kickoffBulkConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/reviews/bulk-reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffBulkReject / 命令
+         * @description 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+         */
+        post: operations["kickoffBulkReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/candidates/{candidateId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffResolveCandidate / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffResolveCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/mapping-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListMappingProfiles / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListMappingProfiles"];
+        put?: never;
+        /**
+         * kickoffCreateMappingProfile / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffCreateMappingProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/mapping-profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetMappingProfile / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetMappingProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/mapping-profiles/{profileId}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListMappingRevisions / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListMappingRevisions"];
+        put?: never;
+        /**
+         * kickoffCreateMappingRevision / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffCreateMappingRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/mapping-profiles/{profileId}/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetMappingRevision / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetMappingRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/scenarios/{scenarioKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetScenario / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetScenario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * kickoffUpdateScenario / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        patch: operations["kickoffUpdateScenario"];
+        trace?: never;
+    };
+    "/kickoff/scenarios/{scenarioKey}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffValidateScenario / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffValidateScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/scenarios/{scenarioKey}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetReadiness / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/scenarios/{scenarioKey}/readiness/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListReadinessResults / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListReadinessResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/scenarios/{scenarioKey}/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListReleases / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListReleases"];
+        put?: never;
+        /**
+         * kickoffPublishScenario / 命令
+         * @description 固定 readiness、CMDB/IPAM 与源版本，幂等发布。失败保留已提交 IPAM revision，禁止重新分配。/ Pin exact dependencies; publication retry never reallocates addresses.
+         */
+        post: operations["kickoffPublishScenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/releases/{releaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetRelease / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetRelease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/releases/{releaseId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetReleaseStatus / 查询
+         * @description 可变 freshness 与不可变发布内容分离 / Mutable freshness separate from immutable release.
+         */
+        get: operations["kickoffGetReleaseStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/releases/{releaseId}/consumers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListConsumers / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListConsumers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListKnowledgeSources / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListKnowledgeSources"];
+        put?: never;
+        /**
+         * kickoffUploadKnowledgeSource / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffUploadKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetKnowledgeSource / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetKnowledgeSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffIngestKnowledgeSource / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffIngestKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffApproveKnowledgeSource / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffApproveKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffRejectKnowledgeSource / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffRejectKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-sources/{source_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffWithdrawKnowledgeSource / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffWithdrawKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListKnowledgePacks / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffListKnowledgePacks"];
+        put?: never;
+        /**
+         * kickoffCreateKnowledgePack / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffCreateKnowledgePack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-packs/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetActiveKnowledgePack / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetActiveKnowledgePack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-packs/{revision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffGetKnowledgePack / 查询
+         * @description 读取授权范围的版本化数据 / Read authorized versioned data.
+         */
+        get: operations["kickoffGetKnowledgePack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/ai/knowledge-packs/{revision_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * kickoffActivateKnowledgePack / 命令
+         * @description 服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.
+         */
+        post: operations["kickoffActivateKnowledgePack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cmdb/revisions/{revisionId}/engineering": {
         parameters: {
             query?: never;
@@ -3521,6 +4389,794 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        KickoffScenarioKey: "topology" | "fabric" | "provisioning";
+        KickoffTopologyPreparation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            scenario_key: "topology";
+            asset_ids: string[];
+            view_scope: ("global" | "network_architecture" | "physical_cabling" | "link_tracing" | "rack_detail")[];
+        };
+        KickoffFabricPreparation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            scenario_key: "fabric";
+            device_ids: string[];
+            /** Format: uuid */
+            network_profile_revision_id: string | null;
+            address_domain_ids: string[];
+            /** Format: uuid */
+            ip_plan_draft_id: string | null;
+            source_network_fact_refs: string[];
+        };
+        KickoffProfileBinding: {
+            /** Format: uuid */
+            group_id: string;
+            /** Format: uuid */
+            profile_revision_id: string;
+        };
+        KickoffOverride: {
+            /** Format: uuid */
+            asset_id: string;
+            field_path: string;
+            value: unknown;
+            reason: string;
+            evidence_refs: string[];
+        };
+        KickoffProvisionPreparation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            scenario_key: "provisioning";
+            device_ids: string[];
+            /** Format: uuid */
+            project_profile_revision_id: string | null;
+            group_bindings: components["schemas"]["KickoffProfileBinding"][];
+            device_overrides: components["schemas"]["KickoffOverride"][];
+            network_dependency_release_ids: string[];
+        };
+        /** @description 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set. */
+        KickoffPreparation: components["schemas"]["KickoffTopologyPreparation"] | components["schemas"]["KickoffFabricPreparation"] | components["schemas"]["KickoffProvisionPreparation"];
+        KickoffPreparationPage: {
+            /** Format: uuid */
+            scenario_revision_id: string;
+            items: components["schemas"]["KickoffPreparation"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /**
+         * @example {
+         *       "code": "DEPENDENCY_UNAVAILABLE",
+         *       "message": "Service unavailable",
+         *       "details": {},
+         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+         *     }
+         */
+        Error: {
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+            request_id: string;
+        };
+        KickoffKnowledgeChunk: {
+            /** Format: uuid */
+            chunk_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            text: string;
+            page: number | null;
+            section: string | null;
+            content_hash: string;
+        };
+        KickoffKnowledgeChunkPage: {
+            items: components["schemas"]["KickoffKnowledgeChunk"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffScope: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+        };
+        /** @enum {string} */
+        KickoffScenarioState: "not_started" | "in_progress" | "needs_review" | "blocked" | "ready" | "published" | "stale";
+        KickoffScenario: {
+            scope: components["schemas"]["KickoffScope"];
+            scenario_key: components["schemas"]["KickoffScenarioKey"];
+            /** Format: uuid */
+            scenario_revision_id: string;
+            /** Format: int64 */
+            revision: number;
+            state: components["schemas"]["KickoffScenarioState"];
+            /** Format: uuid */
+            cmdb_revision_id: string | null;
+            /** Format: uuid */
+            current_release_id: string | null;
+            /** Format: uuid */
+            readiness_id: string | null;
+            /** @enum {string} */
+            publication_state: "not_started" | "ready" | "publishing" | "published" | "failed" | "commit_succeeded_release_pending";
+            /** Format: uuid */
+            ip_plan_revision_id: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KickoffOverview: {
+            scope: components["schemas"]["KickoffScope"];
+            planned_assets: number | null;
+            observed_assets: number | null;
+            rack_count: number | null;
+            connection_count: number | null;
+            scenario_summaries: components["schemas"]["KickoffScenario"][];
+            /** Format: uuid */
+            recent_import_id: string | null;
+            blocking_count: number;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        KickoffFileUpload: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string | null;
+            /** Format: binary */
+            file: string;
+        };
+        KickoffFailure: {
+            code: string;
+            message: string;
+            retryable: boolean;
+            stage: string;
+            /** Format: uuid */
+            chunk_id: string | null;
+            evidence_refs: string[];
+            request_id: string;
+        };
+        KickoffSourceFile: {
+            /** Format: uuid */
+            source_document_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            filename: string;
+            mime_type: string;
+            size_bytes: number;
+            checksum: string;
+            /** @enum {string} */
+            scan_state: "pending" | "scanning" | "scan_passed" | "quarantined" | "failed";
+            /** @enum {string} */
+            parse_state: "not_started" | "processing" | "completed" | "partial" | "failed" | "unsupported";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            revision: number;
+            failure: components["schemas"]["KickoffFailure"] | null;
+        };
+        /** @enum {string} */
+        KickoffImportMode: "initial" | "incremental" | "reconcile" | "correction";
+        /** @enum {string} */
+        KickoffImportState: "uploaded" | "scanning" | "quarantined" | "inspecting" | "extracting" | "normalizing" | "resolving" | "validating" | "awaiting_review" | "committing" | "partially_committed" | "projecting" | "completed" | "failed" | "cancelled";
+        KickoffVersions: {
+            schema_version: string;
+            mapping_revision_ids: string[];
+            /** Format: uuid */
+            knowledge_pack_revision: string | null;
+            /** Format: uuid */
+            base_cmdb_revision_id: string | null;
+            rule_revision: string;
+        };
+        KickoffCounts: {
+            total: number | null;
+            processed: number;
+            created: number;
+            enriched: number;
+            updated: number;
+            conflicting: number;
+            unresolved: number;
+            failed: number;
+            skipped: number;
+            committed: number;
+        };
+        KickoffImport: {
+            /** Format: uuid */
+            import_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            display_name: string;
+            mode: components["schemas"]["KickoffImportMode"];
+            state: components["schemas"]["KickoffImportState"];
+            /** Format: int64 */
+            revision: number;
+            versions: components["schemas"]["KickoffVersions"];
+            counts: components["schemas"]["KickoffCounts"];
+            /** @enum {string} */
+            ai_state: "disabled" | "available" | "unavailable" | "partial";
+            active_stage: string | null;
+            failure: components["schemas"]["KickoffFailure"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KickoffImportPage: {
+            items: components["schemas"]["KickoffImport"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @enum {string} */
+        KickoffIntent: "asset_inventory" | "rack_placement" | "physical_connectivity" | "ip_plan" | "hardware_inventory" | "provisioning_target" | "power_plan";
+        KickoffImportCreate: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string | null;
+            display_name: string;
+            mode: components["schemas"]["KickoffImportMode"];
+            source_document_ids: string[];
+            intents?: components["schemas"]["KickoffIntent"][];
+            mapping_revision_ids?: string[];
+            /** Format: uuid */
+            reprocess_of_import_id?: string | null;
+        };
+        KickoffFilePage: {
+            items: components["schemas"]["KickoffSourceFile"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffChunk: {
+            /** Format: uuid */
+            chunk_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            stage: string;
+            /** @enum {string} */
+            state: "pending" | "running" | "succeeded" | "failed" | "skipped" | "cancelled";
+            attempt: number;
+            counts: components["schemas"]["KickoffCounts"];
+            /** Format: int64 */
+            checkpoint_revision: number;
+            /** Format: uuid */
+            change_set_id: string | null;
+            failure: components["schemas"]["KickoffFailure"] | null;
+        };
+        KickoffChunkPage: {
+            items: components["schemas"]["KickoffChunk"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @enum {string} */
+        KickoffReviewState: "unresolved" | "suggested" | "accepted" | "rejected" | "needs_input" | "blocked" | "superseded";
+        items: {
+            identifier_type: string;
+            value: string;
+            confidence?: number;
+        };
+        persisted_candidate: {
+            /**
+             * Format: uuid
+             * @description Generated by the backend; never model-generated.
+             */
+            candidate_id: string;
+            entity_type: string;
+            identity_candidates?: components["schemas"]["items"][];
+            attributes: Record<string, never>;
+            relationships?: Record<string, never>[];
+            field_evidence: {
+                field_path: string;
+                /** @enum {string} */
+                source_kind: "project_file" | "knowledge_pack" | "deterministic_rule" | "human_decision";
+                /** Format: uuid */
+                project_evidence_ref?: string | null;
+                /** Format: uuid */
+                knowledge_evidence_ref?: string | null;
+                /** @description Resolved by backend from the referenced evidence record; never model-generated. */
+                resolved_locator: Record<string, never>;
+                raw_value?: unknown;
+                normalized_value?: unknown;
+                resolution_rule_ref?: string | null;
+                decision_ref?: string | null;
+            }[];
+            knowledge_evidence_refs?: string[];
+            confidence?: number;
+            unresolved_fields: string[];
+            warnings: string[];
+        };
+        KickoffRuleResult: {
+            /** Format: uuid */
+            result_id: string;
+            rule_id: string;
+            rule_revision: string;
+            entity_ref: string;
+            field_path: string;
+            /** @enum {string} */
+            status: "pass" | "fail" | "unknown" | "not_applicable";
+            /** @enum {string} */
+            severity: "critical" | "error" | "warning" | "info";
+            message: string;
+            evidence_refs: string[];
+            blocks_scenarios: components["schemas"]["KickoffScenarioKey"][];
+            conflict_refs: string[];
+        };
+        KickoffCandidate: {
+            /** Format: uuid */
+            candidate_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            /** Format: int64 */
+            revision: number;
+            review_state: components["schemas"]["KickoffReviewState"];
+            /** @enum {string} */
+            change_kind: "create" | "bind" | "enrich" | "update" | "relationship_add" | "relationship_remove" | "conflict" | "duplicate" | "unresolved" | "no_change";
+            content: components["schemas"]["persisted_candidate"];
+            /** Format: uuid */
+            target_ci_id: string | null;
+            /** @enum {string} */
+            risk: "low" | "high";
+            rule_results: components["schemas"]["KickoffRuleResult"][];
+        };
+        KickoffCandidatePage: {
+            items: components["schemas"]["KickoffCandidate"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffRevisionCommand: {
+            /** Format: int64 */
+            expected_revision: number;
+        };
+        KickoffRetry: {
+            /** Format: int64 */
+            expected_revision: number;
+            failed_chunk_ids?: string[];
+        };
+        /** @description 仅提交已经批准且重新校验通过的 chunk；chunk 原子，总任务允许 partial。服务端按依赖排序，不信任客户端顺序。 / Approved chunks only; each chunk is atomic, job may be partial. Dependencies are server ordered. */
+        KickoffCommit: {
+            /** Format: int64 */
+            expected_revision: number;
+            /** Format: int64 */
+            review_revision: number;
+            /** Format: uuid */
+            base_cmdb_revision_id: string | null;
+            chunk_ids: string[];
+        };
+        KickoffLocator: {
+            /** @enum {string} */
+            kind: "spreadsheet" | "csv" | "pdf" | "json" | "yaml";
+            sheet?: string;
+            cell_range?: string;
+            row?: number;
+            column?: string;
+            page?: number;
+            path?: string;
+        } & (unknown & unknown & unknown & unknown & unknown);
+        KickoffEvidence: {
+            /** Format: uuid */
+            evidence_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            /** Format: uuid */
+            source_document_id: string;
+            locator: components["schemas"]["KickoffLocator"];
+            raw_value: unknown;
+            normalized_value: unknown;
+            normalization_rule_revision: string | null;
+        };
+        KickoffReviewGroup: {
+            group_id: string;
+            /** Format: uuid */
+            import_id: string;
+            issue_type: string;
+            /** @enum {string} */
+            severity: "critical" | "error" | "warning" | "info";
+            count: number;
+            affected_scenarios: components["schemas"]["KickoffScenarioKey"][];
+            sample_candidate_ids: string[];
+            allowed_actions: ("accept" | "reject" | "resolve" | "defer")[];
+        };
+        KickoffReviewGroupPage: {
+            items: components["schemas"]["KickoffReviewGroup"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffReviewItem: {
+            /** Format: uuid */
+            candidate_id: string;
+            /** Format: int64 */
+            expected_revision: number;
+        };
+        KickoffReviewBatch: {
+            /** Format: uuid */
+            import_id: string;
+            items: components["schemas"]["KickoffReviewItem"][];
+            reason: string;
+            policy_revision?: string;
+        };
+        KickoffItemResult: {
+            /** Format: uuid */
+            item_id: string;
+            /** @enum {string} */
+            status: "succeeded" | "failed" | "skipped";
+            revision: number | null;
+            code: string | null;
+            message: string | null;
+        };
+        KickoffBatchResult: {
+            /** Format: uuid */
+            command_id: string;
+            /** @enum {string} */
+            status: "succeeded" | "partial" | "failed";
+            items: components["schemas"]["KickoffItemResult"][];
+        };
+        KickoffFieldCorrection: {
+            field_path: string;
+            value: unknown;
+            evidence_refs: string[];
+        };
+        KickoffResolve: {
+            /** Format: int64 */
+            expected_revision: number;
+            /** @enum {string} */
+            action: "select_existing" | "create_planned" | "correct" | "apply_mapping" | "defer";
+            /** Format: uuid */
+            target_ci_id?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            /** Format: uuid */
+            mapping_revision_id?: string;
+            corrections?: components["schemas"]["KickoffFieldCorrection"][];
+            reason: string;
+        } & (unknown & unknown & unknown);
+        KickoffMappingField: {
+            source_column: string;
+            target_field_path: string;
+            /** @enum {string} */
+            normalizer: "identity" | "trim" | "integer" | "decimal" | "unit" | "enum";
+            source_unit?: string;
+            target_unit?: string;
+            enum_map?: {
+                [key: string]: string;
+            };
+        };
+        KickoffMappingProfile: {
+            /** Format: uuid */
+            profile_id: string;
+            /** Format: uuid */
+            project_id: string;
+            display_name: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            mapping_revision_id: string;
+            intent: components["schemas"]["KickoffIntent"];
+            fields: components["schemas"]["KickoffMappingField"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        KickoffMappingPage: {
+            items: components["schemas"]["KickoffMappingProfile"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffMappingCreate: {
+            /** Format: uuid */
+            project_id: string;
+            display_name: string;
+            intent: components["schemas"]["KickoffIntent"];
+            fields: components["schemas"]["KickoffMappingField"][];
+        };
+        KickoffMappingRevisionCreate: {
+            /** Format: int64 */
+            expected_revision: number;
+            intent: components["schemas"]["KickoffIntent"];
+            fields: components["schemas"]["KickoffMappingField"][];
+            reason: string;
+        };
+        KickoffScenarioPatch: {
+            /** Format: int64 */
+            expected_revision: number;
+            preparation: components["schemas"]["KickoffPreparation"];
+            /** @description 仅移出场景目标集，不删除/退役 CMDB CI；同时更新依赖和 readiness。/ Remove from scenario membership only, never delete CI. */
+            remove_asset_ids?: string[];
+        };
+        KickoffValidateScenario: {
+            /** Format: int64 */
+            expected_revision: number;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+        };
+        KickoffReadiness: {
+            /** Format: uuid */
+            readiness_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            scenario_key: components["schemas"]["KickoffScenarioKey"];
+            /** Format: uuid */
+            scenario_revision_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            rule_revision: string;
+            state: components["schemas"]["KickoffScenarioState"];
+            blocking_count: number;
+            warning_count: number;
+            unknown_count: number;
+            /** Format: date-time */
+            calculated_at: string;
+            source_revision_ids: string[];
+            dependency_release_ids: string[];
+        };
+        KickoffRulePage: {
+            items: components["schemas"]["KickoffRuleResult"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        topology_input: {
+            /** Format: uuid */
+            release_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            release_type: "topology_input";
+            /** @constant */
+            schema_version: "1.0.0";
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            /** @constant */
+            source_module: "kickoff";
+            /** Format: uuid */
+            source_object_id: string;
+            source_revision_ids: string[];
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            provenance_refs: string[];
+            readiness_summary: {
+                /** @enum {string} */
+                state: "ready" | "ready_with_warnings";
+                warning_refs: string[];
+            };
+            payload: {
+                asset_set_hash: string;
+            };
+        };
+        network_input: {
+            /** Format: uuid */
+            release_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            release_type: "network_input";
+            /** @constant */
+            schema_version: "1.0.0";
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            /** @constant */
+            source_module: "kickoff";
+            /** Format: uuid */
+            source_object_id: string;
+            source_revision_ids: string[];
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            provenance_refs: string[];
+            readiness_summary: {
+                /** @enum {string} */
+                state: "ready" | "ready_with_warnings";
+                warning_refs: string[];
+            };
+            payload: {
+                device_set_hash: string;
+                requires_ip_plan: boolean;
+                ip_plan_revision_id: string | null;
+            } & unknown;
+        };
+        provision_input: {
+            /** Format: uuid */
+            release_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            release_type: "provision_input";
+            /** @constant */
+            schema_version: "1.0.0";
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            /** @constant */
+            source_module: "kickoff";
+            /** Format: uuid */
+            source_object_id: string;
+            source_revision_ids: string[];
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            provenance_refs: string[];
+            readiness_summary: {
+                /** @enum {string} */
+                state: "ready" | "ready_with_warnings";
+                warning_refs: string[];
+            };
+            payload: {
+                device_set_hash: string;
+                /** Format: uuid */
+                profile_catalog_revision: string;
+                compatibility_matrix_revision: string | null;
+                network_dependency_release_ids: string[];
+                targets: {
+                    /** Format: uuid */
+                    asset_id: string;
+                    /** Format: uuid */
+                    resolved_config_ref: string;
+                    /** Format: uuid */
+                    resolved_config_revision: string;
+                    /** Format: uuid */
+                    image_ref: string;
+                    image_digest: string;
+                    group_id: string | null;
+                    override_refs: string[];
+                }[];
+            };
+        };
+        KickoffRelease: components["schemas"]["topology_input"] | components["schemas"]["network_input"] | components["schemas"]["provision_input"];
+        KickoffReleasePage: {
+            items: components["schemas"]["KickoffRelease"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @description 服务端复核 scope、场景、readiness、源版本和授权警告确认，计算 hash/设备集并封存。客户端不能提交已发布状态或自由构造 Release。 / Server validates exact dependencies and seals the release; hashes and membership are server computed. */
+        KickoffPublish: {
+            /** Format: int64 */
+            expected_revision: number;
+            /** Format: uuid */
+            readiness_id: string;
+            /** Format: uuid */
+            scenario_revision_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: uuid */
+            ip_plan_revision_id: string | null;
+            acknowledged_warning_ids: string[];
+            reason: string;
+        };
+        KickoffReleaseStatus: {
+            /** Format: uuid */
+            release_id: string;
+            /** @enum {string} */
+            freshness: "current" | "stale" | "unknown";
+            stale_reasons: string[];
+            changed_source_revision_ids: string[];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        consumer_receipt: {
+            /** @enum {string} */
+            consumer_module: "topology" | "fabric" | "provision";
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            consumed_revision: string;
+            /** Format: date-time */
+            consumed_at: string;
+            /** @enum {string} */
+            consumption_status: "accepted" | "rejected" | "stale" | "partially_accepted";
+            rejection_reasons: string[];
+        };
+        KickoffReceiptPage: {
+            items: components["schemas"]["consumer_receipt"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffKnowledgeSource: {
+            /** Format: uuid */
+            source_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            publisher: string;
+            /** Format: uri */
+            canonical_url: string;
+            document_version: string;
+            applicability: string;
+            domain_tags: string[];
+            license_note: string;
+            checksum: string;
+            /** @enum {string} */
+            state: "uploaded" | "scan_pending" | "scanned" | "extracting" | "extracted" | "pending_review" | "approved" | "superseded" | "withdrawn" | "quarantined" | "scan_failed" | "extraction_failed" | "rejected";
+            /** Format: uuid */
+            reviewed_by: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        KickoffKnowledgeSourcePage: {
+            items: components["schemas"]["KickoffKnowledgeSource"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffKnowledgeUpload: {
+            /** Format: binary */
+            file: string;
+            title: string;
+            publisher: string;
+            /** Format: uri */
+            canonical_url: string;
+            document_version: string;
+            applicability: string;
+            domain_tags: string[];
+            license_note: string;
+        };
+        KickoffKnowledgeDecision: {
+            /** Format: int64 */
+            expected_revision: number;
+            reason: string;
+        };
+        KickoffKnowledgePack: {
+            /** Format: uuid */
+            revision_id: string;
+            display_name: string;
+            source_revision_ids: string[];
+            canonical_schema_version: string;
+            rule_revision_ids: string[];
+            mapping_revision_ids: string[];
+            retrieval_config_revision: string;
+            regression_dataset_revision: string;
+            content_hash: string;
+            /** @enum {string} */
+            state: "building" | "regressing" | "passed" | "failed";
+            active: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        KickoffKnowledgePackPage: {
+            items: components["schemas"]["KickoffKnowledgePack"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffKnowledgePackCreate: {
+            display_name: string;
+            source_revision_ids: string[];
+            canonical_schema_version: string;
+            rule_revision_ids: string[];
+            mapping_revision_ids: string[];
+            retrieval_config_revision: string;
+            regression_dataset_revision: string;
+        };
+        KickoffKnowledgeActivate: {
+            /** Format: uuid */
+            expected_active_revision_id: string | null;
+        };
         CmdbRevisionRef: {
             /** Format: uuid */
             revision_id: string;
@@ -4326,22 +5982,6 @@ export interface components {
         Health: {
             /** @enum {string} */
             status: "ok";
-            request_id: string;
-        };
-        /**
-         * @example {
-         *       "code": "DEPENDENCY_UNAVAILABLE",
-         *       "message": "Service unavailable",
-         *       "details": {},
-         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-         *     }
-         */
-        Error: {
-            code: string;
-            message: string;
-            details: {
-                [key: string]: unknown;
-            };
             request_id: string;
         };
         /**
@@ -7326,6 +8966,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description 服务错误 / Service error */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Invalid request */
         Error400: {
             headers: {
@@ -7398,15 +9047,6 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description 服务错误 / Service error */
-        Error: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
     };
     parameters: {
         Cursor: string;
@@ -7425,6 +9065,1626 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    kickoffListPreparation: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+                scenario_revision_id: string;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPreparationPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListKnowledgeChunks: {
+        parameters: {
+            query: {
+                cursor?: string;
+                limit?: number;
+                source_revision_id: string;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeChunkPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetOverview: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffOverview"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffUploadFile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["KickoffFileUpload"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffSourceFile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffSourceFile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListImports: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImportPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffImportCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListImportFiles: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffFilePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListImportChunks: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffChunkPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListImportCandidates: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                review_state?: components["schemas"]["KickoffReviewState"];
+                issue_group_id?: string;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffCandidatePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffStartImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRevisionCommand"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCancelImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRevisionCommand"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffRetryImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRetry"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCommitImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffCommit"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffImport"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffCandidate"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidenceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffEvidence"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListReviewQueues: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+                import_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReviewGroupPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffBulkConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffReviewBatch"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffBatchResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffBulkReject: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffReviewBatch"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffBatchResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffResolveCandidate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                candidateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffResolve"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffCandidate"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListMappingProfiles: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateMappingProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffMappingCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetMappingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListMappingRevisions: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateMappingRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffMappingRevisionCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetMappingRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: string;
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffMappingProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetScenario: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffScenario"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffUpdateScenario: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffScenarioPatch"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffScenario"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffValidateScenario: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffValidateScenario"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReadiness"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetReadiness: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                scenario_revision_id: string;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReadiness"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListReadinessResults: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+                readiness_id: string;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRulePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListReleases: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReleasePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffPublishScenario: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPublish"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRelease"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRelease"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetReleaseStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReleaseStatus"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListConsumers: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReceiptPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListKnowledgeSources: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSourcePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffUploadKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["KickoffKnowledgeUpload"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffIngestKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgeDecision"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffApproveKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgeDecision"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffRejectKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgeDecision"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffWithdrawKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgeDecision"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgeSource"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListKnowledgePacks: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgePackPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateKnowledgePack: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgePackCreate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgePack"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetActiveKnowledgePack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgePack"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetKnowledgePack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgePack"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffActivateKnowledgePack: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffKnowledgeActivate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffKnowledgePack"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {

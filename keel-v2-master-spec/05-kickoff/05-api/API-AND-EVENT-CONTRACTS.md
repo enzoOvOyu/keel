@@ -137,3 +137,43 @@ All paths are under `/api/v1`; all collection endpoints use cursor pagination.
 
 The Fabric scenario calls the CMDB IPAM Plan Draft API. Kickoff does not expose a second IP assignment write endpoint.
 
+
+## 12. Step 1 executable contract baseline
+
+The executable HTTP source is repository `contracts/openapi/kickoff.yaml`, included by the root OpenAPI. Paths are under `/api/v1`; operation-level `x-permission`, session authentication, CSRF for writes and `Idempotency-Key` are mandatory. `x-implementation-status: contract_only` explicitly means the handler is not delivered yet. This is contract preparation, not a functioning import/release service.
+
+The Step 1 contract extends §11 only where the documented workflow needs a concrete operation:
+
+- `POST /kickoff/files` accepts scoped multipart bytes and returns a quarantined source-document reference; `GET /kickoff/files/{fileId}` reads its status. It does not accept arbitrary S3 keys. `POST /kickoff/imports` references authorized uploaded source IDs; `GET /kickoff/imports` is cursor-paged.
+- `GET /kickoff/overview` returns scoped counts/readiness references; unknown counts are null.
+- `GET /kickoff/imports/{importId}/chunks` exposes recovery state. `POST /kickoff/imports/{importId}/commit` accepts reviewed chunk IDs and exact import/review/base CMDB revisions; it returns asynchronous job state, not a success assertion. Each dependency-ordered chunk is atomic; the job may be partial. Retry only failed/uncommitted chunks. No HTTP loop of separately committed CMDB commands may masquerade as atomic chunk commit.
+- `GET /kickoff/evidence/{evidenceId}` resolves authorized source locators. Candidate queries filter by review state/issue group; review-queue queries filter by import.
+- `POST /reviews/bulk-confirm` and `bulk-reject` record item-level decisions, not canonical writes. Resolve preserves a reason and evidence; identity selection requires a target and field correction requires actual corrections. Approval never bypasses CMDB domain write authorization or high-risk confirmation.
+- `GET /kickoff/mapping-profiles/{profileId}/revisions` and `.../{revisionId}` read history/exact immutable mappings, never silently latest.
+- `GET /kickoff/scenarios/{scenarioKey}/preparation` pages a pinned scenario revision. PATCH upserts bounded membership/configuration deltas by stable ID; `remove_asset_ids` removes only scenario membership, never the CMDB CI. Route scenario and body discriminator must agree. All scenario routes validate project/deployment authorization server-side.
+- `GET /kickoff/scenarios/{scenarioKey}/readiness/results` pages the exact readiness ID. GET readiness pins scenario revision; absence is a real not-started/not-found result, not fabricated readiness.
+- Scenario releases can be listed. `GET /kickoff/releases/{releaseId}` returns the unchanged shared Release envelope; `GET .../status` returns mutable freshness/stale reasons separately; `GET .../consumers` pages real receipts.
+- Admin Knowledge Sources/Pack operations follow `ACTIVE-MODULE-API-INVENTORY.md`; source chunks can be read through `GET /admin/ai/knowledge-sources/{source_id}/chunks` at an exact source revision for human approval. Knowledge endpoints are platform scoped and do not accept a project as authority. No URL-fetch endpoint exists.
+
+### Publication and consumer boundary
+
+Reuse `contracts/schemas/cmdb-consumer-release.schema.json`; no second envelope is authored. Caller sends readiness/scenario/CMDB/IPAM revisions and authorized warning acknowledgements, never a client-calculated published envelope. The service checks current authorization, exact source dependencies and member set, then seals the server-calculated snapshot. For Network Input, use the exact IPAM commit's CMDB/IPAM revision pair. If publish fails after commit, preserve the pair and original publication idempotency key; do not allocate again.
+
+`services/api/internal/kickoff/ports/contracts.go` defines the in-process application boundaries for the modular monolith:
+
+- `CMDBPlanning`: existing canonical DTOs, validation and transaction-participating planning command with trusted import evidence. Implementations follow in the commit slice; no arbitrary candidate JSON-to-table bypass.
+- `CMDBRevisions`: capture/read exact authoring revisions before publication; it must not require a published Release.
+- `PublishedReleaseReader`: invoked by CMDB formal consumer projections, checks current principal, scope, consumer/release type, exact CMDB/IPAM binding and member hash; only published releases are returned. No cross-module private table queries and no Go package cycle.
+- `ConsumerReceipts`: record/retry through a consumer-bound in-process service. The application composition supplies the trusted consumer identity; request JSON is not proof of consumer identity. No browser-facing receipt write API is exposed. Replays with the same key/content return the existing result; different content conflicts. Retry only real failed delivery, never automatically mark accepted. Remote service authentication, if introduced later, needs its own explicit contract.
+
+A published Release remains readable as a historical immutable input; freshness is explicit. Stale-policy decisions do not silently replace the pinned release. Reading a draft through a published consumer endpoint must fail. The three CMDB projection handlers are implemented with their scenario release slices, not claimed by this contract milestone.
+
+### Evidence and state semantics
+
+Model output uses the shared `model_output` schema. It may echo only server-issued evidence IDs: project facts require project evidence, vendor assertions approved knowledge evidence. The Runner composes canonical field/relationship subsets before inference and validates ownership/actual existence after inference; static JSON Schema cannot prove authorization or citation truth. Server IDs, locators, raw values and trusted decision/rule provenance are hydrated server-side.
+
+A nullable Knowledge Pack revision is allowed for deterministic/manual processing and task profiles with `requires_knowledge_pack=false`. Vendor-dependent tasks still require a pinned approved pack. In-flight imports pin source/mapping/schema/rule/pack versions; newly activated packs never alter old candidates.
+
+Import state, candidate review state, CMDB fact state, readiness, publication state, projection freshness and consumption status are distinct. `202` means accepted for processing; `completed` requires all relevant chunks/projections finished; review accepted is not CMDB committed; published is not consumed or deployed. Errors use the platform envelope with stable code, field/conflict references and request ID. Semantic 409 errors include revision/idempotency/dependency mismatch, and 422 indicates invalid domain input; handlers must preserve these distinctions.
+
+UI action mapping: Overview → scoped summary/import/scenario reads; Import → upload/start/cancel/retry, candidates/evidence/mapping/review/commit; Scenario Preparation → exact draft/readiness and bounded edits; Publish → release creation/history/freshness/receipts. Knowledge Sources remains the Admin AI tab. Frontend uses generated types and the shared API client; no inferred routes or duplicate domain DTOs.

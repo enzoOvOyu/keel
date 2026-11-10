@@ -53,7 +53,7 @@ func (s *Server) GetReadiness(w http.ResponseWriter, r *http.Request) {
 	if probe(ctx, s.Logs) {
 		caps["logs"] = Available
 	}
-	write(w, 200, Readiness{Status: Ready, RequestId: requestID(r), Capabilities: caps})
+	write(w, 200, Readiness{Status: ReadinessStatusReady, RequestId: requestID(r), Capabilities: caps})
 }
 
 type responseWriter struct {

@@ -547,3 +547,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 确认 kickoff.yaml 仍为空 paths，既有 worker 仅为基础；规划首步补齐可生成契约，不把 Markdown 当已实现 API。CMDB 三个正式消费者投影与对应 Release 同步完成，固定工程编制读取不能替代正式消费查询。
 - 保留用户边界：不启用外部 AI；IP 分配等 Fabric 定制确认后开发；Greenfield 不做旧迁移回切；不提前做 Topology 五视图/执行产品。确定性可用、当前代码交付、完整 Phase 4 外部依赖验收分开记录。
 - 下一步如获开发指令，从计划步骤 1 接步骤 2 开始，不重审整个 CMDB。
+
+### 2026-11-10 — Kickoff 第 1 步可执行契约基线
+
+- 用户“phase1”按刚确认的 Kickoff 八步计划解释为步骤 1，不重做平台 Login/Admin Phase 1。本轮完成契约与服务边界，未进入步骤 2 业务实现。
+- `contracts/openapi/kickoff.yaml` 从空 paths 补齐为 49 个操作、73 个 authored Schema，并接入根 OpenAPI。覆盖多文件/ImportJob/chunk/candidate/evidence、聚合审核、Mapping Revision、三个场景 draft/readiness、不可变 Release/freshness/Receipt 查询、Admin Knowledge Sources/Pack。全部操作明确认证、既有权限和写入 CSRF/幂等；分页及条件输入结构可执行校验。
+- 审核决定与正式 chunk commit 分开；202 仅代表受理。发布请求固定 readiness/scenario/CMDB/IPAM 引用，由服务端生成 hash 和封存；直接引用既有共享 Release Schema，没有重写 CMDB 契约。资产/型号/接口写入继续归 CMDB；Fabric 分配策略保持延期。
+- `internal/kickoff/ports` 定义事务参与型规划接口、发布前 CMDB Revision 接口、发布后 Release 核查接口、可信消费者 Receipt/重试接口；这些接口在后续步骤实现，没有假成功实现。Receipt 不提供普通浏览器写入口，消费模块身份由服务端装配绑定。CMDB 三个正式投影仍按步骤 5–7 接入，不能宣称已实现。
+- Skill persisted/model output 继续共用设计 Schema；补充按 source_kind 要求对应证据 ID，禁止模型权威 UUID/locator。Knowledge Pack 可为空的说明对齐无需知识包任务；厂商事实仍必须引用已批准包。实际 evidence 归属/存在性和动态领域子 Schema 校验在步骤 3 Runner 实现，协议测试不冒充运行时校验。
+- 新增 Go Kickoff 生成客户端、bundle，扩展生成与漂移脚本；根 TS 类型/Go HTTP 类型真实生成。新枚举显式命名避免污染其他模块，readiness 服务仅适配生成器的 ReadinessStatusReady 常量名，HTTP wire 行为不变。
+- 验证：40 个载荷正反例、全部 bundled Schema 编译、操作/权限/root 引用/分页/CSRF/幂等检查、真实生成 Go 客户端 HTTP 编解码通过；现有 readiness 定向测试、全 Go 包编译（不重复业务测试）、目标 Go vet、前端 tsc 通过。生成漂移及 OpenAPI lint 检查通过，既有共享契约/根 OIDC lint 提示保留。数据库无修改，不运行无关迁移/压力/浏览器测试，不部署未实现业务端点。
+- 更新原 API 规范 §12、实施计划状态与本记录。所有 operation 标注 contract_only，未注册业务路由；知识来源服务未上线、外部 AI 未启用。下一步：步骤 2 的上传→扫描→确定性解析→证据/候选→任务恢复及真实前端。

@@ -1,0 +1,1015 @@
+[
+  {
+    "name": "scoped multi-file import",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "initial",
+      "source_document_ids": ["10000000-0000-4000-8000-000000000002"]
+    },
+    "valid": true
+  },
+  {
+    "name": "tenant cannot be self asserted",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "initial",
+      "source_document_ids": ["10000000-0000-4000-8000-000000000002"],
+      "tenant_id": "10000000-0000-4000-8000-000000000002"
+    },
+    "valid": false
+  },
+  {
+    "name": "source list cannot be empty",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "initial",
+      "source_document_ids": []
+    },
+    "valid": false
+  },
+  {
+    "name": "unsupported full overwrite mode",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "full",
+      "source_document_ids": ["10000000-0000-4000-8000-000000000002"]
+    },
+    "valid": false
+  },
+  {
+    "name": "arbitrary object key forbidden",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "initial",
+      "source_document_ids": ["10000000-0000-4000-8000-000000000002"],
+      "storage_ref": "s3://other/file"
+    },
+    "valid": false
+  },
+  {
+    "name": "bounded import files",
+    "schema": "KickoffImportCreate",
+    "value": {
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "display_name": "工程 BOM",
+      "mode": "initial",
+      "source_document_ids": [
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000002"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "initial planning commit",
+    "schema": "KickoffCommit",
+    "value": {
+      "expected_revision": 1,
+      "review_revision": 2,
+      "base_cmdb_revision_id": null,
+      "chunk_ids": ["10000000-0000-4000-8000-000000000001"]
+    },
+    "valid": true
+  },
+  {
+    "name": "commit requires review version",
+    "schema": "KickoffCommit",
+    "value": {
+      "expected_revision": 1,
+      "base_cmdb_revision_id": null,
+      "chunk_ids": ["10000000-0000-4000-8000-000000000001"]
+    },
+    "valid": false
+  },
+  {
+    "name": "no duplicate chunks",
+    "schema": "KickoffCommit",
+    "value": {
+      "expected_revision": 1,
+      "review_revision": 2,
+      "base_cmdb_revision_id": null,
+      "chunk_ids": [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000001"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "identity decision",
+    "schema": "KickoffResolve",
+    "value": {
+      "expected_revision": 2,
+      "action": "select_existing",
+      "target_ci_id": "10000000-0000-4000-8000-000000000001",
+      "reason": "confirmed from evidence"
+    },
+    "valid": true
+  },
+  {
+    "name": "existing decision requires target",
+    "schema": "KickoffResolve",
+    "value": {
+      "expected_revision": 2,
+      "action": "select_existing",
+      "reason": "confirmed from evidence"
+    },
+    "valid": false
+  },
+  {
+    "name": "topology preparation",
+    "schema": "KickoffScenarioPatch",
+    "value": {
+      "expected_revision": 1,
+      "preparation": {
+        "scenario_key": "topology",
+        "asset_ids": ["10000000-0000-4000-8000-000000000001"],
+        "view_scope": ["rack_detail"]
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "no fabric intent in topology",
+    "schema": "KickoffScenarioPatch",
+    "value": {
+      "expected_revision": 1,
+      "preparation": {
+        "scenario_key": "topology",
+        "asset_ids": ["10000000-0000-4000-8000-000000000001"],
+        "view_scope": ["rack_detail"],
+        "bgp_asn": 65000
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "fabric unresolved references allowed in draft",
+    "schema": "KickoffScenarioPatch",
+    "value": {
+      "expected_revision": 1,
+      "preparation": {
+        "scenario_key": "fabric",
+        "device_ids": ["10000000-0000-4000-8000-000000000001"],
+        "network_profile_revision_id": null,
+        "address_domain_ids": [],
+        "ip_plan_draft_id": null,
+        "source_network_fact_refs": []
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "no second assignment write",
+    "schema": "KickoffScenarioPatch",
+    "value": {
+      "expected_revision": 1,
+      "preparation": {
+        "scenario_key": "fabric",
+        "device_ids": ["10000000-0000-4000-8000-000000000001"],
+        "network_profile_revision_id": null,
+        "address_domain_ids": [],
+        "ip_plan_draft_id": null,
+        "source_network_fact_refs": [],
+        "ip_assignments": []
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "provision without invented network dependency",
+    "schema": "KickoffScenarioPatch",
+    "value": {
+      "expected_revision": 1,
+      "preparation": {
+        "scenario_key": "provisioning",
+        "device_ids": ["10000000-0000-4000-8000-000000000001"],
+        "project_profile_revision_id": null,
+        "group_bindings": [],
+        "device_overrides": [],
+        "network_dependency_release_ids": []
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "publish exact readiness",
+    "schema": "KickoffPublish",
+    "value": {
+      "expected_revision": 1,
+      "readiness_id": "10000000-0000-4000-8000-000000000001",
+      "scenario_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000002",
+      "ip_plan_revision_id": null,
+      "acknowledged_warning_ids": [],
+      "reason": "reviewed"
+    },
+    "valid": true
+  },
+  {
+    "name": "publish cannot pin latest",
+    "schema": "KickoffPublish",
+    "value": {
+      "expected_revision": 1,
+      "readiness_id": "10000000-0000-4000-8000-000000000001",
+      "scenario_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "latest",
+      "ip_plan_revision_id": null,
+      "acknowledged_warning_ids": [],
+      "reason": "reviewed"
+    },
+    "valid": false
+  },
+  {
+    "name": "publish cannot supply fake hash",
+    "schema": "KickoffPublish",
+    "value": {
+      "expected_revision": 1,
+      "readiness_id": "10000000-0000-4000-8000-000000000001",
+      "scenario_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000002",
+      "ip_plan_revision_id": null,
+      "acknowledged_warning_ids": [],
+      "reason": "reviewed",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false
+  },
+  {
+    "name": "publish requires readiness",
+    "schema": "KickoffPublish",
+    "value": {
+      "expected_revision": 1,
+      "scenario_revision_id": "10000000-0000-4000-8000-000000000001",
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000002",
+      "ip_plan_revision_id": null,
+      "acknowledged_warning_ids": [],
+      "reason": "reviewed"
+    },
+    "valid": false
+  },
+  {
+    "name": "model echoes project evidence",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file",
+              "project_evidence_ref": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    "valid": true
+  },
+  {
+    "name": "model cannot assign project",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file",
+              "project_evidence_ref": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": [],
+      "project_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": false
+  },
+  {
+    "name": "model cannot assign candidate UUID",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file",
+              "project_evidence_ref": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": [],
+          "candidate_id": "10000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "warnings": []
+    },
+    "valid": false
+  },
+  {
+    "name": "model cannot invent locator",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file",
+              "project_evidence_ref": "10000000-0000-4000-8000-000000000001",
+              "resolved_locator": {
+                "row": 1
+              }
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    "valid": false
+  },
+  {
+    "name": "project field needs evidence",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file"
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    "valid": false
+  },
+  {
+    "name": "project evidence cannot be null",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "project_file",
+              "project_evidence_ref": null
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    "valid": false
+  },
+  {
+    "name": "vendor assertion cannot cite project only",
+    "schema": "KickoffModelOutput",
+    "value": {
+      "candidates": [
+        {
+          "entity_type": "device",
+          "attributes": {
+            "name": "server-01"
+          },
+          "field_evidence": [
+            {
+              "field_path": "name",
+              "source_kind": "knowledge_pack",
+              "project_evidence_ref": "10000000-0000-4000-8000-000000000001"
+            }
+          ],
+          "unresolved_fields": [],
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    "valid": false
+  },
+  {
+    "name": "spreadsheet locator",
+    "schema": "KickoffLocator",
+    "value": {
+      "kind": "spreadsheet",
+      "sheet": "BOM",
+      "cell_range": "A2:A4"
+    },
+    "valid": true
+  },
+  {
+    "name": "spreadsheet locator must identify cells",
+    "schema": "KickoffLocator",
+    "value": {
+      "kind": "spreadsheet",
+      "sheet": "BOM"
+    },
+    "valid": false
+  },
+  {
+    "name": "topology_input",
+    "schema": "KickoffRelease",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "topology_input requires revision",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "topology_input rejects unsupported major",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "topology_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "asset_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "network_input",
+    "schema": "KickoffRelease",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network_input requires revision",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network_input rejects unsupported major",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": false,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "network exact IP dependency",
+    "schema": "KickoffRelease",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": true,
+        "ip_plan_revision_id": "10000000-0000-4000-8000-000000000022"
+      }
+    }
+  },
+  {
+    "name": "network cannot omit required revision",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "network_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "requires_ip_plan": true,
+        "ip_plan_revision_id": null
+      }
+    }
+  },
+  {
+    "name": "provision_input",
+    "schema": "KickoffRelease",
+    "valid": true,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "provision_input requires revision",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "1.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "provision_input rejects unsupported major",
+    "schema": "KickoffRelease",
+    "valid": false,
+    "value": {
+      "release_id": "10000000-0000-4000-8000-000000000020",
+      "release_type": "provision_input",
+      "schema_version": "2.0.0",
+      "tenant_id": "10000000-0000-4000-8000-000000000002",
+      "project_id": "10000000-0000-4000-8000-000000000003",
+      "deployment_id": null,
+      "source_module": "kickoff",
+      "source_object_id": "10000000-0000-4000-8000-000000000001",
+      "source_revision_ids": ["fixture"],
+      "cmdb_revision_id": "10000000-0000-4000-8000-000000000021",
+      "snapshot_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-11-09T12:00:00Z",
+      "created_by": "10000000-0000-4000-8000-000000000001",
+      "provenance_refs": ["fixture"],
+      "readiness_summary": {
+        "state": "ready",
+        "warning_refs": []
+      },
+      "payload": {
+        "device_set_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "profile_catalog_revision": "10000000-0000-4000-8000-000000000001",
+        "compatibility_matrix_revision": null,
+        "network_dependency_release_ids": [],
+        "targets": [
+          {
+            "asset_id": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_ref": "10000000-0000-4000-8000-000000000001",
+            "resolved_config_revision": "10000000-0000-4000-8000-000000000001",
+            "image_ref": "10000000-0000-4000-8000-000000000001",
+            "image_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "group_id": null,
+            "override_refs": []
+          }
+        ]
+      }
+    }
+  }
+]

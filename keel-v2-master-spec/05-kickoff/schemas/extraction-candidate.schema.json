@@ -54,7 +54,7 @@
         "string",
         "null"
       ],
-      "description": "Exact active Knowledge Pack revision pinned to the ImportJob; null only for deterministic/no-AI path."
+      "description": "Exact active Knowledge Pack revision pinned to the ImportJob; null for deterministic/no-AI paths or task profiles with requires_knowledge_pack=false. Vendor-derived assertions always require approved pinned knowledge evidence."
     },
     "candidates": {
       "type": "array",
@@ -175,7 +175,45 @@
                 "format": "uuid",
                 "description": "Server-issued reference to an approved Knowledge Pack chunk; model may only echo a reference in its input context."
               }
-            }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "source_kind": {
+                    "const": "project_file"
+                  },
+                  "project_evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "knowledge_evidence_ref": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "project_evidence_ref",
+                  "source_kind"
+                ]
+              },
+              {
+                "properties": {
+                  "source_kind": {
+                    "const": "knowledge_pack"
+                  },
+                  "knowledge_evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_evidence_ref": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "knowledge_evidence_ref",
+                  "source_kind"
+                ]
+              }
+            ]
           }
         },
         "knowledge_evidence_refs": {
