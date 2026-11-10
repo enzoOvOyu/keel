@@ -315,6 +315,8 @@ paths:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1fabric-input
   /cmdb/projects/{projectId}/provision-input:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1provision-input
+  /cmdb/revisions/{revisionId}/assets:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1assets
   /cmdb/revisions:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions
   /cmdb/revisions/{revisionId}:

@@ -1,3 +1,4 @@
+import { RevisionAssets } from "./RevisionAssets";
 import "./revision-i18n";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -149,6 +150,7 @@ export function FactRevision() {
                 </div>
               ))}
           </div>
+          <RevisionAssets key={id!} revisionId={id!} />
           <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground">
               {t("cmr.reference")}

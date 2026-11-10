@@ -1,3 +1,4 @@
+import { AssetMetrics } from "./AssetMetrics";
 import "./identity-history-i18n";
 import { CableProfile } from "./CableProfile";
 import { Placements } from "./Placements";
@@ -318,6 +319,7 @@ export function AssetDetail() {
                 <ErrorNotice error={associate.error} />
               </div>
             )}
+            <AssetMetrics id={a.asset_id} />
             <Tabs
               value={
                 params.get("tab") === "placements"

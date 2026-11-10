@@ -1,3 +1,4 @@
+import { AssetBatchEdit } from "./AssetBatchEdit";
 import "./bulk-i18n";
 import { ModelBinding } from "./ModelBinding";
 import { Checkbox } from "@keel/ui/components/checkbox";
@@ -64,6 +65,7 @@ export function Assets() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [create, setCreate] = useState(false);
+  const [batchEdit, setBatchEdit] = useState<Asset[]>();
   const [preview, setPreview] = useState<Asset | null>(null);
   const project = scope.data?.project_id;
   const selectionScope = [
@@ -392,6 +394,17 @@ export function Assets() {
               <Button
                 size="sm"
                 variant="outline"
+                disabled={
+                  !scope.data?.permissions.includes("cmdb.assets.update") ||
+                  chosen.length > 1000
+                }
+                onClick={() => setBatchEdit(chosen)}
+              >
+                {t("assetWork.batchEdit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const fields = [
                     "asset_id",
@@ -533,6 +546,15 @@ export function Assets() {
           assets={binding}
           onClose={() => {
             setBinding(undefined);
+            setSelection({ scope: selectionScope, assets: {} });
+          }}
+        />
+      )}
+      {batchEdit && selection.scope === selectionScope && (
+        <AssetBatchEdit
+          assets={batchEdit}
+          onClose={() => {
+            setBatchEdit(undefined);
             setSelection({ scope: selectionScope, assets: {} });
           }}
         />

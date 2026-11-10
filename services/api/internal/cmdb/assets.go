@@ -176,6 +176,19 @@ func (s *Service) updateAsset(w http.ResponseWriter, r *http.Request) error {
 	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
 	}
+	if e = validateAssetPatch(in); e != nil {
+		return e
+	}
+	e = s.IAM.Transaction(r, "cmdb.asset.update", id.String(), func(tx pgx.Tx) error {
+		return s.applyAssetPatch(r, tx, id, revision, in)
+	})
+	if e != nil {
+		return e
+	}
+	return s.getAsset(w, r)
+}
+
+func validateAssetPatch(in contract.CmdbAssetPatch) error {
 	if in.Attributes != nil && len(*in.Attributes) > 0 {
 		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
 	}
@@ -185,38 +198,39 @@ func (s *Service) updateAsset(w http.ResponseWriter, r *http.Request) error {
 			return iam.Invalid
 		}
 	}
-	e = s.IAM.Transaction(r, "cmdb.asset.update", id.String(), func(tx pgx.Tx) error {
-		q := database.New(tx)
-		c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
-		if e != nil {
-			return e
-		}
-		if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
-			return e
-		}
-		if c.Revision != revision {
-			return failure(412, "REVISION_MISMATCH", "Reload this asset before saving")
-		}
-		if in.LifecycleState != nil && string(*in.LifecycleState) != c.LifecycleState {
-			return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Lifecycle changes require transition evidence")
-		}
-		if e = s.writeScope(r, tx, id); e != nil {
-			return e
-		}
-		_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET display_name=coalesce($3,display_name),revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DisplayName)
-		if e != nil {
-			return e
-		}
-		_, e = tx.Exec(r.Context(), `UPDATE cmdb.asset SET device_subtype=coalesce($3,device_subtype) WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DeviceSubtype)
-		if e != nil {
-			return e
-		}
-		return s.change(r, tx, id, c.Revision+1, "AssetUpdated", []string{"display_name", "device_subtype"})
-	})
+	return nil
+}
+func (s *Service) applyAssetPatch(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, in contract.CmdbAssetPatch) error {
+	if e := validateAssetPatch(in); e != nil {
+		return e
+	}
+
+	q := database.New(tx)
+	c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
 	if e != nil {
 		return e
 	}
-	return s.getAsset(w, r)
+	if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
+		return e
+	}
+	if c.Revision != revision {
+		return failure(412, "REVISION_MISMATCH", "Reload this asset before saving")
+	}
+	if in.LifecycleState != nil && string(*in.LifecycleState) != c.LifecycleState {
+		return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Lifecycle changes require transition evidence")
+	}
+	if e = s.writeScope(r, tx, id); e != nil {
+		return e
+	}
+	_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET display_name=coalesce($3,display_name),revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DisplayName)
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(r.Context(), `UPDATE cmdb.asset SET device_subtype=coalesce($3,device_subtype) WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DeviceSubtype)
+	if e != nil {
+		return e
+	}
+	return s.change(r, tx, id, c.Revision+1, "AssetUpdated", []string{"display_name", "device_subtype"})
 }
 
 type listCursor struct {

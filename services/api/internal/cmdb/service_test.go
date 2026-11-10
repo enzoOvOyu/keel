@@ -386,6 +386,48 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatal("expected structure created physical CIs or duplicated on replay")
 	}
 
+	t.Run("AssetWorkbench", func(t *testing.T) {
+		ids := []string{}
+		for i := 0; i < 3; i++ {
+			ids = append(ids, call(owner, "POST", "/cmdb/assets", body, fmt.Sprintf("workbench-%d", i), 0, 201)["data"].(map[string]any)["asset_id"].(string))
+		}
+		call(owner, "PATCH", "/cmdb/assets/"+ids[1], map[string]any{"display_name": "Concurrent change"}, "", 1, 200)
+		batch := map[string]any{"items": []any{
+			map[string]any{"asset_id": ids[0], "revision": 1, "patch": map[string]any{"display_name": "  Batch rename  ", "device_subtype": "training"}},
+			map[string]any{"asset_id": ids[1], "revision": 1, "patch": map[string]any{"display_name": "Stale overwrite"}},
+			map[string]any{"asset_id": ids[2], "revision": 1, "patch": map[string]any{"lifecycle_state": "operational"}},
+		}}
+		result := call(owner, "POST", "/cmdb/assets/bulk-update", batch, "workbench-bulk", 0, 200)
+		if result["succeeded_count"] != float64(1) || result["failed_count"] != float64(2) {
+			t.Fatal("missing per-item outcome", result)
+		}
+		again := call(owner, "POST", "/cmdb/assets/bulk-update", batch, "workbench-bulk", 0, 200)
+		if again["batch_id"] != result["batch_id"] {
+			t.Fatal("replay changed batch")
+		}
+		a := call(owner, "GET", "/cmdb/assets/"+ids[0], nil, "", 0, 200)["data"].(map[string]any)
+		if a["display_name"] != "Batch rename" || a["revision"] != float64(2) || a["fact_state"] != "planned" {
+			t.Fatal("bulk patch changed identity or fact semantics", a)
+		}
+		call(peer, "POST", "/cmdb/assets/bulk-update", batch, "workbench-denied", 0, 404)
+		missing := map[string]any{"items": []any{map[string]any{"asset_id": ids[2], "patch": map[string]any{"display_name": "No revision"}}}}
+		if call(owner, "POST", "/cmdb/assets/bulk-update", missing, "workbench-missing", 0, 200)["failed_count"] != float64(1) {
+			t.Fatal("missing optimistic lock accepted")
+		}
+		summary := call(owner, "GET", "/cmdb/assets/"+ids[0]+"/overview", nil, "", 0, 200)
+		if summary["component_count"] != float64(0) || summary["expected_component_count"] != float64(0) || summary["connection_count"] != float64(0) {
+			t.Fatal("fabricated summary", summary)
+		}
+		call(foreign, "GET", "/cmdb/assets/"+ids[0]+"/overview", nil, "", 0, 404)
+		bound := call(owner, "GET", "/cmdb/assets/"+bindID+"/overview", nil, "", 0, 200)
+		var expected int
+		if e := pool.QueryRow(ctx, `SELECT coalesce(sum(quantity),0) FROM cmdb.expected_component WHERE tenant_id=$1 AND asset_id=$2`, tenant, bindID).Scan(&expected); e != nil {
+			t.Fatal(e)
+		}
+		if bound["expected_component_count"] != float64(expected) || expected == 0 {
+			t.Fatal("expected quantities not counted", bound, expected)
+		}
+	})
 	additionalBoundAssets := 0
 	t.Run("BulkModelBinding", func(t *testing.T) {
 		good := call(owner, "POST", "/cmdb/assets", body, "bulk-good", 0, 201)["data"].(map[string]any)["ci_id"].(string)
@@ -1566,6 +1608,31 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		}
 		current := call(owner, "GET", "/cmdb/assets/"+aid.String(), nil, "", 0, 200)["data"].(map[string]any)
 		call(owner, "PATCH", "/cmdb/assets/"+aid.String(), map[string]any{"display_name": "After frozen revision"}, "", current["revision"], 200)
+		page := call(owner, "GET", "/cmdb/revisions/"+rid+"/assets?limit=1", nil, "", 0, 200)
+		seenPinned := false
+		for {
+			if page["cmdb_revision"].(map[string]any)["snapshot_hash"] != frozen["cmdb_revision"].(map[string]any)["snapshot_hash"] {
+				t.Fatal("snapshot reference lost")
+			}
+			for _, raw := range page["items"].([]any) {
+				a := raw.(map[string]any)
+				if a["asset_id"] == aid.String() {
+					seenPinned = true
+					if a["display_name"] != originalName || a["revision"] != float64(originalRevision) {
+						t.Fatal("snapshot asset followed latest", a)
+					}
+				}
+			}
+			if !page["has_more"].(bool) {
+				break
+			}
+			page = call(owner, "GET", "/cmdb/revisions/"+rid+"/assets?limit=1&cursor="+url.QueryEscape(page["next_cursor"].(string)), nil, "", 0, 200)
+		}
+		if !seenPinned {
+			t.Fatal("captured asset missing from read projection")
+		}
+		call(foreign, "GET", "/cmdb/revisions/"+rid+"/assets", nil, "", 0, 404)
+		call(owner, "GET", "/cmdb/revisions/"+uuid.NewString()+"/assets", nil, "", 0, 404)
 		after := call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 200)
 		b, _ := json.Marshal(before)
 		a, _ := json.Marshal(after)
@@ -1583,6 +1650,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		}
 		exec(`UPDATE project.member SET status='inactive' WHERE user_id=$1 AND project_id=$2`, owner, pr)
 		call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 403)
+		call(owner, "GET", "/cmdb/revisions/"+rid+"/assets", nil, "", 0, 403)
 		exec(`UPDATE project.member SET status='active' WHERE user_id=$1 AND project_id=$2`, owner, pr)
 	})
 

@@ -341,3 +341,7 @@ POST /cmdb/revisions; GET /cmdb/revisions/{revisionId}; GET/PUT /cmdb/cables/{id
 ### CMDB 批量型号绑定（2026-11-10）
 
 - `POST /api/v1/cmdb/assets/model-bindings/bulk` / `cmdbBulkBindAssetModels`：明确 Revision 模板与逐资产乐观锁版本，Idempotency-Key，按项成功/冲突结果；权限和领域规则沿用单资产绑定。OpenAPI 是字段来源，Go/TypeScript 生成和漂移已验证。
+
+### CMDB 工作区读写补齐（2026-11-10）
+
+已落实 `cmdbBulkUpdateAssets` 与 `cmdbGetAssetOverview`。新增 `cmdbListRevisionAssets`：GET /api/v1/cmdb/revisions/{revisionId}/assets，按固定 Revision 读取精确资产版本/型号绑定/归属，携带 CmdbRevisionRef，当前授权与游标分页；不是 published Release 执行读取的替代接口。

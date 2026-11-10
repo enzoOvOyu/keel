@@ -6066,6 +6066,14 @@ type CmdbRelationshipListResponse struct {
 	NextCursor *string            `json:"next_cursor"`
 }
 
+// CmdbRevisionAssetPage defines model for CmdbRevisionAssetPage.
+type CmdbRevisionAssetPage struct {
+	CmdbRevision CmdbRevisionRef `json:"cmdb_revision"`
+	HasMore      bool            `json:"has_more"`
+	Items        []CmdbAsset     `json:"items"`
+	NextCursor   *string         `json:"next_cursor,omitempty"`
+}
+
 // CmdbRevisionCreate defines model for CmdbRevisionCreate.
 type CmdbRevisionCreate struct {
 	AssetIds          *[]openapi_types.UUID `json:"asset_ids,omitempty"`
@@ -7438,6 +7446,12 @@ type CmdbCaptureCMDBRevisionParams struct {
 type CmdbGetCMDBRevisionParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
+type CmdbListRevisionAssetsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbSearchCMDBParams defines parameters for CmdbSearchCMDB.
@@ -10140,6 +10154,13 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/revisions/{revisionId} (the `CmdbGetCMDBRevision` operationId).
 	CmdbGetCMDBRevision(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetCMDBRevisionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListRevisionAssets Read exact asset versions captured in a CMDB Revision
+	//
+	// Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
+	CmdbListRevisionAssets(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbSearchCMDB CMDB 全局搜索 / Search CMDB
 	//
 	// Corresponds with GET /cmdb/search (the `CmdbSearchCMDB` operationId).
@@ -12279,6 +12300,23 @@ func (c *Client) CmdbCaptureCMDBRevision(ctx context.Context, params *CmdbCaptur
 // Corresponds with GET /cmdb/revisions/{revisionId} (the `CmdbGetCMDBRevision` operationId).
 func (c *Client) CmdbGetCMDBRevision(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetCMDBRevisionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetCMDBRevisionRequest(c.Server, revisionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListRevisionAssets Read exact asset versions captured in a CMDB Revision
+//
+// Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
+func (c *Client) CmdbListRevisionAssets(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListRevisionAssetsRequest(c.Server, revisionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -19748,6 +19786,79 @@ func NewCmdbGetCMDBRevisionRequest(server string, revisionId openapi_types.UUID,
 	return req, nil
 }
 
+// NewCmdbListRevisionAssetsRequest constructs an http.Request for the CmdbListRevisionAssets method
+func NewCmdbListRevisionAssetsRequest(server string, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "revisionId", revisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/revisions/%s/assets", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbSearchCMDBRequest constructs an http.Request for the CmdbSearchCMDB method
 func NewCmdbSearchCMDBRequest(server string, params *CmdbSearchCMDBParams) (*http.Request, error) {
 	var err error
@@ -22394,6 +22505,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/revisions/{revisionId} (the `CmdbGetCMDBRevision` operationId).
 	CmdbGetCMDBRevisionWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetCMDBRevisionParams, reqEditors ...RequestEditorFn) (*CmdbGetCMDBRevisionResponse, error)
+
+	// CmdbListRevisionAssetsWithResponse Read exact asset versions captured in a CMDB Revision
+	//
+	// Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
+	CmdbListRevisionAssetsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*CmdbListRevisionAssetsResponse, error)
 
 	// CmdbSearchCMDBWithResponse CMDB 全局搜索 / Search CMDB
 	//
@@ -30519,6 +30639,89 @@ func (r CmdbGetCMDBRevisionResponse) ContentType() string {
 	return ""
 }
 
+type CmdbListRevisionAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRevisionAssetPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON200() *CmdbRevisionAssetPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListRevisionAssetsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListRevisionAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListRevisionAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListRevisionAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListRevisionAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbSearchCMDBResponse200Headers the declared response headers of an HTTP 200 response for CmdbSearchCMDB
 type CmdbSearchCMDBResponse200Headers struct {
 	ETag       *string
@@ -34195,6 +34398,21 @@ func (c *ClientWithResponses) CmdbGetCMDBRevisionWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseCmdbGetCMDBRevisionResponse(rsp)
+}
+
+// CmdbListRevisionAssetsWithResponse Read exact asset versions captured in a CMDB Revision
+//
+// Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
+func (c *ClientWithResponses) CmdbListRevisionAssetsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*CmdbListRevisionAssetsResponse, error) {
+	rsp, err := c.CmdbListRevisionAssets(ctx, revisionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListRevisionAssetsResponse(rsp)
 }
 
 // CmdbSearchCMDBWithResponse CMDB 全局搜索 / Search CMDB
@@ -41970,6 +42188,74 @@ func ParseCmdbGetCMDBRevisionResponse(rsp *http.Response) (*CmdbGetCMDBRevisionR
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListRevisionAssetsResponse parses an HTTP response from a CmdbListRevisionAssetsWithResponse call
+func ParseCmdbListRevisionAssetsResponse(rsp *http.Response) (*CmdbListRevisionAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListRevisionAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRevisionAssetPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

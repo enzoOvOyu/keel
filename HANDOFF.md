@@ -472,3 +472,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Asset360 默认展示当前时间切片，显式显示查询时间，提供全部历史与有效/获知时间查询，URL 刷新可恢复。每条显示有效区间、知识区间与核实状态，不将历史记录或候选当作当前已验证身份。共享控件、中英双语、移动端保持现有视觉体系。
 - 针对性集成 ExternalRefTimeCuts 通过：过期过滤、历史保持、未来知识不可见、固定分页、换过滤器拒绝、非法时间、跨租户拒绝。实际 Go/TS 生成与漂移、前端构建通过；真实浏览器当前→全部历史→刷新→历史切片→当前和 390px 检查通过。未重跑整个 GPU 关系模型。
 - 已部署 keel-v2-dev-backend；8082 readiness 四项 available，前端仍为现有 0.0.0.0:5174。隔离测试服务、数据库及会话文件已清理。用户未提交文档改动保留。
+
+### 2026-11-10 — 面向 Kickoff 接入的资产工作区与固定版本读取
+
+- 用户明确优先完成当前 CMDB 领域服务/契约/五页必要交互，数据富化工作流留给 Kickoff；不再独立扩建 SN 产品流程，不以未来真实消费者未开发阻塞当前实现。此前“下一步单独做 SN 登记”的排期撤销；身份专属校验仍是通用富化中的规则，不意味着可以绕过身份/权威约束直接写事实。
+- 落实已有 POST /cmdb/assets/bulk-update：复用单资产 applyAssetPatch，逐项版本检查和失败结果；先授权全部目标、稳定顺序锁定、savepoint 保留成功项，变更历史/Outbox/幂等回执同事务。缺少 revision 返回该项 REVISION_REQUIRED；模型、事实层、身份、生命周期不能通过普通 patch 越权改写。资产清单批量编辑名称/设备子类；冲突后重读失败项再编辑，不重发成功项。
+- 落实已有 GET /cmdb/assets/{assetId}/overview：单 SQL 当前一致读汇总已登记物理组件、绑定型号预期数量、接口和授权可见连接。Asset360 显示真实摘要，未绑定型号显示未知；已登记为零不冒充完整发现或验收通过。完整 /360 多分区聚合接口不在本次完成清单中。
+- 新增 GET /cmdb/revisions/{revisionId}/assets 与 CmdbRevisionAssetPage，读取 revision_member 精确引用的 AssetVersion、绑定及归属；响应携带原 CMDB snapshot reference，分页绑定 Revision/hash，始终重新检查当前授权。不使用 latest，不把当前名称混进历史。总览版本清单增加按需分页资产列表，明确“打开当前资产”会进入实时详情。此为 Kickoff 编制/共享事实读取基础，不绕过后续执行消费者的 published Release 要求。
+- 无 schema 变更，仍为 25。专项 AssetWorkbench 与 PinnedCMDBRevision 集成通过（部分成功/过期版本/非法生命周期/缺版本/幂等/越权、真实预期数量、改名后固定读取与分页/权限撤销）。只跑这两条新增相关子测试，未重跑 GPU 全模型。Go/TS 实际生成与漂移、前端生产构建、目标 ESLint 通过；保留已有 bundle 提示。
+- 真实浏览器通过批量选择→连续键入→部分成功→失败项重读编辑→成功、Asset360 未知/数量展示、固定版本资产与当前改名区分、URL 刷新、桌面/390px。测试使用独立库，不向开发业务库灌入数据。
+- 范围仍需诚实区分：本次不是 CMDB 全部验收。完整 /360 分区聚合、通用富化中的设备身份确认写入、完整固定版本消费者投影尚未完成；Kickoff 的 Agent/导入审核/发布与 Fabric 的 IP 分配按所属模块开发，不在 CMDB 内重复建设。
+- 已部署 keel-v2-dev-backend，8082 readiness database/logs/secrets/storage 全部 available；前端仍为 0.0.0.0:5174。Go vet 通过；隔离测试服务、数据库与会话文件已清理。用户已有未提交设计改动保留。

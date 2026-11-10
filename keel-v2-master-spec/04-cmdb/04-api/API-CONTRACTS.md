@@ -342,3 +342,9 @@ GET /cmdb/search implements authorized CI/name/identifier/model search with curs
 ### 外部身份双时态查询（2026-11-10）
 
 GET `/api/v1/cmdb/ci/{ciId}/external-refs` 支持 OpenAPI 可选 `valid_at` / `known_at`。任一提供时按双时态切片过滤，省略的另一时间默认为当前；分页固定该时间对。两者均省略时保留全部历史语义。当前权限始终复查；历史不是授权快照。此能力不代表设备级到货身份登记已经实现。
+
+### 资产工作区与固定版本读取（2026-11-10）
+
+- 已有 `POST /cmdb/assets/bulk-update` 沿用单资产字段规则；每项必须带当前 revision，否则该项返回 REVISION_REQUIRED。全目标授权后，预期领域/版本冲突按项回滚；成功项与批次幂等回执同事务，意外错误整批回滚。
+- 已有 `GET /cmdb/assets/{assetId}/overview` 返回当前一致快照的真实数量；组件为已登记 observed/verified 物理 CI，预期数量为当前绑定模板 quantity 之和，接口与连接为当前有效记录。连接数复用双方端点和线缆可见性。
+- 新增 `GET /cmdb/revisions/{revisionId}/assets` / `cmdbListRevisionAssets`，返回 `CmdbRevisionAssetPage`；精确资产/型号绑定/归属、原 snapshot reference、游标分页。当前授权不可由历史快照替代；缺失 Revision 返回 404，无 latest fallback。本接口供编制和事实读侧使用，不替代执行消费者的 Release 校验。

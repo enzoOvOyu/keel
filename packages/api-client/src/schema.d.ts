@@ -2906,6 +2906,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cmdb/revisions/{revisionId}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read exact asset versions captured in a CMDB Revision
+         * @description Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.
+         */
+        get: operations["cmdbListRevisionAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cmdb/revisions": {
         parameters: {
             query?: never;
@@ -6592,6 +6612,12 @@ export interface components {
         };
         /** @description One section per page; reuse canonical typed records. Scope, exact revision, Release binding and section remain fixed throughout cursor traversal. Missing sources are represented by fact/value state, never fabricated empty inventory. */
         CmdbProvisionInputResponse: components["schemas"]["CmdbProvisionDevicesPage"] | components["schemas"]["CmdbProvisionModelRevisionsPage"] | components["schemas"]["CmdbProvisionExpectedComponentsPage"] | components["schemas"]["CmdbProvisionComponentsPage"] | components["schemas"]["CmdbProvisionRealizationsPage"] | components["schemas"]["CmdbProvisionSlotsPage"] | components["schemas"]["CmdbProvisionInterfacesPage"] | components["schemas"]["CmdbProvisionPortsPage"] | components["schemas"]["CmdbProvisionExternalRefsPage"] | components["schemas"]["CmdbProvisionObservedFactsPage"] | components["schemas"]["CmdbProvisionObservedSoftwareFactsPage"];
+        CmdbRevisionAssetPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            items: components["schemas"]["CmdbAsset"][];
+            has_more: boolean;
+            next_cursor?: string | null;
+        };
         CmdbRevisionCreate: {
             /** Format: uuid */
             project_id: string;
@@ -13377,6 +13403,37 @@ export interface operations {
             409: components["responses"]["Error409"];
             412: components["responses"]["Error412"];
             422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListRevisionAssets: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact captured asset versions and snapshot reference */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRevisionAssetPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
         };
     };

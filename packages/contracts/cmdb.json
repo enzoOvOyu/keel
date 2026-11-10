@@ -7186,6 +7186,68 @@
         }
       }
     },
+    "/cmdb/revisions/{revisionId}/assets": {
+      "get": {
+        "operationId": "cmdbListRevisionAssets",
+        "summary": "Read exact asset versions captured in a CMDB Revision",
+        "description": "Authoring/read-side access to immutable captured assets, model bindings and assignments. Always recheck current authorization. No latest fallback; this does not bypass published Release requirements on execution consumer endpoints.",
+        "tags": ["Queries"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "authorized tenant/project/deployment",
+        "parameters": [
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact captured asset versions and snapshot reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbRevisionAssetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/cmdb/revisions": {
       "post": {
         "operationId": "cmdbCaptureCMDBRevision",
@@ -20682,6 +20744,28 @@
           }
         },
         "description": "One section per page; reuse canonical typed records. Scope, exact revision, Release binding and section remain fixed throughout cursor traversal. Missing sources are represented by fact/value state, never fabricated empty inventory."
+      },
+      "CmdbRevisionAssetPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAsset"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["cmdb_revision", "items", "has_more"]
       },
       "CmdbRevisionCreate": {
         "type": "object",

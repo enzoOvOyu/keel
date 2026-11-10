@@ -6620,6 +6620,14 @@ type CmdbRelationshipListResponse struct {
 	NextCursor *string            `json:"next_cursor"`
 }
 
+// CmdbRevisionAssetPage defines model for CmdbRevisionAssetPage.
+type CmdbRevisionAssetPage struct {
+	CmdbRevision CmdbRevisionRef `json:"cmdb_revision"`
+	HasMore      bool            `json:"has_more"`
+	Items        []CmdbAsset     `json:"items"`
+	NextCursor   *string         `json:"next_cursor,omitempty"`
+}
+
 // CmdbRevisionCreate defines model for CmdbRevisionCreate.
 type CmdbRevisionCreate struct {
 	AssetIds          *[]openapi_types.UUID `json:"asset_ids,omitempty"`
@@ -9015,6 +9023,12 @@ type CmdbCaptureCMDBRevisionParams struct {
 type CmdbGetCMDBRevisionParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
+type CmdbListRevisionAssetsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbSearchCMDBParams defines parameters for CmdbSearchCMDB.
@@ -11561,6 +11575,9 @@ type ServerInterface interface {
 	// CmdbGetCMDBRevision 工程事实 / getCMDBRevision
 	// (GET /cmdb/revisions/{revisionId})
 	CmdbGetCMDBRevision(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbGetCMDBRevisionParams)
+	// CmdbListRevisionAssets Read exact asset versions captured in a CMDB Revision
+	// (GET /cmdb/revisions/{revisionId}/assets)
+	CmdbListRevisionAssets(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbListRevisionAssetsParams)
 	// CmdbSearchCMDB CMDB 全局搜索 / Search CMDB
 	// (GET /cmdb/search)
 	CmdbSearchCMDB(w http.ResponseWriter, r *http.Request, params CmdbSearchCMDBParams)
@@ -22936,6 +22953,61 @@ func (siw *ServerInterfaceWrapper) CmdbGetCMDBRevision(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListRevisionAssets operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListRevisionAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListRevisionAssetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListRevisionAssets(w, r, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbSearchCMDB operation middleware
 func (siw *ServerInterfaceWrapper) CmdbSearchCMDB(w http.ResponseWriter, r *http.Request) {
 
@@ -27062,6 +27134,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/racks/{rackId}/placements", wrapper.CmdbListRackPlacements)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/revisions", wrapper.CmdbCaptureCMDBRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}", wrapper.CmdbGetCMDBRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}/assets", wrapper.CmdbListRevisionAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/search", wrapper.CmdbSearchCMDB)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/termination-points/{id}/connections", wrapper.CmdbListTerminationPointConnections)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)
