@@ -201,6 +201,41 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatal("rename changed identity")
 	}
 	call(owner, "GET", "/cmdb/ci/"+id+"/external-refs", nil, "", 0, 200)
+	t.Run("ExternalRefTimeCuts", func(t *testing.T) {
+		start := time.Now().UTC().Add(-2 * time.Hour)
+		cut := start.Add(time.Hour)
+		for i := 0; i < 3; i++ {
+			var end any
+			if i == 0 {
+				end = cut
+			}
+			exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,valid_to,recorded_from,first_seen_at,last_seen_at) VALUES($1,$2,$3,'test-history','server','service_tag',$4,$4,$5,$6,$5,$5,$5)`, uuid.New(), tenant, id, fmt.Sprintf("history-%d", i), start, end)
+		}
+		base := "/cmdb/ci/" + id + "/external-refs"
+		all := call(owner, "GET", base, nil, "", 0, 200)["items"].([]any)
+		if len(all) != 3 {
+			t.Fatal("all-period contract changed")
+		}
+		query := "?valid_at=" + url.QueryEscape(cut.Add(time.Minute).Format(time.RFC3339Nano))
+		if got := len(call(owner, "GET", base+query, nil, "", 0, 200)["items"].([]any)); got != 2 {
+			t.Fatalf("expired alias returned: %d", got)
+		}
+		past := "?valid_at=" + url.QueryEscape(start.Add(time.Minute).Format(time.RFC3339Nano))
+		if len(call(owner, "GET", base+past, nil, "", 0, 200)["items"].([]any)) != 3 {
+			t.Fatal("history lost")
+		}
+		if len(call(owner, "GET", base+past+"&known_at="+url.QueryEscape(start.Add(-time.Minute).Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)) != 0 {
+			t.Fatal("future knowledge leaked")
+		}
+		page := call(owner, "GET", base+query+"&limit=1", nil, "", 0, 200)
+		next := url.QueryEscape(page["next_cursor"].(string))
+		if len(call(owner, "GET", base+query+"&limit=1&cursor="+next, nil, "", 0, 200)["items"].([]any)) != 1 {
+			t.Fatal("temporal cursor failed")
+		}
+		call(owner, "GET", base+past+"&cursor="+next, nil, "", 0, 409)
+		call(owner, "GET", base+"?known_at=invalid", nil, "", 0, 400)
+		call(foreign, "GET", base+query, nil, "", 0, 404)
+	})
 	// 相同名称不作为身份，分页游标绑定筛选和授权，过滤变化不得混页。
 	call(owner, "POST", "/cmdb/assets", body, "create-2", 0, 201)
 	first := call(owner, "GET", "/cmdb/assets?limit=1", nil, "", 0, 200)

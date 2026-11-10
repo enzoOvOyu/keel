@@ -1,3 +1,4 @@
+import "./identity-history-i18n";
 import { CableProfile } from "./CableProfile";
 import { Placements } from "./Placements";
 import { Connections } from "./Connections";
@@ -32,6 +33,14 @@ import {
 import { ErrorNotice, Field, DateValue, CopyValue } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { useAsset, type Asset } from "./api";
+function localIdentityTime(value: string | null) {
+  if (!value) return "";
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime())) return "";
+  return new Date(time.getTime() - time.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 19);
+}
 const networkAssetTypes = [
   "server",
   "switch",
@@ -172,6 +181,12 @@ export function AssetDetail() {
   const [edit, setEdit] = useState(false);
   const [binding, setBinding] = useState(false);
   const [cursor, setCursor] = useState<string>();
+  const [identityNow, setIdentityNow] = useState(() =>
+    new Date().toISOString(),
+  );
+  const allIdentityHistory = params.get("identity_history") === "all";
+  const identityValid = params.get("identity_valid_at") || identityNow;
+  const identityKnown = params.get("identity_known_at") || identityNow;
   const [associationKey] = useState(() => crypto.randomUUID());
   const [validFrom] = useState(() => new Date().toISOString());
   const aliases = useQuery({
@@ -179,16 +194,28 @@ export function AssetDetail() {
       "cmdb",
       scope.data?.tenant_id,
       scope.data?.project_id,
+      scope.data?.deployment_id,
       "aliases",
       assetId,
       cursor,
+      allIdentityHistory,
+      identityValid,
+      identityKnown,
     ],
     enabled: !!query.data,
     retry: false,
     queryFn: async () =>
       unwrap(
         await api.GET("/cmdb/ci/{ciId}/external-refs", {
-          params: { path: { ciId: assetId! }, query: { cursor, limit: 50 } },
+          params: {
+            path: { ciId: assetId! },
+            query: {
+              cursor,
+              limit: 50,
+              valid_at: allIdentityHistory ? undefined : identityValid,
+              known_at: allIdentityHistory ? undefined : identityKnown,
+            },
+          },
         }),
       ),
   });
@@ -380,6 +407,112 @@ export function AssetDetail() {
                 </div>
                 <section className="space-y-4">
                   <h2 className="text-base font-semibold">{t("cm.alias")}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {t(
+                      allIdentityHistory
+                        ? "identityHistory.allHelp"
+                        : "identityHistory.cutHelp",
+                    )}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setIdentityNow(new Date().toISOString());
+                        setCursor(undefined);
+                        const next = new URLSearchParams(params);
+                        [
+                          "identity_history",
+                          "identity_valid_at",
+                          "identity_known_at",
+                        ].forEach((k) => next.delete(k));
+                        setParams(next);
+                      }}
+                    >
+                      {t("identityHistory.current")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setCursor(undefined);
+                        const next = new URLSearchParams(params);
+                        next.set("identity_history", "all");
+                        setParams(next);
+                      }}
+                    >
+                      {t("identityHistory.all")}
+                    </Button>
+                  </div>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      {t("identityHistory.query")}
+                    </summary>
+                    <form
+                      key={
+                        params.get("identity_valid_at") +
+                        ":" +
+                        params.get("identity_known_at")
+                      }
+                      className="mt-3 flex flex-wrap items-end gap-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const values = new FormData(event.currentTarget);
+                        const next = new URLSearchParams(params);
+                        next.delete("identity_history");
+                        for (const key of ["valid_at", "known_at"]) {
+                          const value = String(values.get(key) || "");
+                          if (value)
+                            next.set(
+                              "identity_" + key,
+                              new Date(value).toISOString(),
+                            );
+                          else next.delete("identity_" + key);
+                        }
+                        setIdentityNow(new Date().toISOString());
+                        setCursor(undefined);
+                        setParams(next);
+                      }}
+                    >
+                      <Field label={t("identityHistory.valid")}>
+                        <Input
+                          type="datetime-local"
+                          name="valid_at"
+                          defaultValue={localIdentityTime(
+                            params.get("identity_valid_at"),
+                          )}
+                          step="1"
+                        />
+                      </Field>
+                      <Field label={t("identityHistory.known")}>
+                        <Input
+                          type="datetime-local"
+                          name="known_at"
+                          defaultValue={localIdentityTime(
+                            params.get("identity_known_at"),
+                          )}
+                          step="1"
+                        />
+                      </Field>
+                      <Button variant="outline" size="sm">
+                        {t("identityHistory.apply")}
+                      </Button>
+                    </form>
+                  </details>
+                  {!allIdentityHistory && (
+                    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                      <span>
+                        {t("identityHistory.valid")}:{" "}
+                        <DateValue value={identityValid} />
+                      </span>
+                      <span>
+                        {t("identityHistory.known")}:{" "}
+                        <DateValue value={identityKnown} />
+                      </span>
+                    </div>
+                  )}
+
                   <ErrorNotice
                     error={aliases.error}
                     retry={() => void aliases.refetch()}
@@ -407,7 +540,27 @@ export function AssetDetail() {
                             {v.generation || t("cm.noScope")}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            <DateValue value={v.valid_from} />
+                            <p>
+                              {t("identityHistory.valid")}:{" "}
+                              <DateValue value={v.valid_from} /> —{" "}
+                              {v.valid_to ? (
+                                <DateValue value={v.valid_to} />
+                              ) : (
+                                t("identityHistory.open")
+                              )}
+                            </p>
+                            <p>
+                              {t("identityHistory.known")}:{" "}
+                              <DateValue value={v.recorded_from} /> —{" "}
+                              {v.recorded_to ? (
+                                <DateValue value={v.recorded_to} />
+                              ) : (
+                                t("identityHistory.open")
+                              )}
+                            </p>
+                            <Badge variant="outline">
+                              {t("identityHistory." + v.verification_state)}
+                            </Badge>
                             <CopyValue value={v.identifier_value} />
                           </div>
                         </div>

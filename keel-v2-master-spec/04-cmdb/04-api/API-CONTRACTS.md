@@ -338,3 +338,7 @@ GET /cmdb/search implements authorized CI/name/identifier/model search with curs
 ### 批量型号绑定实现补充（2026-11-10）
 
 `POST /api/v1/cmdb/assets/model-bindings/bulk`：权威请求为 OpenAPI `CmdbBulkModelBindingCreate`，包含 `model_revision_id`、可选 `reason`、1–200 项 `asset_id/revision`。使用 Idempotency-Key；每项 revision 是该资产的乐观锁版本。授权失败拒绝请求；预期领域/版本冲突按项返回 `CmdbBulkResult`，成功项保留，失败项不产生绑定。重试失败项前重新读取资产版本，使用新的请求幂等键；原请求同键重放返回原批次结果。每项沿用单资产绑定、预期结构、事实历史与事件规则；未知内部错误整批回滚。
+
+### 外部身份双时态查询（2026-11-10）
+
+GET `/api/v1/cmdb/ci/{ciId}/external-refs` 支持 OpenAPI 可选 `valid_at` / `known_at`。任一提供时按双时态切片过滤，省略的另一时间默认为当前；分页固定该时间对。两者均省略时保留全部历史语义。当前权限始终复查；历史不是授权快照。此能力不代表设备级到货身份登记已经实现。

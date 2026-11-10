@@ -6978,8 +6978,13 @@ type CmdbGetCIParams struct {
 
 // CmdbListCIExternalRefsParams defines parameters for CmdbListCIExternalRefs.
 type CmdbListCIExternalRefsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	// ValidAt Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+
+	// KnownAt Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -15892,6 +15897,30 @@ func NewCmdbListCIExternalRefsRequest(server string, ciId openapi_types.UUID, pa
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.Cursor != nil {
 

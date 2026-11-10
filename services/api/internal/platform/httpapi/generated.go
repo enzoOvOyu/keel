@@ -8555,8 +8555,13 @@ type CmdbGetCIParams struct {
 
 // CmdbListCIExternalRefsParams defines parameters for CmdbListCIExternalRefs.
 type CmdbListCIExternalRefsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	// ValidAt Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+
+	// KnownAt Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -18895,6 +18900,32 @@ func (siw *ServerInterfaceWrapper) CmdbListCIExternalRefs(w http.ResponseWriter,
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CmdbListCIExternalRefsParams
+
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "cursor" -------------
 

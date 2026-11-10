@@ -11930,6 +11930,26 @@
             }
           },
           {
+            "name": "valid_at",
+            "in": "query",
+            "required": false,
+            "description": "Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "required": false,
+            "description": "Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "$ref": "#/components/parameters/Cursor"
           },
           {

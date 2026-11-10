@@ -12162,6 +12162,10 @@ export interface operations {
     cmdbListCIExternalRefs: {
         parameters: {
             query?: {
+                /** @description Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records. */
+                valid_at?: string;
+                /** @description Optional temporal cut. If either cut is supplied, the other defaults to now; pagination pins both cuts. Without cuts, return all historical records. */
+                known_at?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
