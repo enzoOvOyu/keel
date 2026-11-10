@@ -278,6 +278,10 @@ func (s *Service) ingestObservations(w http.ResponseWriter, r *http.Request) err
 		}
 		// Candidate identity is separate from canonical CI; identifiers remain in immutable typed assertions.
 		_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.identity_candidate(candidate_id,tenant_id,proposed_ci_id,parent_ci_id) SELECT observation_id,tenant_id,ci_id,(assertion->'value'->>'parent_ci_id')::uuid FROM cmdb.fact_observation WHERE batch_id=$1 AND field_path='hardware.inventory' AND value_state='VALUE' AND status='candidate' AND jsonb_array_length(assertion->'value'->'external_refs')>0`, out.BatchId)
+		if err != nil {
+			return commandResult{}, err
+		}
+		_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.identity_candidate(candidate_id,tenant_id,proposed_ci_id,parent_ci_id) SELECT o.observation_id,o.tenant_id,o.ci_id,o.ci_id FROM cmdb.fact_observation o JOIN cmdb.asset a USING(tenant_id,ci_id) WHERE o.batch_id=$1 AND o.field_path='identity.external_ref' AND o.value_state='VALUE' AND o.status='candidate'`, out.BatchId)
 		return commandResult{Body: response, Status: 200, ID: out.BatchId}, err
 	})
 	if e != nil {

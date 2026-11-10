@@ -1,3 +1,4 @@
+import { AssetHistory } from "./AssetHistory";
 import { AssetMetrics } from "./AssetMetrics";
 import "./identity-history-i18n";
 import { CableProfile } from "./CableProfile";
@@ -186,8 +187,11 @@ export function AssetDetail() {
     new Date().toISOString(),
   );
   const allIdentityHistory = params.get("identity_history") === "all";
-  const identityValid = params.get("identity_valid_at") || identityNow;
-  const identityKnown = params.get("identity_known_at") || identityNow;
+  const identityCut = new Date(
+    Math.max(query.dataUpdatedAt || 0, Date.parse(identityNow)),
+  ).toISOString();
+  const identityValid = params.get("identity_valid_at") || identityCut;
+  const identityKnown = params.get("identity_known_at") || identityCut;
   const [associationKey] = useState(() => crypto.randomUUID());
   const [validFrom] = useState(() => new Date().toISOString());
   const aliases = useQuery({
@@ -322,8 +326,8 @@ export function AssetDetail() {
             <AssetMetrics id={a.asset_id} />
             <Tabs
               value={
-                params.get("tab") === "placements"
-                  ? "placements"
+                ["placements", "history"].includes(params.get("tab") || "")
+                  ? params.get("tab")!
                   : networkAssetTypes.includes(a.asset_type) &&
                       ["network", "connections"].includes(
                         params.get("tab") || "",
@@ -367,7 +371,11 @@ export function AssetDetail() {
                   </>
                 )}
                 <TabsTrigger value="placements">{t("place.title")}</TabsTrigger>
+                <TabsTrigger value="history">{t("activity.title")}</TabsTrigger>
               </TabsList>
+              <TabsContent value="history">
+                <AssetHistory key={a.asset_id} id={a.asset_id} />
+              </TabsContent>
               <TabsContent value="placements">
                 <Placements assetId={assetId!} rack={a.asset_type === "rack"} />
               </TabsContent>

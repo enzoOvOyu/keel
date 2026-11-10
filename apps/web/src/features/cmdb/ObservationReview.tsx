@@ -727,7 +727,7 @@ function RecordObservation({
     </form>
   );
 }
-function ReviewIdentity({
+export function ReviewIdentity({
   assetId,
   observation,
   done,
@@ -740,7 +740,9 @@ function ReviewIdentity({
   const commandHeaders = useCommandHeaders();
   const scope = useCatalogScope();
   const form = useForm({ defaultValues: { reason: "" } });
-  const [target, setTarget] = useState("new");
+  const assetIdentity =
+    observation.assertion.field_path === "identity.external_ref";
+  const [target, setTarget] = useState(assetIdentity ? assetId : "new");
   const query = useInfiniteQuery({
     queryKey: ["cmdb", ...scope, "identity-conflicts", assetId],
     initialPageParam: undefined as string | undefined,
@@ -807,16 +809,29 @@ function ReviewIdentity({
     <div className="space-y-5 p-6">
       <div className="rounded-lg border bg-surface p-4 text-sm">
         <p className="font-medium">
-          {observation.inventory?.component_type.toUpperCase()} ·{" "}
-          {observation.provenance.collector_id}
+          {assetIdentity
+            ? t("activity.assetIdentity")
+            : observation.inventory?.component_type.toUpperCase()}{" "}
+          · {observation.provenance.collector_id}
         </p>
         <p className="mt-2 break-words text-muted-foreground">
           {observation.provenance.evidence_ref}
         </p>
         <DateValue value={observation.provenance.observed_at} />
+        {assetIdentity && (
+          <p className="mt-2">
+            {t("catalog.manufacturer")}:{" "}
+            {conflict?.manufacturer_name || t("activity.unknown")}
+          </p>
+        )}
       </div>
       <div className="divide-y rounded-lg border">
-        {observation.inventory?.external_refs.map((v, i) => (
+        {(assetIdentity
+          ? [conflict?.identifier].filter(
+              (v): v is NonNullable<typeof v> => !!v,
+            )
+          : observation.inventory?.external_refs
+        )?.map((v, i) => (
           <div key={i} className="space-y-1 p-3">
             <p className="text-xs text-muted-foreground">
               {v.identifier_type} · {v.provider}
@@ -842,13 +857,20 @@ function ReviewIdentity({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem
-                  value="new"
-                  disabled={conflict.candidates.length > 0}
-                >
-                  {t("obs.newCI")}
-                </SelectItem>
-                {conflict.candidates.map((c) => (
+                {assetIdentity && (
+                  <SelectItem value={assetId}>
+                    {t("activity.currentIdentity")}
+                  </SelectItem>
+                )}
+                {!assetIdentity && (
+                  <SelectItem
+                    value="new"
+                    disabled={conflict.candidates.length > 0}
+                  >
+                    {t("obs.newCI")}
+                  </SelectItem>
+                )}
+                {(!assetIdentity ? conflict.candidates : []).map((c) => (
                   <SelectItem key={c.ci_id} value={c.ci_id}>
                     {c.display_name}
                   </SelectItem>
@@ -857,9 +879,11 @@ function ReviewIdentity({
             </Select>
           </Field>
           <p className="text-xs text-muted-foreground">
-            {conflict.candidates.length
-              ? t("obs.existingHelp")
-              : t("obs.newHelp")}
+            {assetIdentity
+              ? t("activity.assetIdentityHelp")
+              : conflict.candidates.length
+                ? t("obs.existingHelp")
+                : t("obs.newHelp")}
           </p>
           <Field label={t("obs.reason")} error={!!form.formState.errors.reason}>
             <Input

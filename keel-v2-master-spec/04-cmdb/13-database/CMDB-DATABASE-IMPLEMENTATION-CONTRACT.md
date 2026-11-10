@@ -241,3 +241,8 @@ The existing cmdb.ipam.read/manage permissions are activated as project permissi
 `revision` stores the exact contract manifest, engineering scope, valid/known cut and hashes. `revision_member` contains stable object IDs and explicit nullable typed FK columns (exactly one selected by section), including composite asset/assignment version references and tenant-scoped temporal row references. Published global/tenant model references are scope checked. Members are inserted before the manifest under a deferred FK, then sealed; updates/deletes are rejected. No universal current-value JSONB table is introduced. Ordered version/content tuples produce per-section hashes; later recorded_to closure is excluded from content hashes.
 
 `cable_period` pins a cable Asset, strong typed specifications, fact layer, valid/recorded ranges and provenance. Exclusion prevents overlapping profiles within each fact layer. Unknown numeric facts remain NULL; unknown categorical specifications are explicit `unknown`. Existing external_ref rows now have the same knowledge-closure-only immutability guard as other typed history.
+
+
+### Schema 26: asset identity reconciliation
+
+external_ref adds optional manufacturer_id, required for root-asset serial_number/service_tag. Exclusion constraints enforce manufacturer/family uniqueness across providers and prohibit overlapping differing serial values/manufacturers on one asset. A trigger enforces root asset family and excludes runtime/parent scope. Existing candidate/decision tables accept identity.external_ref for same-CI confirmation or rejection. Immutable old revision hashes exclude the newly added column when NULL; new manufacturer-scoped aliases include it.

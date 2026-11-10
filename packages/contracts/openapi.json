@@ -12027,6 +12027,15 @@
         },
         "parameters": [
           {
+            "name": "manufacturer_id",
+            "in": "query",
+            "description": "Manufacturer scope for device serial/service tag lookup. Omission retains ambiguity across manufacturers; never assume global serial uniqueness.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "identifier_type",
             "in": "query",
             "required": true,
@@ -15668,6 +15677,23 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "field_path",
+            "in": "query",
+            "description": "Defaults to hardware.inventory for compatibility. Use all to inspect all typed observation receipts; receipt status does not imply canonical acceptance.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "description": "Receipt arrival cutoff, pinned by the cursor. Review resolution remains current and is not a historical fact projection.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -24046,265 +24072,6 @@
           "generated_at"
         ]
       },
-      "CmdbAsset360Response": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revision": {
-            "type": "integer"
-          },
-          "sections": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "partial": {
-            "type": "boolean"
-          },
-          "generated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "ci_id",
-          "revision",
-          "sections",
-          "partial",
-          "generated_at"
-        ]
-      },
-      "CmdbRelationship": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "from_display_name": {
-            "type": "string",
-            "description": "Current authorized endpoint label; stable identity is from_ci_id."
-          },
-          "to_display_name": {
-            "type": "string",
-            "description": "Current authorized endpoint label; stable identity is to_ci_id."
-          },
-          "relationship_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "from_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "to_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "relationship_type": {
-            "type": "string"
-          },
-          "direction": {
-            "type": "string"
-          },
-          "attributes": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "relationship_id",
-          "from_ci_id",
-          "to_ci_id",
-          "relationship_type",
-          "direction",
-          "attributes",
-          "fact_state",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "provenance"
-        ]
-      },
-      "CmdbRelationshipListResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbRelationship"
-            }
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
-      },
-      "CmdbSearchResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "ci_id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "ci_type": {
-                  "type": "string"
-                },
-                "display_name": {
-                  "type": "string"
-                },
-                "matched_identifier_type": {
-                  "type": "string"
-                },
-                "matched_identifier_value": {
-                  "type": "string"
-                },
-                "scope": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "ci_id",
-                "ci_type",
-                "display_name"
-              ]
-            }
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
-      },
-      "CmdbCI": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ci_type": {
-            "type": "string"
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "lifecycle_state": {
-            "$ref": "#/components/schemas/CmdbLifecycleState"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "ci_id",
-          "ci_type",
-          "display_name",
-          "tenant_id",
-          "lifecycle_state",
-          "revision"
-        ]
-      },
-      "CmdbCIResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CmdbCI"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
       "CmdbIdentifierType": {
         "type": "string",
         "enum": [
@@ -24330,6 +24097,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "manufacturer_id": {
+            "description": "Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "external_ref_id": {
             "type": "string",
             "format": "uuid"
@@ -24679,142 +24454,18 @@
           "has_more"
         ]
       },
-      "CmdbGPUIdentityReference": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "gpu_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "gpu_uuid": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "host_ci_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "model_revision_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "external_refs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbExternalRef"
-            }
-          },
-          "relationships": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbRelationship"
-            }
-          }
-        },
-        "required": [
-          "gpu_ci_id",
-          "gpu_uuid",
-          "host_ci_id",
-          "model_revision_id",
-          "external_refs",
-          "relationships"
-        ]
-      },
-      "CmdbIdentityLookupResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "MATCHED",
-              "CANDIDATE",
-              "CONFLICT",
-              "NEW_PLANNED",
-              "UNRESOLVED"
-            ]
-          },
-          "matched_ci": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CmdbCI"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "gpu": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CmdbGPUIdentityReference"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "candidates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbCI"
-            }
-          },
-          "conflict_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "valid_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "known_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "outcome",
-          "matched_ci",
-          "gpu",
-          "candidates",
-          "conflict_id",
-          "valid_at",
-          "known_at"
-        ]
-      },
       "CmdbIdentityKey": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "manufacturer_id": {
+            "description": "Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "provider": {
             "type": "string",
             "minLength": 1,
@@ -25108,236 +24759,6 @@
               ]
             }
           }
-        ]
-      },
-      "CmdbValueState": {
-        "type": "string",
-        "enum": [
-          "VALUE",
-          "UNKNOWN",
-          "NOT_OBSERVED",
-          "EXPLICIT_CLEAR",
-          "SOURCE_UNAVAILABLE"
-        ]
-      },
-      "CmdbEngineeringFact": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "fact_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "field_path": {
-            "type": "string"
-          },
-          "value": {},
-          "value_state": {
-            "$ref": "#/components/schemas/CmdbValueState"
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "$ref": "#/components/schemas/CmdbProvenanceRef"
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "fact_id",
-          "ci_id",
-          "field_path",
-          "value",
-          "value_state",
-          "fact_state",
-          "provenance",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to"
-        ],
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "value_state": {
-                  "enum": [
-                    "UNKNOWN",
-                    "NOT_OBSERVED",
-                    "SOURCE_UNAVAILABLE"
-                  ]
-                }
-              },
-              "required": [
-                "value_state"
-              ]
-            },
-            "then": {
-              "properties": {
-                "value": {
-                  "type": "null"
-                }
-              }
-            }
-          }
-        ]
-      },
-      "CmdbIdentityConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "conflict_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "candidates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbCI"
-            }
-          },
-          "identifier": {
-            "$ref": "#/components/schemas/CmdbIdentityKey"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "open",
-              "resolved",
-              "rejected"
-            ]
-          },
-          "observations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbEngineeringFact"
-            }
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "conflict_id",
-          "candidates",
-          "identifier",
-          "reason",
-          "state",
-          "observations",
-          "revision"
-        ]
-      },
-      "CmdbIdentityConflictListResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIdentityConflict"
-            }
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
-      },
-      "CmdbIdentityConflictDecision": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "same_ci",
-              "separate_ci",
-              "reject_candidate"
-            ]
-          },
-          "target_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1
-          },
-          "evidence_refs": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "decision",
-          "reason",
-          "evidence_refs"
-        ]
-      },
-      "CmdbIdentityConflictResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CmdbIdentityConflict"
-          }
-        },
-        "required": [
-          "data"
         ]
       },
       "CmdbInventoryObservation": {
@@ -25827,6 +25248,16 @@
           "runtime.allocation"
         ]
       },
+      "CmdbValueState": {
+        "type": "string",
+        "enum": [
+          "VALUE",
+          "UNKNOWN",
+          "NOT_OBSERVED",
+          "EXPLICIT_CLEAR",
+          "SOURCE_UNAVAILABLE"
+        ]
+      },
       "CmdbObservationItem": {
         "type": "object",
         "additionalProperties": false,
@@ -26237,6 +25668,1018 @@
               }
             }
           }
+        ]
+      },
+      "CmdbAssetObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "inventory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbInventoryObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assertion": {
+            "$ref": "#/components/schemas/CmdbObservationItem"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CmdbProvenanceRef"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "historical",
+              "rejected",
+              "conflict"
+            ]
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "resolved",
+              "rejected"
+            ]
+          },
+          "conflict_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_ci_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inventory",
+          "observation_id",
+          "assertion",
+          "provenance",
+          "status",
+          "error_code",
+          "resolution",
+          "conflict_id",
+          "resolved_ci_id",
+          "review_reason"
+        ]
+      },
+      "CmdbAssetObservationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAssetObservation"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbHistoryEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "aggregate_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "description": "Null when the change ledger did not record engineering valid time; recorded time is not a substitute.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "description": "Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbProvenanceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "event_id",
+          "ci_id",
+          "event_type",
+          "aggregate_revision",
+          "valid_from",
+          "recorded_from",
+          "provenance",
+          "changed_fields"
+        ]
+      },
+      "CmdbCIHistoryResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbHistoryEntry"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbComponentExpectationStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "template_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component_model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "realized_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unlinked_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expectation_id",
+          "asset_id",
+          "binding_id",
+          "source_model_revision_id",
+          "template_path",
+          "component_type",
+          "component_model_revision_id",
+          "quantity",
+          "realized_count",
+          "unlinked_count"
+        ]
+      },
+      "CmdbComponentExpectationListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbComponentExpectationStatus"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor"
+        ]
+      },
+      "CmdbUnavailableSection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ],
+            "x-enum-varnames": [
+              "CmdbSectionUnavailable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "authority"
+        ]
+      },
+      "CmdbAsset360Sections": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "overview": {
+            "$ref": "#/components/schemas/CmdbAssetOverviewResponse"
+          },
+          "hardware": {
+            "$ref": "#/components/schemas/CmdbHardwareItemListResponse"
+          },
+          "interfaces": {
+            "$ref": "#/components/schemas/CmdbInterfaceListResponse"
+          },
+          "ports": {
+            "$ref": "#/components/schemas/CmdbPortListResponse"
+          },
+          "connections": {
+            "$ref": "#/components/schemas/CmdbConnectionListResponse"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/CmdbPlacementListResponse"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CmdbExternalRefListResponse"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/CmdbAssetObservationPage"
+          },
+          "history": {
+            "$ref": "#/components/schemas/CmdbCIHistoryResponse"
+          },
+          "expectations": {
+            "$ref": "#/components/schemas/CmdbComponentExpectationListResponse"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/CmdbUnavailableSection"
+          },
+          "configuration_refs": {
+            "$ref": "#/components/schemas/CmdbUnavailableSection"
+          },
+          "runtime_allocation": {
+            "$ref": "#/components/schemas/CmdbUnavailableSection"
+          }
+        }
+      },
+      "CmdbAsset360Response": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/CmdbAsset360Sections"
+          },
+          "section_links": {
+            "description": "Follow-up domain query URLs carrying the same time cut and cursor. No offset or silent truncation.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "valid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ci_id",
+          "revision",
+          "sections",
+          "partial",
+          "generated_at"
+        ]
+      },
+      "CmdbRelationship": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is from_ci_id."
+          },
+          "to_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is to_ci_id."
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_type": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "relationship_id",
+          "from_ci_id",
+          "to_ci_id",
+          "relationship_type",
+          "direction",
+          "attributes",
+          "fact_state",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "provenance"
+        ]
+      },
+      "CmdbRelationshipListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbRelationship"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbSearchResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "ci_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ci_type": {
+                  "type": "string"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "matched_identifier_type": {
+                  "type": "string"
+                },
+                "matched_identifier_value": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ci_id",
+                "ci_type",
+                "display_name"
+              ]
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbCI": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ci_type": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lifecycle_state": {
+            "$ref": "#/components/schemas/CmdbLifecycleState"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "ci_id",
+          "ci_type",
+          "display_name",
+          "tenant_id",
+          "lifecycle_state",
+          "revision"
+        ]
+      },
+      "CmdbCIResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbCI"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CmdbGPUIdentityReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "gpu_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gpu_uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "host_ci_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbExternalRef"
+            }
+          },
+          "relationships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbRelationship"
+            }
+          }
+        },
+        "required": [
+          "gpu_ci_id",
+          "gpu_uuid",
+          "host_ci_id",
+          "model_revision_id",
+          "external_refs",
+          "relationships"
+        ]
+      },
+      "CmdbIdentityLookupResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "MATCHED",
+              "CANDIDATE",
+              "CONFLICT",
+              "NEW_PLANNED",
+              "UNRESOLVED"
+            ]
+          },
+          "matched_ci": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbCI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbGPUIdentityReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbCI"
+            }
+          },
+          "conflict_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "outcome",
+          "matched_ci",
+          "gpu",
+          "candidates",
+          "conflict_id",
+          "valid_at",
+          "known_at"
+        ]
+      },
+      "CmdbEngineeringFact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field_path": {
+            "type": "string"
+          },
+          "value": {},
+          "value_state": {
+            "$ref": "#/components/schemas/CmdbValueState"
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CmdbProvenanceRef"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fact_id",
+          "ci_id",
+          "field_path",
+          "value",
+          "value_state",
+          "fact_state",
+          "provenance",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "value_state": {
+                  "enum": [
+                    "UNKNOWN",
+                    "NOT_OBSERVED",
+                    "SOURCE_UNAVAILABLE"
+                  ]
+                }
+              },
+              "required": [
+                "value_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CmdbIdentityConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "manufacturer_name": {
+            "type": "string",
+            "description": "Display label for the explicitly scoped manufacturer; identity uses manufacturer_id."
+          },
+          "conflict_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbCI"
+            }
+          },
+          "identifier": {
+            "$ref": "#/components/schemas/CmdbIdentityKey"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "rejected"
+            ]
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbEngineeringFact"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "conflict_id",
+          "candidates",
+          "identifier",
+          "reason",
+          "state",
+          "observations",
+          "revision"
+        ]
+      },
+      "CmdbIdentityConflictListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIdentityConflict"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbIdentityConflictDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "same_ci",
+              "separate_ci",
+              "reject_candidate"
+            ]
+          },
+          "target_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "evidence_refs"
+        ]
+      },
+      "CmdbIdentityConflictResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbIdentityConflict"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "CmdbObservationBulkCreate": {
@@ -26978,84 +27421,6 @@
         },
         "required": [
           "batch_id",
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
-      },
-      "CmdbHistoryEntry": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "event_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "event_type": {
-            "type": "string"
-          },
-          "aggregate_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "provenance": {
-            "$ref": "#/components/schemas/CmdbProvenanceRef"
-          },
-          "changed_fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "event_id",
-          "ci_id",
-          "event_type",
-          "aggregate_revision",
-          "valid_from",
-          "recorded_from",
-          "provenance",
-          "changed_fields"
-        ]
-      },
-      "CmdbCIHistoryResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbHistoryEntry"
-            }
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
           "items",
           "next_cursor",
           "has_more"
@@ -32887,14 +33252,15 @@
           "field_paths": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 3,
+            "maxItems": 4,
             "uniqueItems": true,
             "items": {
               "type": "string",
               "enum": [
                 "hardware.inventory",
                 "gpu.mig_hierarchy",
-                "topology.relationship"
+                "topology.relationship",
+                "identity.external_ref"
               ]
             },
             "description": "Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened."
@@ -32946,228 +33312,6 @@
         },
         "required": [
           "data"
-        ]
-      },
-      "CmdbAssetObservation": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "inventory": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CmdbInventoryObservation"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "observation_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "assertion": {
-            "$ref": "#/components/schemas/CmdbObservationItem"
-          },
-          "provenance": {
-            "$ref": "#/components/schemas/CmdbProvenanceRef"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "candidate",
-              "historical",
-              "rejected",
-              "conflict"
-            ]
-          },
-          "error_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "resolution": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "resolved",
-              "rejected"
-            ]
-          },
-          "conflict_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "resolved_ci_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "review_reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "inventory",
-          "observation_id",
-          "assertion",
-          "provenance",
-          "status",
-          "error_code",
-          "resolution",
-          "conflict_id",
-          "resolved_ci_id",
-          "review_reason"
-        ]
-      },
-      "CmdbAssetObservationPage": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbAssetObservation"
-            }
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "has_more"
-        ]
-      },
-      "CmdbComponentExpectationStatus": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "expectation_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "binding_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "template_path": {
-            "type": "string",
-            "minLength": 1
-          },
-          "component_type": {
-            "type": "string",
-            "minLength": 1
-          },
-          "component_model_revision_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "realized_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "unlinked_count": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "expectation_id",
-          "asset_id",
-          "binding_id",
-          "source_model_revision_id",
-          "template_path",
-          "component_type",
-          "component_model_revision_id",
-          "quantity",
-          "realized_count",
-          "unlinked_count"
-        ]
-      },
-      "CmdbComponentExpectationListResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbComponentExpectationStatus"
-            }
-          },
-          "has_more": {
-            "type": "boolean"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "has_more",
-          "next_cursor"
         ]
       },
       "CmdbComponentRealizationListResponse": {

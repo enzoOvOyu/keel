@@ -51,38 +51,46 @@ func hardwareTimeKey(valid, known time.Time) string {
 }
 
 func (s *Service) listHardware(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.hardwarePage(r, s.IAM.Pool)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) hardwarePage(r *http.Request, db database.DBTX) (out contract.CmdbHardwareItemListResponse, err error) {
 	id, e := nonzeroID(r, "assetId")
 	if e != nil {
-		return e
+		return out, e
 	}
-	scope, e := s.authorize(r, s.IAM.Pool, id, "cmdb.assets.read")
+	scope, e := s.authorize(r, db, id, "cmdb.assets.read")
 	if e != nil {
-		return e
+		return out, e
 	}
 	state := r.URL.Query().Get("fact_state")
 	if state != "" && state != "planned" && state != "expected" && state != "observed" && state != "verified" {
-		return iam.Invalid
+		return out, iam.Invalid
 	}
 	cursor, binding, limit, e := catalogCursor(r, "hardware:"+id.String()+":"+state)
 	if e != nil {
-		return e
+		return out, e
 	}
 	valid, known, e := hardwareTimes(r, cursor.Key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+hardwareJSON+` FROM cmdb.hardware_component h JOIN cmdb.ci c USING(tenant_id,ci_id) JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id)
+	rows, e := db.Query(r.Context(), `SELECT `+hardwareJSON+` FROM cmdb.hardware_component h JOIN cmdb.ci c USING(tenant_id,ci_id) JOIN cmdb.hardware_component_period p USING(tenant_id,ci_id)
  WHERE h.tenant_id=$1 AND p.root_asset_id=$6 AND h.ci_id>$7 AND ($8='' OR p.fact_state=$8)
  AND tstzrange(p.valid_from,p.valid_to,'[)') @> $9::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $10::timestamptz AND `+visibleCI+` ORDER BY h.ci_id LIMIT $11`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, state, valid, known, limit+1)
 	if e != nil {
-		return e
+		return out, e
 	}
 	defer rows.Close()
-	out := contract.CmdbHardwareItemListResponse{Items: []contract.CmdbHardwareComponent{}}
+	out = contract.CmdbHardwareItemListResponse{Items: []contract.CmdbHardwareComponent{}}
 	for rows.Next() {
 		var raw []byte
 		if e = rows.Scan(&raw); e != nil {
-			return e
+			return out, e
 		}
 		if len(out.Items) == limit {
 			out.HasMore = true
@@ -90,18 +98,17 @@ func (s *Service) listHardware(w http.ResponseWriter, r *http.Request) error {
 		}
 		var v contract.CmdbHardwareComponent
 		if e = json.Unmarshal(raw, &v); e != nil {
-			return e
+			return out, e
 		}
 		out.Items = append(out.Items, v)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return out, e
 	}
 	if out.HasMore {
 		out.NextCursor = nextCatalogCursor(binding, hardwareTimeKey(valid, known), out.Items[len(out.Items)-1].CiId)
 	}
-	iam.JSON(w, 200, out)
-	return nil
+	return out, nil
 }
 
 func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) error {

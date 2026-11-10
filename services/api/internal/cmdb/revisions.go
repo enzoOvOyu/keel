@@ -92,7 +92,7 @@ var revisionSections = []revisionSection{
 	{"hardware_relations", `SELECT p.relationship_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.hardware_relation_period p WHERE p.tenant_id=$1 AND p.from_ci_id IN (` + revisionComponentSet + `) AND p.to_ci_id IN (` + revisionComponentSet + `)` + revisionTime},
 	{"mig_configurations", `SELECT p.gpu_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.mig_configuration_period p WHERE p.tenant_id=$1 AND p.gpu_id IN (` + revisionComponentSet + `)` + revisionTime},
 	{"mig_resources", `SELECT p.ci_id,p.period_id,0::bigint,(to_jsonb(p)-'recorded_to')||to_jsonb(m) FROM cmdb.mig_resource_period p JOIN cmdb.mig_resource m USING(tenant_id,ci_id) WHERE p.tenant_id=$1 AND m.parent_gpu_ci_id IN (` + revisionComponentSet + `)` + revisionTime},
-	{"external_refs", `SELECT p.ci_id,p.external_ref_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.external_ref p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `)` + revisionTime},
+	{"external_refs", `SELECT p.ci_id,p.external_ref_id,0::bigint,(to_jsonb(p)-'recorded_to'-'manufacturer_id')||CASE WHEN p.manufacturer_id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('manufacturer_id',p.manufacturer_id) END FROM cmdb.external_ref p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `)` + revisionTime},
 	{"observations", `SELECT p.ci_id,p.observation_id,0::bigint,to_jsonb(p) FROM cmdb.fact_observation p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionCISet + `) AND p.observed_at<=$3 AND p.received_at<=$4`},
 }
 

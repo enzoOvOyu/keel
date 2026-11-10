@@ -1397,6 +1397,7 @@ func (e CmdbMIGReviewResponseResolution) Valid() bool {
 const (
 	CmdbManualProducerCreateFieldPathsGpuMigHierarchy      CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
 	CmdbManualProducerCreateFieldPathsHardwareInventory    CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+	CmdbManualProducerCreateFieldPathsIdentityExternalRef  CmdbManualProducerCreateFieldPaths = "identity.external_ref"
 	CmdbManualProducerCreateFieldPathsTopologyRelationship CmdbManualProducerCreateFieldPaths = "topology.relationship"
 )
 
@@ -1406,6 +1407,8 @@ func (e CmdbManualProducerCreateFieldPaths) Valid() bool {
 	case CmdbManualProducerCreateFieldPathsGpuMigHierarchy:
 		return true
 	case CmdbManualProducerCreateFieldPathsHardwareInventory:
+		return true
+	case CmdbManualProducerCreateFieldPathsIdentityExternalRef:
 		return true
 	case CmdbManualProducerCreateFieldPathsTopologyRelationship:
 		return true
@@ -3166,6 +3169,21 @@ func (e CmdbTopologyTerminationPointsPageSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbUnavailableSectionState.
+const (
+	CmdbSectionUnavailable CmdbUnavailableSectionState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the CmdbUnavailableSectionState enum.
+func (e CmdbUnavailableSectionState) Valid() bool {
+	switch e {
+	case CmdbSectionUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbValueState.
 const (
 	EXPLICITCLEAR     CmdbValueState = "EXPLICIT_CLEAR"
@@ -3629,12 +3647,34 @@ type CmdbAsset struct {
 
 // CmdbAsset360Response defines model for CmdbAsset360Response.
 type CmdbAsset360Response struct {
-	AssetId     *openapi_types.UUID    `json:"asset_id,omitempty"`
-	CiId        openapi_types.UUID     `json:"ci_id"`
-	GeneratedAt time.Time              `json:"generated_at"`
-	Partial     bool                   `json:"partial"`
-	Revision    int                    `json:"revision"`
-	Sections    map[string]interface{} `json:"sections"`
+	AssetId     *openapi_types.UUID `json:"asset_id,omitempty"`
+	CiId        openapi_types.UUID  `json:"ci_id"`
+	GeneratedAt time.Time           `json:"generated_at"`
+	KnownAt     *time.Time          `json:"known_at,omitempty"`
+	Partial     bool                `json:"partial"`
+	Revision    int                 `json:"revision"`
+
+	// SectionLinks Follow-up domain query URLs carrying the same time cut and cursor. No offset or silent truncation.
+	SectionLinks *map[string]string   `json:"section_links,omitempty"`
+	Sections     CmdbAsset360Sections `json:"sections"`
+	ValidAt      *time.Time           `json:"valid_at,omitempty"`
+}
+
+// CmdbAsset360Sections defines model for CmdbAsset360Sections.
+type CmdbAsset360Sections struct {
+	Baseline          *CmdbUnavailableSection               `json:"baseline,omitempty"`
+	ConfigurationRefs *CmdbUnavailableSection               `json:"configuration_refs,omitempty"`
+	Connections       *CmdbConnectionListResponse           `json:"connections,omitempty"`
+	Expectations      *CmdbComponentExpectationListResponse `json:"expectations,omitempty"`
+	Facts             *CmdbAssetObservationPage             `json:"facts,omitempty"`
+	Hardware          *CmdbHardwareItemListResponse         `json:"hardware,omitempty"`
+	History           *CmdbCIHistoryResponse                `json:"history,omitempty"`
+	Identity          *CmdbExternalRefListResponse          `json:"identity,omitempty"`
+	Interfaces        *CmdbInterfaceListResponse            `json:"interfaces,omitempty"`
+	Overview          *CmdbAssetOverviewResponse            `json:"overview,omitempty"`
+	Placement         *CmdbPlacementListResponse            `json:"placement,omitempty"`
+	Ports             *CmdbPortListResponse                 `json:"ports,omitempty"`
+	RuntimeAllocation *CmdbUnavailableSection               `json:"runtime_allocation,omitempty"`
 }
 
 // CmdbAssetBulkUpdate defines model for CmdbAssetBulkUpdate.
@@ -4132,10 +4172,13 @@ type CmdbExternalRef struct {
 	FirstSeenAt   *time.Time          `json:"first_seen_at,omitempty"`
 
 	// Generation Opaque producer epoch; no numeric ordering across sources.
-	Generation          *string                     `json:"generation"`
-	IdentifierType      CmdbIdentifierType          `json:"identifier_type"`
-	IdentifierValue     string                      `json:"identifier_value"`
-	LastSeenAt          *time.Time                  `json:"last_seen_at,omitempty"`
+	Generation      *string            `json:"generation"`
+	IdentifierType  CmdbIdentifierType `json:"identifier_type"`
+	IdentifierValue string             `json:"identifier_value"`
+	LastSeenAt      *time.Time         `json:"last_seen_at,omitempty"`
+
+	// ManufacturerId Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+	ManufacturerId      *openapi_types.UUID         `json:"manufacturer_id,omitempty"`
 	MatchMethod         *CmdbExternalRefMatchMethod `json:"match_method,omitempty"`
 	ParentExternalRefId *openapi_types.UUID         `json:"parent_external_ref_id,omitempty"`
 
@@ -4481,9 +4524,13 @@ type CmdbHistoryEntry struct {
 	CiId              openapi_types.UUID `json:"ci_id"`
 	EventId           openapi_types.UUID `json:"event_id"`
 	EventType         string             `json:"event_type"`
-	Provenance        CmdbProvenanceRef  `json:"provenance"`
-	RecordedFrom      time.Time          `json:"recorded_from"`
-	ValidFrom         time.Time          `json:"valid_from"`
+
+	// Provenance Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence.
+	Provenance   *CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom time.Time          `json:"recorded_from"`
+
+	// ValidFrom Null when the change ledger did not record engineering valid time; recorded time is not a substitute.
+	ValidFrom *time.Time `json:"valid_from"`
 }
 
 // CmdbIPAMConflict defines model for CmdbIPAMConflict.
@@ -4696,11 +4743,14 @@ type CmdbIdentityConflict struct {
 	ConflictId openapi_types.UUID `json:"conflict_id"`
 
 	// Identifier Normalized scoped key; conditional constraints in x-identity-rules are mandatory server-side and in database constraints. Epoch/generation is an opaque nonempty string, never ordered numerically across providers.
-	Identifier   CmdbIdentityKey           `json:"identifier"`
-	Observations []CmdbEngineeringFact     `json:"observations"`
-	Reason       string                    `json:"reason"`
-	Revision     int                       `json:"revision"`
-	State        CmdbIdentityConflictState `json:"state"`
+	Identifier CmdbIdentityKey `json:"identifier"`
+
+	// ManufacturerName Display label for the explicitly scoped manufacturer; identity uses manufacturer_id.
+	ManufacturerName *string                   `json:"manufacturer_name,omitempty"`
+	Observations     []CmdbEngineeringFact     `json:"observations"`
+	Reason           string                    `json:"reason"`
+	Revision         int                       `json:"revision"`
+	State            CmdbIdentityConflictState `json:"state"`
 }
 
 // CmdbIdentityConflictState defines model for CmdbIdentityConflict.State.
@@ -4732,10 +4782,13 @@ type CmdbIdentityConflictResponse struct {
 // CmdbIdentityKey Normalized scoped key; conditional constraints in x-identity-rules are mandatory server-side and in database constraints. Epoch/generation is an opaque nonempty string, never ordered numerically across providers.
 type CmdbIdentityKey struct {
 	// EntityFamily Provider entity family; required for scoped runtime identifiers such as DCGM and MIG.
-	EntityFamily        string              `json:"entity_family"`
-	Generation          *string             `json:"generation"`
-	IdentifierType      CmdbIdentifierType  `json:"identifier_type"`
-	IdentifierValue     string              `json:"identifier_value"`
+	EntityFamily    string             `json:"entity_family"`
+	Generation      *string            `json:"generation"`
+	IdentifierType  CmdbIdentifierType `json:"identifier_type"`
+	IdentifierValue string             `json:"identifier_value"`
+
+	// ManufacturerId Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+	ManufacturerId      *openapi_types.UUID `json:"manufacturer_id,omitempty"`
 	ParentExternalRefId *openapi_types.UUID `json:"parent_external_ref_id"`
 
 	// Provider Source system or provider namespace, e.g. redfish, dcgm, nvml, kubernetes.
@@ -6574,6 +6627,16 @@ type CmdbTopologyTerminationPointsPageSchemaVersion string
 // CmdbTopologyTerminationPointsPageSection defines model for CmdbTopologyTerminationPointsPage.Section.
 type CmdbTopologyTerminationPointsPageSection string
 
+// CmdbUnavailableSection defines model for CmdbUnavailableSection.
+type CmdbUnavailableSection struct {
+	Authority string                      `json:"authority"`
+	Reason    string                      `json:"reason"`
+	State     CmdbUnavailableSectionState `json:"state"`
+}
+
+// CmdbUnavailableSectionState defines model for CmdbUnavailableSection.State.
+type CmdbUnavailableSectionState string
+
 // CmdbValueState defines model for CmdbValueState.
 type CmdbValueState string
 
@@ -6832,8 +6895,13 @@ type CmdbBindAssetModelParams struct {
 
 // CmdbListAssetObservationsParams defines parameters for CmdbListAssetObservations.
 type CmdbListAssetObservationsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	// FieldPath Defaults to hardware.inventory for compatibility. Use all to inspect all typed observation receipts; receipt status does not imply canonical acceptance.
+	FieldPath *string `form:"field_path,omitempty" json:"field_path,omitempty"`
+
+	// KnownAt Receipt arrival cutoff, pinned by the cursor. Review resolution remains current and is not a historical fact projection.
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CmdbGetAssetOverviewParams defines parameters for CmdbGetAssetOverview.
@@ -7151,6 +7219,8 @@ type CmdbDecideIdentityConflictParams struct {
 
 // CmdbLookupIdentityParams defines parameters for CmdbLookupIdentity.
 type CmdbLookupIdentityParams struct {
+	// ManufacturerId Manufacturer scope for device serial/service tag lookup. Omission retains ambiguity across manufacturers; never assume global serial uniqueness.
+	ManufacturerId      *openapi_types.UUID `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
 	IdentifierType      CmdbIdentifierType  `form:"identifier_type" json:"identifier_type"`
 	Value               string              `form:"value" json:"value"`
 	ScopeCiId           *openapi_types.UUID `form:"scope_ci_id,omitempty" json:"scope_ci_id,omitempty"`
@@ -14597,6 +14667,30 @@ func NewCmdbListAssetObservationsRequest(server string, assetId openapi_types.UU
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.FieldPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "field_path", *params.FieldPath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -17335,6 +17429,18 @@ func NewCmdbLookupIdentityRequest(server string, params *CmdbLookupIdentityParam
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.ManufacturerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "manufacturer_id", *params.ManufacturerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "identifier_type", params.IdentifierType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 			return nil, err

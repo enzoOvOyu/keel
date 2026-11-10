@@ -16,36 +16,44 @@ import (
 const realizationJSON = `jsonb_build_object('realization_id',p.realization_id,'expectation_id',p.expectation_id,'component_id',p.component_id,'component_display_name',(SELECT display_name FROM cmdb.ci c WHERE c.tenant_id=p.tenant_id AND c.ci_id=p.component_id),'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'fact_state',p.fact_state,'provenance',p.provenance)`
 
 func (s *Service) componentExpectations(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.expectationPage(r, s.IAM.Pool)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) expectationPage(r *http.Request, db database.DBTX) (out contract.CmdbComponentExpectationListResponse, err error) {
 	id, e := nonzeroID(r, "assetId")
 	if e != nil {
-		return e
+		return out, e
 	}
-	scope, e := s.authorize(r, s.IAM.Pool, id, "cmdb.assets.read")
+	scope, e := s.authorize(r, db, id, "cmdb.assets.read")
 	if e != nil {
-		return e
+		return out, e
 	}
 	cursor, binding, limit, e := catalogCursor(r, "expectations:"+id.String()+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
-		return e
+		return out, e
 	}
 	valid, known, e := hardwareTimes(r, cursor.Key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT jsonb_build_object('expectation_id',e.expectation_id,'asset_id',e.asset_id,'binding_id',e.binding_id,'source_model_revision_id',e.model_revision_id,'template_path',e.template_path,'component_type',t.component_type,'component_model_revision_id',t.component_model_revision_id,'quantity',e.quantity,'realized_count',n.count,'unlinked_count',e.quantity-n.count)
+	rows, e := db.Query(r.Context(), `SELECT jsonb_build_object('expectation_id',e.expectation_id,'asset_id',e.asset_id,'binding_id',e.binding_id,'source_model_revision_id',e.model_revision_id,'template_path',e.template_path,'component_type',t.component_type,'component_model_revision_id',t.component_model_revision_id,'quantity',e.quantity,'realized_count',n.count,'unlinked_count',e.quantity-n.count)
  FROM cmdb.expected_component e JOIN cmdb.component_template t USING(model_revision_id,template_path)
  JOIN cmdb.model_binding_period b ON b.binding_id=e.binding_id AND b.tenant_id=e.tenant_id AND b.asset_id=e.asset_id AND b.model_revision_id=e.model_revision_id
  CROSS JOIN LATERAL(SELECT count(*) FROM cmdb.component_realization_period p WHERE p.tenant_id=e.tenant_id AND p.expectation_id=e.expectation_id AND tstzrange(p.valid_from,p.valid_to,'[)') @> $3::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz)n
  WHERE e.tenant_id=$1 AND e.asset_id=$2 AND e.expectation_id>$5 AND tstzrange(b.valid_from,b.valid_to,'[)') @> $3::timestamptz AND tstzrange(b.recorded_from,b.recorded_to,'[)') @> $4::timestamptz ORDER BY e.expectation_id LIMIT $6`, scope.Tenant, id, valid, known, cursor.ID, limit+1)
 	if e != nil {
-		return e
+		return out, e
 	}
 	defer rows.Close()
-	out := contract.CmdbComponentExpectationListResponse{Items: []contract.CmdbComponentExpectationStatus{}}
+	out = contract.CmdbComponentExpectationListResponse{Items: []contract.CmdbComponentExpectationStatus{}}
 	for rows.Next() {
 		var raw []byte
 		if e = rows.Scan(&raw); e != nil {
-			return e
+			return out, e
 		}
 		if len(out.Items) == limit {
 			out.HasMore = true
@@ -53,18 +61,17 @@ func (s *Service) componentExpectations(w http.ResponseWriter, r *http.Request) 
 		}
 		var item contract.CmdbComponentExpectationStatus
 		if e = json.Unmarshal(raw, &item); e != nil {
-			return e
+			return out, e
 		}
 		out.Items = append(out.Items, item)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return out, e
 	}
 	if out.HasMore {
 		out.NextCursor = nextCatalogCursor(binding, hardwareTimeKey(valid, known), out.Items[len(out.Items)-1].ExpectationId)
 	}
-	iam.JSON(w, 200, out)
-	return nil
+	return out, nil
 }
 func (s *Service) componentRealizations(w http.ResponseWriter, r *http.Request) error {
 	id, e := nonzeroID(r, "assetId")

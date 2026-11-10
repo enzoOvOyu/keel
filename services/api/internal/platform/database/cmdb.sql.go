@@ -14,7 +14,7 @@ import (
 
 const cMDBAddExternalRef = `-- name: CMDBAddExternalRef :one
 INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,provider_instance,entity_family,identifier_type,normalized_value,raw_value,scope_ci_id,generation,parent_external_ref_id,valid_from,first_seen_at,last_seen_at,evidence_ref,source_revision,verification_state,match_method)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$13,$14,$15,$16,$17) RETURNING external_ref_id, tenant_id, ci_id, provider, provider_instance, entity_family, identifier_type, normalized_value, raw_value, scope_ci_id, generation, parent_external_ref_id, valid_from, valid_to, recorded_from, recorded_to, first_seen_at, last_seen_at, evidence_ref, source_revision, verification_state, match_method
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$13,$14,$15,$16,$17) RETURNING external_ref_id, tenant_id, ci_id, provider, provider_instance, entity_family, identifier_type, normalized_value, raw_value, scope_ci_id, generation, parent_external_ref_id, valid_from, valid_to, recorded_from, recorded_to, first_seen_at, last_seen_at, evidence_ref, source_revision, verification_state, match_method, manufacturer_id
 `
 
 type CMDBAddExternalRefParams struct {
@@ -81,6 +81,7 @@ func (q *Queries) CMDBAddExternalRef(ctx context.Context, arg CMDBAddExternalRef
 		&i.SourceRevision,
 		&i.VerificationState,
 		&i.MatchMethod,
+		&i.ManufacturerID,
 	)
 	return i, err
 }

@@ -209,7 +209,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			if i == 0 {
 				end = cut
 			}
-			exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,valid_to,recorded_from,first_seen_at,last_seen_at) VALUES($1,$2,$3,'test-history','server','service_tag',$4,$4,$5,$6,$5,$5,$5)`, uuid.New(), tenant, id, fmt.Sprintf("history-%d", i), start, end)
+			exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,valid_to,recorded_from,first_seen_at,last_seen_at) VALUES($1,$2,$3,'test-history','server','external_id',$4,$4,$5,$6,$5,$5,$5)`, uuid.New(), tenant, id, fmt.Sprintf("history-%d", i), start, end)
 		}
 		base := "/cmdb/ci/" + id + "/external-refs"
 		all := call(owner, "GET", base, nil, "", 0, 200)["items"].([]any)
@@ -426,6 +426,123 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		}
 		if bound["expected_component_count"] != float64(expected) || expected == 0 {
 			t.Fatal("expected quantities not counted", bound, expected)
+		}
+	})
+	t.Run("Asset360", func(t *testing.T) {
+		created := call(owner, "POST", "/cmdb/assets", body, "360-asset", 0, 201)["data"].(map[string]any)
+		asset := created["asset_id"].(string)
+		for i := 1; i <= 51; i++ {
+			call(owner, "PATCH", "/cmdb/assets/"+asset, map[string]any{"display_name": fmt.Sprintf("360 revision %d", i)}, "", i, 200)
+		}
+		out := call(owner, "GET", "/cmdb/assets/"+asset+"/360", nil, "", 0, 200)
+		sections := out["sections"].(map[string]any)
+		if out["revision"] != float64(52) || out["partial"] != true {
+			t.Fatal("360 lost revision or continuation", out)
+		}
+		for _, key := range []string{"overview", "hardware", "expectations", "interfaces", "ports", "placement", "connections", "identity", "facts", "history"} {
+			if _, ok := sections[key]; !ok {
+				t.Fatal("missing section", key)
+			}
+		}
+		events := sections["history"].(map[string]any)["items"].([]any)
+		if len(events) != 50 || events[0].(map[string]any)["aggregate_revision"] != float64(52) || events[0].(map[string]any)["valid_from"] != nil || events[0].(map[string]any)["provenance"] != nil {
+			t.Fatal("history order or fabricated temporal metadata", events[0])
+		}
+		follow := strings.TrimPrefix(out["section_links"].(map[string]any)["history"].(string), "/api/v1")
+		rest := call(owner, "GET", follow, nil, "", 0, 200)
+		if len(rest["items"].([]any)) != 2 {
+			t.Fatal("history page lost entries", rest)
+		}
+		narrow := call(owner, "GET", "/cmdb/assets/"+asset+"/360?sections=overview", nil, "", 0, 200)
+		if len(narrow["sections"].(map[string]any)) != 1 || narrow["partial"] != false {
+			t.Fatal("section projection not honored")
+		}
+		deferred := call(owner, "GET", "/cmdb/assets/"+asset+"/360?sections=configuration_refs,runtime_allocation,baseline", nil, "", 0, 200)
+		if deferred["partial"] != true || deferred["sections"].(map[string]any)["runtime_allocation"].(map[string]any)["state"] != "unavailable" {
+			t.Fatal("fabricated external data")
+		}
+		call(owner, "GET", "/cmdb/assets/"+asset+"/360?sections=invalid", nil, "", 0, 400)
+		call(foreign, "GET", "/cmdb/assets/"+asset+"/360", nil, "", 0, 404)
+		call(peer, "GET", "/cmdb/assets/"+asset+"/360", nil, "", 0, 404)
+		call(owner, "GET", "/cmdb/ci/"+asset+"/history?valid_at="+url.QueryEscape(time.Now().UTC().Format(time.RFC3339Nano)), nil, "", 0, 422)
+		call(owner, "GET", "/cmdb/assets/"+asset+"/observations?field_path=not-a-field", nil, "", 0, 400)
+	})
+	t.Run("AssetIdentityEnrichment", func(t *testing.T) {
+		const source = "device-identity-fixture"
+		const evidence = "fixture:device-identity"
+		call(owner, "POST", "/cmdb/observation-producers", map[string]any{"project_id": pr, "deployment_id": nil, "collector_id": source, "approved_evidence_refs": []string{evidence}, "field_paths": []string{"identity.external_ref"}}, "device-source", 0, 200)
+		makeAsset := func(key string) string {
+			return call(owner, "POST", "/cmdb/assets", body, key, 0, 201)["data"].(map[string]any)["asset_id"].(string)
+		}
+		a, b, c := makeAsset("identity-device-a"), makeAsset("identity-device-b"), makeAsset("identity-device-c")
+		maker := uuid.MustParse("49c601c7-f2f0-510f-93e5-1c9fe9cf184c")
+		var otherMaker uuid.UUID
+		if e := pool.QueryRow(ctx, `SELECT manufacturer_id FROM cmdb.manufacturer WHERE manufacturer_id<>$1 LIMIT 1`, maker).Scan(&otherMaker); e != nil {
+			t.Fatal(e)
+		}
+		firstAt := time.Now().UTC().Add(-time.Hour)
+		observe := func(asset, serial, provider, key string, m any, at time.Time) string {
+			value := map[string]any{"provider": provider, "provider_instance": nil, "entity_family": "server", "identifier_type": "serial_number", "identifier_value": serial, "scope_ci_id": nil, "generation": nil, "parent_external_ref_id": nil, "manufacturer_id": m}
+			input := map[string]any{"project_id": pr, "deployment_id": nil, "source_system": "manual", "collector_id": source, "collector_version": "fixture.v1", "source_revision_id": key, "source_sequence": nil, "observed_at": at, "evidence_ref": evidence, "payload_hash": strings.Repeat("a", 64), "schema_version": "cmdb.observation.v1", "authority_policy_revision": authorityRevision, "items": []any{map[string]any{"item_id": key, "ci_id": asset, "field_path": "identity.external_ref", "value_state": "VALUE", "fact_state": "observed", "observed_at": at, "evidence_ref": evidence, "value": value}}}
+			result := call(owner, "POST", "/cmdb/observations/bulk", input, key, 0, 200)["items"].([]any)[0].(map[string]any)
+			if result["status"] != "candidate" {
+				t.Fatal("identity receipt not a candidate", result)
+			}
+			return result["observation_id"].(string)
+		}
+		approve := func(obs, asset, key string, status int) {
+			t.Log("identity decision", key)
+			call(owner, "POST", "/cmdb/identity/conflicts/"+obs+"/decision", map[string]any{"decision": "same_ci", "target_ci_id": asset, "reason": "Reviewed physical identity evidence", "evidence_refs": []string{evidence}}, key, 1, status)
+		}
+		one := observe(a, "SERIAL-ORIGINAL", "oem", "asset-alias-one", maker, firstAt)
+		if len(call(owner, "GET", "/cmdb/ci/"+a+"/external-refs", nil, "", 0, 200)["items"].([]any)) != 0 {
+			t.Fatal("candidate became canonical without review")
+		}
+		if len(call(owner, "GET", "/cmdb/identity/conflicts?asset_id="+a, nil, "", 0, 200)["items"].([]any)) != 1 {
+			t.Fatal("device identity not in shared conflict queue")
+		}
+		approve(one, a, "asset-approve-one", 200)
+		approve(one, a, "asset-approve-one", 200)
+		current := call(owner, "GET", "/cmdb/assets/"+a, nil, "", 0, 200)["data"].(map[string]any)
+		if current["ci_id"] != a || current["fact_state"] != "planned" || current["lifecycle_state"] != "planned" || current["revision"] != float64(2) {
+			t.Fatal("identity enrichment replaced planning identity", current)
+		}
+		alias := call(owner, "GET", "/cmdb/ci/"+a+"/external-refs", nil, "", 0, 200)["items"].([]any)[0].(map[string]any)
+		if alias["manufacturer_id"] != maker.String() || alias["evidence_ref"] != one {
+			t.Fatal("serial scope/evidence lost", alias)
+		}
+		duplicate := observe(b, "SERIAL-ORIGINAL", "different-provider", "asset-alias-duplicate", maker, firstAt)
+		approve(duplicate, b, "asset-approve-duplicate", 409)
+		different := observe(c, "SERIAL-ORIGINAL", "oem", "asset-alias-different", otherMaker, firstAt)
+		approve(different, c, "asset-approve-different", 200)
+		missing := observe(b, "UNKNOWN-MAKER", "oem", "asset-alias-missing", nil, firstAt.Add(time.Minute))
+		approve(missing, b, "asset-approve-missing", 409)
+		call(peer, "POST", "/cmdb/identity/conflicts/"+missing+"/decision", map[string]any{"decision": "reject_candidate", "reason": "Denied", "evidence_refs": []string{evidence}}, "asset-review-peer", 1, 404)
+		corrected := observe(a, "SERIAL-CORRECTED", "oem", "asset-alias-corrected", maker, firstAt.Add(30*time.Minute))
+		approve(corrected, a, "asset-approve-corrected", 200)
+		nowAliases := call(owner, "GET", "/cmdb/ci/"+a+"/external-refs?valid_at="+url.QueryEscape(time.Now().UTC().Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)
+		if len(nowAliases) != 1 || nowAliases[0].(map[string]any)["identifier_value"] != "SERIAL-CORRECTED" {
+			t.Fatal("identity correction did not close old value", nowAliases)
+		}
+		past := call(owner, "GET", "/cmdb/ci/"+a+"/external-refs?valid_at="+url.QueryEscape(firstAt.Add(time.Minute).Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)
+		if len(past) != 1 || past[0].(map[string]any)["identifier_value"] != "SERIAL-ORIGINAL" {
+			t.Fatal("identity correction erased valid-time history", past)
+		}
+		lookup := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=serial_number&value=SERIAL-ORIGINAL&manufacturer_id="+otherMaker.String()+"&entity_family=server", nil, "", 0, 200)
+		if lookup["matched_ci"].(map[string]any)["ci_id"] != c {
+			t.Fatal("manufacturer-scoped lookup wrong", lookup)
+		}
+		for _, sql := range []string{
+			`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at,manufacturer_id) VALUES(gen_random_uuid(),$1,$2,'direct','server','serial_number','BYPASS','BYPASS',now(),now(),now(),NULL)`,
+			`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at,manufacturer_id) SELECT gen_random_uuid(),tenant_id,$2,'direct',entity_family,identifier_type,normalized_value,raw_value,now(),now(),now(),manufacturer_id FROM cmdb.external_ref WHERE tenant_id=$1 AND ci_id=$3 AND recorded_to IS NULL AND valid_to IS NULL`,
+		} {
+			args := []any{tenant, b}
+			if strings.Contains(sql, "$3") {
+				args = append(args, a)
+			}
+			if _, e := pool.Exec(ctx, sql, args...); e == nil {
+				t.Fatal("DB accepted identity scope bypass")
+			}
 		}
 	})
 	additionalBoundAssets := 0

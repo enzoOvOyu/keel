@@ -58,7 +58,12 @@ func (s *Service) decideInventoryIdentity(w http.ResponseWriter, r *http.Request
 			if !slices.Contains(in.EvidenceRefs, v.Item.EvidenceRef) {
 				return commandResult{}, failure(422, "REVIEW_EVIDENCE_REQUIRED", "Review must explicitly reference the observation evidence")
 			}
-			ci, e := s.materializeInventory(r, tx, id, v, in)
+			var ci uuid.UUID
+			if v.AssetIdentity != nil {
+				ci, e = s.materializeAssetIdentity(r, tx, id, v, in)
+			} else {
+				ci, e = s.materializeInventory(r, tx, id, v, in)
+			}
 			if e != nil {
 				return commandResult{}, e
 			}
@@ -132,6 +137,9 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 		kind := string(key.IdentifierType)
 		if strings.HasPrefix(kind, "mig_") || key.EntityFamily == "instance" || key.EntityFamily == "compute_instance" {
 			return invalid("RESOURCE_IDENTITY_NOT_PHYSICAL", "MIG instances require resource-family reconciliation, not physical inventory")
+		}
+		if key.ManufacturerId != nil {
+			return invalid("ASSET_SERIAL_SCOPE_REQUIRED", "Manufacturer serial scope belongs to device assets; component serials use physical parent scope")
 		}
 		if kind == "gpu_uuid" && (v.Inventory.ComponentType != "gpu" || key.EntityFamily != "gpu" || key.ScopeCiId != nil || key.Generation != nil) {
 			return invalid("GPU_IDENTITY_FAMILY_MISMATCH", "Physical GPU UUID is an unscoped GPU-family identity")

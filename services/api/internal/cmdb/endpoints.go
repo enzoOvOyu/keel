@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
 	"net/http"
 	"strings"
 	"time"
@@ -18,13 +19,21 @@ const portJSON = `jsonb_build_object(` + endpointCommonJSON + `,'port_id',p.ci_i
 const interfaceJSON = `jsonb_build_object(` + endpointCommonJSON + `,'interface_id',p.ci_id,'interface_kind',p.interface_kind,'network_purpose',p.network_purpose,'mac_address',p.mac_address::text,'port_id',p.port_id,'port_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=p.tenant_id AND ci_id=p.port_id))`
 
 func (s *Service) listEndpoints(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.endpointPage(r, s.IAM.Pool)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) endpointPage(r *http.Request, db database.DBTX) (out map[string]any, err error) {
 	asset, e := nonzeroID(r, "assetId")
 	if e != nil {
-		return e
+		return out, e
 	}
-	scope, e := s.authorize(r, s.IAM.Pool, asset, "cmdb.assets.read")
+	scope, e := s.authorize(r, db, asset, "cmdb.assets.read")
 	if e != nil {
-		return e
+		return out, e
 	}
 	table, projection := "network_port_period", portJSON
 	if strings.HasSuffix(r.URL.Path, "/interfaces") {
@@ -32,19 +41,19 @@ func (s *Service) listEndpoints(w http.ResponseWriter, r *http.Request) error {
 	}
 	state := r.URL.Query().Get("fact_state")
 	if state != "" && state != "planned" && state != "expected" && state != "observed" && state != "verified" {
-		return iam.Invalid
+		return out, iam.Invalid
 	}
 	cursor, binding, limit, e := catalogCursor(r, table+":"+asset.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
-		return e
+		return out, e
 	}
 	valid, known, e := hardwareTimes(r, cursor.Key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+projection+` FROM cmdb.`+table+` p WHERE p.tenant_id=$1 AND p.owner_asset_id=$2 AND p.ci_id>$3 AND ($4='' OR p.fact_state=$4) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $5::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $6::timestamptz ORDER BY p.ci_id LIMIT $7`, scope.Tenant, asset, cursor.ID, state, valid, known, limit+1)
+	rows, e := db.Query(r.Context(), `SELECT `+projection+` FROM cmdb.`+table+` p WHERE p.tenant_id=$1 AND p.owner_asset_id=$2 AND p.ci_id>$3 AND ($4='' OR p.fact_state=$4) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $5::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $6::timestamptz ORDER BY p.ci_id LIMIT $7`, scope.Tenant, asset, cursor.ID, state, valid, known, limit+1)
 	if e != nil {
-		return e
+		return out, e
 	}
 	defer rows.Close()
 	items := []json.RawMessage{}
@@ -53,7 +62,7 @@ func (s *Service) listEndpoints(w http.ResponseWriter, r *http.Request) error {
 	for rows.Next() {
 		var raw []byte
 		if e = rows.Scan(&raw); e != nil {
-			return e
+			return out, e
 		}
 		if len(items) == limit {
 			hasMore = true
@@ -63,20 +72,20 @@ func (s *Service) listEndpoints(w http.ResponseWriter, r *http.Request) error {
 			CI uuid.UUID `json:"ci_id"`
 		}
 		if e = json.Unmarshal(raw, &id); e != nil {
-			return e
+			return out, e
 		}
 		last = id.CI
 		items = append(items, raw)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return out, e
 	}
 	var next *string
 	if hasMore {
 		next = nextCatalogCursor(binding, hardwareTimeKey(valid, known), last)
 	}
-	iam.JSON(w, 200, map[string]any{"items": items, "next_cursor": next, "has_more": hasMore})
-	return nil
+	out = map[string]any{"items": items, "next_cursor": next, "has_more": hasMore}
+	return out, nil
 }
 
 func (s *Service) recordPort(w http.ResponseWriter, r *http.Request) error {

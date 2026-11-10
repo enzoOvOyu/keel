@@ -40,8 +40,8 @@ test("Identity view separates current aliases from historical evidence", async (
     if (!/^[0-9a-f-]{36}$/.test(id)) throw Error("invalid fixture ID");
   // Read-side fixture only; this test does not claim an arrival registration workflow.
   const sql = `INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,valid_to,recorded_from,first_seen_at,last_seen_at) VALUES
- ('${randomUUID()}','${f.tenant}','${asset.ci_id}','fixture:${asset.ci_id}','server','service_tag','OLD-TAG','OLD-TAG',now()-interval '2 hours',now()-interval '1 hour',now()-interval '2 hours',now()-interval '2 hours',now()-interval '1 hour'),
- ('${randomUUID()}','${f.tenant}','${asset.ci_id}','fixture:${asset.ci_id}','server','service_tag','CURRENT-TAG','CURRENT-TAG',now()-interval '1 hour',NULL,now()-interval '1 hour',now()-interval '1 hour',now());`;
+ ('${randomUUID()}','${f.tenant}','${asset.ci_id}','fixture:${asset.ci_id}','server','external_id','OLD-TAG','OLD-TAG',now()-interval '2 hours',now()-interval '1 hour',now()-interval '2 hours',now()-interval '2 hours',now()-interval '1 hour'),
+ ('${randomUUID()}','${f.tenant}','${asset.ci_id}','fixture:${asset.ci_id}','server','external_id','CURRENT-TAG','CURRENT-TAG',now()-interval '1 hour',NULL,now()-interval '1 hour',now()-interval '1 hour',now());`;
   execFileSync(
     "docker",
     [

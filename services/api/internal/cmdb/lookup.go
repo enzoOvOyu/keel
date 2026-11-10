@@ -18,7 +18,7 @@ func (s *Service) lookup(w http.ResponseWriter, r *http.Request) error {
 			*out = &v
 		}
 	}
-	for name, out := range map[string]**uuid.UUID{"scope_ci_id": &key.ScopeCiId, "parent_external_ref_id": &key.ParentExternalRefId} {
+	for name, out := range map[string]**uuid.UUID{"manufacturer_id": &key.ManufacturerId, "scope_ci_id": &key.ScopeCiId, "parent_external_ref_id": &key.ParentExternalRefId} {
 		if raw := q.Get(name); raw != "" {
 			id, e := uuid.Parse(raw)
 			if e != nil {
@@ -68,7 +68,8 @@ func (s *Service) lookup(w http.ResponseWriter, r *http.Request) error {
  AND e.parent_external_ref_id IS NOT DISTINCT FROM $13::uuid
  AND tstzrange(e.valid_from,e.valid_to,'[)') @> $14::timestamptz
  AND tstzrange(e.recorded_from,e.recorded_to,'[)') @> $15::timestamptz
- AND e.verification_state NOT IN('candidate','rejected') ORDER BY c.ci_id LIMIT 201`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, kind, normalized.IdentifierValue, originalProvider, originalFamily, key.ProviderInstance, key.ScopeCiId, key.Generation, key.ParentExternalRefId, valid, known)
+ AND ($16::uuid IS NULL OR e.manufacturer_id=$16)
+ AND e.verification_state NOT IN('candidate','rejected') ORDER BY c.ci_id LIMIT 201`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, kind, normalized.IdentifierValue, originalProvider, originalFamily, key.ProviderInstance, key.ScopeCiId, key.Generation, key.ParentExternalRefId, valid, known, key.ManufacturerId)
 	if e != nil {
 		return e
 	}

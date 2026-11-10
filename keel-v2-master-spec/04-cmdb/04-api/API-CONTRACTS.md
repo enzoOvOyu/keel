@@ -348,3 +348,10 @@ GET `/api/v1/cmdb/ci/{ciId}/external-refs` 支持 OpenAPI 可选 `valid_at` / `k
 - 已有 `POST /cmdb/assets/bulk-update` 沿用单资产字段规则；每项必须带当前 revision，否则该项返回 REVISION_REQUIRED。全目标授权后，预期领域/版本冲突按项回滚；成功项与批次幂等回执同事务，意外错误整批回滚。
 - 已有 `GET /cmdb/assets/{assetId}/overview` 返回当前一致快照的真实数量；组件为已登记 observed/verified 物理 CI，预期数量为当前绑定模板 quantity 之和，接口与连接为当前有效记录。连接数复用双方端点和线缆可见性。
 - 新增 `GET /cmdb/revisions/{revisionId}/assets` / `cmdbListRevisionAssets`，返回 `CmdbRevisionAssetPage`；精确资产/型号绑定/归属、原 snapshot reference、游标分页。当前授权不可由历史快照替代；缺失 Revision 返回 404，无 latest fallback。本接口供编制和事实读侧使用，不替代执行消费者的 Release 校验。
+
+
+### Asset 360 and shared identity enrichment implementation
+
+GET /cmdb/assets/{assetId}/360 returns typed bounded sections, exact read cut and continuation links. GET /cmdb/ci/{ciId}/history returns actual change-ledger entries; valid_from/provenance are nullable, and valid_at filtering is rejected when engineering effective time was not recorded. GET asset observations supports field_path=all and a cursor-pinned receipt known_at cutoff; receipt acceptance and current human resolution are separate.
+
+Identity keys/external refs include optional manufacturer_id. Root asset serial/service-tag confirmation requires it; lookup may filter it and never treats an unscoped serial as globally unique. Manual producer registration explicitly permits identity.external_ref. Existing identity decisions confirm the original asset or reject the candidate. Returned manufacturer_name is a catalog display label, not an identity key. OpenAPI and generated Go/TypeScript remain authoritative.

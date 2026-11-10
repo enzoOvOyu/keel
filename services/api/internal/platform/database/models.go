@@ -239,6 +239,7 @@ type CmdbExternalRef struct {
 	SourceRevision      pgtype.Text
 	VerificationState   string
 	MatchMethod         pgtype.Text
+	ManufacturerID      pgtype.UUID
 }
 
 type CmdbFactObservation struct {

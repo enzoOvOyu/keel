@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
 	"net/http"
 	"strings"
 	"time"
@@ -16,55 +17,63 @@ import (
 const connectionJSON = `jsonb_build_object('connection_id',c.ci_id,'endpoint_a_id',c.endpoint_a_id,'endpoint_b_id',c.endpoint_b_id,'physical_port_a_id',c.physical_port_a_id,'physical_port_b_id',c.physical_port_b_id,'owner_asset_a_id',p.owner_asset_a_id,'owner_asset_b_id',p.owner_asset_b_id,'endpoint_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_a_id),'endpoint_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=c.endpoint_b_id),'asset_a_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_a_id),'asset_b_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=c.tenant_id AND ci_id=p.owner_asset_b_id),'cable_id',c.cable_id,'connection_kind',c.connection_kind,'fact_state',p.fact_state,'verification_state','unverified','revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)`
 
 func (s *Service) listConnections(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.connectionPage(r, s.IAM.Pool)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) connectionPage(r *http.Request, db database.DBTX) (out contract.CmdbConnectionListResponse, err error) {
 	scope, e := s.scope(r, "cmdb.assets.read")
 	if e != nil {
-		return e
+		return out, e
 	}
 	asset := uuid.Nil
 	endpoint := uuid.Nil
 	if v := r.URL.Query().Get("asset_id"); v != "" {
 		asset, e = uuid.Parse(v)
 		if e != nil {
-			return iam.Invalid
+			return out, iam.Invalid
 		}
-		if _, e = s.authorize(r, s.IAM.Pool, asset, "cmdb.assets.read"); e != nil {
-			return e
+		if _, e = s.authorize(r, db, asset, "cmdb.assets.read"); e != nil {
+			return out, e
 		}
 	}
 	if r.PathValue("id") != "" {
 		endpoint, e = nonzeroID(r, "id")
 		if e != nil {
-			return e
+			return out, e
 		}
-		if _, e = s.authorize(r, s.IAM.Pool, endpoint, "cmdb.assets.read"); e != nil {
-			return e
+		if _, e = s.authorize(r, db, endpoint, "cmdb.assets.read"); e != nil {
+			return out, e
 		}
 	}
 	state := r.URL.Query().Get("fact_state")
 	if state != "" && state != "planned" && state != "observed" && state != "expected" && state != "verified" {
-		return iam.Invalid
+		return out, iam.Invalid
 	}
 	cursor, binding, limit, e := catalogCursor(r, "connections:"+asset.String()+":"+endpoint.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
-		return e
+		return out, e
 	}
 	valid, known, e := hardwareTimes(r, cursor.Key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+connectionJSON+` FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE c.tenant_id=$1 AND c.ci_id>$6 AND ($7='00000000-0000-0000-0000-000000000000'::uuid OR $7 IN(p.owner_asset_a_id,p.owner_asset_b_id)) AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id)) AND ($9='' OR p.fact_state=$9) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $10::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $11::timestamptz
+	rows, e := db.Query(r.Context(), `SELECT `+connectionJSON+` FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE c.tenant_id=$1 AND c.ci_id>$6 AND ($7='00000000-0000-0000-0000-000000000000'::uuid OR $7 IN(p.owner_asset_a_id,p.owner_asset_b_id)) AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id)) AND ($9='' OR p.fact_state=$9) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $10::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $11::timestamptz
  AND EXISTS(SELECT 1 FROM cmdb.ci endpoint WHERE endpoint.tenant_id=c.tenant_id AND endpoint.ci_id=c.endpoint_a_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=endpoint.ci_id AND `+visibleEndpointCI+`))
  AND EXISTS(SELECT 1 FROM cmdb.ci endpoint WHERE endpoint.tenant_id=c.tenant_id AND endpoint.ci_id=c.endpoint_b_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=endpoint.ci_id AND `+visibleEndpointCI+`))
  AND (c.cable_id IS NULL OR EXISTS(SELECT 1 FROM cmdb.ci cable WHERE cable.ci_id=c.cable_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=cable.ci_id AND `+directVisibleCI+`))) ORDER BY c.ci_id LIMIT $12`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, cursor.ID, asset, endpoint, state, valid, known, limit+1)
 	if e != nil {
-		return e
+		return out, e
 	}
 	defer rows.Close()
-	out := contract.CmdbConnectionListResponse{Items: []contract.CmdbConnection{}}
+	out = contract.CmdbConnectionListResponse{Items: []contract.CmdbConnection{}}
 	for rows.Next() {
 		var raw []byte
 		if e = rows.Scan(&raw); e != nil {
-			return e
+			return out, e
 		}
 		if len(out.Items) == limit {
 			out.HasMore = true
@@ -72,18 +81,17 @@ func (s *Service) listConnections(w http.ResponseWriter, r *http.Request) error 
 		}
 		var item contract.CmdbConnection
 		if e = json.Unmarshal(raw, &item); e != nil {
-			return e
+			return out, e
 		}
 		out.Items = append(out.Items, item)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return out, e
 	}
 	if out.HasMore {
 		out.NextCursor = nextCatalogCursor(binding, hardwareTimeKey(valid, known), out.Items[len(out.Items)-1].ConnectionId)
 	}
-	iam.JSON(w, 200, out)
-	return nil
+	return out, nil
 }
 
 type connectionEndpoint struct {

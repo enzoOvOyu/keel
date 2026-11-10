@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/database"
 	"math"
 	"net/http"
 	"strings"
@@ -17,40 +18,48 @@ import (
 const placementJSON = `jsonb_build_object('placement_id',p.placement_id,'asset_id',p.asset_id,'rack_id',p.rack_id,'asset_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.asset_id),'rack_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.rack_id),'u_start',p.u_start,'u_height',p.u_height,'mounting_face',p.mounting_face,'fact_state',p.fact_state,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance,'rack_model_revision_id',p.rack_model_revision_id,'asset_model_revision_id',p.asset_model_revision_id,'rack_height_u',p.rack_height_u,'height_exception_reason',p.height_exception_reason,'dimension_evaluation','not_evaluable','u_validation','passed')`
 
 func (s *Service) listPlacements(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.placementPage(r, s.IAM.Pool)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) placementPage(r *http.Request, db database.DBTX) (out contract.CmdbPlacementListResponse, err error) {
 	key, column := "rackId", "rack_id"
 	if r.PathValue("assetId") != "" {
 		key, column = "assetId", "asset_id"
 	}
 	id, e := nonzeroID(r, key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	scope, e := s.authorize(r, s.IAM.Pool, id, "cmdb.assets.read")
+	scope, e := s.authorize(r, db, id, "cmdb.assets.read")
 	if e != nil {
-		return e
+		return out, e
 	}
 	state := r.URL.Query().Get("fact_state")
 	if state != "" && state != "planned" && state != "observed" && state != "expected" && state != "verified" {
-		return iam.Invalid
+		return out, iam.Invalid
 	}
 	cursor, binding, limit, e := catalogCursor(r, "placement:"+key+":"+id.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
-		return e
+		return out, e
 	}
 	valid, known, e := hardwareTimes(r, cursor.Key)
 	if e != nil {
-		return e
+		return out, e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+placementJSON+` FROM cmdb.rack_placement_period p WHERE p.tenant_id=$1 AND p.`+column+`=$6 AND p.placement_id>$7 AND ($8='' OR p.fact_state=$8) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $9::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $10::timestamptz AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.asset_id AND `+directVisibleCI+`) AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.rack_id AND `+directVisibleCI+`) ORDER BY p.placement_id LIMIT $11`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, state, valid, known, limit+1)
+	rows, e := db.Query(r.Context(), `SELECT `+placementJSON+` FROM cmdb.rack_placement_period p WHERE p.tenant_id=$1 AND p.`+column+`=$6 AND p.placement_id>$7 AND ($8='' OR p.fact_state=$8) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $9::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $10::timestamptz AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.asset_id AND `+directVisibleCI+`) AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.rack_id AND `+directVisibleCI+`) ORDER BY p.placement_id LIMIT $11`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, state, valid, known, limit+1)
 	if e != nil {
-		return e
+		return out, e
 	}
 	defer rows.Close()
-	out := contract.CmdbPlacementListResponse{Items: []contract.CmdbPlacement{}}
+	out = contract.CmdbPlacementListResponse{Items: []contract.CmdbPlacement{}}
 	for rows.Next() {
 		var raw []byte
 		if e = rows.Scan(&raw); e != nil {
-			return e
+			return out, e
 		}
 		if len(out.Items) == limit {
 			out.HasMore = true
@@ -58,18 +67,17 @@ func (s *Service) listPlacements(w http.ResponseWriter, r *http.Request) error {
 		}
 		var item contract.CmdbPlacement
 		if e = json.Unmarshal(raw, &item); e != nil {
-			return e
+			return out, e
 		}
 		out.Items = append(out.Items, item)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return out, e
 	}
 	if out.HasMore {
 		out.NextCursor = nextCatalogCursor(binding, hardwareTimeKey(valid, known), out.Items[len(out.Items)-1].PlacementId)
 	}
-	iam.JSON(w, 200, out)
-	return nil
+	return out, nil
 }
 func (s *Service) rackGeometry(w http.ResponseWriter, r *http.Request) error {
 	id, e := nonzeroID(r, "rackId")

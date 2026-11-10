@@ -303,3 +303,8 @@ Asset360 外部标识默认读取当前双时态切片，展示查询时间；�
 ### 工作区批量编辑与版本内资产（2026-11-10）
 
 资产清单复用共享 Sheet/Table/Input 批量编辑名称及设备子类，按项展示结果；失败项重新读取当前版本后再编辑，成功项不重复提交。权限/作用域沿用资产规则。Asset360 摘要分开表达型号预期与已登记物理组件；无型号为未知，零记录不表示完整发现。总览保存版本后按需展开精确版本资产列表，服务器分页；旧名称和资产版本来自快照，“打开当前资产”明确进入实时详情。加载/错误恢复、中英双语、移动端内部滚动沿用全局体系。
+
+
+### Asset history, sources and shared identity review
+
+Asset 360 includes a URL-restorable history/sources tab. Show real change entries and typed observation receipts with recorded/observed times, evidence and separate receipt/resolution states. Missing effective time is unknown, never inferred. Use cursor pagination and progressive assertion disclosure. Pending device identity reuses the existing review Sheet, displays manufacturer/provider/evidence, and confirms the original asset only. No dedicated serial management product or manual internal-ID targeting. Refresh identity after confirmation without requiring a page reload. Preserve shared tokens/components, permission-disabled actions, bilingual labels and mobile internal scrolling.

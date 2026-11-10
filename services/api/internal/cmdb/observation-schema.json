@@ -336,6 +336,14 @@
             "minLength": 1,
             "type": "string"
           },
+          "manufacturer_id": {
+            "description": "Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "parent_external_ref_id": {
             "anyOf": [
               {

@@ -2709,6 +2709,12 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - name: manufacturer_id
+          in: query
+          description: Manufacturer scope for device serial/service tag lookup. Omission retains ambiguity across manufacturers; never assume global serial uniqueness.
+          schema:
+            type: string
+            format: uuid
         - name: identifier_type
           in: query
           required: true
@@ -4911,6 +4917,17 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: field_path
+        in: query
+        description: Defaults to hardware.inventory for compatibility. Use all to inspect all typed observation receipts; receipt status does not imply canonical acceptance.
+        schema:
+          type: string
+      - name: known_at
+        in: query
+        description: Receipt arrival cutoff, pinned by the cursor. Review resolution remains current and is not a historical fact projection.
+        schema:
+          type: string
+          format: date-time
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       security:
@@ -6101,7 +6118,7 @@ components:
         field_paths:
           type: array
           minItems: 1
-          maxItems: 3
+          maxItems: 4
           uniqueItems: true
           items:
             type: string
@@ -6109,6 +6126,7 @@ components:
             - hardware.inventory
             - gpu.mig_hierarchy
             - topology.relationship
+            - identity.external_ref
           description: Explicit approved fields. Defaults to hardware.inventory; existing
             registrations are not broadened.
         project_id:
@@ -7509,8 +7527,18 @@ components:
         revision:
           type: integer
         sections:
+          $ref: "#/components/schemas/CmdbAsset360Sections"
+        section_links:
+          description: Follow-up domain query URLs carrying the same time cut and cursor. No offset or silent truncation.
           type: object
-          additionalProperties: true
+          additionalProperties:
+            type: string
+        valid_at:
+          type: string
+          format: date-time
+        known_at:
+          type: string
+          format: date-time
         partial:
           type: boolean
         generated_at:
@@ -7651,6 +7679,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        manufacturer_id:
+          description: Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+          type: [string, 'null']
+          format: uuid
         external_ref_id:
           type: string
           format: uuid
@@ -10308,6 +10340,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        manufacturer_id:
+          description: Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+          type: [string, 'null']
+          format: uuid
         provider:
           type: string
           minLength: 1
@@ -13427,6 +13463,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        manufacturer_name:
+          type: string
+          description: Display label for the explicitly scoped manufacturer; identity uses manufacturer_id.
         conflict_id:
           type: string
           format: uuid
@@ -13475,13 +13514,17 @@ components:
           type: integer
           minimum: 1
         valid_from:
-          type: string
+          description: Null when the change ledger did not record engineering valid time; recorded time is not a substitute.
+          type: [string, "null"]
           format: date-time
         recorded_from:
           type: string
           format: date-time
         provenance:
-          $ref: "#/components/schemas/CmdbProvenanceRef"
+          description: Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence.
+          anyOf:
+            - $ref: "#/components/schemas/CmdbProvenanceRef"
+            - type: "null"
         changed_fields:
           type: array
           items:
@@ -15160,6 +15203,49 @@ components:
         next_cursor:
           type: [string, 'null']
       required: [cmdb_revision, items, has_more]
+    CmdbUnavailableSection:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum: [unavailable]
+          x-enum-varnames: [CmdbSectionUnavailable]
+        reason:
+          type: string
+        authority:
+          type: string
+      required: [state, reason, authority]
+    CmdbAsset360Sections:
+      type: object
+      additionalProperties: false
+      properties:
+        overview:
+          $ref: '#/components/schemas/CmdbAssetOverviewResponse'
+        hardware:
+          $ref: '#/components/schemas/CmdbHardwareItemListResponse'
+        interfaces:
+          $ref: '#/components/schemas/CmdbInterfaceListResponse'
+        ports:
+          $ref: '#/components/schemas/CmdbPortListResponse'
+        connections:
+          $ref: '#/components/schemas/CmdbConnectionListResponse'
+        placement:
+          $ref: '#/components/schemas/CmdbPlacementListResponse'
+        identity:
+          $ref: '#/components/schemas/CmdbExternalRefListResponse'
+        facts:
+          $ref: '#/components/schemas/CmdbAssetObservationPage'
+        history:
+          $ref: '#/components/schemas/CmdbCIHistoryResponse'
+        expectations:
+          $ref: '#/components/schemas/CmdbComponentExpectationListResponse'
+        baseline:
+          $ref: '#/components/schemas/CmdbUnavailableSection'
+        configuration_refs:
+          $ref: '#/components/schemas/CmdbUnavailableSection'
+        runtime_allocation:
+          $ref: '#/components/schemas/CmdbUnavailableSection'
   responses:
     Error400:
       description: Invalid request

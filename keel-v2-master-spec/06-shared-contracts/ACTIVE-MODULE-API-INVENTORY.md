@@ -345,3 +345,8 @@ POST /cmdb/revisions; GET /cmdb/revisions/{revisionId}; GET/PUT /cmdb/cables/{id
 ### CMDB 工作区读写补齐（2026-11-10）
 
 已落实 `cmdbBulkUpdateAssets` 与 `cmdbGetAssetOverview`。新增 `cmdbListRevisionAssets`：GET /api/v1/cmdb/revisions/{revisionId}/assets，按固定 Revision 读取精确资产版本/型号绑定/归属，携带 CmdbRevisionRef，当前授权与游标分页；不是 published Release 执行读取的替代接口。
+
+
+### CMDB 360 / shared identity enrichment delivery
+
+Implemented existing GET asset /360 and CI /history; extended observation reads with field_path/receipt known_at. Existing Observation -> identity candidate -> decision API supports device aliases on the original CI with manufacturer-scoped serial validation. No new Kickoff workflow. Future Release consumer projections remain a separate integration boundary; source receipts are not canonical acceptance.

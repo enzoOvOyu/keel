@@ -483,3 +483,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实浏览器通过批量选择→连续键入→部分成功→失败项重读编辑→成功、Asset360 未知/数量展示、固定版本资产与当前改名区分、URL 刷新、桌面/390px。测试使用独立库，不向开发业务库灌入数据。
 - 范围仍需诚实区分：本次不是 CMDB 全部验收。完整 /360 分区聚合、通用富化中的设备身份确认写入、完整固定版本消费者投影尚未完成；Kickoff 的 Agent/导入审核/发布与 Fabric 的 IP 分配按所属模块开发，不在 CMDB 内重复建设。
 - 已部署 keel-v2-dev-backend，8082 readiness database/logs/secrets/storage 全部 available；前端仍为 0.0.0.0:5174。Go vet 通过；隔离测试服务、数据库与会话文件已清理。用户已有未提交设计改动保留。
+
+
+### 2026-11-10 — Asset 360 与共用身份富化闭环
+
+- 实现既有 /360 与 /ci/{ciId}/history；360 在单个 repeatable-read 只读事务复用领域查询，返回类型化分区、截断状态和继续分页链接。未来配置/运行时分配/软件基线明确 unavailable。历史忠实显示变更记录；未记录的有效时间和来源保持 null，双时态事实通过原领域查询读取。
+- 历史与来源 Tab 支持真实变更、各类来源回执、证据渐进展开和分页；候选受理不冒充正式事实。复用原 ReviewIdentity Sheet 完成设备 identity.external_ref 审核，不建立单独 SN 产品。审核后原规划 CI 保持不变，身份立即刷新；planned 状态不自动改为 verified。
+- Schema 26：manufacturer-aware external_ref 排他规则与候选决策约束。同制造商/设备类别 SN 跨 provider 不得归属两个 CI；不同制造商允许相同 SN。更正保留有效/获知历史，直接数据库写入不能绕过约束。固定 Revision 的旧 NULL manufacturer 行哈希保持兼容。生成 Go/TS 契约及 SQL 类型。
+- 定向 Asset360、AssetIdentityEnrichment 集成及两条真实浏览器业务链通过；空库迁移 1–26、前端构建、生成漂移通过。没有重跑整个 GPU 模型。用户未提交设计改动保留。
+- 本阶段继续处理既有退役操作和 CMDB 固定版本读取缺口；不把未来 Kickoff Release/Fabric IP 策略/Provision 配置与真实消费者未开发等同于当前 CMDB 新增任务，也不宣称 CMDB 已整体完成。

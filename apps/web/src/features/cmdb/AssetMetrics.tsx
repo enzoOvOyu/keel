@@ -12,8 +12,8 @@ export function AssetMetrics({ id }: { id: string }) {
     queryKey: ["cmdb", ...scope, "asset-overview", id],
     queryFn: async () =>
       unwrap(
-        await api.GET("/cmdb/assets/{assetId}/overview", {
-          params: { path: { assetId: id } },
+        await api.GET("/cmdb/assets/{assetId}/360", {
+          params: { path: { assetId: id }, query: { sections: ["overview"] } },
         }),
       ),
     retry: false,
@@ -23,7 +23,8 @@ export function AssetMetrics({ id }: { id: string }) {
     return (
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
     );
-  const d = query.data;
+  const d = query.data.sections.overview;
+  if (!d) return null;
   return (
     <section aria-label={t("assetWork.summary")} className="space-y-2">
       <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-surface p-5 md:grid-cols-4">

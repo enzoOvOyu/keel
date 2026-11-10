@@ -26,7 +26,7 @@ func NormalizeIdentity(key contract.CmdbIdentityKey) (contract.CmdbIdentityKey, 
 			return key, ErrIdentityScope
 		}
 	}
-	for _, v := range []*uuid.UUID{key.ScopeCiId, key.ParentExternalRefId} {
+	for _, v := range []*uuid.UUID{key.ScopeCiId, key.ParentExternalRefId, key.ManufacturerId} {
 		if v != nil && *v == uuid.Nil {
 			return key, ErrIdentityScope
 		}

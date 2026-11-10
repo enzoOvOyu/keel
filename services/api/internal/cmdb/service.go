@@ -23,6 +23,8 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/assets/{assetId}/360":                                             s.asset360,
+		"GET /cmdb/ci/{ciId}/history":                                                s.ciHistory,
 		"GET /cmdb/revisions/{revisionId}/assets":                                    s.revisionAssets,
 		"GET /cmdb/assets/{assetId}/overview":                                        s.assetOverview,
 		"POST /cmdb/assets/bulk-update":                                              s.bulkUpdateAssets,

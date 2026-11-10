@@ -4961,78 +4961,14 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
         };
-        CmdbAsset360Response: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            asset_id?: string;
-            revision: number;
-            sections: {
-                [key: string]: unknown;
-            };
-            partial: boolean;
-            /** Format: date-time */
-            generated_at: string;
-        };
-        CmdbRelationship: {
-            /** @description Current authorized endpoint label; stable identity is from_ci_id. */
-            from_display_name?: string;
-            /** @description Current authorized endpoint label; stable identity is to_ci_id. */
-            to_display_name?: string;
-            /** Format: uuid */
-            relationship_id: string;
-            /** Format: uuid */
-            from_ci_id: string;
-            /** Format: uuid */
-            to_ci_id: string;
-            relationship_type: string;
-            direction: string;
-            attributes: {
-                [key: string]: unknown;
-            };
-            fact_state: components["schemas"]["CmdbFactState"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-        };
-        CmdbRelationshipListResponse: {
-            items: components["schemas"]["CmdbRelationship"][];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
-        CmdbSearchResponse: {
-            items: {
-                /** Format: uuid */
-                ci_id: string;
-                ci_type: string;
-                display_name: string;
-                matched_identifier_type?: string;
-                matched_identifier_value?: string;
-                scope?: string;
-            }[];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
-        CmdbCI: {
-            /** Format: uuid */
-            ci_id: string;
-            ci_type: string;
-            display_name: string;
-            /** Format: uuid */
-            tenant_id: string;
-            lifecycle_state: components["schemas"]["CmdbLifecycleState"];
-            revision: number;
-        };
-        CmdbCIResponse: {
-            data: components["schemas"]["CmdbCI"];
-        };
         /** @enum {string} */
         CmdbIdentifierType: "serial_number" | "asset_tag" | "service_tag" | "gpu_uuid" | "mig_uuid" | "mig_gi_id" | "mig_ci_id" | "dcgm_entity_id" | "pci_bdf" | "mac_address" | "ib_guid" | "ib_port_guid" | "redfish_id" | "k8s_uid" | "external_id" | "hostname";
         CmdbExternalRef: {
+            /**
+             * Format: uuid
+             * @description Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+             */
+            manufacturer_id?: string | null;
             /** Format: uuid */
             external_ref_id: string;
             /** Format: uuid */
@@ -5071,29 +5007,13 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        CmdbGPUIdentityReference: {
-            /** Format: uuid */
-            gpu_ci_id: string;
-            gpu_uuid: string | null;
-            host_ci_id: string | null;
-            model_revision_id: string | null;
-            external_refs: components["schemas"]["CmdbExternalRef"][];
-            relationships: components["schemas"]["CmdbRelationship"][];
-        };
-        CmdbIdentityLookupResponse: {
-            /** @enum {string} */
-            outcome: "MATCHED" | "CANDIDATE" | "CONFLICT" | "NEW_PLANNED" | "UNRESOLVED";
-            matched_ci: components["schemas"]["CmdbCI"] | null;
-            gpu: components["schemas"]["CmdbGPUIdentityReference"] | null;
-            candidates: components["schemas"]["CmdbCI"][];
-            conflict_id: string | null;
-            /** Format: date-time */
-            valid_at: string;
-            /** Format: date-time */
-            known_at: string;
-        };
         /** @description Normalized scoped key; conditional constraints in x-identity-rules are mandatory server-side and in database constraints. Epoch/generation is an opaque nonempty string, never ordered numerically across providers. */
         CmdbIdentityKey: {
+            /**
+             * Format: uuid
+             * @description Required when reconciling asset serial_number/service_tag. Manufacturer plus device category and tenant scopes serial identity across providers. Not applicable to component/runtime aliases.
+             */
+            manufacturer_id?: string | null;
             /** @description Source system or provider namespace, e.g. redfish, dcgm, nvml, kubernetes. */
             provider: string;
             provider_instance: string | null;
@@ -5105,52 +5025,6 @@ export interface components {
             generation: string | null;
             parent_external_ref_id: string | null;
         } & (unknown & unknown & unknown & unknown & unknown);
-        /** @enum {string} */
-        CmdbValueState: "VALUE" | "UNKNOWN" | "NOT_OBSERVED" | "EXPLICIT_CLEAR" | "SOURCE_UNAVAILABLE";
-        CmdbEngineeringFact: {
-            /** Format: uuid */
-            fact_id: string;
-            /** Format: uuid */
-            ci_id: string;
-            field_path: string;
-            value: unknown;
-            value_state: components["schemas"]["CmdbValueState"];
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-        } & unknown;
-        CmdbIdentityConflict: {
-            /** Format: uuid */
-            conflict_id: string;
-            candidates: components["schemas"]["CmdbCI"][];
-            identifier: components["schemas"]["CmdbIdentityKey"];
-            reason: string;
-            /** @enum {string} */
-            state: "open" | "resolved" | "rejected";
-            observations: components["schemas"]["CmdbEngineeringFact"][];
-            revision: number;
-        };
-        CmdbIdentityConflictListResponse: {
-            items: components["schemas"]["CmdbIdentityConflict"][];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
-        CmdbIdentityConflictDecision: {
-            /** @enum {string} */
-            decision: "same_ci" | "separate_ci" | "reject_candidate";
-            /** Format: uuid */
-            target_ci_id?: string;
-            reason: string;
-            evidence_refs: string[];
-        };
-        CmdbIdentityConflictResponse: {
-            data: components["schemas"]["CmdbIdentityConflict"];
-        };
         CmdbInventoryObservation: {
             /** @enum {string} */
             component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
@@ -5242,6 +5116,8 @@ export interface components {
         };
         /** @enum {string} */
         CmdbObservationField: "identity.external_ref" | "hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship" | "network.adjacency" | "network.interface_state" | "network.switch_software" | "software.installed" | "health.summary" | "runtime.allocation";
+        /** @enum {string} */
+        CmdbValueState: "VALUE" | "UNKNOWN" | "NOT_OBSERVED" | "EXPLICIT_CLEAR" | "SOURCE_UNAVAILABLE";
         CmdbObservationItem: {
             item_id: string;
             /** Format: uuid */
@@ -5257,6 +5133,233 @@ export interface components {
             clear_reason?: string;
             verification_evidence_ref?: string;
         } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
+        CmdbAssetObservation: {
+            inventory: components["schemas"]["CmdbInventoryObservation"] | null;
+            /** Format: uuid */
+            observation_id: string;
+            assertion: components["schemas"]["CmdbObservationItem"];
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            /** @enum {string} */
+            status: "candidate" | "historical" | "rejected" | "conflict";
+            error_code: string | null;
+            /** @enum {string} */
+            resolution: "pending" | "resolved" | "rejected";
+            conflict_id: string | null;
+            resolved_ci_id: string | null;
+            review_reason: string | null;
+        };
+        CmdbAssetObservationPage: {
+            items: components["schemas"]["CmdbAssetObservation"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbHistoryEntry: {
+            /** Format: uuid */
+            event_id: string;
+            /** Format: uuid */
+            ci_id: string;
+            event_type: string;
+            aggregate_revision: number;
+            /**
+             * Format: date-time
+             * @description Null when the change ledger did not record engineering valid time; recorded time is not a substitute.
+             */
+            valid_from: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            /** @description Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence. */
+            provenance: components["schemas"]["CmdbProvenanceRef"] | null;
+            changed_fields: string[];
+        };
+        CmdbCIHistoryResponse: {
+            items: components["schemas"]["CmdbHistoryEntry"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbComponentExpectationStatus: {
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            binding_id: string;
+            /** Format: uuid */
+            source_model_revision_id: string;
+            template_path: string;
+            component_type: string;
+            component_model_revision_id: string | null;
+            quantity: number;
+            realized_count: number;
+            unlinked_count: number;
+        };
+        CmdbComponentExpectationListResponse: {
+            items: components["schemas"]["CmdbComponentExpectationStatus"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbUnavailableSection: {
+            /** @enum {string} */
+            state: "unavailable";
+            reason: string;
+            authority: string;
+        };
+        CmdbAsset360Sections: {
+            overview?: components["schemas"]["CmdbAssetOverviewResponse"];
+            hardware?: components["schemas"]["CmdbHardwareItemListResponse"];
+            interfaces?: components["schemas"]["CmdbInterfaceListResponse"];
+            ports?: components["schemas"]["CmdbPortListResponse"];
+            connections?: components["schemas"]["CmdbConnectionListResponse"];
+            placement?: components["schemas"]["CmdbPlacementListResponse"];
+            identity?: components["schemas"]["CmdbExternalRefListResponse"];
+            facts?: components["schemas"]["CmdbAssetObservationPage"];
+            history?: components["schemas"]["CmdbCIHistoryResponse"];
+            expectations?: components["schemas"]["CmdbComponentExpectationListResponse"];
+            baseline?: components["schemas"]["CmdbUnavailableSection"];
+            configuration_refs?: components["schemas"]["CmdbUnavailableSection"];
+            runtime_allocation?: components["schemas"]["CmdbUnavailableSection"];
+        };
+        CmdbAsset360Response: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            asset_id?: string;
+            revision: number;
+            sections: components["schemas"]["CmdbAsset360Sections"];
+            /** @description Follow-up domain query URLs carrying the same time cut and cursor. No offset or silent truncation. */
+            section_links?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            valid_at?: string;
+            /** Format: date-time */
+            known_at?: string;
+            partial: boolean;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        CmdbRelationship: {
+            /** @description Current authorized endpoint label; stable identity is from_ci_id. */
+            from_display_name?: string;
+            /** @description Current authorized endpoint label; stable identity is to_ci_id. */
+            to_display_name?: string;
+            /** Format: uuid */
+            relationship_id: string;
+            /** Format: uuid */
+            from_ci_id: string;
+            /** Format: uuid */
+            to_ci_id: string;
+            relationship_type: string;
+            direction: string;
+            attributes: {
+                [key: string]: unknown;
+            };
+            fact_state: components["schemas"]["CmdbFactState"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbRelationshipListResponse: {
+            items: components["schemas"]["CmdbRelationship"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbSearchResponse: {
+            items: {
+                /** Format: uuid */
+                ci_id: string;
+                ci_type: string;
+                display_name: string;
+                matched_identifier_type?: string;
+                matched_identifier_value?: string;
+                scope?: string;
+            }[];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbCI: {
+            /** Format: uuid */
+            ci_id: string;
+            ci_type: string;
+            display_name: string;
+            /** Format: uuid */
+            tenant_id: string;
+            lifecycle_state: components["schemas"]["CmdbLifecycleState"];
+            revision: number;
+        };
+        CmdbCIResponse: {
+            data: components["schemas"]["CmdbCI"];
+        };
+        CmdbGPUIdentityReference: {
+            /** Format: uuid */
+            gpu_ci_id: string;
+            gpu_uuid: string | null;
+            host_ci_id: string | null;
+            model_revision_id: string | null;
+            external_refs: components["schemas"]["CmdbExternalRef"][];
+            relationships: components["schemas"]["CmdbRelationship"][];
+        };
+        CmdbIdentityLookupResponse: {
+            /** @enum {string} */
+            outcome: "MATCHED" | "CANDIDATE" | "CONFLICT" | "NEW_PLANNED" | "UNRESOLVED";
+            matched_ci: components["schemas"]["CmdbCI"] | null;
+            gpu: components["schemas"]["CmdbGPUIdentityReference"] | null;
+            candidates: components["schemas"]["CmdbCI"][];
+            conflict_id: string | null;
+            /** Format: date-time */
+            valid_at: string;
+            /** Format: date-time */
+            known_at: string;
+        };
+        CmdbEngineeringFact: {
+            /** Format: uuid */
+            fact_id: string;
+            /** Format: uuid */
+            ci_id: string;
+            field_path: string;
+            value: unknown;
+            value_state: components["schemas"]["CmdbValueState"];
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+        } & unknown;
+        CmdbIdentityConflict: {
+            /** @description Display label for the explicitly scoped manufacturer; identity uses manufacturer_id. */
+            manufacturer_name?: string;
+            /** Format: uuid */
+            conflict_id: string;
+            candidates: components["schemas"]["CmdbCI"][];
+            identifier: components["schemas"]["CmdbIdentityKey"];
+            reason: string;
+            /** @enum {string} */
+            state: "open" | "resolved" | "rejected";
+            observations: components["schemas"]["CmdbEngineeringFact"][];
+            revision: number;
+        };
+        CmdbIdentityConflictListResponse: {
+            items: components["schemas"]["CmdbIdentityConflict"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbIdentityConflictDecision: {
+            /** @enum {string} */
+            decision: "same_ci" | "separate_ci" | "reject_candidate";
+            /** Format: uuid */
+            target_ci_id?: string;
+            reason: string;
+            evidence_refs: string[];
+        };
+        CmdbIdentityConflictResponse: {
+            data: components["schemas"]["CmdbIdentityConflict"];
+        };
         /** @description Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes. */
         CmdbObservationBulkCreate: {
             source_system: components["schemas"]["CmdbObservationSource"];
@@ -5295,25 +5398,6 @@ export interface components {
             /** Format: uuid */
             batch_id: string;
             items: components["schemas"]["CmdbObservationResult"][];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
-        CmdbHistoryEntry: {
-            /** Format: uuid */
-            event_id: string;
-            /** Format: uuid */
-            ci_id: string;
-            event_type: string;
-            aggregate_revision: number;
-            /** Format: date-time */
-            valid_from: string;
-            /** Format: date-time */
-            recorded_from: string;
-            provenance: components["schemas"]["CmdbProvenanceRef"];
-            changed_fields: string[];
-        };
-        CmdbCIHistoryResponse: {
-            items: components["schemas"]["CmdbHistoryEntry"][];
             next_cursor: string | null;
             has_more: boolean;
         };
@@ -6693,7 +6777,7 @@ export interface components {
         };
         CmdbManualProducerCreate: {
             /** @description Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened. */
-            field_paths?: ("hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship")[];
+            field_paths?: ("hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship" | "identity.external_ref")[];
             /** Format: uuid */
             project_id: string;
             deployment_id: string | null;
@@ -6702,47 +6786,6 @@ export interface components {
         };
         CmdbObservationProducerResponse: {
             data: components["schemas"]["CmdbObservationProducer"];
-        };
-        CmdbAssetObservation: {
-            inventory: components["schemas"]["CmdbInventoryObservation"] | null;
-            /** Format: uuid */
-            observation_id: string;
-            assertion: components["schemas"]["CmdbObservationItem"];
-            provenance: components["schemas"]["CmdbProvenanceRef"];
-            /** @enum {string} */
-            status: "candidate" | "historical" | "rejected" | "conflict";
-            error_code: string | null;
-            /** @enum {string} */
-            resolution: "pending" | "resolved" | "rejected";
-            conflict_id: string | null;
-            resolved_ci_id: string | null;
-            review_reason: string | null;
-        };
-        CmdbAssetObservationPage: {
-            items: components["schemas"]["CmdbAssetObservation"][];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
-        CmdbComponentExpectationStatus: {
-            /** Format: uuid */
-            expectation_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            binding_id: string;
-            /** Format: uuid */
-            source_model_revision_id: string;
-            template_path: string;
-            component_type: string;
-            component_model_revision_id: string | null;
-            quantity: number;
-            realized_count: number;
-            unlinked_count: number;
-        };
-        CmdbComponentExpectationListResponse: {
-            items: components["schemas"]["CmdbComponentExpectationStatus"][];
-            has_more: boolean;
-            next_cursor: string | null;
         };
         CmdbComponentRealizationListResponse: {
             items: components["schemas"]["CmdbComponentRealization"][];
@@ -12232,6 +12275,8 @@ export interface operations {
     cmdbLookupIdentity: {
         parameters: {
             query: {
+                /** @description Manufacturer scope for device serial/service tag lookup. Omission retains ambiguity across manufacturers; never assume global serial uniqueness. */
+                manufacturer_id?: string;
                 identifier_type: components["schemas"]["CmdbIdentifierType"];
                 value: string;
                 scope_ci_id?: string | null;
@@ -13624,6 +13669,10 @@ export interface operations {
     cmdbListAssetObservations: {
         parameters: {
             query?: {
+                /** @description Defaults to hardware.inventory for compatibility. Use all to inspect all typed observation receipts; receipt status does not imply canonical acceptance. */
+                field_path?: string;
+                /** @description Receipt arrival cutoff, pinned by the cursor. Review resolution remains current and is not a historical fact projection. */
+                known_at?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
