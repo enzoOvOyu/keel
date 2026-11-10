@@ -211,3 +211,10 @@ Device identity uses the existing identity.external_ref Observation, candidate a
 ### 事务连接与查询性能实现（2026-11-10）
 
 事务中的权限查询复用传入 DBTX，避免有限池持有连接后再等待第二条连接。请求内可复用同权限范围集合；资产、项目、部署仍逐项校验，不跨请求缓存授权。资产列表使用根资产授权；搜索先解析匹配资产，最终结果继续应用租户/项目过滤。时间游标保持原协议，排序使用原生时间列。实测及限制见仓库 docs/CMDB-PERFORMANCE-BASELINE.json。
+
+
+### Planning batch and pinned engineering preparation (2026-11-10)
+
+Planning validation and creation share the existing single-asset constraints. Commit preloads project planning keys, locks keys in stable order, stages valid rows with COPY and inserts CI/Asset/pending access/version/event/outbox in sets. Receipt is transactional; successful targets are reauthorized before replay. Invalid items never create a CI. Validation success is limited to planning creation and is not scenario readiness. Published Release verification and trusted Kickoff source enrollment remain future service integrations, not caller-supplied bypass flags.
+
+Pinned engineering reads join typed period/member references, never current effective rows. List summaries are a separate page-bounded set query after the cursor page has been selected; no HTTP/detail request per row.

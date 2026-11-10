@@ -1,0 +1,45 @@
+{
+  "fixture": "synthetic: 8 GPU components + 2 ports + 2 interfaces per server; no model binding, cables, placements, or historical churn",
+  "environment": {
+    "cpu": "4",
+    "postgres": "PostgreSQL 17.6 (Debian 17.6-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "memory": "MemTotal:       16161468 kB"
+  },
+  "results": [
+    {
+      "assets": 1000,
+      "concurrency": 5,
+      "route": "assets",
+      "samples": 30,
+      "p50_ms": 142.5,
+      "p95_ms": 267.22,
+      "p99_ms": 317.56,
+      "errors": 0,
+      "requests_per_second": 28.01
+    },
+    {
+      "assets": 1000,
+      "concurrency": 20,
+      "route": "assets",
+      "samples": 40,
+      "p50_ms": 436.67,
+      "p95_ms": 542.0,
+      "p99_ms": 544.78,
+      "errors": 0,
+      "requests_per_second": 38.38
+    },
+    {
+      "assets": 1000,
+      "concurrency": 50,
+      "route": "assets",
+      "samples": 100,
+      "p50_ms": 1298.57,
+      "p95_ms": 1372.38,
+      "p99_ms": 1627.21,
+      "errors": 0,
+      "requests_per_second": 36.3
+    }
+  ],
+  "scope": "Focused post-change check for page-bounded engineering summaries; not a replacement for the previous 10k/50k baseline or a production SLO.",
+  "recorded_at": "2026-11-10"
+}

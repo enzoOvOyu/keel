@@ -527,3 +527,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 修正交付表述：具备开始 Kickoff 接入开发的基础，不等于 Phase 3/主 P0–P6 全退出。三消费者 CMDB 投影仍是 CMDB 自身待实现职责，不能全推给后续模块；IPAM 策略依用户要求延期。
 - OpenAPI 102 operation 对照 CMDB 注册匹配86、未注册16（资产关系1、消费者投影3、延期 IPAM12），不是完成百分比。五页工程摘要列/高级筛选/类型适用区、批量规划创建与规则结果仍有缺口。
 - 本轮只新增审查记录和此交接条目，无业务/API/schema 修改，无重复生成或测试；既有用户未提交设计变更保留。
+
+
+### 2026-11-10 — Kickoff 接入前置：批量规划、规则结果、工程快照与资产工作台
+
+- 新增 POST /cmdb/assets/validate、/bulk-create：显式授权 Project/Deployment，Tenant 取会话；1–200 项，稳定 item_id/planned_asset_key，复用单资产规划规则；预检与持锁提交共用判断。COPY staging + 集合插入 CI/Asset/创建者待关联/AssetVersion/事件/Outbox，回执同事务；合法项保留、非法项逐项返回，重放重新授权；同项目规划键跨批次不重复建 CI。不自动关联项目，不接受 AI 自报已核实身份或伪装 source。当前仍接受经授权人工规划来源；可信 Kickoff producer enrollment 待所属模块接入。
+- 返回版本化规划创建规则结果（item/rule/field/status/severity/evidence/blocks_scenario）；这是规划创建校验，不是完整场景 readiness/所有 CMDB 规则引擎。已有型号/位置等领域规则仍保持原专用结果。
+- 实现既有 GET /cmdb/assets/{assetId}/relationships，复用 CI 关系领域查询并检查 Asset 身份。新增 GET /cmdb/revisions/{revisionId}/engineering，支持 components/realizations/slots/interfaces/ports/placements/cables/connections/relationships/expected_components；配合已有 assets/model-revisions/external-refs 固定读取供工程编制。只查 manifest 引用的 typed history；分页固定 revision/hash/section/limit，后续更正不混入。relationships 当前聚合已捕获的 component_of、PCIe/NVLink、connected_to、mounted_at，不冒称覆盖所有未来关系。
+- Schema 29：revision_member 保存组件快照展示名并纳入新捕获的内容哈希；历史无展示名的组件分区返回 SNAPSHOT_SECTION_UNAVAILABLE，不用当前名称伪造历史，也不改写旧快照。原有快照入口不受影响。
+- 资产清单新增型号/配置、SN 与独立核实状态、登记/预期组件数、带事实层的 Rack/U；摘要只补当前页一次集合查询。型号/生命周期/事实/机柜筛选与 URL 恢复、固定身份列；非服务器类型硬件区开放。型号选择复用现有目录组件，unknown 不冒充零或已验收。
+- 定向 PlanningBatch/PinnedEngineering/PinnedCMDBRevision 通过：部分成功、200 项 COPY、幂等、跨批次去重、越权、事务 Outbox、组件改名/端口更正后固定读取、分页绑定。真实浏览器通过新增列、空结果、筛选刷新、Switch 硬件、390px。Go vet、实际 Go/TS 生成与漂移、生产构建、目标 ESLint 通过（既有 TanStack/compiler 与 bundle 提示保留）。空库迁移 1–29 通过。
+- 当前页摘要变更后的定向 1k/5、20、50 并发列表实测无错误，P95 0.27/0.54/1.37s；详见 docs/CMDB-KICKOFF-PREPARATION-PERFORMANCE.json。不把前一版本 10k/50k 指标当本次新查询已重新测过，不重复全量压力测试。
+- **尚未全部关闭 review gap**：G01 的三正式 Release 绑定消费者投影仍未实现；当前工程编制 endpoint 不是它的替代品。Release 权威查询服务尚未开发，不允许绕过发布验证或静默 latest。G08 仅关闭规划创建规则结果部分，未做全领域规则结果统一；G04/G05 部分补齐；IPAM 按用户要求延期。此状态必须继续保留，不宣称全部影响 Kickoff 发布的缺口已完成。

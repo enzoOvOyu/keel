@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -386,6 +387,101 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		t.Fatal("expected structure created physical CIs or duplicated on replay")
 	}
 
+	t.Run("PlanningBatch", func(t *testing.T) {
+		a := map[string]any{}
+		for k, v := range body {
+			a[k] = v
+		}
+		a["planned_asset_key"] = "planning-batch-one"
+		bad := map[string]any{}
+		for k, v := range a {
+			bad[k] = v
+		}
+		bad["display_name"] = ""
+		bad["planned_asset_key"] = "planning-batch-bad"
+		input := map[string]any{"project_id": pr, "items": []any{map[string]any{"item_id": "row-1", "asset": a}, map[string]any{"item_id": "row-2", "asset": bad}}}
+		check := call(owner, "POST", "/cmdb/assets/validate", input, "", 0, 200)
+		if check["valid_count"] != float64(1) || check["invalid_count"] != float64(1) {
+			t.Fatal(check)
+		}
+		out := call(owner, "POST", "/cmdb/assets/bulk-create", input, "planning-batch", 0, 200)
+		result := out["result"].(map[string]any)
+		if result["succeeded_count"] != float64(1) || result["failed_count"] != float64(1) {
+			t.Fatal(out)
+		}
+		again := call(owner, "POST", "/cmdb/assets/bulk-create", input, "planning-batch", 0, 200)
+		if !reflect.DeepEqual(out, again) {
+			t.Fatal("batch replay changed", again)
+		}
+		duplicate := call(owner, "POST", "/cmdb/assets/bulk-create", input, "planning-batch-new-key", 0, 200)["result"].(map[string]any)
+		if duplicate["succeeded_count"] != float64(0) {
+			t.Fatal("new key duplicated stable planning asset")
+		}
+		aid := result["items"].([]any)[0].(map[string]any)["result_ref"].(string)
+		call(peer, "GET", "/cmdb/assets/"+aid, nil, "", 0, 404)
+		call(owner, "GET", "/cmdb/assets/"+aid+"/relationships", nil, "", 0, 200)
+		call(foreign, "POST", "/cmdb/assets/bulk-create", input, "planning-foreign", 0, 403)
+		many := []any{}
+		for i := 0; i < 200; i++ {
+			v := map[string]any{}
+			for k, val := range body {
+				v[k] = val
+			}
+			v["planned_asset_key"] = fmt.Sprintf("planning-copy-%d", i)
+			many = append(many, map[string]any{"item_id": fmt.Sprint(i), "asset": v})
+		}
+		large := call(owner, "POST", "/cmdb/assets/bulk-create", map[string]any{"project_id": pr, "items": many}, "planning-copy", 0, 200)["result"].(map[string]any)
+		if large["succeeded_count"] != float64(200) {
+			t.Fatal("COPY batch did not complete", large)
+		}
+
+		var n int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1`, aid).Scan(&n); e != nil || n != 1 {
+			t.Fatal("outbox mismatch", n, e)
+		}
+	})
+	t.Run("PinnedEngineering", func(t *testing.T) {
+		host := call(owner, "POST", "/cmdb/assets", body, "engineering-host", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+		call(owner, "POST", "/cmdb/ci/"+host+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "engineering-assign", 0, 201)
+		prov, _ := json.Marshal(body["provenance"])
+		for i := 0; i < 2; i++ {
+			gpu := uuid.New()
+			exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$2,'gpu','Original GPU')`, gpu, tenant)
+			exec(`INSERT INTO cmdb.hardware_component(tenant_id,ci_id,component_type) VALUES($1,$2,'gpu')`, tenant, gpu)
+			exec(`INSERT INTO cmdb.hardware_component_period(period_id,tenant_id,ci_id,root_asset_id,parent_ci_id,fact_state,provenance,valid_from) VALUES($1,$2,$3,$4,$4,'observed',$5,now())`, uuid.New(), tenant, gpu, host, prov)
+		}
+		endpoint := map[string]any{"name": "Original port", "port_kind": "ethernet", "supported_speed_bps": []int64{100000000000}, "fact_state": "planned", "valid_from": time.Now().UTC(), "evidence_ref": "plan:port"}
+		root := call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
+		port := call(owner, "POST", "/cmdb/assets/"+host+"/ports", endpoint, "pinned-port", root["revision"], 201)["data"].(map[string]any)["ci_id"].(string)
+		manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{host}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"engineering-test"}}, "engineering-capture", 0, 201)["data"].(map[string]any)
+		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		for section := range revisionEngineeringQueries {
+			call(owner, "GET", "/cmdb/revisions/"+rid+"/engineering?section="+section, nil, "", 0, 200)
+		}
+		portPath := "/cmdb/revisions/" + rid + "/engineering?section=ports"
+		portsBefore := call(owner, "GET", portPath, nil, "", 0, 200)
+		root = call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
+		endpoint["name"] = "Changed port"
+		endpoint["valid_from"] = time.Now().UTC()
+		call(owner, "PUT", "/cmdb/assets/"+host+"/ports/"+port, endpoint, "pinned-port-change", root["revision"], 200)
+		if after := call(owner, "GET", portPath, nil, "", 0, 200); !reflect.DeepEqual(portsBefore, after) {
+			t.Fatal("later port period changed captured facts", after)
+		}
+		path := "/cmdb/revisions/" + rid + "/engineering?section=components&limit=1"
+		first := call(owner, "GET", path, nil, "", 0, 200)
+		if first["has_more"] != true {
+			t.Fatal("missing component paging", first)
+		}
+		exec(`UPDATE cmdb.ci SET display_name='Changed GPU' WHERE tenant_id=$1 AND ci_id IN(SELECT ci_id FROM cmdb.hardware_component_period WHERE root_asset_id=$2)`, tenant, host)
+		after := call(owner, "GET", path, nil, "", 0, 200)
+		if !reflect.DeepEqual(first, after) {
+			t.Fatal("mutable label leaked into snapshot")
+		}
+		next := first["next_cursor"].(string)
+		call(owner, "GET", path+"&cursor="+url.QueryEscape(next), nil, "", 0, 200)
+		call(owner, "GET", "/cmdb/revisions/"+rid+"/engineering?section=ports&limit=1&cursor="+url.QueryEscape(next), nil, "", 0, 409)
+		call(foreign, "GET", path, nil, "", 0, 404)
+	})
 	t.Run("AssetWorkbench", func(t *testing.T) {
 		ids := []string{}
 		for i := 0; i < 3; i++ {

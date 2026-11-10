@@ -1,3 +1,6 @@
+import { ModelCatalog } from "./Catalog";
+import "./asset-workbench-i18n";
+import { AssetPicker } from "./RelationshipControls";
 import { AssetBatchEdit } from "./AssetBatchEdit";
 import "./bulk-i18n";
 import { ModelBinding } from "./ModelBinding";
@@ -52,7 +55,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@keel/ui/components/sheet";
-import { ErrorNotice, DateValue } from "../admin/common";
+import { ErrorNotice, DateValue, CopyValue } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { assetTypes, type Asset } from "./api";
@@ -65,6 +68,8 @@ export function Assets() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [create, setCreate] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [filterModel, setFilterModel] = useState(false);
   const [batchEdit, setBatchEdit] = useState<Asset[]>();
   const [batchRetire, setBatchRetire] = useState<Asset[]>();
   const [batchAssign, setBatchAssign] = useState<Asset[]>();
@@ -138,6 +143,10 @@ export function Assets() {
               q: queryText || undefined,
               asset_type: type || undefined,
               model_id: params.get("model_id") || undefined,
+              manufacturer_id: params.get("manufacturer_id") || undefined,
+              rack_id: params.get("rack_id") || undefined,
+              fact_state: (params.get("fact_state") || undefined) as
+                Asset["fact_state"] | undefined,
               lifecycle_state: state || undefined,
               sort,
               order: sort === "updated_at" ? "desc" : "asc",
@@ -198,6 +207,81 @@ export function Assets() {
             defaultValue: row.original.asset_type,
           })}
         </span>
+      ),
+    },
+    {
+      id: "model",
+      header: t("assetWork.model"),
+      cell: ({ row }) => (
+        <div className="max-w-52 whitespace-normal">
+          <div>{row.original.model_name || t("assetWork.unknown")}</div>
+          <div className="text-xs text-muted-foreground">
+            {row.original.variant_name}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "serial",
+      header: t("assetWork.serial"),
+      cell: ({ row }) => (
+        <div onClick={(e) => e.stopPropagation()}>
+          {row.original.primary_serial ? (
+            <CopyValue value={row.original.primary_serial} />
+          ) : (
+            t("assetWork.unknown")
+          )}
+          <div className="mt-1 text-xs text-muted-foreground">
+            {t(
+              "assetWork.identity_" +
+                (row.original.identity_status || "unknown"),
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "components",
+      header: t("assetWork.composition"),
+      cell: ({ row }) =>
+        [
+          "server",
+          "compute_tray",
+          "rack_scale_system",
+          "switch",
+          "storage_appliance",
+        ].includes(row.original.asset_type) ? (
+          <span className="text-xs">
+            {t("assetWork.registeredExpected", {
+              registered:
+                row.original.registered_component_count ??
+                t("assetWork.unknown"),
+              expected:
+                row.original.expected_component_count ?? t("assetWork.unknown"),
+            })}
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      id: "location",
+      header: t("assetWork.location"),
+      cell: ({ row }) => (
+        <div className="space-y-1 text-xs">
+          {row.original.locations?.length
+            ? row.original.locations.map((p) => (
+                <div key={p.rack_id + p.fact_state}>
+                  {p.rack_name} · U{p.u_start} ·{" "}
+                  {t(
+                    p.fact_state === "observed"
+                      ? "cm.observedFact"
+                      : "cm." + p.fact_state,
+                  )}
+                </div>
+              ))
+            : t("assetWork.unknown")}
+        </div>
       ),
     },
     {
@@ -356,7 +440,19 @@ export function Assets() {
                 <SelectItem value="updated_at">{t("cm.recent")}</SelectItem>
               </SelectContent>
             </Select>
-            {(queryText || type || state) && (
+            <Button
+              variant="outline"
+              onClick={() => setAdvanced(!advanced)}
+              aria-expanded={advanced}
+            >
+              {t("assetWork.filters")}
+            </Button>
+            {(queryText ||
+              type ||
+              state ||
+              params.get("rack_id") ||
+              params.get("fact_state") ||
+              params.get("model_id")) && (
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -368,6 +464,114 @@ export function Assets() {
               </Button>
             )}
           </div>
+          <Sheet open={filterModel} onOpenChange={setFilterModel}>
+            <SheetContent className="w-full overflow-y-auto sm:max-w-5xl">
+              <SheetHeader>
+                <SheetTitle>{t("assetWork.modelFilter")}</SheetTitle>
+                <SheetDescription>
+                  {t("assetWork.modelFilterHelp")}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="p-4">
+                <ModelCatalog
+                  onSelect={(m) => {
+                    update("model_id", m.model_id);
+                    setFilterModel(false);
+                  }}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+          {advanced && (
+            <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-2">
+                <label className="text-sm">{t("assetWork.model")}</label>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setFilterModel(true)}
+                  >
+                    {t(
+                      params.get("model_id")
+                        ? "assetWork.modelSelected"
+                        : "assetWork.modelFilter",
+                    )}
+                  </Button>
+                  {params.get("model_id") && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => update("model_id", "")}
+                    >
+                      {t("cm.clear")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm">{t("cm.lifecycle")}</label>
+                <Select
+                  value={state || "all"}
+                  onValueChange={(v) =>
+                    update("lifecycle_state", v === "all" ? "" : v)
+                  }
+                >
+                  <SelectTrigger aria-label={t("cm.lifecycle")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("assetWork.all")}</SelectItem>
+                    {[
+                      "planned",
+                      "ordered",
+                      "received",
+                      "inventoried",
+                      "installed",
+                      "commissioned",
+                      "operational",
+                      "maintenance",
+                      "retired",
+                      "replaced",
+                    ].map((v) => (
+                      <SelectItem value={v} key={v}>
+                        {t("cm." + v, { defaultValue: v })}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm">{t("cm.fact")}</label>
+                <Select
+                  value={params.get("fact_state") || "all"}
+                  onValueChange={(v) =>
+                    update("fact_state", v === "all" ? "" : v)
+                  }
+                >
+                  <SelectTrigger aria-label={t("cm.fact")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("assetWork.all")}</SelectItem>
+                    {["planned", "expected", "observed", "verified"].map(
+                      (v) => (
+                        <SelectItem value={v} key={v}>
+                          {t(v === "observed" ? "cm.observedFact" : "cm." + v)}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm">{t("assetWork.location")}</label>
+                <AssetPicker
+                  value={params.get("rack_id") || ""}
+                  onChange={(v) => update("rack_id", v)}
+                  assetType="rack"
+                />
+              </div>
+            </div>
+          )}
           <ErrorNotice error={query.error} retry={() => void query.refetch()} />
           {chosen.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-surface p-3">
@@ -490,7 +694,7 @@ export function Assets() {
                       {g.headers.map((h) => (
                         <TableHead
                           key={h.id}
-                          className="h-11 whitespace-nowrap bg-muted/40 text-xs first:sticky first:left-0 first:z-10 first:bg-surface"
+                          className="h-11 whitespace-nowrap bg-muted/40 text-xs first:sticky first:left-0 first:z-10 first:bg-surface [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface"
                         >
                           {flexRender(
                             h.column.columnDef.header,
@@ -511,7 +715,7 @@ export function Assets() {
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
-                          className="whitespace-nowrap py-2.5 text-[13px] first:sticky first:left-0 first:z-10 first:bg-surface"
+                          className="whitespace-nowrap py-2.5 text-[13px] first:sticky first:left-0 first:z-10 first:bg-surface [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface"
                         >
                           {flexRender(
                             cell.column.columnDef.cell,

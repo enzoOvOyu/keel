@@ -365,3 +365,11 @@ POST asset /retire records an immutable reason and effective time with If-Match 
 ### Asset workbench bulk commands
 
 POST /cmdb/assets/retire/bulk and /project-assignments/bulk accept 1–200 asset_id/revision items and return CmdbBulkResult. Both reuse the single-item Domain Service rules. Authorize every source asset and destination scope before mutation/replay; sorted locks, per-item savepoints and transactional idempotency preserve successes. Assignment consumes creator pending access only on success; no automatic transfer or identity/lifecycle promotion.
+
+
+### Kickoff authoring preparation operations (2026-11-10)
+
+- POST `/api/v1/cmdb/assets/validate` and `/bulk-create` take `CmdbPlanningBatch`: authorized project/deployment, 1–200 stable item IDs and planned asset keys, typed existing AssetCreate fields. Validation is advisory; commit reruns it under planning-key locks. Response carries versioned creation-rule results and per-item commit results. Same-key replay returns the stored receipt after reauthorization; a different batch cannot silently reuse/merge another planned asset. Creation preserves creator-pending access; temporal assignment remains explicit. Manual planning evidence only until trusted Kickoff source enrollment is implemented.
+- GET `/api/v1/cmdb/assets/{assetId}/relationships` uses the same authorized typed relationship query as the CI endpoint.
+- GET `/api/v1/cmdb/revisions/{revisionId}/engineering` exposes pinned typed components, realizations, slots, interfaces, ports, placements, cables, connections, supported relationships and expected-component status. This is an authoring read, not a substitute for the three Release-bound consumer operations. The latter still require Kickoff published Release verification. Components in older manifests without captured labels fail explicitly instead of reading mutable names.
+- Asset list optional summaries include model/configuration names, non-ambiguous current SN/verification state, registered/expected counts and authorized placement facts. Missing model means expected quantity unknown. These live summaries are not silently attached to fixed historical asset responses.

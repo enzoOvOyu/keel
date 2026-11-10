@@ -355,6 +355,13 @@ export function AssetDetail() {
                           "server",
                           "compute_tray",
                           "rack_scale_system",
+                          "switch",
+                          "storage_appliance",
+                          "router",
+                          "switch_tray",
+                          "pdu",
+                          "ups",
+                          "power_shelf",
                         ].includes(a.asset_type)
                       ? "hardware"
                       : "identity"
@@ -372,9 +379,18 @@ export function AssetDetail() {
                 className="max-w-full justify-start overflow-x-auto [&_[data-slot=tabs-trigger]]:flex-none"
               >
                 <TabsTrigger value="identity">{t("cm.identity")}</TabsTrigger>
-                {["server", "compute_tray", "rack_scale_system"].includes(
-                  a.asset_type,
-                ) && (
+                {[
+                  "server",
+                  "compute_tray",
+                  "rack_scale_system",
+                  "switch",
+                  "storage_appliance",
+                  "router",
+                  "switch_tray",
+                  "pdu",
+                  "ups",
+                  "power_shelf",
+                ].includes(a.asset_type) && (
                   <TabsTrigger value="hardware">
                     {t("hw.inventory")}
                   </TabsTrigger>
@@ -613,9 +629,18 @@ export function AssetDetail() {
                   )}
                 </section>
               </TabsContent>
-              {["server", "compute_tray", "rack_scale_system"].includes(
-                a.asset_type,
-              ) && (
+              {[
+                "server",
+                "compute_tray",
+                "rack_scale_system",
+                "switch",
+                "storage_appliance",
+                "router",
+                "switch_tray",
+                "pdu",
+                "ups",
+                "power_shelf",
+              ].includes(a.asset_type) && (
                 <TabsContent value="hardware">
                   <HardwareInventory key={a.asset_id} assetId={a.asset_id} />
                 </TabsContent>

@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/cmdb/revisions/{revisionId}/engineering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取固定工程事实 / Read pinned engineering facts
+         * @description Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+         */
+        get: operations["cmdbGetRevisionEngineering"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 规划资产批次 / Planning asset batch validate
+         * @description Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+         */
+        post: operations["cmdbValidatePlanningAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/bulk-create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 规划资产批次 / Planning asset batch bulk-create
+         * @description Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+         */
+        post: operations["cmdbBulkCreatePlanningAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cmdb/assets/project-assignments/bulk": {
         parameters: {
             query?: never;
@@ -3461,40 +3521,375 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CmdbBulkAssignmentCreate: {
+        CmdbRevisionRef: {
             /** Format: uuid */
-            project_id: string;
+            revision_id: string;
+            revision: number;
+            schema_version: string;
+            snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @enum {string} */
+        CmdbObservationSource: "kickoff" | "fabric" | "provision" | "redfish" | "dcgm" | "nvml" | "lldp" | "manual" | "kubernetes" | "slurm" | "procurement";
+        CmdbProvenanceRef: {
+            source_system: components["schemas"]["CmdbObservationSource"];
+            source_object_id?: string;
+            source_revision_id: string;
+            collector_id?: string;
+            collector_version?: string;
+            evidence_ref: string;
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: date-time */
+            received_at: string;
             /** Format: uuid */
-            deployment_id?: string;
+            authority_policy_revision: string;
+        };
+        CmdbHardwareComponent: {
+            parent_display_name?: string;
+            slot_name?: string | null;
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            component_id: string;
+            /** Format: uuid */
+            parent_ci_id: string;
+            /** @enum {string} */
+            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
+            display_name: string;
+            model_revision_id: string | null;
+            slot_id: string | null;
+            /** @enum {string} */
+            fact_state: "observed" | "verified";
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbRevisionComponentsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "components";
+            items: components["schemas"]["CmdbHardwareComponent"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        /** @enum {string} */
+        CmdbFactState: "planned" | "expected" | "observed" | "verified";
+        CmdbComponentRealization: {
+            /** @description Authorized human-readable component name; identity remains component_id. */
+            component_display_name?: string;
+            /** Format: uuid */
+            realization_id: string;
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            component_id: string;
             /** Format: date-time */
             valid_from: string;
-            reason?: string;
-            items: {
-                /** Format: uuid */
-                asset_id: string;
-                revision: number;
-            }[];
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
-        CmdbBulkItemResult: {
-            item_id: string;
-            /** @enum {string} */
-            status: "accepted" | "succeeded" | "failed" | "conflict" | "skipped";
-            error_code?: string | null;
-            message?: string | null;
-            conflict_refs?: string[];
-            /** Format: uuid */
-            result_ref?: string | null;
-        };
-        CmdbBulkResult: {
-            /** Format: uuid */
-            batch_id: string;
-            accepted_count: number;
-            succeeded_count: number;
-            failed_count: number;
-            items: components["schemas"]["CmdbBulkItemResult"][];
-            next_cursor?: string | null;
+        CmdbRevisionRealizationsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "realizations";
+            items: components["schemas"]["CmdbComponentRealization"][];
             has_more: boolean;
+            next_cursor: string | null;
         };
+        CmdbInterface: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            interface_id: string;
+            /** Format: uuid */
+            owner_asset_id: string;
+            component_id: string | null;
+            name: string;
+            interface_kind: string;
+            network_purpose: string;
+            mac_address: string | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            recorded_to?: string | null;
+            component_display_name?: string | null;
+            port_name?: string | null;
+            port_id?: string | null;
+        };
+        CmdbRevisionInterfacesPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "interfaces";
+            items: components["schemas"]["CmdbInterface"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPort: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            port_id: string;
+            /** Format: uuid */
+            owner_asset_id: string;
+            component_id: string | null;
+            name: string;
+            port_kind: string;
+            supported_speed_bps: number[];
+            configured_speed_bps: number | null;
+            oper_speed_bps: number | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            recorded_to?: string | null;
+            component_display_name?: string | null;
+            ib_port_guid?: string | null;
+        };
+        CmdbRevisionPortsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "ports";
+            items: components["schemas"]["CmdbPort"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPlacement: {
+            /** Format: uuid */
+            placement_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            rack_id: string;
+            u_start: number;
+            u_height: number;
+            /** @enum {string} */
+            mounting_face: "front" | "rear" | "both";
+            fact_state: components["schemas"]["CmdbFactState"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            revision: number;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            asset_name?: string;
+            rack_name?: string;
+            /** Format: uuid */
+            rack_model_revision_id?: string;
+            asset_model_revision_id?: string | null;
+            rack_height_u?: number;
+            height_exception_reason?: string | null;
+            /** @constant */
+            dimension_evaluation?: "not_evaluable";
+            /** @constant */
+            u_validation?: "passed";
+        };
+        CmdbRevisionPlacementsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "placements";
+            items: components["schemas"]["CmdbPlacement"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbCable: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            cable_id: string;
+            part_number?: string | null;
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            /** Format: date-time */
+            recorded_to?: string | null;
+            cable_type: string;
+            media_type: string;
+            connector_a_type: string;
+            connector_b_type: string;
+            length_mm: number | null;
+            rated_speed_bps: number | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbRevisionCablesPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "cables";
+            items: components["schemas"]["CmdbCable"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbConnection: {
+            /** Format: uuid */
+            connection_id: string;
+            /** Format: uuid */
+            endpoint_a_id: string;
+            /** Format: uuid */
+            endpoint_b_id: string;
+            cable_id: string | null;
+            connection_kind: string;
+            fact_state: components["schemas"]["CmdbFactState"];
+            /** @enum {string} */
+            verification_state: "unverified" | "verified" | "rejected";
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            revision: number;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            endpoint_a_name?: string;
+            endpoint_b_name?: string;
+            asset_a_name?: string;
+            asset_b_name?: string;
+            /** Format: uuid */
+            owner_asset_a_id?: string;
+            /** Format: uuid */
+            owner_asset_b_id?: string;
+            /** Format: uuid */
+            physical_port_a_id?: string;
+            /** Format: uuid */
+            physical_port_b_id?: string;
+        };
+        CmdbRevisionConnectionsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "connections";
+            items: components["schemas"]["CmdbConnection"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbRelationship: {
+            /** @description Current authorized endpoint label; stable identity is from_ci_id. */
+            from_display_name?: string;
+            /** @description Current authorized endpoint label; stable identity is to_ci_id. */
+            to_display_name?: string;
+            /** Format: uuid */
+            relationship_id: string;
+            /** Format: uuid */
+            from_ci_id: string;
+            /** Format: uuid */
+            to_ci_id: string;
+            relationship_type: string;
+            direction: string;
+            attributes: {
+                [key: string]: unknown;
+            };
+            fact_state: components["schemas"]["CmdbFactState"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbRevisionRelationshipsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "relationships";
+            items: components["schemas"]["CmdbRelationship"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbComponentExpectationStatus: {
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            binding_id: string;
+            /** Format: uuid */
+            source_model_revision_id: string;
+            template_path: string;
+            component_type: string;
+            component_model_revision_id: string | null;
+            quantity: number;
+            realized_count: number;
+            unlinked_count: number;
+        };
+        CmdbRevisionExpectedComponentsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "expected_components";
+            items: components["schemas"]["CmdbComponentExpectationStatus"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbPhysicalSlot: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            parent_asset_id: string;
+            /** Format: uuid */
+            parent_ci_id: string;
+            slot_name: string;
+            slot_type: string;
+            position: string;
+            supported_component_types: string[];
+            /** @constant */
+            capacity: 1;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbRevisionSlotsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "slots";
+            items: components["schemas"]["CmdbPhysicalSlot"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"];
         CmdbIPAMConflict: {
             code: string;
             message: string;
@@ -3533,6 +3928,99 @@ export interface components {
             details: components["schemas"]["CmdbErrorDetails"];
             request_id: string;
         };
+        /** @enum {string} */
+        CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
+        /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
+        CmdbAssetCreate: {
+            display_name: string;
+            asset_type: string;
+            device_subtype?: string;
+            lifecycle_state?: components["schemas"]["CmdbLifecycleState"];
+            planned_asset_key?: string;
+            /** Format: uuid */
+            manufacturer_id?: string;
+            /** Format: uuid */
+            model_id?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            serial_number?: string;
+            attributes?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            fact_state: "planned";
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        /** @description Explicit authorized engineering scope; tenant comes from session. Each asset requires a stable planned_asset_key. Creates creator-pending assets; assignment remains an explicit temporal command. Manual approved evidence only until trusted Kickoff source enrollment exists. */
+        CmdbPlanningBatch: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            items: {
+                item_id: string;
+                asset: components["schemas"]["CmdbAssetCreate"];
+            }[];
+        };
+        CmdbPlanningRuleResult: {
+            item_id: string;
+            rule_id: string;
+            /** @constant */
+            entity_type: "asset";
+            field_path: string;
+            /** @enum {string} */
+            severity: "error" | "info";
+            /** @enum {string} */
+            status: "pass" | "fail";
+            message: string;
+            evidence_refs: string[];
+            blocks_scenario: ("topology" | "fabric" | "provisioning")[];
+        };
+        /** @description Planning creation rules only; pass is not scenario readiness or permission to publish. Advisory until bulk commit reruns validation under locks. */
+        CmdbPlanningValidation: {
+            rule_revision: string;
+            valid_count: number;
+            invalid_count: number;
+            results: components["schemas"]["CmdbPlanningRuleResult"][];
+        };
+        CmdbBulkItemResult: {
+            item_id: string;
+            /** @enum {string} */
+            status: "accepted" | "succeeded" | "failed" | "conflict" | "skipped";
+            error_code?: string | null;
+            message?: string | null;
+            conflict_refs?: string[];
+            /** Format: uuid */
+            result_ref?: string | null;
+        };
+        CmdbBulkResult: {
+            /** Format: uuid */
+            batch_id: string;
+            accepted_count: number;
+            succeeded_count: number;
+            failed_count: number;
+            items: components["schemas"]["CmdbBulkItemResult"][];
+            next_cursor?: string | null;
+            has_more: boolean;
+        };
+        CmdbPlanningBatchResult: {
+            result: components["schemas"]["CmdbBulkResult"];
+            validation: components["schemas"]["CmdbPlanningValidation"];
+        };
+        CmdbBulkAssignmentCreate: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            /** Format: date-time */
+            valid_from: string;
+            reason?: string;
+            items: {
+                /** Format: uuid */
+                asset_id: string;
+                revision: number;
+            }[];
+        };
         CmdbBulkRetirementCreate: {
             reason: string;
             items: {
@@ -3540,15 +4028,6 @@ export interface components {
                 asset_id: string;
                 revision: number;
             }[];
-        };
-        CmdbRevisionRef: {
-            /** Format: uuid */
-            revision_id: string;
-            revision: number;
-            schema_version: string;
-            snapshot_hash: string;
-            /** Format: date-time */
-            created_at: string;
         };
         /** @enum {string} */
         CmdbIdentifierType: "serial_number" | "asset_tag" | "service_tag" | "gpu_uuid" | "mig_uuid" | "mig_gi_id" | "mig_ci_id" | "dcgm_entity_id" | "pci_bdf" | "mac_address" | "ib_guid" | "ib_port_guid" | "redfish_id" | "k8s_uid" | "external_id" | "hostname";
@@ -4555,27 +5034,24 @@ export interface components {
             /** Format: uuid */
             deployment_id: string | null;
         };
-        /** @enum {string} */
-        CmdbFactState: "planned" | "expected" | "observed" | "verified";
-        /** @enum {string} */
-        CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
-        /** @enum {string} */
-        CmdbObservationSource: "kickoff" | "fabric" | "provision" | "redfish" | "dcgm" | "nvml" | "lldp" | "manual" | "kubernetes" | "slurm" | "procurement";
-        CmdbProvenanceRef: {
-            source_system: components["schemas"]["CmdbObservationSource"];
-            source_object_id?: string;
-            source_revision_id: string;
-            collector_id?: string;
-            collector_version?: string;
-            evidence_ref: string;
-            /** Format: date-time */
-            observed_at: string;
-            /** Format: date-time */
-            received_at: string;
-            /** Format: uuid */
-            authority_policy_revision: string;
-        };
         CmdbAsset: {
+            model_name?: string | null;
+            variant_name?: string | null;
+            /** @description Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases. */
+            primary_serial?: string | null;
+            /** @enum {string} */
+            identity_status?: "unknown" | "unverified" | "verified" | "conflict";
+            registered_component_count?: number;
+            expected_component_count?: number | null;
+            /** @description Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence. */
+            locations?: {
+                /** Format: uuid */
+                rack_id: string;
+                rack_name: string;
+                u_start: number;
+                u_height: number;
+                fact_state: components["schemas"]["CmdbFactState"];
+            }[];
             /** Format: uuid */
             ci_id: string;
             /** Format: uuid */
@@ -4602,27 +5078,6 @@ export interface components {
             items: components["schemas"]["CmdbAsset"][];
             next_cursor: string | null;
             has_more: boolean;
-        };
-        /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
-        CmdbAssetCreate: {
-            display_name: string;
-            asset_type: string;
-            device_subtype?: string;
-            lifecycle_state?: components["schemas"]["CmdbLifecycleState"];
-            planned_asset_key?: string;
-            /** Format: uuid */
-            manufacturer_id?: string;
-            /** Format: uuid */
-            model_id?: string;
-            /** Format: uuid */
-            model_revision_id?: string;
-            serial_number?: string;
-            attributes?: {
-                [key: string]: unknown;
-            };
-            /** @enum {string} */
-            fact_state: "planned";
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbAssetResponse: {
             data: components["schemas"]["CmdbAsset"];
@@ -4827,53 +5282,10 @@ export interface components {
         CmdbModelBindingResponse: {
             data: components["schemas"]["CmdbModelBinding"];
         };
-        CmdbHardwareComponent: {
-            parent_display_name?: string;
-            slot_name?: string | null;
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            component_id: string;
-            /** Format: uuid */
-            parent_ci_id: string;
-            /** @enum {string} */
-            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
-            display_name: string;
-            model_revision_id: string | null;
-            slot_id: string | null;
-            /** @enum {string} */
-            fact_state: "observed" | "verified";
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-        };
         CmdbHardwareItemListResponse: {
             items: components["schemas"]["CmdbHardwareComponent"][];
             next_cursor: string | null;
             has_more: boolean;
-        };
-        CmdbInterface: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            interface_id: string;
-            /** Format: uuid */
-            owner_asset_id: string;
-            component_id: string | null;
-            name: string;
-            interface_kind: string;
-            network_purpose: string;
-            mac_address: string | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-            revision?: number;
-            /** Format: date-time */
-            valid_from?: string;
-            valid_to?: string | null;
-            /** Format: date-time */
-            recorded_from?: string;
-            recorded_to?: string | null;
-            component_display_name?: string | null;
-            port_name?: string | null;
-            port_id?: string | null;
         };
         CmdbInterfaceListResponse: {
             items: components["schemas"]["CmdbInterface"][];
@@ -4895,31 +5307,6 @@ export interface components {
         };
         CmdbInterfaceResponse: {
             data: components["schemas"]["CmdbInterface"];
-        };
-        CmdbPort: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            port_id: string;
-            /** Format: uuid */
-            owner_asset_id: string;
-            component_id: string | null;
-            name: string;
-            port_kind: string;
-            supported_speed_bps: number[];
-            configured_speed_bps: number | null;
-            oper_speed_bps: number | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-            revision?: number;
-            /** Format: date-time */
-            valid_from?: string;
-            valid_to?: string | null;
-            /** Format: date-time */
-            recorded_from?: string;
-            recorded_to?: string | null;
-            component_display_name?: string | null;
-            ib_port_guid?: string | null;
         };
         CmdbPortListResponse: {
             items: components["schemas"]["CmdbPort"][];
@@ -4980,39 +5367,6 @@ export interface components {
         CmdbComponentInstallationResponse: {
             data: components["schemas"]["CmdbComponentInstallation"];
         };
-        CmdbConnection: {
-            /** Format: uuid */
-            connection_id: string;
-            /** Format: uuid */
-            endpoint_a_id: string;
-            /** Format: uuid */
-            endpoint_b_id: string;
-            cable_id: string | null;
-            connection_kind: string;
-            fact_state: components["schemas"]["CmdbFactState"];
-            /** @enum {string} */
-            verification_state: "unverified" | "verified" | "rejected";
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            revision: number;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-            endpoint_a_name?: string;
-            endpoint_b_name?: string;
-            asset_a_name?: string;
-            asset_b_name?: string;
-            /** Format: uuid */
-            owner_asset_a_id?: string;
-            /** Format: uuid */
-            owner_asset_b_id?: string;
-            /** Format: uuid */
-            physical_port_a_id?: string;
-            /** Format: uuid */
-            physical_port_b_id?: string;
-        };
         CmdbConnectionListResponse: {
             items: components["schemas"]["CmdbConnection"][];
             next_cursor: string | null;
@@ -5038,30 +5392,6 @@ export interface components {
         CmdbConnectionResponse: {
             data: components["schemas"]["CmdbConnection"];
         };
-        CmdbCable: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            cable_id: string;
-            part_number?: string | null;
-            revision?: number;
-            /** Format: date-time */
-            valid_from?: string;
-            /** Format: date-time */
-            valid_to?: string | null;
-            /** Format: date-time */
-            recorded_from?: string;
-            /** Format: date-time */
-            recorded_to?: string | null;
-            cable_type: string;
-            media_type: string;
-            connector_a_type: string;
-            connector_b_type: string;
-            length_mm: number | null;
-            rated_speed_bps: number | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-        };
         CmdbCableResponse: {
             data: components["schemas"]["CmdbCable"];
         };
@@ -5078,38 +5408,6 @@ export interface components {
             /** Format: date-time */
             valid_from: string;
             evidence_ref: string;
-        };
-        CmdbPlacement: {
-            /** Format: uuid */
-            placement_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            rack_id: string;
-            u_start: number;
-            u_height: number;
-            /** @enum {string} */
-            mounting_face: "front" | "rear" | "both";
-            fact_state: components["schemas"]["CmdbFactState"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            revision: number;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-            asset_name?: string;
-            rack_name?: string;
-            /** Format: uuid */
-            rack_model_revision_id?: string;
-            asset_model_revision_id?: string | null;
-            rack_height_u?: number;
-            height_exception_reason?: string | null;
-            /** @constant */
-            dimension_evaluation?: "not_evaluable";
-            /** @constant */
-            u_validation?: "passed";
         };
         CmdbPlacementListResponse: {
             items: components["schemas"]["CmdbPlacement"][];
@@ -5332,22 +5630,6 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        CmdbComponentExpectationStatus: {
-            /** Format: uuid */
-            expectation_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            binding_id: string;
-            /** Format: uuid */
-            source_model_revision_id: string;
-            template_path: string;
-            component_type: string;
-            component_model_revision_id: string | null;
-            quantity: number;
-            realized_count: number;
-            unlinked_count: number;
-        };
         CmdbComponentExpectationListResponse: {
             items: components["schemas"]["CmdbComponentExpectationStatus"][];
             has_more: boolean;
@@ -5392,31 +5674,6 @@ export interface components {
             partial: boolean;
             /** Format: date-time */
             generated_at: string;
-        };
-        CmdbRelationship: {
-            /** @description Current authorized endpoint label; stable identity is from_ci_id. */
-            from_display_name?: string;
-            /** @description Current authorized endpoint label; stable identity is to_ci_id. */
-            to_display_name?: string;
-            /** Format: uuid */
-            relationship_id: string;
-            /** Format: uuid */
-            from_ci_id: string;
-            /** Format: uuid */
-            to_ci_id: string;
-            relationship_type: string;
-            direction: string;
-            attributes: {
-                [key: string]: unknown;
-            };
-            fact_state: components["schemas"]["CmdbFactState"];
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbRelationshipListResponse: {
             items: components["schemas"]["CmdbRelationship"][];
@@ -5993,24 +6250,6 @@ export interface components {
             section: "components";
             items: components["schemas"]["CmdbHardwareComponent"][];
             asset_set_hash: string;
-        };
-        CmdbComponentRealization: {
-            /** @description Authorized human-readable component name; identity remains component_id. */
-            component_display_name?: string;
-            /** Format: uuid */
-            realization_id: string;
-            /** Format: uuid */
-            expectation_id: string;
-            /** Format: uuid */
-            component_id: string;
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbTopologyRealizationsPage: {
             /** Format: uuid */
@@ -6955,21 +7194,6 @@ export interface components {
             reason: string;
             evidence_ref: string;
         };
-        CmdbPhysicalSlot: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            parent_asset_id: string;
-            /** Format: uuid */
-            parent_ci_id: string;
-            slot_name: string;
-            slot_type: string;
-            position: string;
-            supported_component_types: string[];
-            /** @constant */
-            capacity: 1;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-        };
         CmdbPhysicalSlotListResponse: {
             items: components["schemas"]["CmdbPhysicalSlot"][];
             has_more: boolean;
@@ -7185,13 +7409,13 @@ export interface components {
         };
     };
     parameters: {
+        Cursor: string;
+        Limit: number;
+        /** @description Correlation/request ID; server generates one if omitted. */
+        XRequestId: string;
         IdempotencyKey: string;
         /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
         CSRF: string;
-        /** @description Correlation/request ID; server generates one if omitted. */
-        XRequestId: string;
-        Cursor: string;
-        Limit: number;
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
         IfMatch: string;
     };
@@ -7201,6 +7425,106 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cmdbGetRevisionEngineering: {
+        parameters: {
+            query: {
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                revisionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRevisionEngineeringPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbValidatePlanningAssets: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPlanningBatch"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPlanningValidation"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbBulkCreatePlanningAssets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPlanningBatch"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPlanningBatchResult"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     cmdbBulkAssignAssets: {
         parameters: {
             query?: never;

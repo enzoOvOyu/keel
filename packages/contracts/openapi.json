@@ -62,6 +62,220 @@
     }
   ],
   "paths": {
+    "/cmdb/revisions/{revisionId}/engineering": {
+      "get": {
+        "operationId": "cmdbGetRevisionEngineering",
+        "summary": "读取固定工程事实 / Read pinned engineering facts",
+        "description": "Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.",
+        "tags": [
+          "Queries"
+        ],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "tenant/project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "components",
+                "realizations",
+                "interfaces",
+                "ports",
+                "placements",
+                "cables",
+                "connections",
+                "relationships",
+                "expected_components",
+                "slots"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbRevisionEngineeringPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/assets/validate": {
+      "post": {
+        "operationId": "cmdbValidatePlanningAssets",
+        "summary": "规划资产批次 / Planning asset batch validate",
+        "description": "Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.",
+        "tags": [
+          "Assets"
+        ],
+        "x-permission-code": "cmdb.assets.create",
+        "x-scope": "tenant/project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbPlanningBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPlanningValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/assets/bulk-create": {
+      "post": {
+        "operationId": "cmdbBulkCreatePlanningAssets",
+        "summary": "规划资产批次 / Planning asset batch bulk-create",
+        "description": "Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.",
+        "tags": [
+          "Assets"
+        ],
+        "x-permission-code": "cmdb.assets.create",
+        "x-scope": "tenant/project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbPlanningBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPlanningBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/cmdb/assets/project-assignments/bulk": {
       "post": {
         "operationId": "cmdbBulkAssignAssets",
@@ -17663,34 +17877,6 @@
       }
     },
     "parameters": {
-      "IdempotencyKey": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 128
-        }
-      },
-      "CSRF": {
-        "name": "X-CSRF-Token",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "会话 CSRF token / Required for cookie-authenticated writes."
-      },
-      "XRequestId": {
-        "name": "X-Request-ID",
-        "in": "header",
-        "required": false,
-        "schema": {
-          "type": "string"
-        },
-        "description": "Correlation/request ID; server generates one if omitted."
-      },
       "Cursor": {
         "name": "cursor",
         "in": "query",
@@ -17710,6 +17896,34 @@
           "default": 50
         }
       },
+      "XRequestId": {
+        "name": "X-Request-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Correlation/request ID; server generates one if omitted."
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      },
+      "CSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "会话 CSRF token / Required for cookie-authenticated writes."
+      },
       "IfMatch": {
         "name": "If-Match",
         "in": "header",
@@ -17721,15 +17935,264 @@
       }
     },
     "schemas": {
-      "CmdbBulkAssignmentCreate": {
+      "CmdbRevisionRef": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "project_id": {
+          "revision_id": {
             "type": "string",
             "format": "uuid"
           },
-          "deployment_id": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "snapshot_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revision_id",
+          "revision",
+          "schema_version",
+          "snapshot_hash",
+          "created_at"
+        ]
+      },
+      "CmdbObservationSource": {
+        "type": "string",
+        "enum": [
+          "kickoff",
+          "fabric",
+          "provision",
+          "redfish",
+          "dcgm",
+          "nvml",
+          "lldp",
+          "manual",
+          "kubernetes",
+          "slurm",
+          "procurement"
+        ]
+      },
+      "CmdbProvenanceRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_system": {
+            "$ref": "#/components/schemas/CmdbObservationSource"
+          },
+          "source_object_id": {
+            "type": "string"
+          },
+          "source_revision_id": {
+            "type": "string"
+          },
+          "collector_id": {
+            "type": "string"
+          },
+          "collector_version": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authority_policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source_system",
+          "source_revision_id",
+          "evidence_ref",
+          "observed_at",
+          "received_at",
+          "authority_policy_revision"
+        ]
+      },
+      "CmdbHardwareComponent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "parent_display_name": {
+            "type": "string"
+          },
+          "slot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_type": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "gpu",
+              "memory",
+              "nic",
+              "hca",
+              "dpu",
+              "nvswitch",
+              "pcie_switch",
+              "drive",
+              "storage_controller",
+              "psu",
+              "fan",
+              "optic",
+              "board",
+              "tray_module",
+              "other"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "verified"
+            ]
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "ci_id",
+          "component_id",
+          "parent_ci_id",
+          "component_type",
+          "display_name",
+          "model_revision_id",
+          "slot_id",
+          "fact_state",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionComponentsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "components"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbHardwareComponent"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbFactState": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "expected",
+          "observed",
+          "verified"
+        ]
+      },
+      "CmdbComponentRealization": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "component_display_name": {
+            "type": "string",
+            "description": "Authorized human-readable component name; identity remains component_id."
+          },
+          "realization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -17737,129 +18200,1286 @@
             "type": "string",
             "format": "date-time"
           },
-          "reason": {
-            "type": "string"
-          },
-          "items": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 200,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "asset_id",
-                "revision"
-              ],
-              "properties": {
-                "asset_id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "revision": {
-                  "type": "integer",
-                  "minimum": 1
-                }
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
               }
-            }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
           }
         },
         "required": [
-          "project_id",
+          "realization_id",
+          "expectation_id",
+          "component_id",
           "valid_from",
-          "items"
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "fact_state",
+          "provenance"
         ]
       },
-      "CmdbBulkItemResult": {
+      "CmdbRevisionRealizationsPage": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "item_id",
-          "status"
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
         ],
         "properties": {
-          "item_id": {
-            "type": "string"
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
           },
-          "status": {
+          "section": {
             "type": "string",
             "enum": [
-              "accepted",
-              "succeeded",
-              "failed",
-              "conflict",
-              "skipped"
+              "realizations"
             ]
-          },
-          "error_code": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "result_ref": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        }
-      },
-      "CmdbBulkResult": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "batch_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accepted_count": {
-            "type": "integer"
-          },
-          "succeeded_count": {
-            "type": "integer"
-          },
-          "failed_count": {
-            "type": "integer"
           },
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CmdbBulkItemResult"
+              "$ref": "#/components/schemas/CmdbComponentRealization"
             }
+          },
+          "has_more": {
+            "type": "boolean"
           },
           "next_cursor": {
             "type": [
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CmdbInterface": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
           },
-          "has_more": {
-            "type": "boolean"
+          "interface_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "interface_kind": {
+            "type": "string"
+          },
+          "network_purpose": {
+            "type": "string"
+          },
+          "mac_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "batch_id",
-          "accepted_count",
-          "succeeded_count",
-          "failed_count",
-          "items",
-          "has_more"
+          "ci_id",
+          "interface_id",
+          "owner_asset_id",
+          "component_id",
+          "name",
+          "interface_kind",
+          "network_purpose",
+          "mac_address",
+          "fact_state",
+          "provenance"
         ]
+      },
+      "CmdbRevisionInterfacesPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "interfaces"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbInterface"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbPort": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "port_kind": {
+            "type": "string"
+          },
+          "supported_speed_bps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "configured_speed_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oper_speed_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ib_port_guid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ci_id",
+          "port_id",
+          "owner_asset_id",
+          "component_id",
+          "name",
+          "port_kind",
+          "supported_speed_bps",
+          "configured_speed_bps",
+          "oper_speed_bps",
+          "fact_state",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionPortsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "ports"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPort"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbPlacement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "placement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "u_start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "u_height": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "multipleOf": 0.5
+          },
+          "mounting_face": {
+            "type": "string",
+            "enum": [
+              "front",
+              "rear",
+              "both"
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          },
+          "asset_name": {
+            "type": "string"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "rack_model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rack_height_u": {
+            "type": "integer"
+          },
+          "height_exception_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dimension_evaluation": {
+            "type": "string",
+            "const": "not_evaluable"
+          },
+          "u_validation": {
+            "type": "string",
+            "const": "passed"
+          }
+        },
+        "required": [
+          "placement_id",
+          "asset_id",
+          "rack_id",
+          "u_start",
+          "u_height",
+          "mounting_face",
+          "fact_state",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "revision",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionPlacementsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "placements"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlacement"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbCable": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "part_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cable_type": {
+            "type": "string"
+          },
+          "media_type": {
+            "type": "string"
+          },
+          "connector_a_type": {
+            "type": "string"
+          },
+          "connector_b_type": {
+            "type": "string"
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rated_speed_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            }
+          }
+        },
+        "required": [
+          "ci_id",
+          "cable_id",
+          "cable_type",
+          "media_type",
+          "connector_a_type",
+          "connector_b_type",
+          "length_mm",
+          "rated_speed_bps",
+          "fact_state",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionCablesPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "cables"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbCable"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbConnection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cable_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connection_kind": {
+            "type": "string"
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "verification_state": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "verified",
+              "rejected"
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          },
+          "endpoint_a_name": {
+            "type": "string"
+          },
+          "endpoint_b_name": {
+            "type": "string"
+          },
+          "asset_a_name": {
+            "type": "string"
+          },
+          "asset_b_name": {
+            "type": "string"
+          },
+          "owner_asset_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_b_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "connection_id",
+          "endpoint_a_id",
+          "endpoint_b_id",
+          "cable_id",
+          "connection_kind",
+          "fact_state",
+          "verification_state",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "revision",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionConnectionsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "connections"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbConnection"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbRelationship": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is from_ci_id."
+          },
+          "to_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is to_ci_id."
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_type": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "relationship_id",
+          "from_ci_id",
+          "to_ci_id",
+          "relationship_type",
+          "direction",
+          "attributes",
+          "fact_state",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionRelationshipsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "relationships"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbRelationship"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbComponentExpectationStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "template_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component_model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "realized_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unlinked_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expectation_id",
+          "asset_id",
+          "binding_id",
+          "source_model_revision_id",
+          "template_path",
+          "component_type",
+          "component_model_revision_id",
+          "quantity",
+          "realized_count",
+          "unlinked_count"
+        ]
+      },
+      "CmdbRevisionExpectedComponentsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "expected_components"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbComponentExpectationStatus"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbPhysicalSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slot_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slot_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "position": {
+            "type": "string"
+          },
+          "supported_component_types": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "capacity": {
+            "type": "integer",
+            "const": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "ci_id",
+          "parent_asset_id",
+          "parent_ci_id",
+          "slot_name",
+          "slot_type",
+          "position",
+          "supported_component_types",
+          "capacity",
+          "provenance"
+        ]
+      },
+      "CmdbRevisionSlotsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "slots"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPhysicalSlot"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmdbRevisionEngineeringPage": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CmdbRevisionComponentsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionRealizationsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionInterfacesPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionPortsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionPlacementsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionCablesPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionConnectionsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionRelationshipsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionExpectedComponentsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionSlotsPage"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "section",
+          "mapping": {
+            "components": "#/components/schemas/CmdbRevisionComponentsPage",
+            "realizations": "#/components/schemas/CmdbRevisionRealizationsPage",
+            "interfaces": "#/components/schemas/CmdbRevisionInterfacesPage",
+            "ports": "#/components/schemas/CmdbRevisionPortsPage",
+            "placements": "#/components/schemas/CmdbRevisionPlacementsPage",
+            "cables": "#/components/schemas/CmdbRevisionCablesPage",
+            "connections": "#/components/schemas/CmdbRevisionConnectionsPage",
+            "relationships": "#/components/schemas/CmdbRevisionRelationshipsPage",
+            "expected_components": "#/components/schemas/CmdbRevisionExpectedComponentsPage",
+            "slots": "#/components/schemas/CmdbRevisionSlotsPage"
+          }
+        }
       },
       "CmdbIPAMConflict": {
         "type": "object",
@@ -17992,6 +19612,371 @@
           "request_id"
         ]
       },
+      "CmdbLifecycleState": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "ordered",
+          "received",
+          "inventoried",
+          "installed",
+          "commissioned",
+          "operational",
+          "maintenance",
+          "retired",
+          "replaced"
+        ]
+      },
+      "CmdbAssetCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "device_subtype": {
+            "type": "string"
+          },
+          "lifecycle_state": {
+            "$ref": "#/components/schemas/CmdbLifecycleState"
+          },
+          "planned_asset_key": {
+            "type": "string"
+          },
+          "manufacturer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": [
+              "planned"
+            ]
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "display_name",
+          "asset_type",
+          "fact_state",
+          "provenance"
+        ],
+        "description": "Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint."
+      },
+      "CmdbPlanningBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "items"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item_id",
+                "asset"
+              ],
+              "properties": {
+                "item_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "asset": {
+                  "$ref": "#/components/schemas/CmdbAssetCreate"
+                }
+              }
+            }
+          }
+        },
+        "description": "Explicit authorized engineering scope; tenant comes from session. Each asset requires a stable planned_asset_key. Creates creator-pending assets; assignment remains an explicit temporal command. Manual approved evidence only until trusted Kickoff source enrollment exists."
+      },
+      "CmdbPlanningRuleResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "rule_id",
+          "entity_type",
+          "field_path",
+          "severity",
+          "status",
+          "message",
+          "evidence_refs",
+          "blocks_scenario"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string",
+            "const": "asset"
+          },
+          "field_path": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "info"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blocks_scenario": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "topology",
+                "fabric",
+                "provisioning"
+              ]
+            }
+          }
+        }
+      },
+      "CmdbPlanningValidation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_revision",
+          "valid_count",
+          "invalid_count",
+          "results"
+        ],
+        "properties": {
+          "rule_revision": {
+            "type": "string"
+          },
+          "valid_count": {
+            "type": "integer"
+          },
+          "invalid_count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPlanningRuleResult"
+            }
+          }
+        },
+        "description": "Planning creation rules only; pass is not scenario readiness or permission to publish. Advisory until bulk commit reruns validation under locks."
+      },
+      "CmdbBulkItemResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "status"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "succeeded",
+              "failed",
+              "conflict",
+              "skipped"
+            ]
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "result_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CmdbBulkResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accepted_count": {
+            "type": "integer"
+          },
+          "succeeded_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbBulkItemResult"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch_id",
+          "accepted_count",
+          "succeeded_count",
+          "failed_count",
+          "items",
+          "has_more"
+        ]
+      },
+      "CmdbPlanningBatchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result",
+          "validation"
+        ],
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/CmdbBulkResult"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/CmdbPlanningValidation"
+          }
+        }
+      },
+      "CmdbBulkAssignmentCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset_id",
+                "revision"
+              ],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "project_id",
+          "valid_from",
+          "items"
+        ]
+      },
       "CmdbBulkRetirementCreate": {
         "type": "object",
         "additionalProperties": false,
@@ -18028,38 +20013,6 @@
             }
           }
         }
-      },
-      "CmdbRevisionRef": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "schema_version": {
-            "type": "string"
-          },
-          "snapshot_hash": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "revision_id",
-          "revision",
-          "schema_version",
-          "snapshot_hash",
-          "created_at"
-        ]
       },
       "CmdbIdentifierType": {
         "type": "string",
@@ -22451,95 +24404,82 @@
           "deployment_id"
         ]
       },
-      "CmdbFactState": {
-        "type": "string",
-        "enum": [
-          "planned",
-          "expected",
-          "observed",
-          "verified"
-        ]
-      },
-      "CmdbLifecycleState": {
-        "type": "string",
-        "enum": [
-          "planned",
-          "ordered",
-          "received",
-          "inventoried",
-          "installed",
-          "commissioned",
-          "operational",
-          "maintenance",
-          "retired",
-          "replaced"
-        ]
-      },
-      "CmdbObservationSource": {
-        "type": "string",
-        "enum": [
-          "kickoff",
-          "fabric",
-          "provision",
-          "redfish",
-          "dcgm",
-          "nvml",
-          "lldp",
-          "manual",
-          "kubernetes",
-          "slurm",
-          "procurement"
-        ]
-      },
-      "CmdbProvenanceRef": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "source_system": {
-            "$ref": "#/components/schemas/CmdbObservationSource"
-          },
-          "source_object_id": {
-            "type": "string"
-          },
-          "source_revision_id": {
-            "type": "string"
-          },
-          "collector_id": {
-            "type": "string"
-          },
-          "collector_version": {
-            "type": "string"
-          },
-          "evidence_ref": {
-            "type": "string",
-            "minLength": 1
-          },
-          "observed_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "received_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "authority_policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "source_system",
-          "source_revision_id",
-          "evidence_ref",
-          "observed_at",
-          "received_at",
-          "authority_policy_revision"
-        ]
-      },
       "CmdbAsset": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "model_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variant_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary_serial": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases."
+          },
+          "identity_status": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "unverified",
+              "verified",
+              "conflict"
+            ]
+          },
+          "registered_component_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_component_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rack_id",
+                "rack_name",
+                "u_start",
+                "u_height",
+                "fact_state"
+              ],
+              "properties": {
+                "rack_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "rack_name": {
+                  "type": "string"
+                },
+                "u_start": {
+                  "type": "number"
+                },
+                "u_height": {
+                  "type": "number"
+                },
+                "fact_state": {
+                  "$ref": "#/components/schemas/CmdbFactState"
+                }
+              }
+            },
+            "description": "Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence."
+          },
           "ci_id": {
             "type": "string",
             "format": "uuid"
@@ -22658,66 +24598,6 @@
           "next_cursor",
           "has_more"
         ]
-      },
-      "CmdbAssetCreate": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "display_name": {
-            "type": "string"
-          },
-          "asset_type": {
-            "type": "string"
-          },
-          "device_subtype": {
-            "type": "string"
-          },
-          "lifecycle_state": {
-            "$ref": "#/components/schemas/CmdbLifecycleState"
-          },
-          "planned_asset_key": {
-            "type": "string"
-          },
-          "manufacturer_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "model_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "serial_number": {
-            "type": "string"
-          },
-          "attributes": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "fact_state": {
-            "type": "string",
-            "enum": [
-              "planned"
-            ]
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "display_name",
-          "asset_type",
-          "fact_state",
-          "provenance"
-        ],
-        "description": "Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint."
       },
       "CmdbAssetResponse": {
         "type": "object",
@@ -23464,108 +25344,6 @@
           "data"
         ]
       },
-      "CmdbHardwareComponent": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "parent_display_name": {
-            "type": "string"
-          },
-          "slot_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "parent_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_type": {
-            "type": "string",
-            "enum": [
-              "cpu",
-              "gpu",
-              "memory",
-              "nic",
-              "hca",
-              "dpu",
-              "nvswitch",
-              "pcie_switch",
-              "drive",
-              "storage_controller",
-              "psu",
-              "fan",
-              "optic",
-              "board",
-              "tray_module",
-              "other"
-            ]
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "model_revision_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "slot_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "type": "string",
-            "enum": [
-              "observed",
-              "verified"
-            ]
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "ci_id",
-          "component_id",
-          "parent_ci_id",
-          "component_type",
-          "display_name",
-          "model_revision_id",
-          "slot_id",
-          "fact_state",
-          "provenance"
-        ]
-      },
       "CmdbHardwareItemListResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -23594,140 +25372,6 @@
           "items",
           "next_cursor",
           "has_more"
-        ]
-      },
-      "CmdbInterface": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "owner_asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "interface_kind": {
-            "type": "string"
-          },
-          "network_purpose": {
-            "type": "string"
-          },
-          "mac_address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            }
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "component_display_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "port_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "port_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "ci_id",
-          "interface_id",
-          "owner_asset_id",
-          "component_id",
-          "name",
-          "interface_kind",
-          "network_purpose",
-          "mac_address",
-          "fact_state",
-          "provenance"
         ]
       },
       "CmdbInterfaceListResponse": {
@@ -23843,147 +25487,6 @@
         },
         "required": [
           "data"
-        ]
-      },
-      "CmdbPort": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "port_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "owner_asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "port_kind": {
-            "type": "string"
-          },
-          "supported_speed_bps": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "configured_speed_bps": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "oper_speed_bps": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            }
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "component_display_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ib_port_guid": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "ci_id",
-          "port_id",
-          "owner_asset_id",
-          "component_id",
-          "name",
-          "port_kind",
-          "supported_speed_bps",
-          "configured_speed_bps",
-          "oper_speed_bps",
-          "fact_state",
-          "provenance"
         ]
       },
       "CmdbPortListResponse": {
@@ -24244,133 +25747,6 @@
           "data"
         ]
       },
-      "CmdbConnection": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "connection_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "endpoint_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "endpoint_b_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cable_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "connection_kind": {
-            "type": "string"
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "verification_state": {
-            "type": "string",
-            "enum": [
-              "unverified",
-              "verified",
-              "rejected"
-            ]
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          },
-          "endpoint_a_name": {
-            "type": "string"
-          },
-          "endpoint_b_name": {
-            "type": "string"
-          },
-          "asset_a_name": {
-            "type": "string"
-          },
-          "asset_b_name": {
-            "type": "string"
-          },
-          "owner_asset_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "owner_asset_b_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "physical_port_a_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "physical_port_b_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "connection_id",
-          "endpoint_a_id",
-          "endpoint_b_id",
-          "cable_id",
-          "connection_kind",
-          "fact_state",
-          "verification_state",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "revision",
-          "provenance"
-        ]
-      },
       "CmdbConnectionListResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -24458,107 +25834,6 @@
           "data"
         ]
       },
-      "CmdbCable": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cable_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "part_number": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "cable_type": {
-            "type": "string"
-          },
-          "media_type": {
-            "type": "string"
-          },
-          "connector_a_type": {
-            "type": "string"
-          },
-          "connector_b_type": {
-            "type": "string"
-          },
-          "length_mm": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "rated_speed_bps": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            }
-          }
-        },
-        "required": [
-          "ci_id",
-          "cable_id",
-          "cable_type",
-          "media_type",
-          "connector_a_type",
-          "connector_b_type",
-          "length_mm",
-          "rated_speed_bps",
-          "fact_state",
-          "provenance"
-        ]
-      },
       "CmdbCableResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -24635,139 +25910,6 @@
           "fact_state",
           "valid_from",
           "evidence_ref"
-        ]
-      },
-      "CmdbPlacement": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "placement_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "rack_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "u_start": {
-            "type": "number",
-            "minimum": 1,
-            "multipleOf": 0.5
-          },
-          "u_height": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "multipleOf": 0.5
-          },
-          "mounting_face": {
-            "type": "string",
-            "enum": [
-              "front",
-              "rear",
-              "both"
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          },
-          "asset_name": {
-            "type": "string"
-          },
-          "rack_name": {
-            "type": "string"
-          },
-          "rack_model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_model_revision_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "rack_height_u": {
-            "type": "integer"
-          },
-          "height_exception_reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "dimension_evaluation": {
-            "type": "string",
-            "const": "not_evaluable"
-          },
-          "u_validation": {
-            "type": "string",
-            "const": "passed"
-          }
-        },
-        "required": [
-          "placement_id",
-          "asset_id",
-          "rack_id",
-          "u_start",
-          "u_height",
-          "mounting_face",
-          "fact_state",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "revision",
-          "provenance"
         ]
       },
       "CmdbPlacementListResponse": {
@@ -26426,71 +27568,6 @@
           "has_more"
         ]
       },
-      "CmdbComponentExpectationStatus": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "expectation_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "binding_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "template_path": {
-            "type": "string",
-            "minLength": 1
-          },
-          "component_type": {
-            "type": "string",
-            "minLength": 1
-          },
-          "component_model_revision_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "realized_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "unlinked_count": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "expectation_id",
-          "asset_id",
-          "binding_id",
-          "source_model_revision_id",
-          "template_path",
-          "component_type",
-          "component_model_revision_id",
-          "quantity",
-          "realized_count",
-          "unlinked_count"
-        ]
-      },
       "CmdbComponentExpectationListResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -26639,96 +27716,6 @@
           "sections",
           "partial",
           "generated_at"
-        ]
-      },
-      "CmdbRelationship": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "from_display_name": {
-            "type": "string",
-            "description": "Current authorized endpoint label; stable identity is from_ci_id."
-          },
-          "to_display_name": {
-            "type": "string",
-            "description": "Current authorized endpoint label; stable identity is to_ci_id."
-          },
-          "relationship_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "from_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "to_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "relationship_type": {
-            "type": "string"
-          },
-          "direction": {
-            "type": "string"
-          },
-          "attributes": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "relationship_id",
-          "from_ci_id",
-          "to_ci_id",
-          "relationship_type",
-          "direction",
-          "attributes",
-          "fact_state",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "provenance"
         ]
       },
       "CmdbRelationshipListResponse": {
@@ -29819,79 +30806,6 @@
           "section",
           "items",
           "asset_set_hash"
-        ]
-      },
-      "CmdbComponentRealization": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "component_display_name": {
-            "type": "string",
-            "description": "Authorized human-readable component name; identity remains component_id."
-          },
-          "realization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "expectation_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "realization_id",
-          "expectation_id",
-          "component_id",
-          "valid_from",
-          "valid_to",
-          "recorded_from",
-          "recorded_to",
-          "fact_state",
-          "provenance"
         ]
       },
       "CmdbTopologyRealizationsPage": {
@@ -33912,65 +34826,6 @@
         "required": [
           "reason",
           "evidence_ref"
-        ]
-      },
-      "CmdbPhysicalSlot": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "parent_asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "parent_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slot_name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "slot_type": {
-            "type": "string",
-            "minLength": 1
-          },
-          "position": {
-            "type": "string"
-          },
-          "supported_component_types": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "capacity": {
-            "type": "integer",
-            "const": 1
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "ci_id",
-          "parent_asset_id",
-          "parent_ci_id",
-          "slot_name",
-          "slot_type",
-          "position",
-          "supported_component_types",
-          "capacity",
-          "provenance"
         ]
       },
       "CmdbPhysicalSlotListResponse": {

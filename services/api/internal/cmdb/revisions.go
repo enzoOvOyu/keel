@@ -81,7 +81,7 @@ var revisionSections = []revisionSection{
 	{"cables", `SELECT p.cable_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.cable_period p WHERE p.tenant_id=$1 AND p.cable_id IN (` + revisionAssetSet + `)` + revisionTime},
 	{"assignments", `SELECT p.ci_id,p.assignment_id,p.revision,to_jsonb(p)-'recorded_to' FROM cmdb.project_ci_assignment p WHERE p.tenant_id=$1 AND p.ci_id IN (` + revisionAssetSet + `)` + revisionTime},
 	{"bindings", `SELECT p.asset_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.model_binding_period p WHERE p.tenant_id=$1 AND p.asset_id IN (` + revisionAssetSet + `)` + revisionTime},
-	{"components", `SELECT p.ci_id,p.period_id,0::bigint,(to_jsonb(p)-'recorded_to')||jsonb_build_object('component_type',h.component_type) FROM cmdb.hardware_component_period p JOIN cmdb.hardware_component h USING(tenant_id,ci_id) WHERE p.tenant_id=$1 AND p.root_asset_id IN (` + revisionAssetSet + `)` + revisionTime},
+	{"components", `SELECT p.ci_id,p.period_id,0::bigint,(to_jsonb(p)-'recorded_to')||jsonb_build_object('component_type',h.component_type,'snapshot_display_name',c.display_name) FROM cmdb.hardware_component_period p JOIN cmdb.hardware_component h USING(tenant_id,ci_id) JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE p.tenant_id=$1 AND p.root_asset_id IN (` + revisionAssetSet + `)` + revisionTime},
 	{"slots", `SELECT p.ci_id,p.ci_id,0::bigint,to_jsonb(p) FROM cmdb.hardware_slot p WHERE p.tenant_id=$1 AND p.root_asset_id IN (` + revisionAssetSet + `) AND p.created_at<=$3 AND p.created_at<=$4`},
 	{"installations", `SELECT p.installation_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.component_installation p WHERE p.tenant_id=$1 AND p.asset_id IN (` + revisionAssetSet + `)` + revisionTime},
 	{"realizations", `SELECT p.realization_id,p.period_id,0::bigint,to_jsonb(p)-'recorded_to' FROM cmdb.component_realization_period p WHERE p.tenant_id=$1 AND p.component_id IN (` + revisionComponentSet + `)` + revisionTime},
@@ -122,14 +122,20 @@ func storeRevisionSection(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, name
 		}
 		t.Hash = revisionHash(canonical)
 		tuples = append(tuples, t)
-		data = append(data, []any{tenant, id, name, t.Object, t.Version, t.Number, t.Hash, t.Version})
+		var label *string
+		if name == "components" {
+			if value, ok := canonical.(map[string]any)["snapshot_display_name"].(string); ok {
+				label = &value
+			}
+		}
+		data = append(data, []any{tenant, id, name, t.Object, t.Version, t.Number, t.Hash, t.Version, label})
 	}
 	e := rows.Err()
 	rows.Close()
 	if e != nil {
 		return nil, e
 	}
-	_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"cmdb", "revision_member"}, []string{"tenant_id", "revision_id", "section", "object_id", "version_ref", "version_number", "content_hash", name + "_ref"}, pgx.CopyFromRows(data))
+	_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"cmdb", "revision_member"}, []string{"tenant_id", "revision_id", "section", "object_id", "version_ref", "version_number", "content_hash", name + "_ref", "display_name"}, pgx.CopyFromRows(data))
 	sort.Slice(tuples, func(i, j int) bool {
 		a, b := tuples[i], tuples[j]
 		if a.Object != b.Object {

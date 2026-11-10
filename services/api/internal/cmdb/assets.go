@@ -82,23 +82,8 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
 	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
 	}
-	in.DisplayName = strings.TrimSpace(in.DisplayName)
-	if in.DisplayName == "" || strings.TrimSpace(in.AssetType) == "" || in.FactState != "planned" || len(in.Provenance) == 0 {
-		return iam.Invalid
-	}
-	if in.LifecycleState != nil && *in.LifecycleState != "planned" {
-		return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Create a planned asset before applying lifecycle evidence")
-	}
-	if in.Attributes != nil && len(*in.Attributes) > 0 {
-		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
-	}
-	if in.ModelId != nil || in.ModelRevisionId != nil || in.ManufacturerId != nil || in.SerialNumber != nil {
-		return failure(422, "MODEL_BINDING_REQUIRED", "Model and serial binding require the catalog and identity workflow")
-	}
-	for _, p := range in.Provenance {
-		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision == uuid.Nil {
-			return failure(422, "PROVENANCE_REQUIRED", "Manual planning requires evidence and the current authority policy")
-		}
+	if e := validatePlanningAsset(&in); e != nil {
+		return e
 	}
 	principal := iam.Current(r)
 	project, deployment, e := s.IAM.SessionEngineering(r.Context(), principal)
@@ -117,6 +102,11 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
 		}
 		if e := s.Projects.CheckEngineeringScope(r.Context(), tx, principal, *project, deployment, "cmdb.assets.create", true); e != nil {
 			return commandResult{}, e
+		}
+		if in.PlannedAssetKey != nil {
+			if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, principal.TenantID.String()+project.String()+strings.TrimSpace(*in.PlannedAssetKey)); e != nil {
+				return commandResult{}, e
+			}
 		}
 		id := uuid.New()
 		q := database.New(tx)
@@ -371,6 +361,10 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 		v := base64.RawURLEncoding.EncodeToString(data)
 		out.NextCursor = &v
 	}
+	rows.Close()
+	if e = s.enrichAssetList(r, scope, out.Items); e != nil {
+		return e
+	}
 	iam.JSON(w, 200, out)
 	return nil
 }
@@ -391,4 +385,26 @@ func (s *Service) writeScope(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 	}
 	iam.EngineeringAudit(r, &project, dep)
 	return s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), project, dep, "cmdb.assets.update", true)
+}
+
+func validatePlanningAsset(in *contract.CmdbAssetCreate) error {
+	in.DisplayName = strings.TrimSpace(in.DisplayName)
+	if in.DisplayName == "" || strings.TrimSpace(in.AssetType) == "" || in.FactState != "planned" || len(in.Provenance) == 0 {
+		return iam.Invalid
+	}
+	if in.LifecycleState != nil && *in.LifecycleState != "planned" {
+		return failure(422, "LIFECYCLE_TRANSITION_REQUIRED", "Create a planned asset before applying lifecycle evidence")
+	}
+	if in.Attributes != nil && len(*in.Attributes) > 0 {
+		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
+	}
+	if in.ModelId != nil || in.ModelRevisionId != nil || in.ManufacturerId != nil || in.SerialNumber != nil {
+		return failure(422, "MODEL_BINDING_REQUIRED", "Model and serial binding require the catalog and identity workflow")
+	}
+	for _, p := range in.Provenance {
+		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision == uuid.Nil {
+			return failure(422, "PROVENANCE_REQUIRED", "Manual planning requires evidence and the current authority policy")
+		}
+	}
+	return nil
 }

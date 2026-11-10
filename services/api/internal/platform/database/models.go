@@ -839,6 +839,7 @@ type CmdbRevisionMember struct {
 	ExpectedPortsRef      pgtype.UUID
 	CablesRef             pgtype.UUID
 	ModelsRef             pgtype.UUID
+	DisplayName           pgtype.Text
 }
 
 type CmdbSlotTemplate struct {

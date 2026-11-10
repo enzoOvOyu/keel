@@ -100,6 +100,30 @@ func (e CmdbAddressUsage) Valid() bool {
 	}
 }
 
+// Defines values for CmdbAssetIdentityStatus.
+const (
+	CmdbAssetIdentityStatusConflict   CmdbAssetIdentityStatus = "conflict"
+	CmdbAssetIdentityStatusUnknown    CmdbAssetIdentityStatus = "unknown"
+	CmdbAssetIdentityStatusUnverified CmdbAssetIdentityStatus = "unverified"
+	CmdbAssetIdentityStatusVerified   CmdbAssetIdentityStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetIdentityStatus enum.
+func (e CmdbAssetIdentityStatus) Valid() bool {
+	switch e {
+	case CmdbAssetIdentityStatusConflict:
+		return true
+	case CmdbAssetIdentityStatusUnknown:
+		return true
+	case CmdbAssetIdentityStatusUnverified:
+		return true
+	case CmdbAssetIdentityStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAssetCreateFactState.
 const (
 	CmdbAssetCreateFactStatePlanned CmdbAssetCreateFactState = "planned"
@@ -2089,6 +2113,78 @@ func (e CmdbPlacementPatchMountingFace) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPlanningRuleResultBlocksScenario.
+const (
+	CmdbPlanningRuleResultBlocksScenarioFabric       CmdbPlanningRuleResultBlocksScenario = "fabric"
+	CmdbPlanningRuleResultBlocksScenarioProvisioning CmdbPlanningRuleResultBlocksScenario = "provisioning"
+	CmdbPlanningRuleResultBlocksScenarioTopology     CmdbPlanningRuleResultBlocksScenario = "topology"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRuleResultBlocksScenario enum.
+func (e CmdbPlanningRuleResultBlocksScenario) Valid() bool {
+	switch e {
+	case CmdbPlanningRuleResultBlocksScenarioFabric:
+		return true
+	case CmdbPlanningRuleResultBlocksScenarioProvisioning:
+		return true
+	case CmdbPlanningRuleResultBlocksScenarioTopology:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningRuleResultEntityType.
+const (
+	Asset CmdbPlanningRuleResultEntityType = "asset"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRuleResultEntityType enum.
+func (e CmdbPlanningRuleResultEntityType) Valid() bool {
+	switch e {
+	case Asset:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningRuleResultSeverity.
+const (
+	Error CmdbPlanningRuleResultSeverity = "error"
+	Info  CmdbPlanningRuleResultSeverity = "info"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRuleResultSeverity enum.
+func (e CmdbPlanningRuleResultSeverity) Valid() bool {
+	switch e {
+	case Error:
+		return true
+	case Info:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlanningRuleResultStatus.
+const (
+	Fail CmdbPlanningRuleResultStatus = "fail"
+	Pass CmdbPlanningRuleResultStatus = "pass"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlanningRuleResultStatus enum.
+func (e CmdbPlanningRuleResultStatus) Valid() bool {
+	switch e {
+	case Fail:
+		return true
+	case Pass:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPortRecordFactState.
 const (
 	CmdbPortRecordFactStateObserved CmdbPortRecordFactState = "observed"
@@ -2614,6 +2710,156 @@ func (e CmdbRelationReviewResponseResolution) Valid() bool {
 	case CmdbRelationReviewResponseResolutionAccepted:
 		return true
 	case CmdbRelationReviewResponseResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionCablesPageSection.
+const (
+	CmdbRevisionCablesPageSectionCables CmdbRevisionCablesPageSection = "cables"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionCablesPageSection enum.
+func (e CmdbRevisionCablesPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionCablesPageSectionCables:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionComponentsPageSection.
+const (
+	CmdbRevisionComponentsPageSectionComponents CmdbRevisionComponentsPageSection = "components"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionComponentsPageSection enum.
+func (e CmdbRevisionComponentsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionComponentsPageSectionComponents:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionConnectionsPageSection.
+const (
+	CmdbRevisionConnectionsPageSectionConnections CmdbRevisionConnectionsPageSection = "connections"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionConnectionsPageSection enum.
+func (e CmdbRevisionConnectionsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionConnectionsPageSectionConnections:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionExpectedComponentsPageSection.
+const (
+	CmdbRevisionExpectedComponentsPageSectionExpectedComponents CmdbRevisionExpectedComponentsPageSection = "expected_components"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionExpectedComponentsPageSection enum.
+func (e CmdbRevisionExpectedComponentsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionExpectedComponentsPageSectionExpectedComponents:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionInterfacesPageSection.
+const (
+	CmdbRevisionInterfacesPageSectionInterfaces CmdbRevisionInterfacesPageSection = "interfaces"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionInterfacesPageSection enum.
+func (e CmdbRevisionInterfacesPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionInterfacesPageSectionInterfaces:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionPlacementsPageSection.
+const (
+	CmdbRevisionPlacementsPageSectionPlacements CmdbRevisionPlacementsPageSection = "placements"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionPlacementsPageSection enum.
+func (e CmdbRevisionPlacementsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionPlacementsPageSectionPlacements:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionPortsPageSection.
+const (
+	CmdbRevisionPortsPageSectionPorts CmdbRevisionPortsPageSection = "ports"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionPortsPageSection enum.
+func (e CmdbRevisionPortsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionPortsPageSectionPorts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionRealizationsPageSection.
+const (
+	CmdbRevisionRealizationsPageSectionRealizations CmdbRevisionRealizationsPageSection = "realizations"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionRealizationsPageSection enum.
+func (e CmdbRevisionRealizationsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionRealizationsPageSectionRealizations:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionRelationshipsPageSection.
+const (
+	CmdbRevisionRelationshipsPageSectionRelationships CmdbRevisionRelationshipsPageSection = "relationships"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionRelationshipsPageSection enum.
+func (e CmdbRevisionRelationshipsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionRelationshipsPageSectionRelationships:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionSlotsPageSection.
+const (
+	CmdbRevisionSlotsPageSectionSlots CmdbRevisionSlotsPageSection = "slots"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionSlotsPageSection enum.
+func (e CmdbRevisionSlotsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionSlotsPageSectionSlots:
 		return true
 	default:
 		return false
@@ -3595,6 +3841,48 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbGetRevisionEngineeringParamsSection.
+const (
+	CmdbGetRevisionEngineeringParamsSectionCables             CmdbGetRevisionEngineeringParamsSection = "cables"
+	CmdbGetRevisionEngineeringParamsSectionComponents         CmdbGetRevisionEngineeringParamsSection = "components"
+	CmdbGetRevisionEngineeringParamsSectionConnections        CmdbGetRevisionEngineeringParamsSection = "connections"
+	CmdbGetRevisionEngineeringParamsSectionExpectedComponents CmdbGetRevisionEngineeringParamsSection = "expected_components"
+	CmdbGetRevisionEngineeringParamsSectionInterfaces         CmdbGetRevisionEngineeringParamsSection = "interfaces"
+	CmdbGetRevisionEngineeringParamsSectionPlacements         CmdbGetRevisionEngineeringParamsSection = "placements"
+	CmdbGetRevisionEngineeringParamsSectionPorts              CmdbGetRevisionEngineeringParamsSection = "ports"
+	CmdbGetRevisionEngineeringParamsSectionRealizations       CmdbGetRevisionEngineeringParamsSection = "realizations"
+	CmdbGetRevisionEngineeringParamsSectionRelationships      CmdbGetRevisionEngineeringParamsSection = "relationships"
+	CmdbGetRevisionEngineeringParamsSectionSlots              CmdbGetRevisionEngineeringParamsSection = "slots"
+)
+
+// Valid indicates whether the value is a known member of the CmdbGetRevisionEngineeringParamsSection enum.
+func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
+	switch e {
+	case CmdbGetRevisionEngineeringParamsSectionCables:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionComponents:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionConnections:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionExpectedComponents:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionInterfaces:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionPlacements:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionPorts:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionRealizations:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionRelationships:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
 // CmdbAddressDomain defines model for CmdbAddressDomain.
 type CmdbAddressDomain struct {
 	AddressDomainId openapi_types.UUID          `json:"address_domain_id"`
@@ -3645,23 +3933,43 @@ type CmdbAddressUsage string
 
 // CmdbAsset defines model for CmdbAsset.
 type CmdbAsset struct {
-	AssetId            openapi_types.UUID    `json:"asset_id"`
-	AssetType          string                `json:"asset_type"`
-	CiId               openapi_types.UUID    `json:"ci_id"`
-	CreatedAt          *time.Time            `json:"created_at,omitempty"`
-	DeviceRole         *string               `json:"device_role,omitempty"`
-	DeviceSubtype      *string               `json:"device_subtype,omitempty"`
-	DisplayName        string                `json:"display_name"`
-	FactState          CmdbFactState         `json:"fact_state"`
-	LifecycleState     CmdbLifecycleState    `json:"lifecycle_state"`
-	ManufacturerId     *openapi_types.UUID   `json:"manufacturer_id,omitempty"`
-	ModelRevisionId    *openapi_types.UUID   `json:"model_revision_id,omitempty"`
-	ProjectAssignments *[]openapi_types.UUID `json:"project_assignments,omitempty"`
-	Provenance         []CmdbProvenanceRef   `json:"provenance"`
-	Revision           int                   `json:"revision"`
-	TenantId           openapi_types.UUID    `json:"tenant_id"`
-	UpdatedAt          *time.Time            `json:"updated_at,omitempty"`
+	AssetId                openapi_types.UUID       `json:"asset_id"`
+	AssetType              string                   `json:"asset_type"`
+	CiId                   openapi_types.UUID       `json:"ci_id"`
+	CreatedAt              *time.Time               `json:"created_at,omitempty"`
+	DeviceRole             *string                  `json:"device_role,omitempty"`
+	DeviceSubtype          *string                  `json:"device_subtype,omitempty"`
+	DisplayName            string                   `json:"display_name"`
+	ExpectedComponentCount *int                     `json:"expected_component_count,omitempty"`
+	FactState              CmdbFactState            `json:"fact_state"`
+	IdentityStatus         *CmdbAssetIdentityStatus `json:"identity_status,omitempty"`
+	LifecycleState         CmdbLifecycleState       `json:"lifecycle_state"`
+
+	// Locations Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence.
+	Locations *[]struct {
+		FactState CmdbFactState      `json:"fact_state"`
+		RackId    openapi_types.UUID `json:"rack_id"`
+		RackName  string             `json:"rack_name"`
+		UHeight   float32            `json:"u_height"`
+		UStart    float32            `json:"u_start"`
+	} `json:"locations,omitempty"`
+	ManufacturerId  *openapi_types.UUID `json:"manufacturer_id,omitempty"`
+	ModelName       *string             `json:"model_name,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+
+	// PrimarySerial Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases.
+	PrimarySerial            *string               `json:"primary_serial,omitempty"`
+	ProjectAssignments       *[]openapi_types.UUID `json:"project_assignments,omitempty"`
+	Provenance               []CmdbProvenanceRef   `json:"provenance"`
+	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
+	Revision                 int                   `json:"revision"`
+	TenantId                 openapi_types.UUID    `json:"tenant_id"`
+	UpdatedAt                *time.Time            `json:"updated_at,omitempty"`
+	VariantName              *string               `json:"variant_name,omitempty"`
 }
+
+// CmdbAssetIdentityStatus defines model for CmdbAsset.IdentityStatus.
+type CmdbAssetIdentityStatus string
 
 // CmdbAsset360Response defines model for CmdbAsset360Response.
 type CmdbAsset360Response struct {
@@ -5678,6 +5986,58 @@ type CmdbPlacementResponse struct {
 	Data CmdbPlacement `json:"data"`
 }
 
+// CmdbPlanningBatch Explicit authorized engineering scope; tenant comes from session. Each asset requires a stable planned_asset_key. Creates creator-pending assets; assignment remains an explicit temporal command. Manual approved evidence only until trusted Kickoff source enrollment exists.
+type CmdbPlanningBatch struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	Items        []struct {
+		// Asset Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint.
+		Asset  CmdbAssetCreate `json:"asset"`
+		ItemId string          `json:"item_id"`
+	} `json:"items"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// CmdbPlanningBatchResult defines model for CmdbPlanningBatchResult.
+type CmdbPlanningBatchResult struct {
+	Result CmdbBulkResult `json:"result"`
+
+	// Validation Planning creation rules only; pass is not scenario readiness or permission to publish. Advisory until bulk commit reruns validation under locks.
+	Validation CmdbPlanningValidation `json:"validation"`
+}
+
+// CmdbPlanningRuleResult defines model for CmdbPlanningRuleResult.
+type CmdbPlanningRuleResult struct {
+	BlocksScenario []CmdbPlanningRuleResultBlocksScenario `json:"blocks_scenario"`
+	EntityType     CmdbPlanningRuleResultEntityType       `json:"entity_type"`
+	EvidenceRefs   []string                               `json:"evidence_refs"`
+	FieldPath      string                                 `json:"field_path"`
+	ItemId         string                                 `json:"item_id"`
+	Message        string                                 `json:"message"`
+	RuleId         string                                 `json:"rule_id"`
+	Severity       CmdbPlanningRuleResultSeverity         `json:"severity"`
+	Status         CmdbPlanningRuleResultStatus           `json:"status"`
+}
+
+// CmdbPlanningRuleResultBlocksScenario defines model for CmdbPlanningRuleResult.BlocksScenario.
+type CmdbPlanningRuleResultBlocksScenario string
+
+// CmdbPlanningRuleResultEntityType defines model for CmdbPlanningRuleResult.EntityType.
+type CmdbPlanningRuleResultEntityType string
+
+// CmdbPlanningRuleResultSeverity defines model for CmdbPlanningRuleResult.Severity.
+type CmdbPlanningRuleResultSeverity string
+
+// CmdbPlanningRuleResultStatus defines model for CmdbPlanningRuleResult.Status.
+type CmdbPlanningRuleResultStatus string
+
+// CmdbPlanningValidation Planning creation rules only; pass is not scenario readiness or permission to publish. Advisory until bulk commit reruns validation under locks.
+type CmdbPlanningValidation struct {
+	InvalidCount int                      `json:"invalid_count"`
+	Results      []CmdbPlanningRuleResult `json:"results"`
+	RuleRevision string                   `json:"rule_revision"`
+	ValidCount   int                      `json:"valid_count"`
+}
+
 // CmdbPort defines model for CmdbPort.
 type CmdbPort struct {
 	CiId                 openapi_types.UUID  `json:"ci_id"`
@@ -6194,6 +6554,42 @@ type CmdbRevisionAssetPage struct {
 	NextCursor   *string         `json:"next_cursor,omitempty"`
 }
 
+// CmdbRevisionCablesPage defines model for CmdbRevisionCablesPage.
+type CmdbRevisionCablesPage struct {
+	CmdbRevision CmdbRevisionRef               `json:"cmdb_revision"`
+	HasMore      bool                          `json:"has_more"`
+	Items        []CmdbCable                   `json:"items"`
+	NextCursor   *string                       `json:"next_cursor"`
+	Section      CmdbRevisionCablesPageSection `json:"section"`
+}
+
+// CmdbRevisionCablesPageSection defines model for CmdbRevisionCablesPage.Section.
+type CmdbRevisionCablesPageSection string
+
+// CmdbRevisionComponentsPage defines model for CmdbRevisionComponentsPage.
+type CmdbRevisionComponentsPage struct {
+	CmdbRevision CmdbRevisionRef                   `json:"cmdb_revision"`
+	HasMore      bool                              `json:"has_more"`
+	Items        []CmdbHardwareComponent           `json:"items"`
+	NextCursor   *string                           `json:"next_cursor"`
+	Section      CmdbRevisionComponentsPageSection `json:"section"`
+}
+
+// CmdbRevisionComponentsPageSection defines model for CmdbRevisionComponentsPage.Section.
+type CmdbRevisionComponentsPageSection string
+
+// CmdbRevisionConnectionsPage defines model for CmdbRevisionConnectionsPage.
+type CmdbRevisionConnectionsPage struct {
+	CmdbRevision CmdbRevisionRef                    `json:"cmdb_revision"`
+	HasMore      bool                               `json:"has_more"`
+	Items        []CmdbConnection                   `json:"items"`
+	NextCursor   *string                            `json:"next_cursor"`
+	Section      CmdbRevisionConnectionsPageSection `json:"section"`
+}
+
+// CmdbRevisionConnectionsPageSection defines model for CmdbRevisionConnectionsPage.Section.
+type CmdbRevisionConnectionsPageSection string
+
 // CmdbRevisionCreate defines model for CmdbRevisionCreate.
 type CmdbRevisionCreate struct {
 	AssetIds          *[]openapi_types.UUID `json:"asset_ids,omitempty"`
@@ -6203,6 +6599,23 @@ type CmdbRevisionCreate struct {
 	ValidAt           time.Time             `json:"valid_at"`
 }
 
+// CmdbRevisionEngineeringPage defines model for CmdbRevisionEngineeringPage.
+type CmdbRevisionEngineeringPage struct {
+	union json.RawMessage
+}
+
+// CmdbRevisionExpectedComponentsPage defines model for CmdbRevisionExpectedComponentsPage.
+type CmdbRevisionExpectedComponentsPage struct {
+	CmdbRevision CmdbRevisionRef                           `json:"cmdb_revision"`
+	HasMore      bool                                      `json:"has_more"`
+	Items        []CmdbComponentExpectationStatus          `json:"items"`
+	NextCursor   *string                                   `json:"next_cursor"`
+	Section      CmdbRevisionExpectedComponentsPageSection `json:"section"`
+}
+
+// CmdbRevisionExpectedComponentsPageSection defines model for CmdbRevisionExpectedComponentsPage.Section.
+type CmdbRevisionExpectedComponentsPageSection string
+
 // CmdbRevisionExternalRefsPage defines model for CmdbRevisionExternalRefsPage.
 type CmdbRevisionExternalRefsPage struct {
 	CmdbRevision CmdbRevisionRef   `json:"cmdb_revision"`
@@ -6210,6 +6623,18 @@ type CmdbRevisionExternalRefsPage struct {
 	Items        []CmdbExternalRef `json:"items"`
 	NextCursor   *string           `json:"next_cursor"`
 }
+
+// CmdbRevisionInterfacesPage defines model for CmdbRevisionInterfacesPage.
+type CmdbRevisionInterfacesPage struct {
+	CmdbRevision CmdbRevisionRef                   `json:"cmdb_revision"`
+	HasMore      bool                              `json:"has_more"`
+	Items        []CmdbInterface                   `json:"items"`
+	NextCursor   *string                           `json:"next_cursor"`
+	Section      CmdbRevisionInterfacesPageSection `json:"section"`
+}
+
+// CmdbRevisionInterfacesPageSection defines model for CmdbRevisionInterfacesPage.Section.
+type CmdbRevisionInterfacesPageSection string
 
 // CmdbRevisionManifest defines model for CmdbRevisionManifest.
 type CmdbRevisionManifest struct {
@@ -6238,6 +6663,42 @@ type CmdbRevisionModelsPage struct {
 	NextCursor   *string                   `json:"next_cursor"`
 }
 
+// CmdbRevisionPlacementsPage defines model for CmdbRevisionPlacementsPage.
+type CmdbRevisionPlacementsPage struct {
+	CmdbRevision CmdbRevisionRef                   `json:"cmdb_revision"`
+	HasMore      bool                              `json:"has_more"`
+	Items        []CmdbPlacement                   `json:"items"`
+	NextCursor   *string                           `json:"next_cursor"`
+	Section      CmdbRevisionPlacementsPageSection `json:"section"`
+}
+
+// CmdbRevisionPlacementsPageSection defines model for CmdbRevisionPlacementsPage.Section.
+type CmdbRevisionPlacementsPageSection string
+
+// CmdbRevisionPortsPage defines model for CmdbRevisionPortsPage.
+type CmdbRevisionPortsPage struct {
+	CmdbRevision CmdbRevisionRef              `json:"cmdb_revision"`
+	HasMore      bool                         `json:"has_more"`
+	Items        []CmdbPort                   `json:"items"`
+	NextCursor   *string                      `json:"next_cursor"`
+	Section      CmdbRevisionPortsPageSection `json:"section"`
+}
+
+// CmdbRevisionPortsPageSection defines model for CmdbRevisionPortsPage.Section.
+type CmdbRevisionPortsPageSection string
+
+// CmdbRevisionRealizationsPage defines model for CmdbRevisionRealizationsPage.
+type CmdbRevisionRealizationsPage struct {
+	CmdbRevision CmdbRevisionRef                     `json:"cmdb_revision"`
+	HasMore      bool                                `json:"has_more"`
+	Items        []CmdbComponentRealization          `json:"items"`
+	NextCursor   *string                             `json:"next_cursor"`
+	Section      CmdbRevisionRealizationsPageSection `json:"section"`
+}
+
+// CmdbRevisionRealizationsPageSection defines model for CmdbRevisionRealizationsPage.Section.
+type CmdbRevisionRealizationsPageSection string
+
 // CmdbRevisionRef defines model for CmdbRevisionRef.
 type CmdbRevisionRef struct {
 	CreatedAt     time.Time          `json:"created_at"`
@@ -6247,10 +6708,34 @@ type CmdbRevisionRef struct {
 	SnapshotHash  string             `json:"snapshot_hash"`
 }
 
+// CmdbRevisionRelationshipsPage defines model for CmdbRevisionRelationshipsPage.
+type CmdbRevisionRelationshipsPage struct {
+	CmdbRevision CmdbRevisionRef                      `json:"cmdb_revision"`
+	HasMore      bool                                 `json:"has_more"`
+	Items        []CmdbRelationship                   `json:"items"`
+	NextCursor   *string                              `json:"next_cursor"`
+	Section      CmdbRevisionRelationshipsPageSection `json:"section"`
+}
+
+// CmdbRevisionRelationshipsPageSection defines model for CmdbRevisionRelationshipsPage.Section.
+type CmdbRevisionRelationshipsPageSection string
+
 // CmdbRevisionResponse defines model for CmdbRevisionResponse.
 type CmdbRevisionResponse struct {
 	Data CmdbRevisionManifest `json:"data"`
 }
+
+// CmdbRevisionSlotsPage defines model for CmdbRevisionSlotsPage.
+type CmdbRevisionSlotsPage struct {
+	CmdbRevision CmdbRevisionRef              `json:"cmdb_revision"`
+	HasMore      bool                         `json:"has_more"`
+	Items        []CmdbPhysicalSlot           `json:"items"`
+	NextCursor   *string                      `json:"next_cursor"`
+	Section      CmdbRevisionSlotsPageSection `json:"section"`
+}
+
+// CmdbRevisionSlotsPageSection defines model for CmdbRevisionSlotsPage.Section.
+type CmdbRevisionSlotsPageSection string
 
 // CmdbSearchResponse defines model for CmdbSearchResponse.
 type CmdbSearchResponse struct {
@@ -6801,6 +7286,13 @@ type CmdbCreateAssetParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbBulkCreatePlanningAssetsParams defines parameters for CmdbBulkCreatePlanningAssets.
+type CmdbBulkCreatePlanningAssetsParams struct {
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID     *XRequestId    `json:"X-Request-ID,omitempty"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CmdbBulkUpdateAssetsParams defines parameters for CmdbBulkUpdateAssets.
 type CmdbBulkUpdateAssetsParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
@@ -6841,6 +7333,12 @@ type CmdbBulkRetireAssetsParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbValidatePlanningAssetsParams defines parameters for CmdbValidatePlanningAssets.
+type CmdbValidatePlanningAssetsParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
@@ -7629,6 +8127,16 @@ type CmdbListRevisionAssetsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CmdbGetRevisionEngineeringParams defines parameters for CmdbGetRevisionEngineering.
+type CmdbGetRevisionEngineeringParams struct {
+	Section CmdbGetRevisionEngineeringParamsSection `form:"section" json:"section"`
+	Cursor  *Cursor                                 `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit                                  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbGetRevisionEngineeringParamsSection defines parameters for CmdbGetRevisionEngineering.
+type CmdbGetRevisionEngineeringParamsSection string
+
 // CmdbReadRevisionExternalRefsParams defines parameters for CmdbReadRevisionExternalRefs.
 type CmdbReadRevisionExternalRefsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -7858,6 +8366,9 @@ type CmdbListProjectCMDBAssetsParams struct {
 // CmdbCreateAssetJSONRequestBody defines body for CmdbCreateAsset for application/json ContentType.
 type CmdbCreateAssetJSONRequestBody = CmdbAssetCreate
 
+// CmdbBulkCreatePlanningAssetsJSONRequestBody defines body for CmdbBulkCreatePlanningAssets for application/json ContentType.
+type CmdbBulkCreatePlanningAssetsJSONRequestBody = CmdbPlanningBatch
+
 // CmdbBulkUpdateAssetsJSONRequestBody defines body for CmdbBulkUpdateAssets for application/json ContentType.
 type CmdbBulkUpdateAssetsJSONRequestBody = CmdbAssetBulkUpdate
 
@@ -7869,6 +8380,9 @@ type CmdbBulkAssignAssetsJSONRequestBody = CmdbBulkAssignmentCreate
 
 // CmdbBulkRetireAssetsJSONRequestBody defines body for CmdbBulkRetireAssets for application/json ContentType.
 type CmdbBulkRetireAssetsJSONRequestBody = CmdbBulkRetirementCreate
+
+// CmdbValidatePlanningAssetsJSONRequestBody defines body for CmdbValidatePlanningAssets for application/json ContentType.
+type CmdbValidatePlanningAssetsJSONRequestBody = CmdbPlanningBatch
 
 // CmdbUpdateAssetJSONRequestBody defines body for CmdbUpdateAsset for application/json ContentType.
 type CmdbUpdateAssetJSONRequestBody = CmdbAssetPatch
@@ -8846,6 +9360,395 @@ func (t *CmdbProvisionInputResponse) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsCmdbRevisionComponentsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionComponentsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComponentsPage() (CmdbRevisionComponentsPage, error) {
+	var body CmdbRevisionComponentsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComponentsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComponentsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionRealizationsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionRealizationsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRealizationsPage() (CmdbRevisionRealizationsPage, error) {
+	var body CmdbRevisionRealizationsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionRealizationsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRealizationsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionRealizationsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRealizationsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionInterfacesPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionInterfacesPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionInterfacesPage() (CmdbRevisionInterfacesPage, error) {
+	var body CmdbRevisionInterfacesPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionInterfacesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionInterfacesPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionInterfacesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionInterfacesPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionPortsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionPortsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPortsPage() (CmdbRevisionPortsPage, error) {
+	var body CmdbRevisionPortsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionPortsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPortsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionPortsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPortsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionPlacementsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionPlacementsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPlacementsPage() (CmdbRevisionPlacementsPage, error) {
+	var body CmdbRevisionPlacementsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionPlacementsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPlacementsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionPlacementsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPlacementsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionCablesPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionCablesPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionCablesPage() (CmdbRevisionCablesPage, error) {
+	var body CmdbRevisionCablesPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionCablesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionCablesPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionCablesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionCablesPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionConnectionsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionConnectionsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionConnectionsPage() (CmdbRevisionConnectionsPage, error) {
+	var body CmdbRevisionConnectionsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionConnectionsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionConnectionsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionConnectionsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionConnectionsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionRelationshipsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionRelationshipsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRelationshipsPage() (CmdbRevisionRelationshipsPage, error) {
+	var body CmdbRevisionRelationshipsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionRelationshipsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRelationshipsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionRelationshipsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRelationshipsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionExpectedComponentsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionExpectedComponentsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionExpectedComponentsPage() (CmdbRevisionExpectedComponentsPage, error) {
+	var body CmdbRevisionExpectedComponentsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionExpectedComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionExpectedComponentsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionExpectedComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionExpectedComponentsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionSlotsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionSlotsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionSlotsPage() (CmdbRevisionSlotsPage, error) {
+	var body CmdbRevisionSlotsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionSlotsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionSlotsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionSlotsPage(v CmdbRevisionSlotsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionSlotsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionSlotsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionSlotsPage(v CmdbRevisionSlotsPage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CmdbRevisionEngineeringPage) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"section"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "cables":
+		return t.AsCmdbRevisionCablesPage()
+	case "components":
+		return t.AsCmdbRevisionComponentsPage()
+	case "connections":
+		return t.AsCmdbRevisionConnectionsPage()
+	case "expected_components":
+		return t.AsCmdbRevisionExpectedComponentsPage()
+	case "interfaces":
+		return t.AsCmdbRevisionInterfacesPage()
+	case "placements":
+		return t.AsCmdbRevisionPlacementsPage()
+	case "ports":
+		return t.AsCmdbRevisionPortsPage()
+	case "realizations":
+		return t.AsCmdbRevisionRealizationsPage()
+	case "relationships":
+		return t.AsCmdbRevisionRelationshipsPage()
+	case "slots":
+		return t.AsCmdbRevisionSlotsPage()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t CmdbRevisionEngineeringPage) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CmdbRevisionEngineeringPage) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsCmdbTopologyAssetsPage returns the union data inside the CmdbTopologyInputResponse as a CmdbTopologyAssetsPage
 func (t CmdbTopologyInputResponse) AsCmdbTopologyAssetsPage() (CmdbTopologyAssetsPage, error) {
 	var body CmdbTopologyAssetsPage
@@ -9544,6 +10447,24 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/assets (the `CmdbCreateAsset` operationId).
 	CmdbCreateAsset(ctx context.Context, params *CmdbCreateAssetParams, body CmdbCreateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbBulkCreatePlanningAssetsWithBody 规划资产批次 / Planning asset batch bulk-create
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+	CmdbBulkCreatePlanningAssetsWithBody(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbBulkCreatePlanningAssets 规划资产批次 / Planning asset batch bulk-create
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+	CmdbBulkCreatePlanningAssets(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, body CmdbBulkCreatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbBulkUpdateAssetsWithBody 批量更新资产 / Bulk update assets
 	//
 	// Takes any type of body and a specified content type.
@@ -9611,6 +10532,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
 	CmdbBulkRetireAssets(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbValidatePlanningAssetsWithBody 规划资产批次 / Planning asset batch validate
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+	CmdbValidatePlanningAssetsWithBody(ctx context.Context, params *CmdbValidatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbValidatePlanningAssets 规划资产批次 / Planning asset batch validate
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+	CmdbValidatePlanningAssets(ctx context.Context, params *CmdbValidatePlanningAssetsParams, body CmdbValidatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbGetAsset 获取资产 / Get asset
 	//
@@ -10394,6 +11333,13 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
 	CmdbListRevisionAssets(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbGetRevisionEngineering 读取固定工程事实 / Read pinned engineering facts
+	//
+	// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
+	CmdbGetRevisionEngineering(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbReadRevisionExternalRefs Read pinned external-refs for CMDB engineering preparation
 	//
 	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
@@ -10664,6 +11610,44 @@ func (c *Client) CmdbCreateAsset(ctx context.Context, params *CmdbCreateAssetPar
 	return c.Client.Do(req)
 }
 
+// CmdbBulkCreatePlanningAssetsWithBody 规划资产批次 / Planning asset batch bulk-create
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+func (c *Client) CmdbBulkCreatePlanningAssetsWithBody(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkCreatePlanningAssetsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkCreatePlanningAssets 规划资产批次 / Planning asset batch bulk-create
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+func (c *Client) CmdbBulkCreatePlanningAssets(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, body CmdbBulkCreatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkCreatePlanningAssetsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbBulkUpdateAssetsWithBody 批量更新资产 / Bulk update assets
 //
 // Takes any type of body and a specified content type.
@@ -10802,6 +11786,44 @@ func (c *Client) CmdbBulkRetireAssetsWithBody(ctx context.Context, params *CmdbB
 // Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
 func (c *Client) CmdbBulkRetireAssets(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbBulkRetireAssetsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbValidatePlanningAssetsWithBody 规划资产批次 / Planning asset batch validate
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+func (c *Client) CmdbValidatePlanningAssetsWithBody(ctx context.Context, params *CmdbValidatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbValidatePlanningAssetsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbValidatePlanningAssets 规划资产批次 / Planning asset batch validate
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+func (c *Client) CmdbValidatePlanningAssets(ctx context.Context, params *CmdbValidatePlanningAssetsParams, body CmdbValidatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbValidatePlanningAssetsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12654,6 +13676,23 @@ func (c *Client) CmdbListRevisionAssets(ctx context.Context, revisionId openapi_
 	return c.Client.Do(req)
 }
 
+// CmdbGetRevisionEngineering 读取固定工程事实 / Read pinned engineering facts
+//
+// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
+func (c *Client) CmdbGetRevisionEngineering(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbGetRevisionEngineeringRequest(c.Server, revisionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbReadRevisionExternalRefs Read pinned external-refs for CMDB engineering preparation
 //
 // Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
@@ -13468,6 +14507,70 @@ func NewCmdbCreateAssetRequestWithBody(server string, params *CmdbCreateAssetPar
 	return req, nil
 }
 
+// NewCmdbBulkCreatePlanningAssetsRequest calls the generic CmdbBulkCreatePlanningAssets builder with application/json body
+func NewCmdbBulkCreatePlanningAssetsRequest(server string, params *CmdbBulkCreatePlanningAssetsParams, body CmdbBulkCreatePlanningAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbBulkCreatePlanningAssetsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbBulkCreatePlanningAssetsRequestWithBody constructs an http.Request for the CmdbBulkCreatePlanningAssets method, with any body, and a specified content type
+func NewCmdbBulkCreatePlanningAssetsRequestWithBody(server string, params *CmdbBulkCreatePlanningAssetsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/bulk-create")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbBulkUpdateAssetsRequest calls the generic CmdbBulkUpdateAssets builder with application/json body
 func NewCmdbBulkUpdateAssetsRequest(server string, params *CmdbBulkUpdateAssetsParams, body CmdbBulkUpdateAssetsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -13753,6 +14856,61 @@ func NewCmdbBulkRetireAssetsRequestWithBody(server string, params *CmdbBulkRetir
 			}
 
 			req.Header.Set("X-Request-ID", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbValidatePlanningAssetsRequest calls the generic CmdbValidatePlanningAssets builder with application/json body
+func NewCmdbValidatePlanningAssetsRequest(server string, params *CmdbValidatePlanningAssetsParams, body CmdbValidatePlanningAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbValidatePlanningAssetsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbValidatePlanningAssetsRequestWithBody constructs an http.Request for the CmdbValidatePlanningAssets method, with any body, and a specified content type
+func NewCmdbValidatePlanningAssetsRequestWithBody(server string, params *CmdbValidatePlanningAssetsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/validate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
 		}
 
 	}
@@ -20402,6 +21560,87 @@ func NewCmdbListRevisionAssetsRequest(server string, revisionId openapi_types.UU
 	return req, nil
 }
 
+// NewCmdbGetRevisionEngineeringRequest constructs an http.Request for the CmdbGetRevisionEngineering method
+func NewCmdbGetRevisionEngineeringRequest(server string, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "revisionId", revisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/revisions/%s/engineering", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "section", params.Section, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbReadRevisionExternalRefsRequest constructs an http.Request for the CmdbReadRevisionExternalRefs method
 func NewCmdbReadRevisionExternalRefsRequest(server string, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams) (*http.Request, error) {
 	var err error
@@ -22310,6 +23549,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/assets (the `CmdbCreateAsset` operationId).
 	CmdbCreateAssetWithResponse(ctx context.Context, params *CmdbCreateAssetParams, body CmdbCreateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateAssetResponse, error)
 
+	// CmdbBulkCreatePlanningAssetsWithBodyWithResponse 规划资产批次 / Planning asset batch bulk-create
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+	CmdbBulkCreatePlanningAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkCreatePlanningAssetsResponse, error)
+
+	// CmdbBulkCreatePlanningAssetsWithResponse 规划资产批次 / Planning asset batch bulk-create
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+	CmdbBulkCreatePlanningAssetsWithResponse(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, body CmdbBulkCreatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkCreatePlanningAssetsResponse, error)
+
 	// CmdbBulkUpdateAssetsWithBodyWithResponse 批量更新资产 / Bulk update assets
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -22377,6 +23634,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
 	CmdbBulkRetireAssetsWithResponse(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkRetireAssetsResponse, error)
+
+	// CmdbValidatePlanningAssetsWithBodyWithResponse 规划资产批次 / Planning asset batch validate
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+	CmdbValidatePlanningAssetsWithBodyWithResponse(ctx context.Context, params *CmdbValidatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbValidatePlanningAssetsResponse, error)
+
+	// CmdbValidatePlanningAssetsWithResponse 规划资产批次 / Planning asset batch validate
+	//
+	// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+	CmdbValidatePlanningAssetsWithResponse(ctx context.Context, params *CmdbValidatePlanningAssetsParams, body CmdbValidatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbValidatePlanningAssetsResponse, error)
 
 	// CmdbGetAssetWithResponse 获取资产 / Get asset
 	//
@@ -23244,6 +24519,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
 	CmdbListRevisionAssetsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*CmdbListRevisionAssetsResponse, error)
 
+	// CmdbGetRevisionEngineeringWithResponse 读取固定工程事实 / Read pinned engineering facts
+	//
+	// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
+	CmdbGetRevisionEngineeringWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*CmdbGetRevisionEngineeringResponse, error)
+
 	// CmdbReadRevisionExternalRefsWithResponse Read pinned external-refs for CMDB engineering preparation
 	//
 	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
@@ -23699,6 +24983,89 @@ func (r CmdbCreateAssetResponse) ContentType() string {
 	return ""
 }
 
+type CmdbBulkCreatePlanningAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPlanningBatchResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON200() *CmdbPlanningBatchResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbBulkCreatePlanningAssetsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbBulkCreatePlanningAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbBulkCreatePlanningAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbBulkCreatePlanningAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbBulkCreatePlanningAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbBulkUpdateAssetsResponse202Headers the declared response headers of an HTTP 202 response for CmdbBulkUpdateAssets
 type CmdbBulkUpdateAssetsResponse202Headers struct {
 	ETag       *string
@@ -24068,6 +25435,89 @@ func (r CmdbBulkRetireAssetsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbBulkRetireAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbValidatePlanningAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPlanningValidation
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON200() *CmdbPlanningValidation {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbValidatePlanningAssetsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbValidatePlanningAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbValidatePlanningAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbValidatePlanningAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbValidatePlanningAssetsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31649,6 +33099,96 @@ func (r CmdbListRevisionAssetsResponse) ContentType() string {
 	return ""
 }
 
+type CmdbGetRevisionEngineeringResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRevisionEngineeringPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON200() *CmdbRevisionEngineeringPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbGetRevisionEngineeringResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbGetRevisionEngineeringResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbGetRevisionEngineeringResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbGetRevisionEngineeringResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbGetRevisionEngineeringResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CmdbReadRevisionExternalRefsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -33926,6 +35466,36 @@ func (c *ClientWithResponses) CmdbCreateAssetWithResponse(ctx context.Context, p
 	return ParseCmdbCreateAssetResponse(rsp)
 }
 
+// CmdbBulkCreatePlanningAssetsWithBodyWithResponse 规划资产批次 / Planning asset batch bulk-create
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkCreatePlanningAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkCreatePlanningAssetsResponse, error) {
+	rsp, err := c.CmdbBulkCreatePlanningAssetsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkCreatePlanningAssetsResponse(rsp)
+}
+
+// CmdbBulkCreatePlanningAssetsWithResponse 规划资产批次 / Planning asset batch bulk-create
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/bulk-create (the `CmdbBulkCreatePlanningAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkCreatePlanningAssetsWithResponse(ctx context.Context, params *CmdbBulkCreatePlanningAssetsParams, body CmdbBulkCreatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkCreatePlanningAssetsResponse, error) {
+	rsp, err := c.CmdbBulkCreatePlanningAssets(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkCreatePlanningAssetsResponse(rsp)
+}
+
 // CmdbBulkUpdateAssetsWithBodyWithResponse 批量更新资产 / Bulk update assets
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -34040,6 +35610,36 @@ func (c *ClientWithResponses) CmdbBulkRetireAssetsWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseCmdbBulkRetireAssetsResponse(rsp)
+}
+
+// CmdbValidatePlanningAssetsWithBodyWithResponse 规划资产批次 / Planning asset batch validate
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+func (c *ClientWithResponses) CmdbValidatePlanningAssetsWithBodyWithResponse(ctx context.Context, params *CmdbValidatePlanningAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbValidatePlanningAssetsResponse, error) {
+	rsp, err := c.CmdbValidatePlanningAssetsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbValidatePlanningAssetsResponse(rsp)
+}
+
+// CmdbValidatePlanningAssetsWithResponse 规划资产批次 / Planning asset batch validate
+//
+// Validate existing planning rules; bounded COPY commit returns per-item results. Stable project planning keys prevent duplicates across batches. No identity auto-merge, source impersonation or automatic project assignment. Commit and replay recheck scope and successful object access.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/validate (the `CmdbValidatePlanningAssets` operationId).
+func (c *ClientWithResponses) CmdbValidatePlanningAssetsWithResponse(ctx context.Context, params *CmdbValidatePlanningAssetsParams, body CmdbValidatePlanningAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbValidatePlanningAssetsResponse, error) {
+	rsp, err := c.CmdbValidatePlanningAssets(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbValidatePlanningAssetsResponse(rsp)
 }
 
 // CmdbGetAssetWithResponse 获取资产 / Get asset
@@ -35544,6 +37144,21 @@ func (c *ClientWithResponses) CmdbListRevisionAssetsWithResponse(ctx context.Con
 	return ParseCmdbListRevisionAssetsResponse(rsp)
 }
 
+// CmdbGetRevisionEngineeringWithResponse 读取固定工程事实 / Read pinned engineering facts
+//
+// Preparation read for Kickoff authoring, not a published Release execution endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit. Later recorded-time closure does not change the captured version. Unknown historical labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never current names. Existing assets/model-revisions/external-refs endpoints complete the preparation reads.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/engineering (the `CmdbGetRevisionEngineering` operationId).
+func (c *ClientWithResponses) CmdbGetRevisionEngineeringWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbGetRevisionEngineeringParams, reqEditors ...RequestEditorFn) (*CmdbGetRevisionEngineeringResponse, error) {
+	rsp, err := c.CmdbGetRevisionEngineering(ctx, revisionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbGetRevisionEngineeringResponse(rsp)
+}
+
 // CmdbReadRevisionExternalRefsWithResponse Read pinned external-refs for CMDB engineering preparation
 //
 // Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
@@ -36184,6 +37799,74 @@ func ParseCmdbCreateAssetResponse(rsp *http.Response) (*CmdbCreateAssetResponse,
 	return response, nil
 }
 
+// ParseCmdbBulkCreatePlanningAssetsResponse parses an HTTP response from a CmdbBulkCreatePlanningAssetsWithResponse call
+func ParseCmdbBulkCreatePlanningAssetsResponse(rsp *http.Response) (*CmdbBulkCreatePlanningAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbBulkCreatePlanningAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPlanningBatchResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCmdbBulkUpdateAssetsResponse parses an HTTP response from a CmdbBulkUpdateAssetsWithResponse call
 func ParseCmdbBulkUpdateAssetsResponse(rsp *http.Response) (*CmdbBulkUpdateAssetsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -36484,6 +38167,74 @@ func ParseCmdbBulkRetireAssetsResponse(rsp *http.Response) (*CmdbBulkRetireAsset
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbValidatePlanningAssetsResponse parses an HTTP response from a CmdbValidatePlanningAssetsWithResponse call
+func ParseCmdbValidatePlanningAssetsResponse(rsp *http.Response) (*CmdbValidatePlanningAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbValidatePlanningAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPlanningValidation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error409
@@ -43557,6 +45308,81 @@ func ParseCmdbListRevisionAssetsResponse(rsp *http.Response) (*CmdbListRevisionA
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbGetRevisionEngineeringResponse parses an HTTP response from a CmdbGetRevisionEngineeringWithResponse call
+func ParseCmdbGetRevisionEngineeringResponse(rsp *http.Response) (*CmdbGetRevisionEngineeringResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbGetRevisionEngineeringResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRevisionEngineeringPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest Error500

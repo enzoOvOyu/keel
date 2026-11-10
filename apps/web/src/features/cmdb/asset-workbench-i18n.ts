@@ -1,5 +1,25 @@
 import i18n from "i18next";
 const words: Record<string, [string, string]> = {
+  modelFilter: ["选择型号", "Choose model"],
+  modelSelected: ["已选择型号", "Model selected"],
+  modelFilterHelp: [
+    "搜索目录中的真实型号，选择后筛选资产。",
+    "Select a real catalog model to filter assets.",
+  ],
+  model: ["型号 / 配置", "Model / configuration"],
+  serial: ["序列号 / 身份", "Serial / identity"],
+  composition: ["组件：登记 / 预期", "Components: registered / expected"],
+  location: ["机柜 / U 位", "Rack / U position"],
+  registeredExpected: [
+    "{{registered}} / {{expected}}",
+    "{{registered}} / {{expected}}",
+  ],
+  filters: ["更多筛选", "More filters"],
+  all: ["全部", "All"],
+  identity_unknown: ["未登记 SN", "No recorded serial"],
+  identity_unverified: ["身份未核实", "Identity unverified"],
+  identity_verified: ["身份已核实", "Identity verified"],
+  identity_conflict: ["多个 SN 待核查", "Multiple serials need review"],
   pinnedAssets: ["查看版本内资产", "View captured assets"],
   pinnedHelp: [
     "这里读取保存时的资产版本。打开当前资产会进入实时详情，不会修改此快照。",

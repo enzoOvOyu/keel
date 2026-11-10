@@ -37,6 +37,151 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/revisions/{revisionId}/engineering:
+    get:
+      operationId: cmdbGetRevisionEngineering
+      summary: 读取固定工程事实 / Read pinned engineering facts
+      description: Preparation read for Kickoff authoring, not a published Release execution
+        endpoint. Reads exact manifest members, never latest. Cursor binds revision/hash/section/limit.
+        Later recorded-time closure does not change the captured version. Unknown historical
+        labels in pre-label snapshots return SNAPSHOT_SECTION_UNAVAILABLE/409, never
+        current names. Existing assets/model-revisions/external-refs endpoints complete
+        the preparation reads.
+      tags:
+      - Queries
+      x-permission-code: cmdb.assets.read
+      x-scope: tenant/project
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: section
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - components
+          - realizations
+          - interfaces
+          - ports
+          - placements
+          - cables
+          - connections
+          - relationships
+          - expected_components
+          - slots
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbRevisionEngineeringPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /cmdb/assets/validate:
+    post:
+      operationId: cmdbValidatePlanningAssets
+      summary: 规划资产批次 / Planning asset batch validate
+      description: Validate existing planning rules; bounded COPY commit returns per-item
+        results. Stable project planning keys prevent duplicates across batches. No
+        identity auto-merge, source impersonation or automatic project assignment. Commit
+        and replay recheck scope and successful object access.
+      tags:
+      - Assets
+      x-permission-code: cmdb.assets.create
+      x-scope: tenant/project
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbPlanningBatch'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPlanningValidation'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /cmdb/assets/bulk-create:
+    post:
+      operationId: cmdbBulkCreatePlanningAssets
+      summary: 规划资产批次 / Planning asset batch bulk-create
+      description: Validate existing planning rules; bounded COPY commit returns per-item
+        results. Stable project planning keys prevent duplicates across batches. No
+        identity auto-merge, source impersonation or automatic project assignment. Commit
+        and replay recheck scope and successful object access.
+      tags:
+      - Assets
+      x-permission-code: cmdb.assets.create
+      x-scope: tenant/project
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbPlanningBatch'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPlanningBatchResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
   /cmdb/model-extension-schemas:
     get:
       operationId: cmdbListModelExtensionSchemas
@@ -6264,6 +6409,402 @@ components:
         type: string
       description: 会话 CSRF token / Required for cookie-authenticated writes.
   schemas:
+    CmdbRevisionComponentsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - components
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbHardwareComponent'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionRealizationsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - realizations
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentRealization'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionInterfacesPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - interfaces
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbInterface'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionPortsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - ports
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPort'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionPlacementsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - placements
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPlacement'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionCablesPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - cables
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbCable'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionConnectionsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - connections
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbConnection'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionRelationshipsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - relationships
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbRelationship'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionExpectedComponentsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - expected_components
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbComponentExpectationStatus'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionSlotsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - slots
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPhysicalSlot'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    CmdbRevisionEngineeringPage:
+      oneOf:
+      - $ref: '#/components/schemas/CmdbRevisionComponentsPage'
+      - $ref: '#/components/schemas/CmdbRevisionRealizationsPage'
+      - $ref: '#/components/schemas/CmdbRevisionInterfacesPage'
+      - $ref: '#/components/schemas/CmdbRevisionPortsPage'
+      - $ref: '#/components/schemas/CmdbRevisionPlacementsPage'
+      - $ref: '#/components/schemas/CmdbRevisionCablesPage'
+      - $ref: '#/components/schemas/CmdbRevisionConnectionsPage'
+      - $ref: '#/components/schemas/CmdbRevisionRelationshipsPage'
+      - $ref: '#/components/schemas/CmdbRevisionExpectedComponentsPage'
+      - $ref: '#/components/schemas/CmdbRevisionSlotsPage'
+      discriminator:
+        propertyName: section
+        mapping:
+          components: '#/components/schemas/CmdbRevisionComponentsPage'
+          realizations: '#/components/schemas/CmdbRevisionRealizationsPage'
+          interfaces: '#/components/schemas/CmdbRevisionInterfacesPage'
+          ports: '#/components/schemas/CmdbRevisionPortsPage'
+          placements: '#/components/schemas/CmdbRevisionPlacementsPage'
+          cables: '#/components/schemas/CmdbRevisionCablesPage'
+          connections: '#/components/schemas/CmdbRevisionConnectionsPage'
+          relationships: '#/components/schemas/CmdbRevisionRelationshipsPage'
+          expected_components: '#/components/schemas/CmdbRevisionExpectedComponentsPage'
+          slots: '#/components/schemas/CmdbRevisionSlotsPage'
+    CmdbPlanningBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - project_id
+      - items
+      properties:
+        project_id: &id001
+          type: string
+          format: uuid
+        deployment_id: *id001
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - item_id
+            - asset
+            properties:
+              item_id:
+                type: string
+                minLength: 1
+                maxLength: 200
+              asset:
+                $ref: '#/components/schemas/CmdbAssetCreate'
+      description: Explicit authorized engineering scope; tenant comes from session. Each
+        asset requires a stable planned_asset_key. Creates creator-pending assets; assignment
+        remains an explicit temporal command. Manual approved evidence only until trusted
+        Kickoff source enrollment exists.
+    CmdbPlanningRuleResult:
+      type: object
+      additionalProperties: false
+      required:
+      - item_id
+      - rule_id
+      - entity_type
+      - field_path
+      - severity
+      - status
+      - message
+      - evidence_refs
+      - blocks_scenario
+      properties:
+        item_id:
+          type: string
+        rule_id:
+          type: string
+        entity_type:
+          type: string
+          const: asset
+        field_path:
+          type: string
+        severity:
+          type: string
+          enum:
+          - error
+          - info
+        status:
+          type: string
+          enum:
+          - pass
+          - fail
+        message:
+          type: string
+        evidence_refs:
+          type: array
+          items:
+            type: string
+        blocks_scenario:
+          type: array
+          items:
+            type: string
+            enum:
+            - topology
+            - fabric
+            - provisioning
+    CmdbPlanningValidation:
+      type: object
+      additionalProperties: false
+      required:
+      - rule_revision
+      - valid_count
+      - invalid_count
+      - results
+      properties:
+        rule_revision:
+          type: string
+        valid_count:
+          type: integer
+        invalid_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPlanningRuleResult'
+      description: Planning creation rules only; pass is not scenario readiness or permission
+        to publish. Advisory until bulk commit reruns validation under locks.
+    CmdbPlanningBatchResult:
+      type: object
+      additionalProperties: false
+      required:
+      - result
+      - validation
+      properties:
+        result:
+          $ref: '#/components/schemas/CmdbBulkResult'
+        validation:
+          $ref: '#/components/schemas/CmdbPlanningValidation'
     CmdbBulkAssignmentCreate:
       type: object
       additionalProperties: false
@@ -6715,6 +7256,60 @@ components:
       type: object
       additionalProperties: false
       properties:
+        model_name:
+          type:
+          - string
+          - 'null'
+        variant_name:
+          type:
+          - string
+          - 'null'
+        primary_serial:
+          type:
+          - string
+          - 'null'
+          description: Only when current serial aliases agree; never chosen arbitrarily from
+            conflicting aliases.
+        identity_status:
+          type: string
+          enum:
+          - unknown
+          - unverified
+          - verified
+          - conflict
+        registered_component_count:
+          type: integer
+          minimum: 0
+        expected_component_count:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        locations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - rack_id
+            - rack_name
+            - u_start
+            - u_height
+            - fact_state
+            properties:
+              rack_id:
+                type: string
+                format: uuid
+              rack_name:
+                type: string
+              u_start:
+                type: number
+              u_height:
+                type: number
+              fact_state:
+                $ref: '#/components/schemas/CmdbFactState'
+          description: Currently effective authorized placements, with distinct fact layers.
+            Empty means no visible recorded placement, not verified absence.
         ci_id:
           type: string
           format: uuid

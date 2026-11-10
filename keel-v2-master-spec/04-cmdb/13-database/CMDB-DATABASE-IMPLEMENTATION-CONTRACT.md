@@ -256,3 +256,8 @@ asset_retirement records asset revision, previous lifecycle, reason, actor and e
 ### Schema 28：查询路径优化（2026-11-10）
 
 增加 ci.display_name 的 pg_trgm GIN 索引和 hardware_component_period(tenant_id,ci_id) 索引。check_hardware_period 仅在父 CI 存在 hardware_component 身份时执行祖先递归；外键保证非组件身份没有组件时态行。父子有效期覆盖、身份/租户/型号范围、历史不可改写、真实组件循环规则保持。已通过循环拒绝测试及空库迁移，不改变领域字段或 OpenAPI。
+
+
+### Schema 29: captured component labels
+
+`revision_member.display_name` preserves the component label at capture; new component member content hashes include the label. This is presentation metadata attached to exact typed member versions, not a second JSON fact store. Existing immutable snapshots are not rewritten or backfilled from current CI labels. A pre-label snapshot with component members cannot serve that new engineering section and returns an explicit availability error. Other typed facts continue to use their immutable history FKs.
