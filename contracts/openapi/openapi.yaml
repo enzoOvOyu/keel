@@ -346,6 +346,14 @@ paths:
   /cmdb/ci/{ciId}/relation-observations/{observationId}/review:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations~1{observationId}~1review
 
+  /cmdb/assets/{assetId}/ports/{endpointId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports~1{endpointId}
+  /cmdb/assets/{assetId}/interfaces/{endpointId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces~1{endpointId}
+
+  /cmdb/connections/{connectionId}/close:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1connections~1{connectionId}~1close
+
 components:
   securitySchemes:
     sessionCookie:

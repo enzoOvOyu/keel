@@ -140,6 +140,17 @@ func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) 
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.from_ci_id AND `+visibleCI+`)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.to_ci_id AND `+visibleCI+`)
  AND ($11='' OR p.fact_state=$11)
+ UNION ALL
+ SELECT ep.parent_relation_id id,`+hcaPortJSON+` body FROM cmdb.network_port_period p JOIN cmdb.termination_point ep USING(tenant_id,ci_id) JOIN cmdb.hardware_component hc ON hc.tenant_id=p.tenant_id AND hc.ci_id=p.component_id
+ WHERE p.tenant_id=$1 AND hc.component_type='hca' AND (p.component_id=$6 OR p.ci_id=$6 OR p.owner_asset_id=$6) AND ep.parent_relation_id>$7
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz AND ($11='' OR p.fact_state=$11)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.component_id AND `+visibleCI+`)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.ci_id AND `+visibleCI+`)
+ UNION ALL
+ SELECT link.ci_id id,`+connectionRelationJSON+` body FROM cmdb.physical_connection link JOIN cmdb.connection_period p ON p.tenant_id=link.tenant_id AND p.connection_id=link.ci_id
+ WHERE p.tenant_id=$1 AND $6 IN(link.endpoint_a_id,link.endpoint_b_id,link.physical_port_a_id,link.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id) AND link.ci_id>$7
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz AND ($11='' OR p.fact_state=$11)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.ci_id AND `+visibleCI+`)
  ) facts ORDER BY id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1, state)
 	if e != nil {
 		return e

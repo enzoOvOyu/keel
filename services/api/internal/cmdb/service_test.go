@@ -905,6 +905,144 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			hostBody := map[string]any{"display_name": "NVLink peer host", "asset_type": "server", "fact_state": "planned", "provenance": assetBody["provenance"]}
 			peerHost := call(owner, "POST", "/cmdb/assets", hostBody, "rel-peer-host", 0, 201)["data"].(map[string]any)["ci_id"].(string)
 			remote := createGPU("rel-remote-gpu", "gpu", peerHost)
+			t.Run("NetworkEndpointIdentityAndHistory", func(t *testing.T) {
+				base := "/cmdb/assets/" + host
+				stamp := time.Now().UTC().Add(-5 * time.Minute).Truncate(time.Microsecond)
+				record := func(method, path, key string, body map[string]any, status int) map[string]any {
+					rev := call(owner, "GET", base, nil, "", 0, 200)["data"].(map[string]any)["revision"]
+					return call(owner, method, path, body, key, rev, status)
+				}
+				port := map[string]any{"name": "IB1", "component_id": hca, "port_kind": "infiniband", "supported_speed_bps": []int64{400000000000}, "ib_port_guid": "0x1122334455667788", "fact_state": "observed", "valid_from": stamp, "evidence_ref": evidence}
+				created := record("POST", base+"/ports", "endpoint-port", port, 201)["data"].(map[string]any)
+				portID := created["ci_id"].(string)
+				if created["ib_port_guid"] != "1122334455667788" || created["oper_speed_bps"] != nil || created["configured_speed_bps"] != nil {
+					t.Fatal("GUID or speed semantics incorrect")
+				}
+				guid := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=ib_port_guid&entity_family=port&value=1122334455667788&scope_ci_id="+hca.String(), nil, "", 0, 200)
+				if guid["matched_ci"].(map[string]any)["ci_id"] != portID {
+					t.Fatal("IB port alias did not resolve")
+				}
+				call(foreign, "GET", "/cmdb/ci/"+portID, nil, "", 0, 404)
+				port["name"] = "IB2"
+				record("POST", base+"/ports", "endpoint-duplicate-guid", port, 409)
+				port["ib_port_guid"] = nil
+				port["component_id"] = physical
+				record("POST", base+"/ports", "endpoint-gpu-owner", port, 422)
+				port["component_id"] = hca
+				port["name"] = "IB1"
+				port["ib_port_guid"] = "1122334455667788"
+				iface := map[string]any{"name": "ib0", "component_id": hca, "interface_kind": "physical", "network_purpose": "compute", "mac_address": "02:11:22:33:44:55", "port_id": portID, "fact_state": "observed", "valid_from": stamp, "evidence_ref": evidence}
+				nic := record("POST", base+"/interfaces", "endpoint-interface", iface, 201)["data"].(map[string]any)
+				ifaceID := nic["ci_id"].(string)
+				iface["name"] = "wrong-parent"
+				iface["component_id"] = nil
+				record("POST", base+"/interfaces", "endpoint-mapping-mismatch", iface, 422)
+				iface["component_id"] = hca
+				iface["name"] = "ib0"
+				known := time.Now().UTC()
+				iface["name"] = "ib-renamed"
+				iface["valid_from"] = stamp.Add(time.Minute)
+				iface["mac_address"] = "02:11:22:33:44:66"
+				renamed := record("PUT", base+"/interfaces/"+ifaceID, "endpoint-correct", iface, 200)["data"].(map[string]any)
+				if renamed["ci_id"] != ifaceID || renamed["mac_address"] != "02:11:22:33:44:66" {
+					t.Fatal("interface correction changed identity")
+				}
+				prior := call(owner, "GET", base+"/interfaces?valid_at="+url.QueryEscape(stamp.Add(30*time.Second).Format(time.RFC3339Nano))+"&known_at="+url.QueryEscape(known.Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)
+				if len(prior) != 1 || prior[0].(map[string]any)["name"] != "ib0" {
+					t.Fatal("interface history lost")
+				}
+				relationships := call(owner, "GET", "/cmdb/ci/"+hca.String()+"/relationships", nil, "", 0, 200)["items"].([]any)
+				found := false
+				for _, raw := range relationships {
+					r := raw.(map[string]any)
+					if r["relationship_type"] == "hca_port" && r["to_ci_id"] == portID {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatal("HCA port engineering relation missing")
+				}
+				t.Run("UnknownPortGUIDEnrichment", func(t *testing.T) {
+					port["name"] = "IB3"
+					port["ib_port_guid"] = nil
+					unknown := record("POST", base+"/ports", "endpoint-unknown-guid", port, 201)["data"].(map[string]any)
+					id := unknown["ci_id"].(string)
+					known := time.Now().UTC()
+					port["ib_port_guid"] = "1122334455667700"
+					port["valid_from"] = stamp.Add(time.Minute)
+					enriched := record("PUT", base+"/ports/"+id, "endpoint-enrich-guid", port, 200)["data"].(map[string]any)
+					if enriched["ci_id"] != id || enriched["ib_port_guid"] != "1122334455667700" {
+						t.Fatal("unknown GUID enrichment replaced physical identity")
+					}
+					page := call(owner, "GET", base+"/ports?valid_at="+url.QueryEscape(stamp.Add(30*time.Second).Format(time.RFC3339Nano))+"&known_at="+url.QueryEscape(known.Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)
+					for _, raw := range page {
+						v := raw.(map[string]any)
+						if v["ci_id"] == id && v["ib_port_guid"] != nil {
+							t.Fatal("later GUID leaked into historical knowledge")
+						}
+					}
+					port["valid_from"] = stamp
+				})
+
+				t.Run("PhysicalConnectionLifecycle", func(t *testing.T) {
+					port["name"] = "IB2"
+					port["ib_port_guid"] = "1122334455667799"
+					secondPort := record("POST", base+"/ports", "connection-port-b", port, 201)["data"].(map[string]any)["ci_id"].(string)
+					start := stamp.Add(2 * time.Minute)
+					input := map[string]any{"connection_type": "physical", "a_termination_point_ci_id": ifaceID, "z_termination_point_ci_id": secondPort, "fact_state": "observed", "valid_from": start, "source_ref": evidence}
+					link := call(owner, "POST", "/cmdb/connections", input, "connection-create", 0, 201)["data"].(map[string]any)
+					id := link["connection_id"].(string)
+					if link["verification_state"] != "unverified" || link["physical_port_a_id"] != portID {
+						t.Fatal("connection invented verification or lost mapped physical port")
+					}
+					replay := call(owner, "POST", "/cmdb/connections", input, "connection-create", 0, 201)["data"].(map[string]any)
+					if replay["connection_id"] != id {
+						t.Fatal("connection replay duplicated identity")
+					}
+					call(owner, "POST", "/cmdb/connections", input, "connection-conflict", 0, 409)
+					call(foreign, "POST", "/cmdb/connections", input, "connection-foreign", 0, 404)
+					call(owner, "GET", "/cmdb/ci/"+id, nil, "", 0, 200)
+					page := call(owner, "GET", "/cmdb/termination-points/"+portID+"/connections", nil, "", 0, 200)["items"].([]any)
+					if len(page) != 1 {
+						t.Fatal("mapped port connection query missing")
+					}
+					input["fact_state"] = "planned"
+					call(owner, "POST", "/cmdb/connections", input, "connection-planned", 0, 201)
+					iface["valid_from"] = start.Add(time.Second)
+					iface["port_id"] = nil
+					record("PUT", base+"/interfaces/"+ifaceID, "connection-remap-blocked", iface, 422)
+					iface["port_id"] = portID
+					known := time.Now().UTC()
+					end := start.Add(time.Minute)
+					close := map[string]any{"valid_to": end, "evidence_ref": evidence}
+					call(owner, "POST", "/cmdb/connections/"+id+"/close", close, "connection-close-stale", 2, 412)
+					call(owner, "POST", "/cmdb/connections/"+id+"/close", close, "connection-close", 1, 200)
+					call(owner, "POST", "/cmdb/connections/"+id+"/close", close, "connection-close", 1, 200)
+					current := call(owner, "GET", "/cmdb/connections?asset_id="+host+"&fact_state=observed", nil, "", 0, 200)["items"].([]any)
+					if len(current) != 0 {
+						t.Fatal("ended connection still current")
+					}
+					past := call(owner, "GET", "/cmdb/connections?asset_id="+host+"&fact_state=observed&valid_at="+url.QueryEscape(start.Add(time.Second).Format(time.RFC3339Nano))+"&known_at="+url.QueryEscape(known.Format(time.RFC3339Nano)), nil, "", 0, 200)["items"].([]any)
+					if len(past) != 1 || past[0].(map[string]any)["connection_id"] != id {
+						t.Fatal("connection history not preserved")
+					}
+					input["fact_state"] = "observed"
+					input["valid_from"] = end
+					call(owner, "POST", "/cmdb/connections", input, "connection-port-reuse", 0, 201)
+					call(foreign, "GET", "/cmdb/ci/"+id, nil, "", 0, 404)
+				})
+
+				iface["name"] = "planned-bmc"
+				iface["component_id"] = nil
+				iface["mac_address"] = nil
+				iface["port_id"] = nil
+				iface["fact_state"] = "planned"
+				record("POST", base+"/interfaces", "endpoint-planned", iface, 201)
+				if _, e := pool.Exec(ctx, `UPDATE cmdb.termination_point SET component_id=$2 WHERE ci_id=$1`, portID, physical); e == nil {
+					t.Fatal("mutable physical port identity")
+				}
+			})
+
 			start := time.Now().UTC().Add(-10 * time.Minute)
 			send := func(from, to uuid.UUID, kind string, begin time.Time, end *time.Time, observed time.Time, key string, bandwidth ...int) string {
 				direction, tech := "directed", "pcie"

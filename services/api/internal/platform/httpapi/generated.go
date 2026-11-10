@@ -1162,6 +1162,24 @@ func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for CmdbInterfaceRecordFactState.
+const (
+	CmdbInterfaceRecordFactStateObserved CmdbInterfaceRecordFactState = "observed"
+	CmdbInterfaceRecordFactStatePlanned  CmdbInterfaceRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInterfaceRecordFactState enum.
+func (e CmdbInterfaceRecordFactState) Valid() bool {
+	switch e {
+	case CmdbInterfaceRecordFactStateObserved:
+		return true
+	case CmdbInterfaceRecordFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbInventoryObservationComponentType.
 const (
 	CmdbInventoryObservationComponentTypeBoard             CmdbInventoryObservationComponentType = "board"
@@ -1975,6 +1993,24 @@ func (e CmdbPlacementPatchMountingFace) Valid() bool {
 	case CmdbPlacementPatchMountingFaceFront:
 		return true
 	case CmdbPlacementPatchMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPortRecordFactState.
+const (
+	CmdbPortRecordFactStateObserved CmdbPortRecordFactState = "observed"
+	CmdbPortRecordFactStatePlanned  CmdbPortRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPortRecordFactState enum.
+func (e CmdbPortRecordFactState) Valid() bool {
+	switch e {
+	case CmdbPortRecordFactStateObserved:
+		return true
+	case CmdbPortRecordFactStatePlanned:
 		return true
 	default:
 		return false
@@ -4394,12 +4430,20 @@ type CmdbComponentTemplateComponentType string
 
 // CmdbConnection defines model for CmdbConnection.
 type CmdbConnection struct {
+	AssetAName        *string                         `json:"asset_a_name,omitempty"`
+	AssetBName        *string                         `json:"asset_b_name,omitempty"`
 	CableId           *openapi_types.UUID             `json:"cable_id"`
 	ConnectionId      openapi_types.UUID              `json:"connection_id"`
 	ConnectionKind    string                          `json:"connection_kind"`
 	EndpointAId       openapi_types.UUID              `json:"endpoint_a_id"`
+	EndpointAName     *string                         `json:"endpoint_a_name,omitempty"`
 	EndpointBId       openapi_types.UUID              `json:"endpoint_b_id"`
+	EndpointBName     *string                         `json:"endpoint_b_name,omitempty"`
 	FactState         CmdbFactState                   `json:"fact_state"`
+	OwnerAssetAId     *openapi_types.UUID             `json:"owner_asset_a_id,omitempty"`
+	OwnerAssetBId     *openapi_types.UUID             `json:"owner_asset_b_id,omitempty"`
+	PhysicalPortAId   *openapi_types.UUID             `json:"physical_port_a_id,omitempty"`
+	PhysicalPortBId   *openapi_types.UUID             `json:"physical_port_b_id,omitempty"`
 	Provenance        []CmdbProvenanceRef             `json:"provenance"`
 	RecordedFrom      time.Time                       `json:"recorded_from"`
 	RecordedTo        *time.Time                      `json:"recorded_to"`
@@ -4412,16 +4456,24 @@ type CmdbConnection struct {
 // CmdbConnectionVerificationState defines model for CmdbConnection.VerificationState.
 type CmdbConnectionVerificationState string
 
+// CmdbConnectionClose defines model for CmdbConnectionClose.
+type CmdbConnectionClose struct {
+	EvidenceRef string    `json:"evidence_ref"`
+	ValidTo     time.Time `json:"valid_to"`
+}
+
 // CmdbConnectionCreate defines model for CmdbConnectionCreate.
 type CmdbConnectionCreate struct {
 	ATerminationPointCiId openapi_types.UUID      `json:"a_termination_point_ci_id"`
 	Attributes            *map[string]interface{} `json:"attributes,omitempty"`
 	CableCiId             *openapi_types.UUID     `json:"cable_ci_id,omitempty"`
-	ConnectionType        string                  `json:"connection_type"`
-	FactState             CmdbFactState           `json:"fact_state"`
-	SourceRef             *string                 `json:"source_ref,omitempty"`
-	ValidFrom             *time.Time              `json:"valid_from,omitempty"`
-	ZTerminationPointCiId openapi_types.UUID      `json:"z_termination_point_ci_id"`
+
+	// ConnectionType Current physical point-to-point command value is physical; other relation classes use their dedicated domain commands.
+	ConnectionType        string             `json:"connection_type"`
+	FactState             CmdbFactState      `json:"fact_state"`
+	SourceRef             string             `json:"source_ref"`
+	ValidFrom             time.Time          `json:"valid_from"`
+	ZTerminationPointCiId openapi_types.UUID `json:"z_termination_point_ci_id"`
 }
 
 // CmdbConnectionListResponse defines model for CmdbConnectionListResponse.
@@ -5183,16 +5235,24 @@ type CmdbInstallationClose struct {
 
 // CmdbInterface defines model for CmdbInterface.
 type CmdbInterface struct {
-	CiId           openapi_types.UUID  `json:"ci_id"`
-	ComponentId    *openapi_types.UUID `json:"component_id"`
-	FactState      CmdbFactState       `json:"fact_state"`
-	InterfaceId    openapi_types.UUID  `json:"interface_id"`
-	InterfaceKind  string              `json:"interface_kind"`
-	MacAddress     *string             `json:"mac_address"`
-	Name           string              `json:"name"`
-	NetworkPurpose string              `json:"network_purpose"`
-	OwnerAssetId   openapi_types.UUID  `json:"owner_asset_id"`
-	Provenance     []CmdbProvenanceRef `json:"provenance"`
+	CiId                 openapi_types.UUID  `json:"ci_id"`
+	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
+	ComponentId          *openapi_types.UUID `json:"component_id"`
+	FactState            CmdbFactState       `json:"fact_state"`
+	InterfaceId          openapi_types.UUID  `json:"interface_id"`
+	InterfaceKind        string              `json:"interface_kind"`
+	MacAddress           *string             `json:"mac_address"`
+	Name                 string              `json:"name"`
+	NetworkPurpose       string              `json:"network_purpose"`
+	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
+	PortId               *openapi_types.UUID `json:"port_id,omitempty"`
+	PortName             *string             `json:"port_name,omitempty"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
+	Revision             *int                `json:"revision,omitempty"`
+	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
+	ValidTo              *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbInterfaceListResponse defines model for CmdbInterfaceListResponse.
@@ -5200,6 +5260,27 @@ type CmdbInterfaceListResponse struct {
 	HasMore    bool            `json:"has_more"`
 	Items      []CmdbInterface `json:"items"`
 	NextCursor *string         `json:"next_cursor"`
+}
+
+// CmdbInterfaceRecord defines model for CmdbInterfaceRecord.
+type CmdbInterfaceRecord struct {
+	ComponentId    *openapi_types.UUID          `json:"component_id"`
+	EvidenceRef    string                       `json:"evidence_ref"`
+	FactState      CmdbInterfaceRecordFactState `json:"fact_state"`
+	InterfaceKind  string                       `json:"interface_kind"`
+	MacAddress     *string                      `json:"mac_address"`
+	Name           string                       `json:"name"`
+	NetworkPurpose string                       `json:"network_purpose"`
+	PortId         *openapi_types.UUID          `json:"port_id"`
+	ValidFrom      time.Time                    `json:"valid_from"`
+}
+
+// CmdbInterfaceRecordFactState defines model for CmdbInterfaceRecord.FactState.
+type CmdbInterfaceRecordFactState string
+
+// CmdbInterfaceResponse defines model for CmdbInterfaceResponse.
+type CmdbInterfaceResponse struct {
+	Data CmdbInterface `json:"data"`
 }
 
 // CmdbInterfaceTemplate defines model for CmdbInterfaceTemplate.
@@ -5860,17 +5941,24 @@ type CmdbPlacementResponse struct {
 
 // CmdbPort defines model for CmdbPort.
 type CmdbPort struct {
-	CiId               openapi_types.UUID  `json:"ci_id"`
-	ComponentId        *openapi_types.UUID `json:"component_id"`
-	ConfiguredSpeedBps *int                `json:"configured_speed_bps"`
-	FactState          CmdbFactState       `json:"fact_state"`
-	Name               string              `json:"name"`
-	OperSpeedBps       *int                `json:"oper_speed_bps"`
-	OwnerAssetId       openapi_types.UUID  `json:"owner_asset_id"`
-	PortId             openapi_types.UUID  `json:"port_id"`
-	PortKind           string              `json:"port_kind"`
-	Provenance         []CmdbProvenanceRef `json:"provenance"`
-	SupportedSpeedBps  []int               `json:"supported_speed_bps"`
+	CiId                 openapi_types.UUID  `json:"ci_id"`
+	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
+	ComponentId          *openapi_types.UUID `json:"component_id"`
+	ConfiguredSpeedBps   *int                `json:"configured_speed_bps"`
+	FactState            CmdbFactState       `json:"fact_state"`
+	IbPortGuid           *string             `json:"ib_port_guid,omitempty"`
+	Name                 string              `json:"name"`
+	OperSpeedBps         *int                `json:"oper_speed_bps"`
+	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
+	PortId               openapi_types.UUID  `json:"port_id"`
+	PortKind             string              `json:"port_kind"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
+	Revision             *int                `json:"revision,omitempty"`
+	SupportedSpeedBps    []int               `json:"supported_speed_bps"`
+	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
+	ValidTo              *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbPortListResponse defines model for CmdbPortListResponse.
@@ -5878,6 +5966,26 @@ type CmdbPortListResponse struct {
 	HasMore    bool       `json:"has_more"`
 	Items      []CmdbPort `json:"items"`
 	NextCursor *string    `json:"next_cursor"`
+}
+
+// CmdbPortRecord defines model for CmdbPortRecord.
+type CmdbPortRecord struct {
+	ComponentId       *openapi_types.UUID     `json:"component_id"`
+	EvidenceRef       string                  `json:"evidence_ref"`
+	FactState         CmdbPortRecordFactState `json:"fact_state"`
+	IbPortGuid        *string                 `json:"ib_port_guid"`
+	Name              string                  `json:"name"`
+	PortKind          string                  `json:"port_kind"`
+	SupportedSpeedBps []int                   `json:"supported_speed_bps"`
+	ValidFrom         time.Time               `json:"valid_from"`
+}
+
+// CmdbPortRecordFactState defines model for CmdbPortRecord.FactState.
+type CmdbPortRecordFactState string
+
+// CmdbPortResponse defines model for CmdbPortResponse.
+type CmdbPortResponse struct {
+	Data CmdbPort `json:"data"`
 }
 
 // CmdbPortTemplate defines model for CmdbPortTemplate.
@@ -8052,9 +8160,31 @@ type CmdbListAssetInterfacesParams struct {
 	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbRecordInterfaceParams defines parameters for CmdbRecordInterface.
+type CmdbRecordInterfaceParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbReviseInterfaceParams defines parameters for CmdbReviseInterface.
+type CmdbReviseInterfaceParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbBindAssetModelParams defines parameters for CmdbBindAssetModel.
@@ -8088,9 +8218,31 @@ type CmdbListAssetPortsParams struct {
 	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbRecordPortParams defines parameters for CmdbRecordPort.
+type CmdbRecordPortParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbRevisePortParams defines parameters for CmdbRevisePort.
+type CmdbRevisePortParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbGetAssetRelationshipsParams defines parameters for CmdbGetAssetRelationships.
@@ -8251,6 +8403,8 @@ type CmdbListConnectionsParams struct {
 	Limit     *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 	AssetId   *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 	FactState *CmdbFactState      `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time          `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time          `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -8265,6 +8419,16 @@ type CmdbCreateConnectionParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbCloseConnectionParams defines parameters for CmdbCloseConnection.
+type CmdbCloseConnectionParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbListMIGObservationsParams defines parameters for CmdbListMIGObservations.
@@ -8608,8 +8772,10 @@ type CmdbSearchCMDBParams struct {
 
 // CmdbListTerminationPointConnectionsParams defines parameters for CmdbListTerminationPointConnections.
 type CmdbListTerminationPointConnectionsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -9072,8 +9238,20 @@ type CmdbCreateComponentRealizationJSONRequestBody = CmdbComponentRealizationCre
 // CmdbCloseComponentRealizationJSONRequestBody defines body for CmdbCloseComponentRealization for application/json ContentType.
 type CmdbCloseComponentRealizationJSONRequestBody = CmdbComponentRealizationClose
 
+// CmdbRecordInterfaceJSONRequestBody defines body for CmdbRecordInterface for application/json ContentType.
+type CmdbRecordInterfaceJSONRequestBody = CmdbInterfaceRecord
+
+// CmdbReviseInterfaceJSONRequestBody defines body for CmdbReviseInterface for application/json ContentType.
+type CmdbReviseInterfaceJSONRequestBody = CmdbInterfaceRecord
+
 // CmdbBindAssetModelJSONRequestBody defines body for CmdbBindAssetModel for application/json ContentType.
 type CmdbBindAssetModelJSONRequestBody = CmdbModelBindingCreate
+
+// CmdbRecordPortJSONRequestBody defines body for CmdbRecordPort for application/json ContentType.
+type CmdbRecordPortJSONRequestBody = CmdbPortRecord
+
+// CmdbRevisePortJSONRequestBody defines body for CmdbRevisePort for application/json ContentType.
+type CmdbRevisePortJSONRequestBody = CmdbPortRecord
 
 // CmdbRetireAssetJSONRequestBody defines body for CmdbRetireAsset for application/json ContentType.
 type CmdbRetireAssetJSONRequestBody = CmdbLifecycleTransition
@@ -9092,6 +9270,9 @@ type CmdbReviewRelationObservationJSONRequestBody = CmdbRelationReviewCreate
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
+
+// CmdbCloseConnectionJSONRequestBody defines body for CmdbCloseConnection for application/json ContentType.
+type CmdbCloseConnectionJSONRequestBody = CmdbConnectionClose
 
 // CmdbReviewMIGObservationJSONRequestBody defines body for CmdbReviewMIGObservation for application/json ContentType.
 type CmdbReviewMIGObservationJSONRequestBody = CmdbMIGReviewCreate
@@ -10922,6 +11103,12 @@ type ServerInterface interface {
 	// CmdbListAssetInterfaces 资产接口 / Asset interfaces
 	// (GET /cmdb/assets/{assetId}/interfaces)
 	CmdbListAssetInterfaces(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbListAssetInterfacesParams)
+	// CmdbRecordInterface Record evidenced interface
+	// (POST /cmdb/assets/{assetId}/interfaces)
+	CmdbRecordInterface(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbRecordInterfaceParams)
+	// CmdbReviseInterface Correct interface with temporal evidence
+	// (PUT /cmdb/assets/{assetId}/interfaces/{endpointId})
+	CmdbReviseInterface(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, endpointId openapi_types.UUID, params CmdbReviseInterfaceParams)
 	// CmdbBindAssetModel 绑定资产型号 / Bind asset model
 	// (POST /cmdb/assets/{assetId}/model-binding)
 	CmdbBindAssetModel(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbBindAssetModelParams)
@@ -10934,6 +11121,12 @@ type ServerInterface interface {
 	// CmdbListAssetPorts 资产端口 / Asset ports
 	// (GET /cmdb/assets/{assetId}/ports)
 	CmdbListAssetPorts(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbListAssetPortsParams)
+	// CmdbRecordPort Record evidenced port
+	// (POST /cmdb/assets/{assetId}/ports)
+	CmdbRecordPort(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbRecordPortParams)
+	// CmdbRevisePort Correct port with temporal evidence
+	// (PUT /cmdb/assets/{assetId}/ports/{endpointId})
+	CmdbRevisePort(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, endpointId openapi_types.UUID, params CmdbRevisePortParams)
 	// CmdbGetAssetRelationships 资产关系查询 / Get asset relationships
 	// (GET /cmdb/assets/{assetId}/relationships)
 	CmdbGetAssetRelationships(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbGetAssetRelationshipsParams)
@@ -10985,6 +11178,9 @@ type ServerInterface interface {
 	// CmdbCreateConnection 创建连接 / Create connection
 	// (POST /cmdb/connections)
 	CmdbCreateConnection(w http.ResponseWriter, r *http.Request, params CmdbCreateConnectionParams)
+	// CmdbCloseConnection End an evidenced physical connection
+	// (POST /cmdb/connections/{connectionId}/close)
+	CmdbCloseConnection(w http.ResponseWriter, r *http.Request, connectionId openapi_types.UUID, params CmdbCloseConnectionParams)
 	// CmdbListMIGObservations cmdbListMIGObservations
 	// (GET /cmdb/gpus/{gpuId}/mig-observations)
 	CmdbListMIGObservations(w http.ResponseWriter, r *http.Request, gpuId openapi_types.UUID, params CmdbListMIGObservationsParams)
@@ -16563,6 +16759,32 @@ func (siw *ServerInterfaceWrapper) CmdbListAssetInterfaces(w http.ResponseWriter
 		return
 	}
 
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Optional header parameter "X-Request-ID" -------------
@@ -16586,6 +16808,215 @@ func (siw *ServerInterfaceWrapper) CmdbListAssetInterfaces(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbListAssetInterfaces(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbRecordInterface operation middleware
+func (siw *ServerInterfaceWrapper) CmdbRecordInterface(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbRecordInterfaceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbRecordInterface(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbReviseInterface operation middleware
+func (siw *ServerInterfaceWrapper) CmdbReviseInterface(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "endpointId" -------------
+	var endpointId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "endpointId", r.PathValue("endpointId"), &endpointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "endpointId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbReviseInterfaceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbReviseInterface(w, r, assetId, endpointId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16876,6 +17307,32 @@ func (siw *ServerInterfaceWrapper) CmdbListAssetPorts(w http.ResponseWriter, r *
 		return
 	}
 
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Optional header parameter "X-Request-ID" -------------
@@ -16899,6 +17356,215 @@ func (siw *ServerInterfaceWrapper) CmdbListAssetPorts(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbListAssetPorts(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbRecordPort operation middleware
+func (siw *ServerInterfaceWrapper) CmdbRecordPort(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbRecordPortParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbRecordPort(w, r, assetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbRevisePort operation middleware
+func (siw *ServerInterfaceWrapper) CmdbRevisePort(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "endpointId" -------------
+	var endpointId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "endpointId", r.PathValue("endpointId"), &endpointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "endpointId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbRevisePortParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbRevisePort(w, r, assetId, endpointId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18309,6 +18975,32 @@ func (siw *ServerInterfaceWrapper) CmdbListConnections(w http.ResponseWriter, r 
 		return
 	}
 
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Optional header parameter "X-Request-ID" -------------
@@ -18419,6 +19111,106 @@ func (siw *ServerInterfaceWrapper) CmdbCreateConnection(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbCreateConnection(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbCloseConnection operation middleware
+func (siw *ServerInterfaceWrapper) CmdbCloseConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "connectionId" -------------
+	var connectionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "connectionId", r.PathValue("connectionId"), &connectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connectionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbCloseConnectionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbCloseConnection(w, r, connectionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21363,6 +22155,32 @@ func (siw *ServerInterfaceWrapper) CmdbListTerminationPointConnections(w http.Re
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
 		}
 		return
 	}
@@ -25231,10 +26049,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/component-realizations/{realizationId}/close", wrapper.CmdbCloseComponentRealization)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/components", wrapper.CmdbListAssetComponents)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/interfaces", wrapper.CmdbListAssetInterfaces)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/interfaces", wrapper.CmdbRecordInterface)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/cmdb/assets/{assetId}/interfaces/{endpointId}", wrapper.CmdbReviseInterface)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/model-binding", wrapper.CmdbBindAssetModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/observations", wrapper.CmdbListAssetObservations)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/overview", wrapper.CmdbGetAssetOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/ports", wrapper.CmdbListAssetPorts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/ports", wrapper.CmdbRecordPort)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/cmdb/assets/{assetId}/ports/{endpointId}", wrapper.CmdbRevisePort)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/relationships", wrapper.CmdbGetAssetRelationships)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/{assetId}/retire", wrapper.CmdbRetireAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/slots", wrapper.CmdbListPhysicalSlots)
@@ -25252,6 +26074,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/relationships", wrapper.CmdbGetCIRelationshipsAsOf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbListConnections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbCreateConnection)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/connections/{connectionId}/close", wrapper.CmdbCloseConnection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-observations", wrapper.CmdbListMIGObservations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-observations/{observationId}/review", wrapper.CmdbReviewMIGObservation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-resources", wrapper.CmdbListMIGResources)

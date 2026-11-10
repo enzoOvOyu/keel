@@ -1,3 +1,5 @@
+import { Connections } from "./Connections";
+import { NetworkEndpoints } from "./NetworkEndpoints";
 import {
   Tabs,
   TabsList,
@@ -28,6 +30,15 @@ import {
 import { ErrorNotice, Field, DateValue, CopyValue } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { useAsset, type Asset } from "./api";
+const networkAssetTypes = [
+  "server",
+  "switch",
+  "storage",
+  "compute_tray",
+  "rack_scale_system",
+  "network_device",
+  "management_server",
+];
 export function AssetSummary({ asset }: { asset: Asset }) {
   const { t } = useTranslation();
   return (
@@ -276,12 +287,15 @@ export function AssetDetail() {
             )}
             <Tabs
               value={
-                params.get("tab") === "hardware" &&
-                ["server", "compute_tray", "rack_scale_system"].includes(
-                  a.asset_type,
-                )
-                  ? "hardware"
-                  : "identity"
+                networkAssetTypes.includes(a.asset_type) &&
+                ["network", "connections"].includes(params.get("tab") || "")
+                  ? params.get("tab")!
+                  : params.get("tab") === "hardware" &&
+                      ["server", "compute_tray", "rack_scale_system"].includes(
+                        a.asset_type,
+                      )
+                    ? "hardware"
+                    : "identity"
               }
               onValueChange={(tab) =>
                 setParams((p) => {
@@ -291,7 +305,7 @@ export function AssetDetail() {
               }
               className="space-y-5"
             >
-              <TabsList variant="line">
+              <TabsList variant="line" className="max-w-full overflow-x-auto">
                 <TabsTrigger value="identity">{t("cm.identity")}</TabsTrigger>
                 {["server", "compute_tray", "rack_scale_system"].includes(
                   a.asset_type,
@@ -299,6 +313,14 @@ export function AssetDetail() {
                   <TabsTrigger value="hardware">
                     {t("hw.inventory")}
                   </TabsTrigger>
+                )}
+                {networkAssetTypes.includes(a.asset_type) && (
+                  <>
+                    <TabsTrigger value="network">{t("ep.title")}</TabsTrigger>
+                    <TabsTrigger value="connections">
+                      {t("conn.title")}
+                    </TabsTrigger>
+                  </>
                 )}
               </TabsList>
               <TabsContent value="identity" className="space-y-6">
@@ -396,6 +418,16 @@ export function AssetDetail() {
               ) && (
                 <TabsContent value="hardware">
                   <HardwareInventory key={a.asset_id} assetId={a.asset_id} />
+                </TabsContent>
+              )}
+              {networkAssetTypes.includes(a.asset_type) && (
+                <TabsContent value="network">
+                  <NetworkEndpoints key={a.asset_id} assetId={a.asset_id} />
+                </TabsContent>
+              )}
+              {networkAssetTypes.includes(a.asset_type) && (
+                <TabsContent value="connections">
+                  <Connections key={a.asset_id} assetId={a.asset_id} />
                 </TabsContent>
               )}
             </Tabs>

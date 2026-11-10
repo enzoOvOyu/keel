@@ -316,3 +316,9 @@ Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, 
 - `cmdbReviewRelationObservation`: POST `/cmdb/ci/{ciId}/relation-observations/{observationId}/review`, assets.update on both endpoints, anchor If-Match, evidence, reason and idempotency; PCIe/NVLink domain rules.
 - `cmdbGetCIRelationshipsAsOf`: containment plus typed hardware interconnects, both endpoints authorized, stable identity and valid/known-time pagination. Host queries include their hardware interconnects.
 - `cmdbRegisterManualObservationProducer`: explicit topology.relationship grant added; existing grants unchanged. OpenAPI generated Go/TypeScript clients remain authoritative.
+
+### CMDB network endpoint / physical connection increment (2026-11-10)
+
+- Added: `cmdbRecordPort`, `cmdbRecordInterface`, `cmdbRevisePort`, `cmdbReviseInterface`, `cmdbCloseConnection` in the authoritative cmdb.yaml and executable wrappers. Root-asset version protects endpoint commands; connection version protects explicit closure.
+- Implemented existing Port/Interface/Connection/termination-point connection queries and physical `cmdbCreateConnection`, with valid_at/known_at, scope-filtered cursor pagination and typed stable endpoint identity. HCA→Port/connected_to use the same authorized period projections.
+- Request/response schemas, generated Go/TypeScript clients and database models are synchronized. No collector authority, verified status, immutable consumer Revision or topology snapshot implementation is implied by this increment.

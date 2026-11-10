@@ -2106,7 +2106,11 @@ export interface paths {
          */
         get: operations["cmdbListAssetInterfaces"];
         put?: never;
-        post?: never;
+        /**
+         * Record evidenced interface
+         * @description Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+         */
+        post: operations["cmdbRecordInterface"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2126,7 +2130,11 @@ export interface paths {
          */
         get: operations["cmdbListAssetPorts"];
         put?: never;
-        post?: never;
+        /**
+         * Record evidenced port
+         * @description Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+         */
+        post: operations["cmdbRecordPort"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2169,7 +2177,7 @@ export interface paths {
         put?: never;
         /**
          * 创建连接 / Create connection
-         * @description 创建连接 / Create connection
+         * @description Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
          */
         post: operations["cmdbCreateConnection"];
         delete?: never;
@@ -3179,6 +3187,66 @@ export interface paths {
          * @description Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
          */
         post: operations["cmdbReviewRelationObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/ports/{endpointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct port with temporal evidence
+         * @description Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+         */
+        put: operations["cmdbRevisePort"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/interfaces/{endpointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct interface with temporal evidence
+         * @description Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+         */
+        put: operations["cmdbReviseInterface"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/connections/{connectionId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End an evidenced physical connection
+         * @description If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+         */
+        post: operations["cmdbCloseConnection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4477,11 +4545,37 @@ export interface components {
             mac_address: string | null;
             fact_state: components["schemas"]["CmdbFactState"];
             provenance: components["schemas"]["CmdbProvenanceRef"][];
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            recorded_to?: string | null;
+            component_display_name?: string | null;
+            port_name?: string | null;
+            port_id?: string | null;
         };
         CmdbInterfaceListResponse: {
             items: components["schemas"]["CmdbInterface"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        CmdbInterfaceRecord: {
+            component_id: string | null;
+            name: string;
+            interface_kind: string;
+            network_purpose: string;
+            mac_address: string | null;
+            /** @enum {string} */
+            fact_state: "planned" | "observed";
+            /** Format: date-time */
+            valid_from: string;
+            evidence_ref: string;
+            port_id: string | null;
+        };
+        CmdbInterfaceResponse: {
+            data: components["schemas"]["CmdbInterface"];
         };
         CmdbPort: {
             /** Format: uuid */
@@ -4498,11 +4592,35 @@ export interface components {
             oper_speed_bps: number | null;
             fact_state: components["schemas"]["CmdbFactState"];
             provenance: components["schemas"]["CmdbProvenanceRef"][];
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            recorded_to?: string | null;
+            component_display_name?: string | null;
+            ib_port_guid?: string | null;
         };
         CmdbPortListResponse: {
             items: components["schemas"]["CmdbPort"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        CmdbPortRecord: {
+            component_id: string | null;
+            name: string;
+            port_kind: string;
+            supported_speed_bps: number[];
+            /** @enum {string} */
+            fact_state: "planned" | "observed";
+            /** Format: date-time */
+            valid_from: string;
+            evidence_ref: string;
+            ib_port_guid: string | null;
+        };
+        CmdbPortResponse: {
+            data: components["schemas"]["CmdbPort"];
         };
         CmdbComponentInstallation: {
             component_display_name?: string;
@@ -4563,6 +4681,18 @@ export interface components {
             recorded_to: string | null;
             revision: number;
             provenance: components["schemas"]["CmdbProvenanceRef"][];
+            endpoint_a_name?: string;
+            endpoint_b_name?: string;
+            asset_a_name?: string;
+            asset_b_name?: string;
+            /** Format: uuid */
+            owner_asset_a_id?: string;
+            /** Format: uuid */
+            owner_asset_b_id?: string;
+            /** Format: uuid */
+            physical_port_a_id?: string;
+            /** Format: uuid */
+            physical_port_b_id?: string;
         };
         CmdbConnectionListResponse: {
             items: components["schemas"]["CmdbConnection"][];
@@ -4570,6 +4700,7 @@ export interface components {
             has_more: boolean;
         };
         CmdbConnectionCreate: {
+            /** @description Current physical point-to-point command value is physical; other relation classes use their dedicated domain commands. */
             connection_type: string;
             /** Format: uuid */
             a_termination_point_ci_id: string;
@@ -4582,8 +4713,8 @@ export interface components {
             };
             fact_state: components["schemas"]["CmdbFactState"];
             /** Format: date-time */
-            valid_from?: string;
-            source_ref?: string;
+            valid_from: string;
+            source_ref: string;
         };
         CmdbConnectionResponse: {
             data: components["schemas"]["CmdbConnection"];
@@ -6567,6 +6698,11 @@ export interface components {
             /** @enum {string} */
             resolution: "accepted" | "rejected";
             ci_revision: number;
+        };
+        CmdbConnectionClose: {
+            /** Format: date-time */
+            valid_to: string;
+            evidence_ref: string;
         };
     };
     responses: {
@@ -11071,6 +11207,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 fact_state?: components["schemas"]["CmdbFactState"];
+                valid_at?: string;
+                known_at?: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -11106,12 +11244,54 @@ export interface operations {
             500: components["responses"]["Error500"];
         };
     };
+    cmdbRecordInterface: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbInterfaceRecord"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbInterfaceResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     cmdbListAssetPorts: {
         parameters: {
             query?: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 fact_state?: components["schemas"]["CmdbFactState"];
+                valid_at?: string;
+                known_at?: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -11135,6 +11315,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbPortListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbRecordPort: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPortRecord"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPortResponse"];
                 };
             };
             400: components["responses"]["Error400"];
@@ -11235,6 +11455,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 asset_id?: string;
                 fact_state?: components["schemas"]["CmdbFactState"];
+                valid_at?: string;
+                known_at?: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -11313,6 +11535,8 @@ export interface operations {
             query?: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                valid_at?: string;
+                known_at?: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -13581,6 +13805,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbRelationReviewResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbRevisePort: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+                endpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPortRecord"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPortResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbReviseInterface: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                assetId: string;
+                endpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbInterfaceRecord"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbInterfaceResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbCloseConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbConnectionClose"];
+            };
+        };
+        responses: {
+            /** @description Ended with history retained */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbConnectionResponse"];
                 };
             };
             400: components["responses"]["Error400"];

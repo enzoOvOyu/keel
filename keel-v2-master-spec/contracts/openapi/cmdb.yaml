@@ -1476,115 +1476,239 @@ paths:
       operationId: cmdbListAssetInterfaces
       summary: 资产接口 / Asset interfaces
       tags:
-        - Hardware
+      - Hardware
       x-permission-code: cmdb.assets.read
-      x-scope: tenant with explicit project association grants; tenant-wide access requires tenant-scope binding
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmdbInterfaceListResponse"
+                $ref: '#/components/schemas/CmdbInterfaceListResponse'
           headers:
             X-Request-ID:
               schema:
                 type: string
             ETag:
-              description: Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
               schema:
                 type: string
-        "409":
-          $ref: "#/components/responses/Error409"
-        "412":
-          $ref: "#/components/responses/Error412"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
       parameters:
-        - name: assetId
-          in: path
-          required: true
-          description: Stable assetId identifier.
-          schema:
-            type: string
-            format: uuid
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Limit"
-        - name: fact_state
-          in: query
-          schema:
-            $ref: "#/components/schemas/CmdbFactState"
-        - $ref: "#/components/parameters/XRequestId"
+      - name: assetId
+        in: path
+        required: true
+        description: Stable assetId identifier.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: fact_state
+        in: query
+        schema:
+          $ref: '#/components/schemas/CmdbFactState'
+      - $ref: '#/components/parameters/XRequestId'
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
       description: 资产接口 / Asset interfaces
       security:
-        - sessionCookie: []
+      - sessionCookie: []
+    post:
+      operationId: cmdbRecordInterface
+      summary: Record evidenced interface
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbInterfaceRecord'
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbInterfaceResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      description: Explicit evidence-backed domain command. Asset If-Match and current
+        project scope required. Expected templates are not instantiated implicitly.
+        No verified state or invented runtime status. Component ownership and alias
+        scopes are checked server-side.
+
   /cmdb/assets/{assetId}/ports:
     get:
       operationId: cmdbListAssetPorts
       summary: 资产端口 / Asset ports
       tags:
-        - Hardware
+      - Hardware
       x-permission-code: cmdb.assets.read
-      x-scope: tenant with explicit project association grants; tenant-wide access requires tenant-scope binding
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmdbPortListResponse"
+                $ref: '#/components/schemas/CmdbPortListResponse'
           headers:
             X-Request-ID:
               schema:
                 type: string
             ETag:
-              description: Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
               schema:
                 type: string
-        "409":
-          $ref: "#/components/responses/Error409"
-        "412":
-          $ref: "#/components/responses/Error412"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
       parameters:
-        - name: assetId
-          in: path
-          required: true
-          description: Stable assetId identifier.
-          schema:
-            type: string
-            format: uuid
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Limit"
-        - name: fact_state
-          in: query
-          schema:
-            $ref: "#/components/schemas/CmdbFactState"
-        - $ref: "#/components/parameters/XRequestId"
+      - name: assetId
+        in: path
+        required: true
+        description: Stable assetId identifier.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: fact_state
+        in: query
+        schema:
+          $ref: '#/components/schemas/CmdbFactState'
+      - $ref: '#/components/parameters/XRequestId'
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
       description: 资产端口 / Asset ports
       security:
-        - sessionCookie: []
+      - sessionCookie: []
+    post:
+      operationId: cmdbRecordPort
+      summary: Record evidenced port
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbPortRecord'
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPortResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      description: Explicit evidence-backed domain command. Asset If-Match and current
+        project scope required. Expected templates are not instantiated implicitly.
+        No verified state or invented runtime status. Component ownership and alias
+        scopes are checked server-side.
+
   /cmdb/assets/{assetId}/component-installations:
     get:
       operationId: cmdbListComponentInstallations
@@ -1709,162 +1833,196 @@ paths:
       operationId: cmdbListConnections
       summary: 连接列表 / List connections
       tags:
-        - Connectivity
+      - Connectivity
       x-permission-code: cmdb.assets.read
-      x-scope: tenant with explicit project association grants; tenant-wide access requires tenant-scope binding
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmdbConnectionListResponse"
+                $ref: '#/components/schemas/CmdbConnectionListResponse'
           headers:
             X-Request-ID:
               schema:
                 type: string
             ETag:
-              description: Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
               schema:
                 type: string
-        "409":
-          $ref: "#/components/responses/Error409"
-        "412":
-          $ref: "#/components/responses/Error412"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
       parameters:
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Limit"
-        - name: asset_id
-          in: query
-          schema:
-            type: string
-            format: uuid
-        - name: fact_state
-          in: query
-          schema:
-            $ref: "#/components/schemas/CmdbFactState"
-        - $ref: "#/components/parameters/XRequestId"
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: asset_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        schema:
+          $ref: '#/components/schemas/CmdbFactState'
+      - $ref: '#/components/parameters/XRequestId'
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
       description: 连接列表 / List connections
       security:
-        - sessionCookie: []
+      - sessionCookie: []
     post:
       operationId: cmdbCreateConnection
       summary: 创建连接 / Create connection
       tags:
-        - Connectivity
+      - Connectivity
       x-permission-code: cmdb.assets.update
-      x-scope: tenant with explicit project association grants; tenant-wide access requires tenant-scope binding
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
       responses:
-        "201":
+        '201':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmdbConnectionResponse"
+                $ref: '#/components/schemas/CmdbConnectionResponse'
           headers:
             X-Request-ID:
               schema:
                 type: string
             ETag:
-              description: Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
               schema:
                 type: string
-        "409":
-          $ref: "#/components/responses/Error409"
-        "412":
-          $ref: "#/components/responses/Error412"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
       parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-        - $ref: "#/components/parameters/CSRF"
-        - $ref: "#/components/parameters/XRequestId"
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/XRequestId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CmdbConnectionCreate"
-      x-transaction-boundary: Domain Service owns transaction; do not write CMDB tables from other modules.
-      description: 创建连接 / Create connection
+              $ref: '#/components/schemas/CmdbConnectionCreate'
+      x-transaction-boundary: Domain Service owns transaction; do not write CMDB tables
+        from other modules.
+      description: Record an evidence-backed point-to-point physical connection between
+        registered Ethernet/InfiniBand physical ports. Interface endpoints require an
+        explicit backing physical port. No inferred cable, adjacency, health or logical
+        path. Planned and observed layers are separate; explicit evidence and valid_from
+        required. Breakout fan-out requires the later typed lane model and is not represented
+        by multiple exclusive connections.
       x-write-owner: CMDB Domain Service; callers must not write CMDB tables directly.
       security:
-        - sessionCookie: []
+      - sessionCookie: []
+
   /cmdb/termination-points/{id}/connections:
     get:
       operationId: cmdbListTerminationPointConnections
       summary: 端接点连接 / List termination point connections
       tags:
-        - Connectivity
+      - Connectivity
       x-permission-code: cmdb.assets.read
-      x-scope: tenant with explicit project association grants; tenant-wide access requires tenant-scope binding
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmdbConnectionListResponse"
+                $ref: '#/components/schemas/CmdbConnectionListResponse'
           headers:
             X-Request-ID:
               schema:
                 type: string
             ETag:
-              description: Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
               schema:
                 type: string
-        "409":
-          $ref: "#/components/responses/Error409"
-        "412":
-          $ref: "#/components/responses/Error412"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
       parameters:
-        - name: id
-          in: path
-          required: true
-          description: Stable id identifier.
-          schema:
-            type: string
-            format: uuid
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Limit"
-        - $ref: "#/components/parameters/XRequestId"
+      - name: id
+        in: path
+        required: true
+        description: Stable id identifier.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/XRequestId'
+      - name: valid_at
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: known_at
+        in: query
+        schema:
+          type: string
+          format: date-time
       description: 端接点连接 / List termination point connections
       security:
-        - sessionCookie: []
+      - sessionCookie: []
+
   /cmdb/cables/{id}:
     get:
       operationId: cmdbGetCable
@@ -5335,6 +5493,167 @@ paths:
               $ref: '#/components/schemas/CmdbRelationReviewCreate'
       description: Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
 
+  /cmdb/assets/{assetId}/ports/{endpointId}:
+    put:
+      operationId: cmdbRevisePort
+      summary: Correct port with temporal evidence
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: endpointId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbPortRecord'
+      responses:
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbPortResponse'
+      description: Evidence-backed correction using asset If-Match. Stable endpoint,
+        owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from
+        creates a new temporal interval; earlier knowledge remains queryable.
+  /cmdb/assets/{assetId}/interfaces/{endpointId}:
+    put:
+      operationId: cmdbReviseInterface
+      summary: Correct interface with temporal evidence
+      tags:
+      - Hardware
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: assetId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: endpointId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbInterfaceRecord'
+      responses:
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbInterfaceResponse'
+      description: Evidence-backed correction using asset If-Match. Stable endpoint,
+        owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from
+        creates a new temporal interval; earlier knowledge remains queryable.
+
+  /cmdb/connections/{connectionId}/close:
+    post:
+      operationId: cmdbCloseConnection
+      summary: End an evidenced physical connection
+      tags:
+      - Connectivity
+      x-permission-code: cmdb.assets.update
+      parameters:
+      - name: connectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbConnectionClose'
+      responses:
+        '200':
+          description: Ended with history retained
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbConnectionResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      description: If-Match is the connection revision. Reauthorize both endpoints and
+        close only at an explicit valid_to with evidence. Historical recorded knowledge
+        remains readable; port occupancy ends in the same transaction.
+
 components:
   securitySchemes:
     sessionCookie:
@@ -6412,6 +6731,8 @@ components:
       properties:
         connection_type:
           type: string
+          description: Current physical point-to-point command value is physical; other
+            relation classes use their dedicated domain commands.
         a_termination_point_ci_id:
           type: string
           format: uuid
@@ -6425,17 +6746,21 @@ components:
           type: object
           additionalProperties: true
         fact_state:
-          $ref: "#/components/schemas/CmdbFactState"
+          $ref: '#/components/schemas/CmdbFactState'
         valid_from:
           type: string
           format: date-time
         source_ref:
           type: string
+          minLength: 1
       required:
-        - connection_type
-        - a_termination_point_ci_id
-        - z_termination_point_ci_id
-        - fact_state
+      - connection_type
+      - a_termination_point_ci_id
+      - z_termination_point_ci_id
+      - fact_state
+      - valid_from
+      - source_ref
+
     CmdbConnection:
       type: object
       additionalProperties: false
@@ -6451,57 +6776,78 @@ components:
           format: uuid
         cable_id:
           anyOf:
-            - type: string
-              format: uuid
-            - type: "null"
+          - type: string
+            format: uuid
+          - type: 'null'
         connection_kind:
           type: string
         fact_state:
-          $ref: "#/components/schemas/CmdbFactState"
+          $ref: '#/components/schemas/CmdbFactState'
         verification_state:
           type: string
           enum:
-            - unverified
-            - verified
-            - rejected
+          - unverified
+          - verified
+          - rejected
         valid_from:
           type: string
           format: date-time
         valid_to:
           anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          - type: string
+            format: date-time
+          - type: 'null'
         recorded_from:
           type: string
           format: date-time
         recorded_to:
           anyOf:
-            - type: string
-              format: date-time
-            - type: "null"
+          - type: string
+            format: date-time
+          - type: 'null'
         revision:
           type: integer
           minimum: 1
         provenance:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbProvenanceRef"
+            $ref: '#/components/schemas/CmdbProvenanceRef'
           minItems: 1
+        endpoint_a_name:
+          type: string
+        endpoint_b_name:
+          type: string
+        asset_a_name:
+          type: string
+        asset_b_name:
+          type: string
+        owner_asset_a_id:
+          type: string
+          format: uuid
+        owner_asset_b_id:
+          type: string
+          format: uuid
+        physical_port_a_id:
+          type: string
+          format: uuid
+        physical_port_b_id:
+          type: string
+          format: uuid
       required:
-        - connection_id
-        - endpoint_a_id
-        - endpoint_b_id
-        - cable_id
-        - connection_kind
-        - fact_state
-        - verification_state
-        - valid_from
-        - valid_to
-        - recorded_from
-        - recorded_to
-        - revision
-        - provenance
+      - connection_id
+      - endpoint_a_id
+      - endpoint_b_id
+      - cable_id
+      - connection_kind
+      - fact_state
+      - verification_state
+      - valid_from
+      - valid_to
+      - recorded_from
+      - recorded_to
+      - revision
+      - provenance
+
     CmdbConnectionResponse:
       type: object
       additionalProperties: false
@@ -9210,9 +9556,9 @@ components:
           format: uuid
         component_id:
           anyOf:
-            - type: string
-              format: uuid
-            - type: "null"
+          - type: string
+            format: uuid
+          - type: 'null'
         name:
           type: string
         interface_kind:
@@ -9221,25 +9567,58 @@ components:
           type: string
         mac_address:
           anyOf:
-            - type: string
-            - type: "null"
+          - type: string
+          - type: 'null'
         fact_state:
-          $ref: "#/components/schemas/CmdbFactState"
+          $ref: '#/components/schemas/CmdbFactState'
         provenance:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbProvenanceRef"
+            $ref: '#/components/schemas/CmdbProvenanceRef'
+        revision:
+          type: integer
+          minimum: 1
+        valid_from:
+          type: string
+          format: date-time
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        recorded_from:
+          type: string
+          format: date-time
+        recorded_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        component_display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+        port_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+        port_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
       required:
-        - ci_id
-        - interface_id
-        - owner_asset_id
-        - component_id
-        - name
-        - interface_kind
-        - network_purpose
-        - mac_address
-        - fact_state
-        - provenance
+      - ci_id
+      - interface_id
+      - owner_asset_id
+      - component_id
+      - name
+      - interface_kind
+      - network_purpose
+      - mac_address
+      - fact_state
+      - provenance
+
     CmdbPort:
       type: object
       additionalProperties: false
@@ -9255,9 +9634,9 @@ components:
           format: uuid
         component_id:
           anyOf:
-            - type: string
-              format: uuid
-            - type: "null"
+          - type: string
+            format: uuid
+          - type: 'null'
         name:
           type: string
         port_kind:
@@ -9269,32 +9648,61 @@ components:
             minimum: 0
         configured_speed_bps:
           anyOf:
-            - type: integer
-              minimum: 0
-            - type: "null"
+          - type: integer
+            minimum: 0
+          - type: 'null'
         oper_speed_bps:
           anyOf:
-            - type: integer
-              minimum: 0
-            - type: "null"
+          - type: integer
+            minimum: 0
+          - type: 'null'
         fact_state:
-          $ref: "#/components/schemas/CmdbFactState"
+          $ref: '#/components/schemas/CmdbFactState'
         provenance:
           type: array
           items:
-            $ref: "#/components/schemas/CmdbProvenanceRef"
+            $ref: '#/components/schemas/CmdbProvenanceRef'
+        revision:
+          type: integer
+          minimum: 1
+        valid_from:
+          type: string
+          format: date-time
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        recorded_from:
+          type: string
+          format: date-time
+        recorded_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        component_display_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+        ib_port_guid:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
       required:
-        - ci_id
-        - port_id
-        - owner_asset_id
-        - component_id
-        - name
-        - port_kind
-        - supported_speed_bps
-        - configured_speed_bps
-        - oper_speed_bps
-        - fact_state
-        - provenance
+      - ci_id
+      - port_id
+      - owner_asset_id
+      - component_id
+      - name
+      - port_kind
+      - supported_speed_bps
+      - configured_speed_bps
+      - oper_speed_bps
+      - fact_state
+      - provenance
+
     CmdbInterfaceListResponse:
       type: object
       additionalProperties: false
@@ -14045,6 +14453,123 @@ components:
       - observation_id
       - resolution
       - ci_revision
+    CmdbPortRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        component_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        name:
+          type: string
+        port_kind:
+          type: string
+        supported_speed_bps:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        fact_state:
+          type: string
+          enum:
+          - planned
+          - observed
+        valid_from:
+          type: string
+          format: date-time
+        evidence_ref:
+          type: string
+          minLength: 1
+        ib_port_guid:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+      required:
+      - component_id
+      - name
+      - port_kind
+      - supported_speed_bps
+      - fact_state
+      - valid_from
+      - evidence_ref
+      - ib_port_guid
+    CmdbPortResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CmdbPort'
+      required:
+      - data
+    CmdbInterfaceRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        component_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        name:
+          type: string
+        interface_kind:
+          type: string
+        network_purpose:
+          type: string
+        mac_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+        fact_state:
+          type: string
+          enum:
+          - planned
+          - observed
+        valid_from:
+          type: string
+          format: date-time
+        evidence_ref:
+          type: string
+          minLength: 1
+        port_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - component_id
+      - name
+      - interface_kind
+      - network_purpose
+      - mac_address
+      - fact_state
+      - valid_from
+      - evidence_ref
+      - port_id
+    CmdbInterfaceResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          $ref: '#/components/schemas/CmdbInterface'
+      required:
+      - data
+    CmdbConnectionClose:
+      type: object
+      additionalProperties: false
+      properties:
+        valid_to:
+          type: string
+          format: date-time
+        evidence_ref:
+          type: string
+          minLength: 1
+      required:
+      - valid_to
+      - evidence_ref
   responses:
     Error400:
       description: Invalid request

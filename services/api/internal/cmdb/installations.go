@@ -165,7 +165,7 @@ func (s *Service) hardwareCommand(w http.ResponseWriter, r *http.Request, op str
 		}
 		raw, e := json.Marshal(out)
 		status := 201
-		if r.PathValue("installationId") != "" {
+		if r.PathValue("installationId") != "" || r.Method == "PUT" {
 			status = 200
 		}
 		return commandResult{ID: asset, Status: status, Body: raw}, e

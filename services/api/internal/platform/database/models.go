@@ -5,6 +5,8 @@
 package database
 
 import (
+	"net"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -124,6 +126,33 @@ type CmdbComponentTemplate struct {
 	CatalogScope             string
 	TenantID                 pgtype.UUID
 	OwnerScope               pgtype.UUID
+}
+
+type CmdbConnectionPeriod struct {
+	PeriodID      uuid.UUID
+	TenantID      uuid.UUID
+	ConnectionID  uuid.UUID
+	CableID       pgtype.UUID
+	OwnerAssetAID uuid.UUID
+	OwnerAssetBID uuid.UUID
+	FactState     string
+	Revision      int64
+	ValidFrom     pgtype.Timestamptz
+	ValidTo       pgtype.Timestamptz
+	RecordedFrom  pgtype.Timestamptz
+	RecordedTo    pgtype.Timestamptz
+	Provenance    []byte
+}
+
+type CmdbConnectionPortOccupancy struct {
+	TenantID     uuid.UUID
+	PeriodID     uuid.UUID
+	PortID       uuid.UUID
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
 }
 
 type CmdbExpectedComponent struct {
@@ -497,6 +526,47 @@ type CmdbModelVariant struct {
 	OwnerScope       pgtype.UUID
 }
 
+type CmdbNetworkInterfacePeriod struct {
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	CiID           uuid.UUID
+	OwnerAssetID   uuid.UUID
+	ComponentID    pgtype.UUID
+	Name           string
+	InterfaceKind  string
+	NetworkPurpose string
+	MacAddress     net.HardwareAddr
+	PortID         pgtype.UUID
+	FactState      string
+	Revision       int64
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Provenance     []byte
+}
+
+type CmdbNetworkPortPeriod struct {
+	PeriodID           uuid.UUID
+	TenantID           uuid.UUID
+	CiID               uuid.UUID
+	OwnerAssetID       uuid.UUID
+	ComponentID        pgtype.UUID
+	Name               string
+	PortKind           string
+	IbPortGuid         pgtype.Text
+	SupportedSpeedBps  []int64
+	ConfiguredSpeedBps pgtype.Int8
+	OperSpeedBps       pgtype.Int8
+	FactState          string
+	Revision           int64
+	ValidFrom          pgtype.Timestamptz
+	ValidTo            pgtype.Timestamptz
+	RecordedFrom       pgtype.Timestamptz
+	RecordedTo         pgtype.Timestamptz
+	Provenance         []byte
+}
+
 type CmdbObservationBatch struct {
 	BatchID                 uuid.UUID
 	TenantID                uuid.UUID
@@ -545,6 +615,18 @@ type CmdbPendingAssetAccess struct {
 	AuthorizationDeploymentID pgtype.UUID
 	ConsumedAt                pgtype.Timestamptz
 	PlannedAssetKey           string
+}
+
+type CmdbPhysicalConnection struct {
+	TenantID        uuid.UUID
+	CiID            uuid.UUID
+	EndpointAID     uuid.UUID
+	EndpointBID     uuid.UUID
+	PhysicalPortAID uuid.UUID
+	PhysicalPortBID uuid.UUID
+	CableID         pgtype.UUID
+	ConnectionKind  string
+	Technology      string
 }
 
 type CmdbPortBreakoutMode struct {
@@ -630,6 +712,16 @@ type CmdbSlotTemplate struct {
 	CatalogScope            string
 	TenantID                pgtype.UUID
 	OwnerScope              pgtype.UUID
+}
+
+type CmdbTerminationPoint struct {
+	TenantID         uuid.UUID
+	CiID             uuid.UUID
+	AssetID          pgtype.UUID
+	ComponentID      pgtype.UUID
+	EndpointKind     string
+	ParentRelationID uuid.UUID
+	IbPortGuid       pgtype.Text
 }
 
 type IamAiPolicy struct {

@@ -42,7 +42,7 @@ import { useCatalogScope } from "./catalog-api";
 import { useCommandHeaders } from "./api";
 import { RegisterProducer } from "./ObservationReview";
 import { CatalogRows } from "./CatalogTables";
-import { AssetPicker, CIName } from "./Relationships";
+import { AssetPicker, CIName } from "./RelationshipControls";
 type Candidate = components["schemas"]["CmdbRelationCandidate"];
 type Relation = components["schemas"]["CmdbRelationObservation"];
 function localNow() {

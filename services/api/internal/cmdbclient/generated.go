@@ -1144,6 +1144,24 @@ func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for CmdbInterfaceRecordFactState.
+const (
+	CmdbInterfaceRecordFactStateObserved CmdbInterfaceRecordFactState = "observed"
+	CmdbInterfaceRecordFactStatePlanned  CmdbInterfaceRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInterfaceRecordFactState enum.
+func (e CmdbInterfaceRecordFactState) Valid() bool {
+	switch e {
+	case CmdbInterfaceRecordFactStateObserved:
+		return true
+	case CmdbInterfaceRecordFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbInventoryObservationComponentType.
 const (
 	CmdbInventoryObservationComponentTypeBoard             CmdbInventoryObservationComponentType = "board"
@@ -1957,6 +1975,24 @@ func (e CmdbPlacementPatchMountingFace) Valid() bool {
 	case CmdbPlacementPatchMountingFaceFront:
 		return true
 	case CmdbPlacementPatchMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPortRecordFactState.
+const (
+	CmdbPortRecordFactStateObserved CmdbPortRecordFactState = "observed"
+	CmdbPortRecordFactStatePlanned  CmdbPortRecordFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPortRecordFactState enum.
+func (e CmdbPortRecordFactState) Valid() bool {
+	switch e {
+	case CmdbPortRecordFactStateObserved:
+		return true
+	case CmdbPortRecordFactStatePlanned:
 		return true
 	default:
 		return false
@@ -3840,12 +3876,20 @@ type CmdbComponentTemplateComponentType string
 
 // CmdbConnection defines model for CmdbConnection.
 type CmdbConnection struct {
+	AssetAName        *string                         `json:"asset_a_name,omitempty"`
+	AssetBName        *string                         `json:"asset_b_name,omitempty"`
 	CableId           *openapi_types.UUID             `json:"cable_id"`
 	ConnectionId      openapi_types.UUID              `json:"connection_id"`
 	ConnectionKind    string                          `json:"connection_kind"`
 	EndpointAId       openapi_types.UUID              `json:"endpoint_a_id"`
+	EndpointAName     *string                         `json:"endpoint_a_name,omitempty"`
 	EndpointBId       openapi_types.UUID              `json:"endpoint_b_id"`
+	EndpointBName     *string                         `json:"endpoint_b_name,omitempty"`
 	FactState         CmdbFactState                   `json:"fact_state"`
+	OwnerAssetAId     *openapi_types.UUID             `json:"owner_asset_a_id,omitempty"`
+	OwnerAssetBId     *openapi_types.UUID             `json:"owner_asset_b_id,omitempty"`
+	PhysicalPortAId   *openapi_types.UUID             `json:"physical_port_a_id,omitempty"`
+	PhysicalPortBId   *openapi_types.UUID             `json:"physical_port_b_id,omitempty"`
 	Provenance        []CmdbProvenanceRef             `json:"provenance"`
 	RecordedFrom      time.Time                       `json:"recorded_from"`
 	RecordedTo        *time.Time                      `json:"recorded_to"`
@@ -3858,16 +3902,24 @@ type CmdbConnection struct {
 // CmdbConnectionVerificationState defines model for CmdbConnection.VerificationState.
 type CmdbConnectionVerificationState string
 
+// CmdbConnectionClose defines model for CmdbConnectionClose.
+type CmdbConnectionClose struct {
+	EvidenceRef string    `json:"evidence_ref"`
+	ValidTo     time.Time `json:"valid_to"`
+}
+
 // CmdbConnectionCreate defines model for CmdbConnectionCreate.
 type CmdbConnectionCreate struct {
 	ATerminationPointCiId openapi_types.UUID      `json:"a_termination_point_ci_id"`
 	Attributes            *map[string]interface{} `json:"attributes,omitempty"`
 	CableCiId             *openapi_types.UUID     `json:"cable_ci_id,omitempty"`
-	ConnectionType        string                  `json:"connection_type"`
-	FactState             CmdbFactState           `json:"fact_state"`
-	SourceRef             *string                 `json:"source_ref,omitempty"`
-	ValidFrom             *time.Time              `json:"valid_from,omitempty"`
-	ZTerminationPointCiId openapi_types.UUID      `json:"z_termination_point_ci_id"`
+
+	// ConnectionType Current physical point-to-point command value is physical; other relation classes use their dedicated domain commands.
+	ConnectionType        string             `json:"connection_type"`
+	FactState             CmdbFactState      `json:"fact_state"`
+	SourceRef             string             `json:"source_ref"`
+	ValidFrom             time.Time          `json:"valid_from"`
+	ZTerminationPointCiId openapi_types.UUID `json:"z_termination_point_ci_id"`
 }
 
 // CmdbConnectionListResponse defines model for CmdbConnectionListResponse.
@@ -4629,16 +4681,24 @@ type CmdbInstallationClose struct {
 
 // CmdbInterface defines model for CmdbInterface.
 type CmdbInterface struct {
-	CiId           openapi_types.UUID  `json:"ci_id"`
-	ComponentId    *openapi_types.UUID `json:"component_id"`
-	FactState      CmdbFactState       `json:"fact_state"`
-	InterfaceId    openapi_types.UUID  `json:"interface_id"`
-	InterfaceKind  string              `json:"interface_kind"`
-	MacAddress     *string             `json:"mac_address"`
-	Name           string              `json:"name"`
-	NetworkPurpose string              `json:"network_purpose"`
-	OwnerAssetId   openapi_types.UUID  `json:"owner_asset_id"`
-	Provenance     []CmdbProvenanceRef `json:"provenance"`
+	CiId                 openapi_types.UUID  `json:"ci_id"`
+	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
+	ComponentId          *openapi_types.UUID `json:"component_id"`
+	FactState            CmdbFactState       `json:"fact_state"`
+	InterfaceId          openapi_types.UUID  `json:"interface_id"`
+	InterfaceKind        string              `json:"interface_kind"`
+	MacAddress           *string             `json:"mac_address"`
+	Name                 string              `json:"name"`
+	NetworkPurpose       string              `json:"network_purpose"`
+	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
+	PortId               *openapi_types.UUID `json:"port_id,omitempty"`
+	PortName             *string             `json:"port_name,omitempty"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
+	Revision             *int                `json:"revision,omitempty"`
+	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
+	ValidTo              *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbInterfaceListResponse defines model for CmdbInterfaceListResponse.
@@ -4646,6 +4706,27 @@ type CmdbInterfaceListResponse struct {
 	HasMore    bool            `json:"has_more"`
 	Items      []CmdbInterface `json:"items"`
 	NextCursor *string         `json:"next_cursor"`
+}
+
+// CmdbInterfaceRecord defines model for CmdbInterfaceRecord.
+type CmdbInterfaceRecord struct {
+	ComponentId    *openapi_types.UUID          `json:"component_id"`
+	EvidenceRef    string                       `json:"evidence_ref"`
+	FactState      CmdbInterfaceRecordFactState `json:"fact_state"`
+	InterfaceKind  string                       `json:"interface_kind"`
+	MacAddress     *string                      `json:"mac_address"`
+	Name           string                       `json:"name"`
+	NetworkPurpose string                       `json:"network_purpose"`
+	PortId         *openapi_types.UUID          `json:"port_id"`
+	ValidFrom      time.Time                    `json:"valid_from"`
+}
+
+// CmdbInterfaceRecordFactState defines model for CmdbInterfaceRecord.FactState.
+type CmdbInterfaceRecordFactState string
+
+// CmdbInterfaceResponse defines model for CmdbInterfaceResponse.
+type CmdbInterfaceResponse struct {
+	Data CmdbInterface `json:"data"`
 }
 
 // CmdbInterfaceTemplate defines model for CmdbInterfaceTemplate.
@@ -5306,17 +5387,24 @@ type CmdbPlacementResponse struct {
 
 // CmdbPort defines model for CmdbPort.
 type CmdbPort struct {
-	CiId               openapi_types.UUID  `json:"ci_id"`
-	ComponentId        *openapi_types.UUID `json:"component_id"`
-	ConfiguredSpeedBps *int                `json:"configured_speed_bps"`
-	FactState          CmdbFactState       `json:"fact_state"`
-	Name               string              `json:"name"`
-	OperSpeedBps       *int                `json:"oper_speed_bps"`
-	OwnerAssetId       openapi_types.UUID  `json:"owner_asset_id"`
-	PortId             openapi_types.UUID  `json:"port_id"`
-	PortKind           string              `json:"port_kind"`
-	Provenance         []CmdbProvenanceRef `json:"provenance"`
-	SupportedSpeedBps  []int               `json:"supported_speed_bps"`
+	CiId                 openapi_types.UUID  `json:"ci_id"`
+	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
+	ComponentId          *openapi_types.UUID `json:"component_id"`
+	ConfiguredSpeedBps   *int                `json:"configured_speed_bps"`
+	FactState            CmdbFactState       `json:"fact_state"`
+	IbPortGuid           *string             `json:"ib_port_guid,omitempty"`
+	Name                 string              `json:"name"`
+	OperSpeedBps         *int                `json:"oper_speed_bps"`
+	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
+	PortId               openapi_types.UUID  `json:"port_id"`
+	PortKind             string              `json:"port_kind"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
+	Revision             *int                `json:"revision,omitempty"`
+	SupportedSpeedBps    []int               `json:"supported_speed_bps"`
+	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
+	ValidTo              *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbPortListResponse defines model for CmdbPortListResponse.
@@ -5324,6 +5412,26 @@ type CmdbPortListResponse struct {
 	HasMore    bool       `json:"has_more"`
 	Items      []CmdbPort `json:"items"`
 	NextCursor *string    `json:"next_cursor"`
+}
+
+// CmdbPortRecord defines model for CmdbPortRecord.
+type CmdbPortRecord struct {
+	ComponentId       *openapi_types.UUID     `json:"component_id"`
+	EvidenceRef       string                  `json:"evidence_ref"`
+	FactState         CmdbPortRecordFactState `json:"fact_state"`
+	IbPortGuid        *string                 `json:"ib_port_guid"`
+	Name              string                  `json:"name"`
+	PortKind          string                  `json:"port_kind"`
+	SupportedSpeedBps []int                   `json:"supported_speed_bps"`
+	ValidFrom         time.Time               `json:"valid_from"`
+}
+
+// CmdbPortRecordFactState defines model for CmdbPortRecord.FactState.
+type CmdbPortRecordFactState string
+
+// CmdbPortResponse defines model for CmdbPortResponse.
+type CmdbPortResponse struct {
+	Data CmdbPort `json:"data"`
 }
 
 // CmdbPortTemplate defines model for CmdbPortTemplate.
@@ -6475,9 +6583,31 @@ type CmdbListAssetInterfacesParams struct {
 	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbRecordInterfaceParams defines parameters for CmdbRecordInterface.
+type CmdbRecordInterfaceParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbReviseInterfaceParams defines parameters for CmdbReviseInterface.
+type CmdbReviseInterfaceParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbBindAssetModelParams defines parameters for CmdbBindAssetModel.
@@ -6511,9 +6641,31 @@ type CmdbListAssetPortsParams struct {
 	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbRecordPortParams defines parameters for CmdbRecordPort.
+type CmdbRecordPortParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbRevisePortParams defines parameters for CmdbRevisePort.
+type CmdbRevisePortParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbGetAssetRelationshipsParams defines parameters for CmdbGetAssetRelationships.
@@ -6674,6 +6826,8 @@ type CmdbListConnectionsParams struct {
 	Limit     *Limit              `form:"limit,omitempty" json:"limit,omitempty"`
 	AssetId   *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 	FactState *CmdbFactState      `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	ValidAt   *time.Time          `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt   *time.Time          `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -6688,6 +6842,16 @@ type CmdbCreateConnectionParams struct {
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbCloseConnectionParams defines parameters for CmdbCloseConnection.
+type CmdbCloseConnectionParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbListMIGObservationsParams defines parameters for CmdbListMIGObservations.
@@ -7031,8 +7195,10 @@ type CmdbSearchCMDBParams struct {
 
 // CmdbListTerminationPointConnectionsParams defines parameters for CmdbListTerminationPointConnections.
 type CmdbListTerminationPointConnectionsParams struct {
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -7246,8 +7412,20 @@ type CmdbCreateComponentRealizationJSONRequestBody = CmdbComponentRealizationCre
 // CmdbCloseComponentRealizationJSONRequestBody defines body for CmdbCloseComponentRealization for application/json ContentType.
 type CmdbCloseComponentRealizationJSONRequestBody = CmdbComponentRealizationClose
 
+// CmdbRecordInterfaceJSONRequestBody defines body for CmdbRecordInterface for application/json ContentType.
+type CmdbRecordInterfaceJSONRequestBody = CmdbInterfaceRecord
+
+// CmdbReviseInterfaceJSONRequestBody defines body for CmdbReviseInterface for application/json ContentType.
+type CmdbReviseInterfaceJSONRequestBody = CmdbInterfaceRecord
+
 // CmdbBindAssetModelJSONRequestBody defines body for CmdbBindAssetModel for application/json ContentType.
 type CmdbBindAssetModelJSONRequestBody = CmdbModelBindingCreate
+
+// CmdbRecordPortJSONRequestBody defines body for CmdbRecordPort for application/json ContentType.
+type CmdbRecordPortJSONRequestBody = CmdbPortRecord
+
+// CmdbRevisePortJSONRequestBody defines body for CmdbRevisePort for application/json ContentType.
+type CmdbRevisePortJSONRequestBody = CmdbPortRecord
 
 // CmdbRetireAssetJSONRequestBody defines body for CmdbRetireAsset for application/json ContentType.
 type CmdbRetireAssetJSONRequestBody = CmdbLifecycleTransition
@@ -7266,6 +7444,9 @@ type CmdbReviewRelationObservationJSONRequestBody = CmdbRelationReviewCreate
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
+
+// CmdbCloseConnectionJSONRequestBody defines body for CmdbCloseConnection for application/json ContentType.
+type CmdbCloseConnectionJSONRequestBody = CmdbConnectionClose
 
 // CmdbReviewMIGObservationJSONRequestBody defines body for CmdbReviewMIGObservation for application/json ContentType.
 type CmdbReviewMIGObservationJSONRequestBody = CmdbMIGReviewCreate
@@ -9015,6 +9196,42 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
 	CmdbListAssetInterfaces(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetInterfacesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbRecordInterfaceWithBody Record evidenced interface
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+	CmdbRecordInterfaceWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRecordInterface Record evidenced interface
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+	CmdbRecordInterface(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, body CmdbRecordInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviseInterfaceWithBody Correct interface with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+	CmdbReviseInterfaceWithBody(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviseInterface Correct interface with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+	CmdbReviseInterface(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, body CmdbReviseInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbBindAssetModelWithBody 绑定资产型号 / Bind asset model
 	//
 	// Takes any type of body and a specified content type.
@@ -9043,6 +9260,42 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
 	CmdbListAssetPorts(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPortsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRecordPortWithBody Record evidenced port
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+	CmdbRecordPortWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRecordPort Record evidenced port
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+	CmdbRecordPort(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, body CmdbRecordPortJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRevisePortWithBody Correct port with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+	CmdbRevisePortWithBody(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbRevisePort Correct port with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+	CmdbRevisePort(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, body CmdbRevisePortJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbGetAssetRelationships 资产关系查询 / Get asset relationships
 	//
@@ -9185,6 +9438,8 @@ type ClientInterface interface {
 
 	// CmdbCreateConnectionWithBody 创建连接 / Create connection
 	//
+	// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
@@ -9192,10 +9447,30 @@ type ClientInterface interface {
 
 	// CmdbCreateConnection 创建连接 / Create connection
 	//
+	// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
 	CmdbCreateConnection(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCloseConnectionWithBody End an evidenced physical connection
+	//
+	// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+	CmdbCloseConnectionWithBody(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbCloseConnection End an evidenced physical connection
+	//
+	// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+	CmdbCloseConnection(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, body CmdbCloseConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbListMIGObservations cmdbListMIGObservations
 	//
@@ -10091,6 +10366,82 @@ func (c *Client) CmdbListAssetInterfaces(ctx context.Context, assetId openapi_ty
 	return c.Client.Do(req)
 }
 
+// CmdbRecordInterfaceWithBody Record evidenced interface
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+func (c *Client) CmdbRecordInterfaceWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordInterfaceRequestWithBody(c.Server, assetId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRecordInterface Record evidenced interface
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+func (c *Client) CmdbRecordInterface(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, body CmdbRecordInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordInterfaceRequest(c.Server, assetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviseInterfaceWithBody Correct interface with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+func (c *Client) CmdbReviseInterfaceWithBody(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviseInterfaceRequestWithBody(c.Server, assetId, endpointId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviseInterface Correct interface with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+func (c *Client) CmdbReviseInterface(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, body CmdbReviseInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviseInterfaceRequest(c.Server, assetId, endpointId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbBindAssetModelWithBody 绑定资产型号 / Bind asset model
 //
 // Takes any type of body and a specified content type.
@@ -10160,6 +10511,82 @@ func (c *Client) CmdbGetAssetOverview(ctx context.Context, assetId openapi_types
 // Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
 func (c *Client) CmdbListAssetPorts(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPortsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbListAssetPortsRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRecordPortWithBody Record evidenced port
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+func (c *Client) CmdbRecordPortWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordPortRequestWithBody(c.Server, assetId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRecordPort Record evidenced port
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+func (c *Client) CmdbRecordPort(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, body CmdbRecordPortJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRecordPortRequest(c.Server, assetId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRevisePortWithBody Correct port with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+func (c *Client) CmdbRevisePortWithBody(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRevisePortRequestWithBody(c.Server, assetId, endpointId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbRevisePort Correct port with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+func (c *Client) CmdbRevisePort(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, body CmdbRevisePortJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbRevisePortRequest(c.Server, assetId, endpointId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -10521,6 +10948,8 @@ func (c *Client) CmdbListConnections(ctx context.Context, params *CmdbListConnec
 
 // CmdbCreateConnectionWithBody 创建连接 / Create connection
 //
+// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
@@ -10538,11 +10967,51 @@ func (c *Client) CmdbCreateConnectionWithBody(ctx context.Context, params *CmdbC
 
 // CmdbCreateConnection 创建连接 / Create connection
 //
+// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+//
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
 func (c *Client) CmdbCreateConnection(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbCreateConnectionRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCloseConnectionWithBody End an evidenced physical connection
+//
+// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+func (c *Client) CmdbCloseConnectionWithBody(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCloseConnectionRequestWithBody(c.Server, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbCloseConnection End an evidenced physical connection
+//
+// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+func (c *Client) CmdbCloseConnection(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, body CmdbCloseConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbCloseConnectionRequest(c.Server, connectionId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13157,6 +13626,30 @@ func NewCmdbListAssetInterfacesRequest(server string, assetId openapi_types.UUID
 
 		}
 
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -13180,6 +13673,169 @@ func NewCmdbListAssetInterfacesRequest(server string, assetId openapi_types.UUID
 
 			req.Header.Set("X-Request-ID", headerParam0)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbRecordInterfaceRequest calls the generic CmdbRecordInterface builder with application/json body
+func NewCmdbRecordInterfaceRequest(server string, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, body CmdbRecordInterfaceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRecordInterfaceRequestWithBody(server, assetId, params, "application/json", bodyReader)
+}
+
+// NewCmdbRecordInterfaceRequestWithBody constructs an http.Request for the CmdbRecordInterface method, with any body, and a specified content type
+func NewCmdbRecordInterfaceRequestWithBody(server string, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/interfaces", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbReviseInterfaceRequest calls the generic CmdbReviseInterface builder with application/json body
+func NewCmdbReviseInterfaceRequest(server string, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, body CmdbReviseInterfaceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbReviseInterfaceRequestWithBody(server, assetId, endpointId, params, "application/json", bodyReader)
+}
+
+// NewCmdbReviseInterfaceRequestWithBody constructs an http.Request for the CmdbReviseInterface method, with any body, and a specified content type
+func NewCmdbReviseInterfaceRequestWithBody(server string, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "endpointId", endpointId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/interfaces/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -13468,6 +14124,30 @@ func NewCmdbListAssetPortsRequest(server string, assetId openapi_types.UUID, par
 
 		}
 
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -13491,6 +14171,169 @@ func NewCmdbListAssetPortsRequest(server string, assetId openapi_types.UUID, par
 
 			req.Header.Set("X-Request-ID", headerParam0)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbRecordPortRequest calls the generic CmdbRecordPort builder with application/json body
+func NewCmdbRecordPortRequest(server string, assetId openapi_types.UUID, params *CmdbRecordPortParams, body CmdbRecordPortJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRecordPortRequestWithBody(server, assetId, params, "application/json", bodyReader)
+}
+
+// NewCmdbRecordPortRequestWithBody constructs an http.Request for the CmdbRecordPort method, with any body, and a specified content type
+func NewCmdbRecordPortRequestWithBody(server string, assetId openapi_types.UUID, params *CmdbRecordPortParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/ports", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbRevisePortRequest calls the generic CmdbRevisePort builder with application/json body
+func NewCmdbRevisePortRequest(server string, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, body CmdbRevisePortJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbRevisePortRequestWithBody(server, assetId, endpointId, params, "application/json", bodyReader)
+}
+
+// NewCmdbRevisePortRequestWithBody constructs an http.Request for the CmdbRevisePort method, with any body, and a specified content type
+func NewCmdbRevisePortRequestWithBody(server string, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "endpointId", endpointId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/ports/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -14897,6 +15740,30 @@ func NewCmdbListConnectionsRequest(server string, params *CmdbListConnectionsPar
 
 		}
 
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -14993,6 +15860,84 @@ func NewCmdbCreateConnectionRequestWithBody(server string, params *CmdbCreateCon
 
 			req.Header.Set("X-Request-ID", headerParam2)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbCloseConnectionRequest calls the generic CmdbCloseConnection builder with application/json body
+func NewCmdbCloseConnectionRequest(server string, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, body CmdbCloseConnectionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbCloseConnectionRequestWithBody(server, connectionId, params, "application/json", bodyReader)
+}
+
+// NewCmdbCloseConnectionRequestWithBody constructs an http.Request for the CmdbCloseConnection method, with any body, and a specified content type
+func NewCmdbCloseConnectionRequestWithBody(server string, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connectionId", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/connections/%s/close", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -17871,6 +18816,30 @@ func NewCmdbListTerminationPointConnectionsRequest(server string, id openapi_typ
 
 		}
 
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -19557,6 +20526,42 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
 	CmdbListAssetInterfacesWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetInterfacesParams, reqEditors ...RequestEditorFn) (*CmdbListAssetInterfacesResponse, error)
 
+	// CmdbRecordInterfaceWithBodyWithResponse Record evidenced interface
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+	CmdbRecordInterfaceWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordInterfaceResponse, error)
+
+	// CmdbRecordInterfaceWithResponse Record evidenced interface
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+	CmdbRecordInterfaceWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, body CmdbRecordInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordInterfaceResponse, error)
+
+	// CmdbReviseInterfaceWithBodyWithResponse Correct interface with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+	CmdbReviseInterfaceWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviseInterfaceResponse, error)
+
+	// CmdbReviseInterfaceWithResponse Correct interface with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+	CmdbReviseInterfaceWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, body CmdbReviseInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviseInterfaceResponse, error)
+
 	// CmdbBindAssetModelWithBodyWithResponse 绑定资产型号 / Bind asset model
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19591,6 +20596,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
 	CmdbListAssetPortsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPortsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetPortsResponse, error)
+
+	// CmdbRecordPortWithBodyWithResponse Record evidenced port
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+	CmdbRecordPortWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordPortResponse, error)
+
+	// CmdbRecordPortWithResponse Record evidenced port
+	//
+	// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+	CmdbRecordPortWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, body CmdbRecordPortJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordPortResponse, error)
+
+	// CmdbRevisePortWithBodyWithResponse Correct port with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+	CmdbRevisePortWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRevisePortResponse, error)
+
+	// CmdbRevisePortWithResponse Correct port with temporal evidence
+	//
+	// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+	CmdbRevisePortWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, body CmdbRevisePortJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRevisePortResponse, error)
 
 	// CmdbGetAssetRelationshipsWithResponse 资产关系查询 / Get asset relationships
 	//
@@ -19755,6 +20796,8 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbCreateConnectionWithBodyWithResponse 创建连接 / Create connection
 	//
+	// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
@@ -19762,10 +20805,30 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbCreateConnectionWithResponse 创建连接 / Create connection
 	//
+	// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
 	CmdbCreateConnectionWithResponse(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateConnectionResponse, error)
+
+	// CmdbCloseConnectionWithBodyWithResponse End an evidenced physical connection
+	//
+	// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+	CmdbCloseConnectionWithBodyWithResponse(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCloseConnectionResponse, error)
+
+	// CmdbCloseConnectionWithResponse End an evidenced physical connection
+	//
+	// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+	CmdbCloseConnectionWithResponse(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, body CmdbCloseConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCloseConnectionResponse, error)
 
 	// CmdbListMIGObservationsWithResponse cmdbListMIGObservations
 	//
@@ -21872,6 +22935,200 @@ func (r CmdbListAssetInterfacesResponse) ContentType() string {
 	return ""
 }
 
+type CmdbRecordInterfaceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *CmdbInterfaceResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON201() *CmdbInterfaceResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRecordInterfaceResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRecordInterfaceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRecordInterfaceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRecordInterfaceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRecordInterfaceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbReviseInterfaceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbInterfaceResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON200() *CmdbInterfaceResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbReviseInterfaceResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbReviseInterfaceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbReviseInterfaceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbReviseInterfaceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbReviseInterfaceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbBindAssetModelResponse200Headers the declared response headers of an HTTP 200 response for CmdbBindAssetModel
 type CmdbBindAssetModelResponse200Headers struct {
 	ETag       *string
@@ -22286,6 +23543,200 @@ func (r CmdbListAssetPortsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbListAssetPortsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbRecordPortResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *CmdbPortResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON201() *CmdbPortResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRecordPortResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRecordPortResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRecordPortResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRecordPortResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRecordPortResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbRevisePortResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPortResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON200() *CmdbPortResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbRevisePortResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbRevisePortResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbRevisePortResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbRevisePortResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbRevisePortResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24031,6 +25482,103 @@ func (r CmdbCreateConnectionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbCreateConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbCloseConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbConnectionResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON200() *CmdbConnectionResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbCloseConnectionResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbCloseConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbCloseConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbCloseConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbCloseConnectionResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29556,6 +31104,66 @@ func (c *ClientWithResponses) CmdbListAssetInterfacesWithResponse(ctx context.Co
 	return ParseCmdbListAssetInterfacesResponse(rsp)
 }
 
+// CmdbRecordInterfaceWithBodyWithResponse Record evidenced interface
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+func (c *ClientWithResponses) CmdbRecordInterfaceWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordInterfaceResponse, error) {
+	rsp, err := c.CmdbRecordInterfaceWithBody(ctx, assetId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordInterfaceResponse(rsp)
+}
+
+// CmdbRecordInterfaceWithResponse Record evidenced interface
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/interfaces (the `CmdbRecordInterface` operationId).
+func (c *ClientWithResponses) CmdbRecordInterfaceWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordInterfaceParams, body CmdbRecordInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordInterfaceResponse, error) {
+	rsp, err := c.CmdbRecordInterface(ctx, assetId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordInterfaceResponse(rsp)
+}
+
+// CmdbReviseInterfaceWithBodyWithResponse Correct interface with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+func (c *ClientWithResponses) CmdbReviseInterfaceWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviseInterfaceResponse, error) {
+	rsp, err := c.CmdbReviseInterfaceWithBody(ctx, assetId, endpointId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviseInterfaceResponse(rsp)
+}
+
+// CmdbReviseInterfaceWithResponse Correct interface with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/interfaces/{endpointId} (the `CmdbReviseInterface` operationId).
+func (c *ClientWithResponses) CmdbReviseInterfaceWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbReviseInterfaceParams, body CmdbReviseInterfaceJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviseInterfaceResponse, error) {
+	rsp, err := c.CmdbReviseInterface(ctx, assetId, endpointId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviseInterfaceResponse(rsp)
+}
+
 // CmdbBindAssetModelWithBodyWithResponse 绑定资产型号 / Bind asset model
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -29619,6 +31227,66 @@ func (c *ClientWithResponses) CmdbListAssetPortsWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseCmdbListAssetPortsResponse(rsp)
+}
+
+// CmdbRecordPortWithBodyWithResponse Record evidenced port
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+func (c *ClientWithResponses) CmdbRecordPortWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRecordPortResponse, error) {
+	rsp, err := c.CmdbRecordPortWithBody(ctx, assetId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordPortResponse(rsp)
+}
+
+// CmdbRecordPortWithResponse Record evidenced port
+//
+// Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/{assetId}/ports (the `CmdbRecordPort` operationId).
+func (c *ClientWithResponses) CmdbRecordPortWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRecordPortParams, body CmdbRecordPortJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRecordPortResponse, error) {
+	rsp, err := c.CmdbRecordPort(ctx, assetId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRecordPortResponse(rsp)
+}
+
+// CmdbRevisePortWithBodyWithResponse Correct port with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+func (c *ClientWithResponses) CmdbRevisePortWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRevisePortResponse, error) {
+	rsp, err := c.CmdbRevisePortWithBody(ctx, assetId, endpointId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRevisePortResponse(rsp)
+}
+
+// CmdbRevisePortWithResponse Correct port with temporal evidence
+//
+// Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /cmdb/assets/{assetId}/ports/{endpointId} (the `CmdbRevisePort` operationId).
+func (c *ClientWithResponses) CmdbRevisePortWithResponse(ctx context.Context, assetId openapi_types.UUID, endpointId openapi_types.UUID, params *CmdbRevisePortParams, body CmdbRevisePortJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbRevisePortResponse, error) {
+	rsp, err := c.CmdbRevisePort(ctx, assetId, endpointId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbRevisePortResponse(rsp)
 }
 
 // CmdbGetAssetRelationshipsWithResponse 资产关系查询 / Get asset relationships
@@ -29910,6 +31578,8 @@ func (c *ClientWithResponses) CmdbListConnectionsWithResponse(ctx context.Contex
 
 // CmdbCreateConnectionWithBodyWithResponse 创建连接 / Create connection
 //
+// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
@@ -29923,6 +31593,8 @@ func (c *ClientWithResponses) CmdbCreateConnectionWithBodyWithResponse(ctx conte
 
 // CmdbCreateConnectionWithResponse 创建连接 / Create connection
 //
+// Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.
+//
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
@@ -29932,6 +31604,36 @@ func (c *ClientWithResponses) CmdbCreateConnectionWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseCmdbCreateConnectionResponse(rsp)
+}
+
+// CmdbCloseConnectionWithBodyWithResponse End an evidenced physical connection
+//
+// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+func (c *ClientWithResponses) CmdbCloseConnectionWithBodyWithResponse(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbCloseConnectionResponse, error) {
+	rsp, err := c.CmdbCloseConnectionWithBody(ctx, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCloseConnectionResponse(rsp)
+}
+
+// CmdbCloseConnectionWithResponse End an evidenced physical connection
+//
+// If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/connections/{connectionId}/close (the `CmdbCloseConnection` operationId).
+func (c *ClientWithResponses) CmdbCloseConnectionWithResponse(ctx context.Context, connectionId openapi_types.UUID, params *CmdbCloseConnectionParams, body CmdbCloseConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCloseConnectionResponse, error) {
+	rsp, err := c.CmdbCloseConnection(ctx, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbCloseConnectionResponse(rsp)
 }
 
 // CmdbListMIGObservationsWithResponse cmdbListMIGObservations
@@ -32359,6 +34061,170 @@ func ParseCmdbListAssetInterfacesResponse(rsp *http.Response) (*CmdbListAssetInt
 	return response, nil
 }
 
+// ParseCmdbRecordInterfaceResponse parses an HTTP response from a CmdbRecordInterfaceWithResponse call
+func ParseCmdbRecordInterfaceResponse(rsp *http.Response) (*CmdbRecordInterfaceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRecordInterfaceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CmdbInterfaceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbReviseInterfaceResponse parses an HTTP response from a CmdbReviseInterfaceWithResponse call
+func ParseCmdbReviseInterfaceResponse(rsp *http.Response) (*CmdbReviseInterfaceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbReviseInterfaceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbInterfaceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCmdbBindAssetModelResponse parses an HTTP response from a CmdbBindAssetModelWithResponse call
 func ParseCmdbBindAssetModelResponse(rsp *http.Response) (*CmdbBindAssetModelResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -32762,6 +34628,170 @@ func ParseCmdbListAssetPortsResponse(rsp *http.Response) (*CmdbListAssetPortsRes
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbRecordPortResponse parses an HTTP response from a CmdbRecordPortWithResponse call
+func ParseCmdbRecordPortResponse(rsp *http.Response) (*CmdbRecordPortResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRecordPortResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest CmdbPortResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbRevisePortResponse parses an HTTP response from a CmdbRevisePortWithResponse call
+func ParseCmdbRevisePortResponse(rsp *http.Response) (*CmdbRevisePortResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbRevisePortResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPortResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil
@@ -34396,6 +36426,88 @@ func ParseCmdbCreateConnectionResponse(rsp *http.Response) (*CmdbCreateConnectio
 			headers.XRequestID = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbCloseConnectionResponse parses an HTTP response from a CmdbCloseConnectionWithResponse call
+func ParseCmdbCloseConnectionResponse(rsp *http.Response) (*CmdbCloseConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbCloseConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbConnectionResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

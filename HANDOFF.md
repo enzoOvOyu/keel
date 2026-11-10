@@ -399,3 +399,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证通过：空库 goose 1–20、集中 CMDB 领域集成（PCIe 第二父级/环路/自环/跨 Host 拒绝，NVLink 多对端/反向重复/GPU→NVSwitch/跨 Host、HCA 错作 NVLink 端点拒绝，明确结束/重建/属性保护/双时态/稳定 ID/重放/越权/不可变身份）。GPU UUID 查询同步读取同一互连事实，已断言与关系查询一致；这不是三消费者集成验收。Go 契约编译、vet、生成漂移、TS、目标 ESLint 和生产构建通过，保留已有 bundle 体积提示。真实浏览器 1 条完整操作链通过；桌面/390px 视觉检查通过。后续修改仅增加同一读侧投影及关闭属性保护，相应 Go 集成已通过。
 - 剩余：真实 HCA/IB Port、NVLink domain/IB fabric 实体及成员关系、接口/连接/位置/IPAM、跨 Host 物理转移、真实适配器、固定 Revision 与三消费者实际集成及整体性能验收。下一步结合端口/接口领域实现 HCA/IB 连接与身份，不能把这次 PCIe/NVLink 完成等同于 GPU 专项 P1 完成。
 - 已部署到 `keel-v2-dev-backend`（Compose 项目 `keel-v2-dev`），开发库 schema 20，8082 readiness 的 database/logs/secrets/storage 全部 available；前端仍为现有 0.0.0.0:5174。隔离浏览器 API/Vite、测试数据库和测试会话文件已清理。未写入开发库示例硬件，未改用户既有文档内容；共享 UX/API Inventory 只提交本次追加段落。
+
+### 2026-11-10 — HCA/网络端点与点到点物理连接闭环
+
+- 主计划 P3/P4、GPU 专项 HCA/IB 身份的联合增量；两套路线编号不混用，未宣称硬件包/连接位置包/整个 CMDB 完成。
+- Schema 21–22：typed termination_point、Port/Interface 双时态 period、physical_connection、connection period 与数据库自动维护的 occupancy。物理父级为资产或实际组件，HCA 端口身份不永久绑定某个 Host；权限沿当前物理归属计算。HCA→Port 和 connected_to 与业务查询使用同一事实投影。
+- IB Port GUID 可从未知补录到同一 CI，已知 GUID 不可覆盖；历史 period 保留当时的未知。MAC 是接口的 scoped alias。接口映射必须指向相同物理归属/事实层的真实端口；能力、配置、运行速度分离，后两者当前保持未知。手工证据命令不冒充外部 Observation 生产者，不伪造 verified。
+- 物理点到点连接解析实际端口，按双方授权根锁序与项目范围校验；同一事实层/时间不可重复占用，planned/observed 独立。连接期间禁止静默改绑接口/改变端口技术；明确结束释放占用并保留双时态历史。可引用已授权 cable 资产，未知线缆保持 null；该排他规则不套用于 NVLink 多对端或 IB 逻辑关系。
+- OpenAPI 新增端点登记/更正与连接结束；实现既有端点/连接查询、物理连接创建。端点使用根资产 If-Match，连接结束使用连接版本；证据/时间/幂等/事件/Outbox 同事务。生成 Go/TypeScript 客户端与 SQL 类型，未手写另一套 API 模型。
+- Asset 360 增加接口端口/连接关系，关系与位置工作区复用连接组件；共享组件、双语、来源/未知状态、权限、游标、历史、错误恢复。查询时间按浏览器本地时区转 UTC，真实组件/端口选择不要求填写内部 ID。桌面与 390px 检查无页面横向溢出。
+- 验证通过：独立空库 goose 1–22、集中 CMDB 集成（GUID 唯一/未知富化/旧时间未知、错误物理父级、MAC/映射更正、HCA 关系、占用冲突、planned 并存、连接期间改绑拒绝、结束/重放/旧版本/历史/释放后复用、跨租户）；Go vet/契约编译测试、生成漂移、目标 ESLint、TS/生产构建通过。真实浏览器完成 HCA 端口→接口映射→更正→物理连接→结束→历史查询；测试硬件通过真实 API 建立。保留已有 bundle 体积提示，不反复重审 GPU 关系模型。
+- 已部署 keel-v2-dev-backend，开发库 schema 22，8082 readiness database/logs/secrets/storage 全部 available；前端继续现有 0.0.0.0:5174。测试仅使用隔离数据库，未向开发库灌入测试硬件。规范更新至既有 Backend/API/DB/UX/API Inventory；用户原有未提交文档保持不变。
+- 后续继续连接与位置能力包：实际线缆专业属性/机柜与供电/IPAM 提交恢复；IB fabric/NVLink domain 成员、跨 Host 转移、breakout/LAG、真实适配器、固定 Revision 与三个消费者实际集成仍待完成。本次不以页面可调用替代共享工程事实交付。

@@ -23,6 +23,16 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/connections":                                                      s.listConnections,
+		"POST /cmdb/connections":                                                     s.createConnection,
+		"GET /cmdb/termination-points/{id}/connections":                              s.listConnections,
+		"POST /cmdb/connections/{connectionId}/close":                                s.closeConnection,
+		"GET /cmdb/assets/{assetId}/ports":                                           s.listEndpoints,
+		"GET /cmdb/assets/{assetId}/interfaces":                                      s.listEndpoints,
+		"POST /cmdb/assets/{assetId}/ports":                                          s.recordPort,
+		"POST /cmdb/assets/{assetId}/interfaces":                                     s.recordInterface,
+		"PUT /cmdb/assets/{assetId}/ports/{endpointId}":                              s.recordPort,
+		"PUT /cmdb/assets/{assetId}/interfaces/{endpointId}":                         s.recordInterface,
 		"GET /cmdb/ci/{ciId}/relation-observations":                                  s.relationObservations,
 		"POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review":          s.reviewRelation,
 		"GET /cmdb/gpus/{gpuId}/mig-resources":                                       s.migResources,
@@ -143,7 +153,7 @@ const directVisibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND a.recorded_to IS NULL))))`
 
 // 组件不复制项目归属；访问由当前有效物理 Host 的授权派生。
-const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.mig_resource mr WHERE mr.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
+const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.mig_resource mr WHERE mr.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.termination_point ep WHERE ep.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.physical_connection pc WHERE pc.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
  JOIN cmdb.ci host ON host.tenant_id=hp.tenant_id AND host.ci_id=hp.root_asset_id
  WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=c.ci_id AND hp.recorded_to IS NULL
  AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()
@@ -151,7 +161,11 @@ const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc
 
 const visiblePhysicalCI = `(` + visibleHardwareCI + ` OR EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.tenant_id=c.tenant_id AND hs.ci_id=c.ci_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hs.root_asset_id AND ` + directVisibleCI + `)))`
 
-const visibleCI = `(` + visiblePhysicalCI + ` OR EXISTS(SELECT 1 FROM cmdb.mig_resource mr JOIN cmdb.hardware_component_period hp ON hp.tenant_id=mr.tenant_id AND hp.ci_id=mr.parent_gpu_ci_id WHERE mr.tenant_id=c.tenant_id AND mr.ci_id=c.ci_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now() AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hp.root_asset_id AND ` + directVisibleCI + `)))`
+const visibleEndpointCI = `EXISTS(SELECT 1 FROM cmdb.termination_point ep WHERE ep.tenant_id=c.tenant_id AND ep.ci_id=c.ci_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period hp WHERE hp.tenant_id=ep.tenant_id AND hp.ci_id=ep.component_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now())) AND ` + directVisibleCI + `))`
+const visibleCI = `(` + visiblePhysicalCI + ` OR ` + visibleEndpointCI + ` OR EXISTS(SELECT 1 FROM cmdb.mig_resource mr JOIN cmdb.hardware_component_period hp ON hp.tenant_id=mr.tenant_id AND hp.ci_id=mr.parent_gpu_ci_id WHERE mr.tenant_id=c.tenant_id AND mr.ci_id=c.ci_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now() AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hp.root_asset_id AND ` + directVisibleCI + `)) OR EXISTS(SELECT 1 FROM cmdb.physical_connection link WHERE link.tenant_id=c.tenant_id AND link.ci_id=c.ci_id
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.endpoint_a_id AND ` + visibleEndpointCI + `)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.endpoint_b_id AND ` + visibleEndpointCI + `)
+ AND (link.cable_id IS NULL OR EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.cable_id AND ` + directVisibleCI + `))))`
 
 func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
 	scope, e := s.scope(r, permission)

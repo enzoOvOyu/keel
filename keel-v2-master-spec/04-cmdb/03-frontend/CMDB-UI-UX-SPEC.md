@@ -264,3 +264,9 @@ The capture Sheet selects an approved MIG evidence source, recorded time, opaque
 Asset 360 hardware rows open an inline Hardware Interconnect section, sharing the existing page and global components. It shows paginated typed PCIe/NVLink relations, readable endpoint labels, observed state, source-declared bandwidth or unknown, validity and provenance. Historical valid/known selectors preserve stable relationship identity. The relationships workspace uses the same real API and explicitly labels relation type; it must not label every peer as a containing device. No new topology canvas is introduced.
 
 Capture selects existing authorized physical endpoints by asset and component, the exact relation type, validity/capture times, optional declared bandwidth and approved evidence source. UUIDs are not manual entry fields. PCIe direction is child→parent; NVLink is bidirectional. Explicit valid_to ends a known interval; missing observation never deletes a link. Review previews endpoints and validity, requires reason, and offers accept/reject with optimistic revision refresh/retry. Candidate capture is not canonical success; accepted facts remain observed, never fabricated verified/healthy facts. Loading/empty/error/permission/submitting states, bilingual labels, progressive source selection, server pagination and mobile table scrolling follow the Global Design System. Real-browser acceptance covers capture→review→current→explicit end→historical restore.
+
+### 已实现增量：接口端口与点到点物理连接（2026-11-10）
+
+Asset 360 的网络类设备提供“接口与端口”“连接关系”，关系与位置工作区复用同一连接视图。只选择真实资产/组件/端口，不要求手填内部 ID，不把型号 Expected 自动变为实物。端口展示类型、组件、能力速度与独立的配置/运行速度、IB GUID、事实层及来源；接口展示用途、MAC 和物理端口映射。未知值明确显示，更正保留 CI/历史；未知 GUID 可补录，已确认 GUID 与物理父级不可普通覆盖。
+
+共享 Sheet/RHF/Select/Table/Token；登记与更正均要求证据和有效时间，双语、权限禁用、提交/错误恢复、游标、URL 时间与分页恢复。历史输入以浏览器本地时间转换 UTC，查询区渐进展开。物理连接选择两端真实端口，展示真实名称、事实层、线缆未知和“未经连通性验证”，不伪造速率/健康。结束连接需要明确时间及证据，保留历史。手机端表格内部滚动，页面不整体横向溢出。此增量不表示机柜位置、IPAM、breakout/LAG 或全量关系模块已完成。

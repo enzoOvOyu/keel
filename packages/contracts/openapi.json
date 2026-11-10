@@ -10135,6 +10135,22 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "description": "资产接口 / Asset interfaces",
@@ -10143,6 +10159,81 @@
             "sessionCookie": []
           }
         ]
+      },
+      "post": {
+        "operationId": "cmdbRecordInterface",
+        "summary": "Record evidenced interface",
+        "tags": [
+          "Hardware"
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbInterfaceRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbInterfaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side."
       }
     },
     "/cmdb/assets/{assetId}/ports": {
@@ -10229,6 +10320,22 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "description": "资产端口 / Asset ports",
@@ -10237,6 +10344,81 @@
             "sessionCookie": []
           }
         ]
+      },
+      "post": {
+        "operationId": "cmdbRecordPort",
+        "summary": "Record evidenced port",
+        "tags": [
+          "Hardware"
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbPortRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPortResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Explicit evidence-backed domain command. Asset If-Match and current project scope required. Expected templates are not instantiated implicitly. No verified state or invented runtime status. Component ownership and alias scopes are checked server-side."
       }
     },
     "/cmdb/assets/{assetId}/component-installations": {
@@ -10511,6 +10693,22 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "description": "连接列表 / List connections",
@@ -10599,7 +10797,7 @@
           }
         },
         "x-transaction-boundary": "Domain Service owns transaction; do not write CMDB tables from other modules.",
-        "description": "创建连接 / Create connection",
+        "description": "Record an evidence-backed point-to-point physical connection between registered Ethernet/InfiniBand physical ports. Interface endpoints require an explicit backing physical port. No inferred cable, adjacency, health or logical path. Planned and observed layers are separate; explicit evidence and valid_from required. Breakout fan-out requires the later typed lane model and is not represented by multiple exclusive connections.",
         "x-write-owner": "CMDB Domain Service; callers must not write CMDB tables directly.",
         "security": [
           {
@@ -10685,6 +10883,22 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "description": "端接点连接 / List termination point connections",
@@ -16259,6 +16473,255 @@
         },
         "description": "Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts."
       }
+    },
+    "/cmdb/assets/{assetId}/ports/{endpointId}": {
+      "put": {
+        "operationId": "cmdbRevisePort",
+        "summary": "Correct port with temporal evidence",
+        "tags": [
+          "Hardware"
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endpointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbPortRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPortResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable."
+      }
+    },
+    "/cmdb/assets/{assetId}/interfaces/{endpointId}": {
+      "put": {
+        "operationId": "cmdbReviseInterface",
+        "summary": "Correct interface with temporal evidence",
+        "tags": [
+          "Hardware"
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endpointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbInterfaceRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbInterfaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Evidence-backed correction using asset If-Match. Stable endpoint, owner, component, fact layer and IB GUID cannot be replaced. A newer valid_from creates a new temporal interval; earlier knowledge remains queryable."
+      }
+    },
+    "/cmdb/connections/{connectionId}/close": {
+      "post": {
+        "operationId": "cmdbCloseConnection",
+        "summary": "End an evidenced physical connection",
+        "tags": [
+          "Connectivity"
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbConnectionClose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ended with history retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbConnectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction."
+      }
     }
   },
   "components": {
@@ -21629,6 +22092,71 @@
             "items": {
               "$ref": "#/components/schemas/CmdbProvenanceRef"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -21672,6 +22200,91 @@
           "items",
           "next_cursor",
           "has_more"
+        ]
+      },
+      "CmdbInterfaceRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "interface_kind": {
+            "type": "string"
+          },
+          "network_purpose": {
+            "type": "string"
+          },
+          "mac_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "observed"
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "port_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "component_id",
+          "name",
+          "interface_kind",
+          "network_purpose",
+          "mac_address",
+          "fact_state",
+          "valid_from",
+          "evidence_ref",
+          "port_id"
+        ]
+      },
+      "CmdbInterfaceResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbInterface"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "CmdbPort": {
@@ -21744,6 +22357,61 @@
             "items": {
               "$ref": "#/components/schemas/CmdbProvenanceRef"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ib_port_guid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -21788,6 +22456,84 @@
           "items",
           "next_cursor",
           "has_more"
+        ]
+      },
+      "CmdbPortRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "port_kind": {
+            "type": "string"
+          },
+          "supported_speed_bps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "fact_state": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "observed"
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ib_port_guid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "component_id",
+          "name",
+          "port_kind",
+          "supported_speed_bps",
+          "fact_state",
+          "valid_from",
+          "evidence_ref",
+          "ib_port_guid"
+        ]
+      },
+      "CmdbPortResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CmdbPort"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "CmdbComponentInstallation": {
@@ -22021,6 +22767,34 @@
               "$ref": "#/components/schemas/CmdbProvenanceRef"
             },
             "minItems": 1
+          },
+          "endpoint_a_name": {
+            "type": "string"
+          },
+          "endpoint_b_name": {
+            "type": "string"
+          },
+          "asset_a_name": {
+            "type": "string"
+          },
+          "asset_b_name": {
+            "type": "string"
+          },
+          "owner_asset_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_b_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_a_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "physical_port_b_id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -22074,7 +22848,8 @@
         "additionalProperties": false,
         "properties": {
           "connection_type": {
-            "type": "string"
+            "type": "string",
+            "description": "Current physical point-to-point command value is physical; other relation classes use their dedicated domain commands."
           },
           "a_termination_point_ci_id": {
             "type": "string",
@@ -22100,14 +22875,17 @@
             "format": "date-time"
           },
           "source_ref": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
           "connection_type",
           "a_termination_point_ci_id",
           "z_termination_point_ci_id",
-          "fact_state"
+          "fact_state",
+          "valid_from",
+          "source_ref"
         ]
       },
       "CmdbConnectionResponse": {
@@ -32168,6 +32946,24 @@
           "observation_id",
           "resolution",
           "ci_revision"
+        ]
+      },
+      "CmdbConnectionClose": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "valid_to",
+          "evidence_ref"
         ]
       }
     },
