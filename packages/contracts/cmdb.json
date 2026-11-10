@@ -3232,6 +3232,21 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CmdbFactState"
+            }
           }
         ],
         "description": "机柜位置列表 / List rack placements",
@@ -3404,6 +3419,9 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "requestBody": {
@@ -3417,7 +3435,7 @@
           }
         },
         "x-transaction-boundary": "Domain Service owns transaction; do not write CMDB tables from other modules.",
-        "description": "更新机柜位置 / Update placement",
+        "description": "Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.",
         "x-write-owner": "CMDB Domain Service; callers must not write CMDB tables directly.",
         "security": [
           {
@@ -8741,6 +8759,284 @@
         },
         "description": "If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction."
       }
+    },
+    "/cmdb/assets/{assetId}/placements": {
+      "get": {
+        "operationId": "cmdbListAssetPlacements",
+        "summary": "资产位置 / Asset placements",
+        "tags": ["Placement"],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "tenant with explicit project association grants; tenant-wide access requires tenant-scope binding",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPlacementListResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "description": "Stable rackId identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CmdbFactState"
+            }
+          }
+        ],
+        "description": "机柜位置列表 / List rack placements",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/cmdb/placements/{id}/close": {
+      "post": {
+        "operationId": "cmdbClosePlacement",
+        "summary": "结束上架位置 / End rack placement",
+        "tags": ["Connectivity"],
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbPlacementClose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ended with history retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbPlacementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Explicit evidenced end; release U occupancy and preserve history."
+      }
+    },
+    "/cmdb/racks/{rackId}/geometry": {
+      "get": {
+        "operationId": "cmdbGetRackGeometry",
+        "summary": "精确型号机柜几何 / Rack model geometry",
+        "tags": ["Placement"],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "tenant with explicit project association grants; tenant-wide access requires tenant-scope binding",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbRackGeometryResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "rackId",
+            "in": "path",
+            "required": true,
+            "description": "Stable rackId identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "description": "Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -11964,6 +12260,41 @@
               "$ref": "#/components/schemas/CmdbProvenanceRef"
             },
             "minItems": 1
+          },
+          "asset_name": {
+            "type": "string"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "rack_model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_model_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rack_height_u": {
+            "type": "integer"
+          },
+          "height_exception_reason": {
+            "type": ["string", "null"]
+          },
+          "dimension_evaluation": {
+            "type": "string",
+            "const": "not_evaluable"
+          },
+          "u_validation": {
+            "type": "string",
+            "const": "passed"
           }
         },
         "required": [
@@ -12039,7 +12370,15 @@
             "format": "date-time"
           },
           "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
+            "type": "string",
+            "enum": ["planned", "observed"]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "height_exception_reason": {
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -12048,7 +12387,9 @@
           "u_start",
           "u_height",
           "mounting_face",
-          "fact_state"
+          "fact_state",
+          "valid_from",
+          "evidence_ref"
         ]
       },
       "CmdbPlacementResponse": {
@@ -12085,8 +12426,18 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "multipleOf": 0.5
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "height_exception_reason": {
+            "type": "string",
+            "description": "Omit to preserve the current exception; an empty string explicitly clears it."
           }
-        }
+        },
+        "required": ["valid_from", "evidence_ref"],
+        "minProperties": 3
       },
       "CmdbAssetOverviewResponse": {
         "type": "object",
@@ -21157,6 +21508,65 @@
           }
         },
         "required": ["valid_to", "evidence_ref"]
+      },
+      "CmdbPlacementClose": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["valid_to", "evidence_ref"]
+      },
+      "CmdbRackGeometryResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "rack_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "model_revision_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rack_height_u": {
+                "type": ["integer", "null"]
+              },
+              "usable_depth_mm": {
+                "type": ["number", "null"]
+              },
+              "mounting_width_inches": {
+                "type": ["number", "null"]
+              }
+            },
+            "required": [
+              "rack_id",
+              "model_revision_id",
+              "rack_height_u",
+              "usable_depth_mm",
+              "mounting_width_inches"
+            ]
+          }
+        },
+        "required": ["data"]
       }
     },
     "responses": {

@@ -322,3 +322,9 @@ Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, 
 - Added: `cmdbRecordPort`, `cmdbRecordInterface`, `cmdbRevisePort`, `cmdbReviseInterface`, `cmdbCloseConnection` in the authoritative cmdb.yaml and executable wrappers. Root-asset version protects endpoint commands; connection version protects explicit closure.
 - Implemented existing Port/Interface/Connection/termination-point connection queries and physical `cmdbCreateConnection`, with valid_at/known_at, scope-filtered cursor pagination and typed stable endpoint identity. HCA→Port/connected_to use the same authorized period projections.
 - Request/response schemas, generated Go/TypeScript clients and database models are synchronized. No collector authority, verified status, immutable consumer Revision or topology snapshot implementation is implied by this increment.
+
+### CMDB rack placement increment (2026-11-10)
+
+- Implemented `cmdbListRackPlacements`, `cmdbCreatePlacement`, `cmdbUpdatePlacement`; added `cmdbListAssetPlacements`, `cmdbClosePlacement`, `cmdbGetRackGeometry` in authoritative OpenAPI and executable wrappers.
+- Added evidence, exact-model/capacity read fields, known_at/fact filtering and explicit end semantics. PATCH/close use placement revision; all mutations are idempotent. Current rack_id asset filtering and mounted_at projection share the canonical period store.
+- Source evidence and planned/observed facts remain separate from verified acceptance. Geometry capability references are immutable model revisions; physical-fit result currently not_evaluable. This does not implement fixed consumer Revision manifests or power/IPAM workflows.

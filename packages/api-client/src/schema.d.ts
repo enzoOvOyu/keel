@@ -2281,7 +2281,7 @@ export interface paths {
         head?: never;
         /**
          * 更新机柜位置 / Update placement
-         * @description 更新机柜位置 / Update placement
+         * @description Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
          */
         patch: operations["cmdbUpdatePlacement"];
         trace?: never;
@@ -3247,6 +3247,66 @@ export interface paths {
          * @description If-Match is the connection revision. Reauthorize both endpoints and close only at an explicit valid_to with evidence. Historical recorded knowledge remains readable; port occupancy ends in the same transaction.
          */
         post: operations["cmdbCloseConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/{assetId}/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 资产位置 / Asset placements
+         * @description 机柜位置列表 / List rack placements
+         */
+        get: operations["cmdbListAssetPlacements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/placements/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 结束上架位置 / End rack placement
+         * @description Explicit evidenced end; release U occupancy and preserve history.
+         */
+        post: operations["cmdbClosePlacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/racks/{rackId}/geometry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 精确型号机柜几何 / Rack model geometry
+         * @description Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.
+         */
+        get: operations["cmdbGetRackGeometry"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4756,6 +4816,17 @@ export interface components {
             recorded_to: string | null;
             revision: number;
             provenance: components["schemas"]["CmdbProvenanceRef"][];
+            asset_name?: string;
+            rack_name?: string;
+            /** Format: uuid */
+            rack_model_revision_id?: string;
+            asset_model_revision_id?: string | null;
+            rack_height_u?: number;
+            height_exception_reason?: string | null;
+            /** @constant */
+            dimension_evaluation?: "not_evaluable";
+            /** @constant */
+            u_validation?: "passed";
         };
         CmdbPlacementListResponse: {
             items: components["schemas"]["CmdbPlacement"][];
@@ -4772,8 +4843,11 @@ export interface components {
             /** @enum {string} */
             mounting_face: "front" | "rear" | "both";
             /** Format: date-time */
-            valid_from?: string;
-            fact_state: components["schemas"]["CmdbFactState"];
+            valid_from: string;
+            /** @enum {string} */
+            fact_state: "planned" | "observed";
+            evidence_ref: string;
+            height_exception_reason?: string | null;
         };
         CmdbPlacementResponse: {
             data: components["schemas"]["CmdbPlacement"];
@@ -4783,9 +4857,12 @@ export interface components {
             /** @enum {string} */
             mounting_face?: "front" | "rear" | "both";
             /** Format: date-time */
-            valid_from?: string;
+            valid_from: string;
             reason?: string;
             u_height?: number;
+            evidence_ref: string;
+            /** @description Omit to preserve the current exception; an empty string explicitly clears it. */
+            height_exception_reason?: string;
         };
         CmdbAssetOverviewResponse: {
             asset: components["schemas"]["CmdbAsset"];
@@ -6703,6 +6780,21 @@ export interface components {
             /** Format: date-time */
             valid_to: string;
             evidence_ref: string;
+        };
+        CmdbPlacementClose: {
+            /** Format: date-time */
+            valid_to: string;
+            evidence_ref: string;
+        };
+        CmdbRackGeometryResponse: {
+            data: {
+                /** Format: uuid */
+                rack_id: string;
+                model_revision_id: string | null;
+                rack_height_u: number | null;
+                usable_depth_mm: number | null;
+                mounting_width_inches: number | null;
+            };
         };
     };
     responses: {
@@ -11615,6 +11707,8 @@ export interface operations {
                 valid_at?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                known_at?: string;
+                fact_state?: components["schemas"]["CmdbFactState"];
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */
@@ -11701,6 +11795,7 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CSRF"];
                 /** @description Correlation/request ID; server generates one if omitted. */
                 "X-Request-ID"?: components["parameters"]["XRequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
                 /** @description Stable id identifier. */
@@ -13927,6 +14022,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbConnectionResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListAssetPlacements: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                known_at?: string;
+                fact_state?: components["schemas"]["CmdbFactState"];
+            };
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                /** @description Stable rackId identifier. */
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPlacementListResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbClosePlacement: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbPlacementClose"];
+            };
+        };
+        responses: {
+            /** @description Ended with history retained */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbPlacementResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbGetRackGeometry: {
+        parameters: {
+            query?: {
+                valid_at?: string;
+                known_at?: string;
+            };
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                /** @description Stable rackId identifier. */
+                rackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRackGeometryResponse"];
                 };
             };
             400: components["responses"]["Error400"];

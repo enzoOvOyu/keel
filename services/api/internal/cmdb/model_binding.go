@@ -115,7 +115,7 @@ func (s *Service) bindModel(w http.ResponseWriter, r *http.Request) error {
 		}
 		_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.model_binding_period(period_id,binding_id,tenant_id,asset_id,model_revision_id,valid_from,recorded_from) VALUES($1,$2,$3,$4,$5,$6,$7)`, uuid.New(), bindingID, tenant, assetID, in.ModelRevisionId, effective, recorded)
 		if err != nil {
-			return commandResult{}, err
+			return commandResult{}, placementError(err)
 		}
 		groups := map[string][][]any{}
 		ids := []uuid.UUID{}

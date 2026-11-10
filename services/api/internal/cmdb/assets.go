@@ -273,13 +273,17 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 			return iam.Denied
 		}
 	}
-	// 尚未接入的筛选不能悄悄忽略，否则 UI 会把未过滤结果误认为真实答案。
-	for _, key := range []string{"rack_id"} {
-		if q.Get(key) != "" {
-			return failure(422, "FILTER_UNAVAILABLE", "This filter requires its domain slice")
+	rackID := q.Get("rack_id")
+	if rackID != "" {
+		rid, err := uuid.Parse(rackID)
+		if err != nil || rid == uuid.Nil {
+			return iam.Invalid
+		}
+		if _, err = s.authorize(r, s.IAM.Pool, rid, "cmdb.assets.read"); err != nil {
+			return err
 		}
 	}
-	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit, q.Get("model_id"), q.Get("manufacturer_id")})
+	fingerprint, _ := json.Marshal([]any{scope.Tenant, scope.Actor, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), scope.TenantGrant, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), sort, order, limit, q.Get("model_id"), q.Get("manufacturer_id"), rackID})
 	binding := base64.RawURLEncoding.EncodeToString(iam.Digest(string(fingerprint)))
 	cursor := listCursor{}
 	if raw := q.Get("cursor"); raw != "" {
@@ -298,10 +302,11 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
  AND ($6='' OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.project_id::text=$6 AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id::text=$6))
  AND ($7='' OR c.display_name ILIKE '%'||$7||'%' OR c.ci_id::text=$7 OR EXISTS(SELECT 1 FROM cmdb.external_ref er WHERE er.ci_id=c.ci_id AND er.normalized_value=$7 AND er.recorded_to IS NULL AND tstzrange(er.valid_from,er.valid_to,'[)') @> now()))
+ AND ($17='' OR EXISTS(SELECT 1 FROM cmdb.rack_placement_period rp WHERE rp.tenant_id=c.tenant_id AND rp.asset_id=c.ci_id AND rp.rack_id::text=$17 AND rp.recorded_to IS NULL AND tstzrange(rp.valid_from,rp.valid_to,'[)') @> now()))
  AND ($15='' OR pm.model_id::text=$15) AND ($16='' OR pm.manufacturer_id::text=$16)
  AND ($8='' OR a.asset_type=$8) AND ($9='' OR c.lifecycle_state=$9) AND ($10='' OR a.fact_state=$10)
  AND ($11='' OR (` + column + `,c.ci_id) ` + compare + ` ($12,$13::uuid)) ORDER BY ` + column + ` ` + order + `,c.ci_id ` + order + ` LIMIT $14`
-	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"))
+	rows, e := s.IAM.Pool.Query(r.Context(), sql, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, project, q.Get("q"), q.Get("asset_type"), q.Get("lifecycle_state"), q.Get("fact_state"), q.Get("cursor"), cursor.Key, cursor.ID, limit+1, q.Get("model_id"), q.Get("manufacturer_id"), rackID)
 	if e != nil {
 		return e
 	}

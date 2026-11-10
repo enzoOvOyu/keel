@@ -1,3 +1,4 @@
+import { Placements } from "./Placements";
 import { Connections } from "./Connections";
 import { NetworkEndpoints } from "./NetworkEndpoints";
 import {
@@ -287,15 +288,21 @@ export function AssetDetail() {
             )}
             <Tabs
               value={
-                networkAssetTypes.includes(a.asset_type) &&
-                ["network", "connections"].includes(params.get("tab") || "")
-                  ? params.get("tab")!
-                  : params.get("tab") === "hardware" &&
-                      ["server", "compute_tray", "rack_scale_system"].includes(
-                        a.asset_type,
+                params.get("tab") === "placements"
+                  ? "placements"
+                  : networkAssetTypes.includes(a.asset_type) &&
+                      ["network", "connections"].includes(
+                        params.get("tab") || "",
                       )
-                    ? "hardware"
-                    : "identity"
+                    ? params.get("tab")!
+                    : params.get("tab") === "hardware" &&
+                        [
+                          "server",
+                          "compute_tray",
+                          "rack_scale_system",
+                        ].includes(a.asset_type)
+                      ? "hardware"
+                      : "identity"
               }
               onValueChange={(tab) =>
                 setParams((p) => {
@@ -305,7 +312,10 @@ export function AssetDetail() {
               }
               className="space-y-5"
             >
-              <TabsList variant="line" className="max-w-full overflow-x-auto">
+              <TabsList
+                variant="line"
+                className="max-w-full justify-start overflow-x-auto [&_[data-slot=tabs-trigger]]:flex-none"
+              >
                 <TabsTrigger value="identity">{t("cm.identity")}</TabsTrigger>
                 {["server", "compute_tray", "rack_scale_system"].includes(
                   a.asset_type,
@@ -322,7 +332,11 @@ export function AssetDetail() {
                     </TabsTrigger>
                   </>
                 )}
+                <TabsTrigger value="placements">{t("place.title")}</TabsTrigger>
               </TabsList>
+              <TabsContent value="placements">
+                <Placements assetId={assetId!} rack={a.asset_type === "rack"} />
+              </TabsContent>
               <TabsContent value="identity" className="space-y-6">
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                   <section className="rounded-xl border bg-surface p-6">

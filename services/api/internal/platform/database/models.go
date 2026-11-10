@@ -689,6 +689,37 @@ type CmdbProjectCiAssignment struct {
 	RecordedTo     pgtype.Timestamptz
 }
 
+type CmdbRackPlacement struct {
+	PlacementID uuid.UUID
+	TenantID    uuid.UUID
+	RackID      uuid.UUID
+	AssetID     uuid.UUID
+	FactState   string
+	Revision    int64
+}
+
+type CmdbRackPlacementPeriod struct {
+	PeriodID              uuid.UUID
+	TenantID              uuid.UUID
+	PlacementID           uuid.UUID
+	RackID                uuid.UUID
+	AssetID               uuid.UUID
+	FactState             string
+	Revision              int64
+	UStart                pgtype.Numeric
+	UHeight               pgtype.Numeric
+	MountingFace          string
+	RackModelRevisionID   uuid.UUID
+	AssetModelRevisionID  pgtype.UUID
+	RackHeightU           int32
+	HeightExceptionReason pgtype.Text
+	ValidFrom             pgtype.Timestamptz
+	ValidTo               pgtype.Timestamptz
+	RecordedFrom          pgtype.Timestamptz
+	RecordedTo            pgtype.Timestamptz
+	Provenance            []byte
+}
+
 type CmdbRelationReview struct {
 	TenantID      uuid.UUID
 	ObservationID uuid.UUID

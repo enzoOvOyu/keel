@@ -61,9 +61,11 @@ export function CIName({ id, asset = false }: { id: string; asset?: boolean }) {
 export function AssetPicker({
   value,
   onChange,
+  assetType,
 }: {
   value: string;
   onChange: (id: string) => void;
+  assetType?: string;
 }) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
@@ -76,7 +78,7 @@ export function AssetPicker({
     return () => clearTimeout(timer);
   }, [search]);
   const query = useInfiniteQuery({
-    queryKey: ["cmdb", ...scope, "relationship-assets", debounced],
+    queryKey: ["cmdb", ...scope, "relationship-assets", debounced, assetType],
     initialPageParam: undefined as string | undefined,
     enabled: open && !!scope[1],
     retry: false,
@@ -87,6 +89,7 @@ export function AssetPicker({
             query: {
               project_id: scope[1]!,
               q: debounced || undefined,
+              asset_type: assetType,
               cursor: pageParam,
               limit: 25,
             },

@@ -151,6 +151,11 @@ func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) 
  WHERE p.tenant_id=$1 AND $6 IN(link.endpoint_a_id,link.endpoint_b_id,link.physical_port_a_id,link.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id) AND link.ci_id>$7
  AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz AND ($11='' OR p.fact_state=$11)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=link.ci_id AND `+visibleCI+`)
+ UNION ALL
+ SELECT p.placement_id id,`+placementRelationJSON+` body FROM cmdb.rack_placement_period p WHERE p.tenant_id=$1 AND $6 IN(p.asset_id,p.rack_id) AND p.placement_id>$7
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz AND ($11='' OR p.fact_state=$11)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.asset_id AND `+directVisibleCI+`)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.rack_id AND `+directVisibleCI+`)
  ) facts ORDER BY id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1, state)
 	if e != nil {
 		return e

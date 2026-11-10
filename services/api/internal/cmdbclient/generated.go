@@ -1918,6 +1918,21 @@ func (e CmdbPhysicalSlotCapacity) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPlacementDimensionEvaluation.
+const (
+	NotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlacementDimensionEvaluation enum.
+func (e CmdbPlacementDimensionEvaluation) Valid() bool {
+	switch e {
+	case NotEvaluable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPlacementMountingFace.
 const (
 	CmdbPlacementMountingFaceBoth  CmdbPlacementMountingFace = "both"
@@ -1933,6 +1948,39 @@ func (e CmdbPlacementMountingFace) Valid() bool {
 	case CmdbPlacementMountingFaceFront:
 		return true
 	case CmdbPlacementMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlacementUValidation.
+const (
+	Passed CmdbPlacementUValidation = "passed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlacementUValidation enum.
+func (e CmdbPlacementUValidation) Valid() bool {
+	switch e {
+	case Passed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPlacementCreateFactState.
+const (
+	CmdbPlacementCreateFactStateObserved CmdbPlacementCreateFactState = "observed"
+	CmdbPlacementCreateFactStatePlanned  CmdbPlacementCreateFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPlacementCreateFactState enum.
+func (e CmdbPlacementCreateFactState) Valid() bool {
+	switch e {
+	case CmdbPlacementCreateFactStateObserved:
+		return true
+	case CmdbPlacementCreateFactStatePlanned:
 		return true
 	default:
 		return false
@@ -5329,34 +5377,59 @@ type CmdbPhysicalSlotResponse struct {
 
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
-	AssetId      openapi_types.UUID        `json:"asset_id"`
-	FactState    CmdbFactState             `json:"fact_state"`
-	MountingFace CmdbPlacementMountingFace `json:"mounting_face"`
-	PlacementId  openapi_types.UUID        `json:"placement_id"`
-	Provenance   []CmdbProvenanceRef       `json:"provenance"`
-	RackId       openapi_types.UUID        `json:"rack_id"`
-	RecordedFrom time.Time                 `json:"recorded_from"`
-	RecordedTo   *time.Time                `json:"recorded_to"`
-	Revision     int                       `json:"revision"`
-	UHeight      float32                   `json:"u_height"`
-	UStart       float32                   `json:"u_start"`
-	ValidFrom    time.Time                 `json:"valid_from"`
-	ValidTo      *time.Time                `json:"valid_to"`
+	AssetId               openapi_types.UUID                `json:"asset_id"`
+	AssetModelRevisionId  *openapi_types.UUID               `json:"asset_model_revision_id,omitempty"`
+	AssetName             *string                           `json:"asset_name,omitempty"`
+	DimensionEvaluation   *CmdbPlacementDimensionEvaluation `json:"dimension_evaluation,omitempty"`
+	FactState             CmdbFactState                     `json:"fact_state"`
+	HeightExceptionReason *string                           `json:"height_exception_reason,omitempty"`
+	MountingFace          CmdbPlacementMountingFace         `json:"mounting_face"`
+	PlacementId           openapi_types.UUID                `json:"placement_id"`
+	Provenance            []CmdbProvenanceRef               `json:"provenance"`
+	RackHeightU           *int                              `json:"rack_height_u,omitempty"`
+	RackId                openapi_types.UUID                `json:"rack_id"`
+	RackModelRevisionId   *openapi_types.UUID               `json:"rack_model_revision_id,omitempty"`
+	RackName              *string                           `json:"rack_name,omitempty"`
+	RecordedFrom          time.Time                         `json:"recorded_from"`
+	RecordedTo            *time.Time                        `json:"recorded_to"`
+	Revision              int                               `json:"revision"`
+	UHeight               float32                           `json:"u_height"`
+	UStart                float32                           `json:"u_start"`
+	UValidation           *CmdbPlacementUValidation         `json:"u_validation,omitempty"`
+	ValidFrom             time.Time                         `json:"valid_from"`
+	ValidTo               *time.Time                        `json:"valid_to"`
 }
+
+// CmdbPlacementDimensionEvaluation defines model for CmdbPlacement.DimensionEvaluation.
+type CmdbPlacementDimensionEvaluation string
 
 // CmdbPlacementMountingFace defines model for CmdbPlacement.MountingFace.
 type CmdbPlacementMountingFace string
 
+// CmdbPlacementUValidation defines model for CmdbPlacement.UValidation.
+type CmdbPlacementUValidation string
+
+// CmdbPlacementClose defines model for CmdbPlacementClose.
+type CmdbPlacementClose struct {
+	EvidenceRef string    `json:"evidence_ref"`
+	ValidTo     time.Time `json:"valid_to"`
+}
+
 // CmdbPlacementCreate defines model for CmdbPlacementCreate.
 type CmdbPlacementCreate struct {
-	AssetCiId    openapi_types.UUID              `json:"asset_ci_id"`
-	FactState    CmdbFactState                   `json:"fact_state"`
-	MountingFace CmdbPlacementCreateMountingFace `json:"mounting_face"`
-	RackCiId     openapi_types.UUID              `json:"rack_ci_id"`
-	UHeight      float32                         `json:"u_height"`
-	UStart       float32                         `json:"u_start"`
-	ValidFrom    *time.Time                      `json:"valid_from,omitempty"`
+	AssetCiId             openapi_types.UUID              `json:"asset_ci_id"`
+	EvidenceRef           string                          `json:"evidence_ref"`
+	FactState             CmdbPlacementCreateFactState    `json:"fact_state"`
+	HeightExceptionReason *string                         `json:"height_exception_reason,omitempty"`
+	MountingFace          CmdbPlacementCreateMountingFace `json:"mounting_face"`
+	RackCiId              openapi_types.UUID              `json:"rack_ci_id"`
+	UHeight               float32                         `json:"u_height"`
+	UStart                float32                         `json:"u_start"`
+	ValidFrom             time.Time                       `json:"valid_from"`
 }
+
+// CmdbPlacementCreateFactState defines model for CmdbPlacementCreate.FactState.
+type CmdbPlacementCreateFactState string
 
 // CmdbPlacementCreateMountingFace defines model for CmdbPlacementCreate.MountingFace.
 type CmdbPlacementCreateMountingFace string
@@ -5370,11 +5443,15 @@ type CmdbPlacementListResponse struct {
 
 // CmdbPlacementPatch defines model for CmdbPlacementPatch.
 type CmdbPlacementPatch struct {
-	MountingFace *CmdbPlacementPatchMountingFace `json:"mounting_face,omitempty"`
-	Reason       *string                         `json:"reason,omitempty"`
-	UHeight      *float32                        `json:"u_height,omitempty"`
-	UStart       *float32                        `json:"u_start,omitempty"`
-	ValidFrom    *time.Time                      `json:"valid_from,omitempty"`
+	EvidenceRef string `json:"evidence_ref"`
+
+	// HeightExceptionReason Omit to preserve the current exception; an empty string explicitly clears it.
+	HeightExceptionReason *string                         `json:"height_exception_reason,omitempty"`
+	MountingFace          *CmdbPlacementPatchMountingFace `json:"mounting_face,omitempty"`
+	Reason                *string                         `json:"reason,omitempty"`
+	UHeight               *float32                        `json:"u_height,omitempty"`
+	UStart                *float32                        `json:"u_start,omitempty"`
+	ValidFrom             time.Time                       `json:"valid_from"`
 }
 
 // CmdbPlacementPatchMountingFace defines model for CmdbPlacementPatch.MountingFace.
@@ -5774,6 +5851,17 @@ type CmdbProvisionSlotsPageSchemaVersion string
 
 // CmdbProvisionSlotsPageSection defines model for CmdbProvisionSlotsPage.Section.
 type CmdbProvisionSlotsPageSection string
+
+// CmdbRackGeometryResponse defines model for CmdbRackGeometryResponse.
+type CmdbRackGeometryResponse struct {
+	Data struct {
+		ModelRevisionId     *openapi_types.UUID `json:"model_revision_id"`
+		MountingWidthInches *float32            `json:"mounting_width_inches"`
+		RackHeightU         *int                `json:"rack_height_u"`
+		RackId              openapi_types.UUID  `json:"rack_id"`
+		UsableDepthMm       *float32            `json:"usable_depth_mm"`
+	} `json:"data"`
+}
 
 // CmdbRackHierarchyNode defines model for CmdbRackHierarchyNode.
 type CmdbRackHierarchyNode struct {
@@ -6636,6 +6724,18 @@ type CmdbGetAssetOverviewParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListAssetPlacementsParams defines parameters for CmdbListAssetPlacements.
+type CmdbListAssetPlacementsParams struct {
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
+	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbListAssetPortsParams defines parameters for CmdbListAssetPorts.
 type CmdbListAssetPortsParams struct {
 	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -7102,7 +7202,18 @@ type CmdbUpdatePlacementParams struct {
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
-	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+	XRequestID     *XRequestId    `json:"X-Request-ID,omitempty"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CmdbClosePlacementParams defines parameters for CmdbClosePlacement.
+type CmdbClosePlacementParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
 // CmdbGetFabricInputSnapshotParams defines parameters for CmdbGetFabricInputSnapshot.
@@ -7156,11 +7267,22 @@ type CmdbGetTopologyInputSnapshotParams struct {
 // CmdbGetTopologyInputSnapshotParamsSection defines parameters for CmdbGetTopologyInputSnapshot.
 type CmdbGetTopologyInputSnapshotParamsSection string
 
+// CmdbGetRackGeometryParams defines parameters for CmdbGetRackGeometry.
+type CmdbGetRackGeometryParams struct {
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbListRackPlacementsParams defines parameters for CmdbListRackPlacements.
 type CmdbListRackPlacementsParams struct {
-	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
-	Cursor  *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit   *Limit     `form:"limit,omitempty" json:"limit,omitempty"`
+	ValidAt   *time.Time     `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	Cursor    *Cursor        `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
+	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -7483,6 +7605,9 @@ type CmdbCreatePlacementJSONRequestBody = CmdbPlacementCreate
 
 // CmdbUpdatePlacementJSONRequestBody defines body for CmdbUpdatePlacement for application/json ContentType.
 type CmdbUpdatePlacementJSONRequestBody = CmdbPlacementPatch
+
+// CmdbClosePlacementJSONRequestBody defines body for CmdbClosePlacement for application/json ContentType.
+type CmdbClosePlacementJSONRequestBody = CmdbPlacementClose
 
 // CmdbCaptureCMDBRevisionJSONRequestBody defines body for CmdbCaptureCMDBRevision for application/json ContentType.
 type CmdbCaptureCMDBRevisionJSONRequestBody = CmdbRevisionCreate
@@ -9256,6 +9381,13 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/overview (the `CmdbGetAssetOverview` operationId).
 	CmdbGetAssetOverview(ctx context.Context, assetId openapi_types.UUID, params *CmdbGetAssetOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListAssetPlacements 资产位置 / Asset placements
+	//
+	// 机柜位置列表 / List rack placements.
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/placements (the `CmdbListAssetPlacements` operationId).
+	CmdbListAssetPlacements(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbListAssetPorts 资产端口 / Asset ports
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
@@ -9733,6 +9865,8 @@ type ClientInterface interface {
 
 	// CmdbUpdatePlacementWithBody 更新机柜位置 / Update placement
 	//
+	// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
@@ -9740,10 +9874,30 @@ type ClientInterface interface {
 
 	// CmdbUpdatePlacement 更新机柜位置 / Update placement
 	//
+	// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
 	CmdbUpdatePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbUpdatePlacementParams, body CmdbUpdatePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbClosePlacementWithBody 结束上架位置 / End rack placement
+	//
+	// Explicit evidenced end; release U occupancy and preserve history.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+	CmdbClosePlacementWithBody(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbClosePlacement 结束上架位置 / End rack placement
+	//
+	// Explicit evidenced end; release U occupancy and preserve history.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+	CmdbClosePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbGetFabricInputSnapshot 读取 Fabric 网络输入事实 / Get Fabric network input facts
 	//
@@ -9765,6 +9919,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /cmdb/projects/{projectId}/topology-input (the `CmdbGetTopologyInputSnapshot` operationId).
 	CmdbGetTopologyInputSnapshot(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetTopologyInputSnapshotParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbGetRackGeometry 精确型号机柜几何 / Rack model geometry
+	//
+	// Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.
+	//
+	// Corresponds with GET /cmdb/racks/{rackId}/geometry (the `CmdbGetRackGeometry` operationId).
+	CmdbGetRackGeometry(ctx context.Context, rackId openapi_types.UUID, params *CmdbGetRackGeometryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbListRackPlacements 机柜位置列表 / List rack placements
 	//
@@ -10496,6 +10657,23 @@ func (c *Client) CmdbListAssetObservations(ctx context.Context, assetId openapi_
 // Corresponds with GET /cmdb/assets/{assetId}/overview (the `CmdbGetAssetOverview` operationId).
 func (c *Client) CmdbGetAssetOverview(ctx context.Context, assetId openapi_types.UUID, params *CmdbGetAssetOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetAssetOverviewRequest(c.Server, assetId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListAssetPlacements 资产位置 / Asset placements
+//
+// 机柜位置列表 / List rack placements.
+//
+// Corresponds with GET /cmdb/assets/{assetId}/placements (the `CmdbListAssetPlacements` operationId).
+func (c *Client) CmdbListAssetPlacements(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListAssetPlacementsRequest(c.Server, assetId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -11633,6 +11811,8 @@ func (c *Client) CmdbCreatePlacement(ctx context.Context, params *CmdbCreatePlac
 
 // CmdbUpdatePlacementWithBody 更新机柜位置 / Update placement
 //
+// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
@@ -11650,11 +11830,51 @@ func (c *Client) CmdbUpdatePlacementWithBody(ctx context.Context, id openapi_typ
 
 // CmdbUpdatePlacement 更新机柜位置 / Update placement
 //
+// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+//
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
 func (c *Client) CmdbUpdatePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbUpdatePlacementParams, body CmdbUpdatePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbUpdatePlacementRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbClosePlacementWithBody 结束上架位置 / End rack placement
+//
+// Explicit evidenced end; release U occupancy and preserve history.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+func (c *Client) CmdbClosePlacementWithBody(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbClosePlacementRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbClosePlacement 结束上架位置 / End rack placement
+//
+// Explicit evidenced end; release U occupancy and preserve history.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+func (c *Client) CmdbClosePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbClosePlacementRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11706,6 +11926,23 @@ func (c *Client) CmdbGetProvisionInputSnapshot(ctx context.Context, projectId op
 // Corresponds with GET /cmdb/projects/{projectId}/topology-input (the `CmdbGetTopologyInputSnapshot` operationId).
 func (c *Client) CmdbGetTopologyInputSnapshot(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetTopologyInputSnapshotParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbGetTopologyInputSnapshotRequest(c.Server, projectId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbGetRackGeometry 精确型号机柜几何 / Rack model geometry
+//
+// Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.
+//
+// Corresponds with GET /cmdb/racks/{rackId}/geometry (the `CmdbGetRackGeometry` operationId).
+func (c *Client) CmdbGetRackGeometry(ctx context.Context, rackId openapi_types.UUID, params *CmdbGetRackGeometryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbGetRackGeometryRequest(c.Server, rackId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -14028,6 +14265,130 @@ func NewCmdbGetAssetOverviewRequest(server string, assetId openapi_types.UUID, p
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListAssetPlacementsRequest constructs an http.Request for the CmdbListAssetPlacements method
+func NewCmdbListAssetPlacementsRequest(server string, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "assetId", assetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/%s/placements", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FactState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fact_state", *params.FactState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -18057,6 +18418,93 @@ func NewCmdbUpdatePlacementRequestWithBody(server string, id openapi_types.UUID,
 			req.Header.Set("X-Request-ID", headerParam2)
 		}
 
+		var headerParam3 string
+
+		headerParam3, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam3)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbClosePlacementRequest calls the generic CmdbClosePlacement builder with application/json body
+func NewCmdbClosePlacementRequest(server string, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbClosePlacementRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewCmdbClosePlacementRequestWithBody constructs an http.Request for the CmdbClosePlacement method, with any body, and a specified content type
+func NewCmdbClosePlacementRequestWithBody(server string, id openapi_types.UUID, params *CmdbClosePlacementParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/placements/%s/close", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
 	}
 
 	return req, nil
@@ -18446,6 +18894,94 @@ func NewCmdbGetTopologyInputSnapshotRequest(server string, projectId openapi_typ
 	return req, nil
 }
 
+// NewCmdbGetRackGeometryRequest constructs an http.Request for the CmdbGetRackGeometry method
+func NewCmdbGetRackGeometryRequest(server string, rackId openapi_types.UUID, params *CmdbGetRackGeometryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "rackId", rackId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/racks/%s/geometry", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbListRackPlacementsRequest constructs an http.Request for the CmdbListRackPlacements method
 func NewCmdbListRackPlacementsRequest(server string, rackId openapi_types.UUID, params *CmdbListRackPlacementsParams) (*http.Request, error) {
 	var err error
@@ -18508,6 +19044,30 @@ func NewCmdbListRackPlacementsRequest(server string, rackId openapi_types.UUID, 
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FactState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "fact_state", *params.FactState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -20590,6 +21150,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /cmdb/assets/{assetId}/overview (the `CmdbGetAssetOverview` operationId).
 	CmdbGetAssetOverviewWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbGetAssetOverviewParams, reqEditors ...RequestEditorFn) (*CmdbGetAssetOverviewResponse, error)
 
+	// CmdbListAssetPlacementsWithResponse 资产位置 / Asset placements
+	//
+	// 机柜位置列表 / List rack placements.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/assets/{assetId}/placements (the `CmdbListAssetPlacements` operationId).
+	CmdbListAssetPlacementsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetPlacementsResponse, error)
+
 	// CmdbListAssetPortsWithResponse 资产端口 / Asset ports
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -21117,6 +21686,8 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbUpdatePlacementWithBodyWithResponse 更新机柜位置 / Update placement
 	//
+	// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
@@ -21124,10 +21695,30 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbUpdatePlacementWithResponse 更新机柜位置 / Update placement
 	//
+	// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
 	CmdbUpdatePlacementWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbUpdatePlacementParams, body CmdbUpdatePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbUpdatePlacementResponse, error)
+
+	// CmdbClosePlacementWithBodyWithResponse 结束上架位置 / End rack placement
+	//
+	// Explicit evidenced end; release U occupancy and preserve history.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+	CmdbClosePlacementWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbClosePlacementResponse, error)
+
+	// CmdbClosePlacementWithResponse 结束上架位置 / End rack placement
+	//
+	// Explicit evidenced end; release U occupancy and preserve history.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+	CmdbClosePlacementWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbClosePlacementResponse, error)
 
 	// CmdbGetFabricInputSnapshotWithResponse 读取 Fabric 网络输入事实 / Get Fabric network input facts
 	//
@@ -21155,6 +21746,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/projects/{projectId}/topology-input (the `CmdbGetTopologyInputSnapshot` operationId).
 	CmdbGetTopologyInputSnapshotWithResponse(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetTopologyInputSnapshotParams, reqEditors ...RequestEditorFn) (*CmdbGetTopologyInputSnapshotResponse, error)
+
+	// CmdbGetRackGeometryWithResponse 精确型号机柜几何 / Rack model geometry
+	//
+	// Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/racks/{rackId}/geometry (the `CmdbGetRackGeometry` operationId).
+	CmdbGetRackGeometryWithResponse(ctx context.Context, rackId openapi_types.UUID, params *CmdbGetRackGeometryParams, reqEditors ...RequestEditorFn) (*CmdbGetRackGeometryResponse, error)
 
 	// CmdbListRackPlacementsWithResponse 机柜位置列表 / List rack placements
 	//
@@ -23438,6 +24038,111 @@ func (r CmdbGetAssetOverviewResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbGetAssetOverviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbListAssetPlacementsResponse200Headers the declared response headers of an HTTP 200 response for CmdbListAssetPlacements
+type CmdbListAssetPlacementsResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbListAssetPlacementsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPlacementListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbListAssetPlacementsResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON200() *CmdbPlacementListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListAssetPlacementsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListAssetPlacementsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListAssetPlacementsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListAssetPlacementsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListAssetPlacementsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28181,6 +28886,103 @@ func (r CmdbUpdatePlacementResponse) ContentType() string {
 	return ""
 }
 
+type CmdbClosePlacementResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbPlacementResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON200() *CmdbPlacementResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbClosePlacementResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbClosePlacementResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbClosePlacementResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbClosePlacementResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbClosePlacementResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbGetFabricInputSnapshotResponse200Headers the declared response headers of an HTTP 200 response for CmdbGetFabricInputSnapshot
 type CmdbGetFabricInputSnapshotResponse200Headers struct {
 	ETag       *string
@@ -28490,6 +29292,111 @@ func (r CmdbGetTopologyInputSnapshotResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbGetTopologyInputSnapshotResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CmdbGetRackGeometryResponse200Headers the declared response headers of an HTTP 200 response for CmdbGetRackGeometry
+type CmdbGetRackGeometryResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbGetRackGeometryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRackGeometryResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbGetRackGeometryResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON200() *CmdbRackGeometryResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbGetRackGeometryResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbGetRackGeometryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbGetRackGeometryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbGetRackGeometryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbGetRackGeometryResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31216,6 +32123,21 @@ func (c *ClientWithResponses) CmdbGetAssetOverviewWithResponse(ctx context.Conte
 	return ParseCmdbGetAssetOverviewResponse(rsp)
 }
 
+// CmdbListAssetPlacementsWithResponse 资产位置 / Asset placements
+//
+// 机柜位置列表 / List rack placements.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/assets/{assetId}/placements (the `CmdbListAssetPlacements` operationId).
+func (c *ClientWithResponses) CmdbListAssetPlacementsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetPlacementsResponse, error) {
+	rsp, err := c.CmdbListAssetPlacements(ctx, assetId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListAssetPlacementsResponse(rsp)
+}
+
 // CmdbListAssetPortsWithResponse 资产端口 / Asset ports
 //
 // Returns a wrapper object for the known response body format(s).
@@ -32133,6 +33055,8 @@ func (c *ClientWithResponses) CmdbCreatePlacementWithResponse(ctx context.Contex
 
 // CmdbUpdatePlacementWithBodyWithResponse 更新机柜位置 / Update placement
 //
+// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
@@ -32146,6 +33070,8 @@ func (c *ClientWithResponses) CmdbUpdatePlacementWithBodyWithResponse(ctx contex
 
 // CmdbUpdatePlacementWithResponse 更新机柜位置 / Update placement
 //
+// Evidence-backed position correction preserving stable placement identity and bitemporal history. Rack/asset/fact layer cannot change; end and create a new relation for a move.
+//
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PATCH /cmdb/placements/{id} (the `CmdbUpdatePlacement` operationId).
@@ -32155,6 +33081,36 @@ func (c *ClientWithResponses) CmdbUpdatePlacementWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseCmdbUpdatePlacementResponse(rsp)
+}
+
+// CmdbClosePlacementWithBodyWithResponse 结束上架位置 / End rack placement
+//
+// Explicit evidenced end; release U occupancy and preserve history.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+func (c *ClientWithResponses) CmdbClosePlacementWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbClosePlacementResponse, error) {
+	rsp, err := c.CmdbClosePlacementWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbClosePlacementResponse(rsp)
+}
+
+// CmdbClosePlacementWithResponse 结束上架位置 / End rack placement
+//
+// Explicit evidenced end; release U occupancy and preserve history.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
+func (c *ClientWithResponses) CmdbClosePlacementWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbClosePlacementResponse, error) {
+	rsp, err := c.CmdbClosePlacement(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbClosePlacementResponse(rsp)
 }
 
 // CmdbGetFabricInputSnapshotWithResponse 读取 Fabric 网络输入事实 / Get Fabric network input facts
@@ -32200,6 +33156,21 @@ func (c *ClientWithResponses) CmdbGetTopologyInputSnapshotWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseCmdbGetTopologyInputSnapshotResponse(rsp)
+}
+
+// CmdbGetRackGeometryWithResponse 精确型号机柜几何 / Rack model geometry
+//
+// Pinned model geometry at valid/known time. Null means not registered; no physical dimension validation is implied.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/racks/{rackId}/geometry (the `CmdbGetRackGeometry` operationId).
+func (c *ClientWithResponses) CmdbGetRackGeometryWithResponse(ctx context.Context, rackId openapi_types.UUID, params *CmdbGetRackGeometryParams, reqEditors ...RequestEditorFn) (*CmdbGetRackGeometryResponse, error) {
+	rsp, err := c.CmdbGetRackGeometry(ctx, rackId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbGetRackGeometryResponse(rsp)
 }
 
 // CmdbListRackPlacementsWithResponse 机柜位置列表 / List rack placements
@@ -34511,6 +35482,108 @@ func ParseCmdbGetAssetOverviewResponse(rsp *http.Response) (*CmdbGetAssetOvervie
 	switch {
 	case rsp.StatusCode == 200:
 		var headers CmdbGetAssetOverviewResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListAssetPlacementsResponse parses an HTTP response from a CmdbListAssetPlacementsWithResponse call
+func ParseCmdbListAssetPlacementsResponse(rsp *http.Response) (*CmdbListAssetPlacementsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListAssetPlacementsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPlacementListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbListAssetPlacementsResponse200Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -38968,6 +40041,88 @@ func ParseCmdbUpdatePlacementResponse(rsp *http.Response) (*CmdbUpdatePlacementR
 	return response, nil
 }
 
+// ParseCmdbClosePlacementResponse parses an HTTP response from a CmdbClosePlacementWithResponse call
+func ParseCmdbClosePlacementResponse(rsp *http.Response) (*CmdbClosePlacementResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbClosePlacementResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbPlacementResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCmdbGetFabricInputSnapshotResponse parses an HTTP response from a CmdbGetFabricInputSnapshotWithResponse call
 func ParseCmdbGetFabricInputSnapshotResponse(rsp *http.Response) (*CmdbGetFabricInputSnapshotResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -39254,6 +40409,108 @@ func ParseCmdbGetTopologyInputSnapshotResponse(rsp *http.Response) (*CmdbGetTopo
 	switch {
 	case rsp.StatusCode == 200:
 		var headers CmdbGetTopologyInputSnapshotResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbGetRackGeometryResponse parses an HTTP response from a CmdbGetRackGeometryWithResponse call
+func ParseCmdbGetRackGeometryResponse(rsp *http.Response) (*CmdbGetRackGeometryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbGetRackGeometryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRackGeometryResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbGetRackGeometryResponse200Headers
 		if values := rsp.Header.Values("ETag"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

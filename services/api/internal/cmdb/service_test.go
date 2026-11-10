@@ -532,6 +532,112 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			}
 		}
 		if kind == "rack52u" {
+			t.Run("RackPlacementLifecycle", func(t *testing.T) {
+				device := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Rack fixture device", "asset_type": "server", "fact_state": "planned", "provenance": body["provenance"]}, "placement-device", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+				otherDevice := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Other rack device", "asset_type": "switch", "fact_state": "planned", "provenance": body["provenance"]}, "placement-device2", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+				geo := call(owner, "GET", "/cmdb/racks/"+aid+"/geometry", nil, "", 0, 200)["data"].(map[string]any)
+				if geo["rack_height_u"] != float64(52) || geo["usable_depth_mm"] != nil {
+					t.Fatal("rack geometry fabricated")
+				}
+				at := time.Now().UTC().Truncate(time.Microsecond)
+				placement := map[string]any{"rack_ci_id": aid, "asset_ci_id": device, "u_start": 1, "u_height": 2, "mounting_face": "front", "fact_state": "planned", "valid_from": at, "evidence_ref": "fixture:rack-plan"}
+				first := call(owner, "POST", "/cmdb/placements", placement, "placement-first", 0, 201)["data"].(map[string]any)
+				pid := first["placement_id"].(string)
+				known := first["recorded_from"].(string)
+				if first["dimension_evaluation"] != "not_evaluable" {
+					t.Fatal("missing physical dimensions reported passed")
+				}
+				again := call(owner, "POST", "/cmdb/placements", placement, "placement-first", 0, 201)["data"].(map[string]any)
+				if again["placement_id"] != pid {
+					t.Fatal("replay created new placement")
+				}
+				placement["asset_ci_id"] = otherDevice
+				call(owner, "POST", "/cmdb/placements", placement, "placement-conflict", 0, 409)
+				placement["mounting_face"] = "both"
+				call(owner, "POST", "/cmdb/placements", placement, "placement-both-conflict", 0, 409)
+				placement["mounting_face"] = "rear"
+				call(owner, "POST", "/cmdb/placements", placement, "placement-rear", 0, 201)
+				placement["u_start"] = 53
+				placement["fact_state"] = "observed"
+				call(owner, "POST", "/cmdb/placements", placement, "placement-bounds", 0, 422)
+				placement["u_start"] = 1
+				call(owner, "POST", "/cmdb/placements", placement, "placement-observed", 0, 201)
+				call(foreign, "GET", "/cmdb/racks/"+aid+"/placements", nil, "", 0, 404)
+				change := map[string]any{"u_start": 5.5, "valid_from": time.Now().UTC(), "evidence_ref": "fixture:position-correction"}
+				call(owner, "PATCH", "/cmdb/placements/"+pid, change, "placement-stale", 999, 412)
+				corrected := call(owner, "PATCH", "/cmdb/placements/"+pid, change, "placement-correct", 1, 200)["data"].(map[string]any)
+				if corrected["placement_id"] != pid || corrected["u_start"] != 5.5 {
+					t.Fatal("correction lost identity")
+				}
+				old := call(owner, "GET", "/cmdb/assets/"+device+"/placements?valid_at="+url.QueryEscape(at.Format(time.RFC3339Nano))+"&known_at="+url.QueryEscape(known), nil, "", 0, 200)["items"].([]any)
+				if len(old) != 1 || old[0].(map[string]any)["u_start"] != float64(1) {
+					t.Fatal("placement historical knowledge lost")
+				}
+				end := map[string]any{"valid_to": time.Now().UTC(), "evidence_ref": "fixture:removed"}
+				call(owner, "POST", "/cmdb/placements/"+pid+"/close", end, "placement-close", 2, 200)
+				call(owner, "POST", "/cmdb/placements/"+pid+"/close", end, "placement-close", 2, 200)
+				if len(call(owner, "GET", "/cmdb/assets/"+device+"/placements", nil, "", 0, 200)["items"].([]any)) != 0 {
+					t.Fatal("ended placement current")
+				}
+				placement["asset_ci_id"] = device
+				placement["fact_state"] = "planned"
+				placement["mounting_face"] = "both"
+				placement["u_start"] = 5.5
+				placement["valid_from"] = end["valid_to"]
+				call(owner, "POST", "/cmdb/placements", placement, "placement-reuse", 0, 201)
+				// 已发布型号高度不能静默被位置覆盖；显式例外保留来源，DB 同样拒绝绕过。
+				heightModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": "server", "model_name": "Placement height fixture", "catalog_scope": "tenant"}, "height-model", 0, 201)["data"].(map[string]any)["model_id"].(string)
+				heightVariant := call(owner, "POST", "/cmdb/models/"+heightModel+"/variants", map[string]any{"name": "4U fixture", "entity_scope": "server_system"}, "height-variant", 0, 201)["data"].(map[string]any)["variant_id"].(string)
+				heightRevision := call(owner, "POST", "/cmdb/models/"+heightModel+"/revisions", map[string]any{"variant_id": heightVariant, "revision_label": "height", "initial_state": "candidate", "specification": map[string]any{"u_height": 4}, "source_evidence": []any{map[string]any{"field_path": "specification.u_height", "source_url": "urn:fixture:height", "source_title": "Synthetic height fixture", "source_revision": "1", "applicable_variant_id": heightVariant, "captured_at": now, "review_state": "pending_review"}}}, "height-revision", 0, 201)["data"].(map[string]any)
+				serverModel := heightRevision["model_revision_id"].(string)
+				heightPath := "/cmdb/models/" + heightModel + "/revisions/" + serverModel
+				for _, action := range []string{"submit_review", "publish"} {
+					call(owner, "GET", heightPath, nil, "", 0, 200)
+					tag := lastETag
+					call(owner, "POST", heightPath+"/transitions", map[string]any{"action": action, "confirmed": true, "approve_evidence": true}, "height-"+action, tag, 200)
+				}
+				fresh := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Height checked device", "asset_type": "server", "fact_state": "planned", "provenance": body["provenance"]}, "height-device", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+				call(owner, "POST", "/cmdb/assets/"+fresh+"/model-binding", map[string]any{"model_revision_id": serverModel}, "height-bind", 1, 200)
+				placement["asset_ci_id"] = fresh
+				placement["u_start"] = 20
+				placement["u_height"] = 0.5
+				placement["valid_from"] = time.Now().UTC()
+				call(owner, "POST", "/cmdb/placements", placement, "height-mismatch", 0, 422)
+				placement["height_exception_reason"] = "Explicit fixture rail adapter evidence"
+				exceptionRow := call(owner, "POST", "/cmdb/placements", placement, "height-exception", 0, 201)["data"].(map[string]any)
+				call(owner, "PATCH", "/cmdb/placements/"+exceptionRow["placement_id"].(string), map[string]any{"height_exception_reason": "", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:clear-exception"}, "clear-required-exception", 1, 422)
+				if _, e := pool.Exec(ctx, `INSERT INTO cmdb.rack_placement_period SELECT gen_random_uuid(),tenant_id,placement_id,rack_id,asset_id,fact_state,revision,60,u_height,mounting_face,rack_model_revision_id,asset_model_revision_id,rack_height_u,height_exception_reason,valid_from,valid_to,recorded_from,recorded_to,provenance FROM cmdb.rack_placement_period WHERE placement_id=$1 AND recorded_to IS NULL`, exceptionRow["placement_id"]); e == nil {
+					t.Fatal("DB allowed out-of-rack interval")
+				}
+				filtered := call(owner, "GET", "/cmdb/assets?rack_id="+aid, nil, "", 0, 200)["items"].([]any)
+				if len(filtered) != 3 {
+					t.Fatalf("rack filter did not use current placements: %d", len(filtered))
+				}
+				rels := call(owner, "GET", "/cmdb/ci/"+fresh+"/relationships", nil, "", 0, 200)["items"].([]any)
+				if len(rels) != 1 || rels[0].(map[string]any)["relationship_type"] != "mounted_at" {
+					t.Fatal("relationship projection diverged")
+				}
+				smallRaw, _ := json.Marshal(spec)
+				var smallSpec map[string]any
+				_ = json.Unmarshal(smallRaw, &smallSpec)
+				smallSpec["infrastructure"].(map[string]any)["rack_height_u"] = 1
+				small := call(owner, "POST", "/cmdb/models/"+newModel+"/revisions", map[string]any{"variant_id": variant, "revision_label": "small-fixture", "initial_state": "candidate", "specification": smallSpec, "source_evidence": evidence}, "small-rack-revision", 0, 201)["data"].(map[string]any)
+				smallPath := "/cmdb/models/" + newModel + "/revisions/" + small["model_revision_id"].(string)
+				for _, action := range []string{"submit_review", "publish"} {
+					call(owner, "GET", smallPath, nil, "", 0, 200)
+					tag := lastETag
+					call(owner, "POST", smallPath+"/transitions", map[string]any{"action": action, "confirmed": true, "approve_evidence": true}, "small-rack-"+action, tag, 200)
+				}
+				currentRack := call(owner, "GET", "/cmdb/assets/"+aid, nil, "", 0, 200)["data"].(map[string]any)
+				call(owner, "POST", "/cmdb/assets/"+aid+"/model-binding", map[string]any{"model_revision_id": small["model_revision_id"]}, "shrink-occupied-rack", currentRack["revision"], 422)
+				if call(owner, "GET", "/cmdb/racks/"+aid+"/geometry", nil, "", 0, 200)["data"].(map[string]any)["rack_height_u"] != float64(52) {
+					t.Fatal("failed model binding changed rack capacity")
+				}
+				if _, e := pool.Exec(ctx, `UPDATE cmdb.rack_placement SET rack_id=$1 WHERE placement_id=$2`, device, pid); e == nil {
+					t.Fatal("placement identity mutable")
+				}
+			})
+
 			infra := detail["specification"].(map[string]any)["infrastructure"].(map[string]any)
 			if infra["rack_height_u"] != float64(52) || infra["usable_depth_mm"] != nil {
 				t.Fatal("52U geometry fabricated unknown dimensions")

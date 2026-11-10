@@ -1,3 +1,4 @@
+import { Placements } from "./Placements";
 import "./workspace-i18n";
 import "./relation-i18n";
 import "./endpoint-i18n";
@@ -90,13 +91,20 @@ export function Relationships() {
           ) : undefined
         }
       />
-      <Tabs defaultValue="components">
+      <Tabs
+        value={
+          ["components", "connections", "placements"].includes(
+            params.get("view") || "",
+          )
+            ? params.get("view")!
+            : "components"
+        }
+        onValueChange={(v) => update("view", v)}
+      >
         <TabsList variant="line">
           <TabsTrigger value="components">{t("cmw.components")}</TabsTrigger>
           <TabsTrigger value="connections">{t("cmw.connections")}</TabsTrigger>
-          <TabsTrigger value="placements" disabled title={t("cmw.later")}>
-            {t("cmw.placements")}
-          </TabsTrigger>
+          <TabsTrigger value="placements">{t("cmw.placements")}</TabsTrigger>
         </TabsList>
         <TabsContent value="components" className="space-y-5 pt-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -290,6 +298,24 @@ export function Relationships() {
           ) : (
             <p className="text-sm text-muted-foreground">
               {t("cmw.chooseFirst")}
+            </p>
+          )}
+        </TabsContent>
+        <TabsContent value="placements" className="space-y-5">
+          <AssetPicker
+            value={params.get("rack_id") || ""}
+            assetType="rack"
+            onChange={(id) => update("rack_id", id)}
+          />
+          {params.get("rack_id") ? (
+            <Placements
+              key={params.get("rack_id")!}
+              assetId={params.get("rack_id")!}
+              rack
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t("place.chooseRack")}
             </p>
           )}
         </TabsContent>

@@ -411,3 +411,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证通过：独立空库 goose 1–22、集中 CMDB 集成（GUID 唯一/未知富化/旧时间未知、错误物理父级、MAC/映射更正、HCA 关系、占用冲突、planned 并存、连接期间改绑拒绝、结束/重放/旧版本/历史/释放后复用、跨租户）；Go vet/契约编译测试、生成漂移、目标 ESLint、TS/生产构建通过。真实浏览器完成 HCA 端口→接口映射→更正→物理连接→结束→历史查询；测试硬件通过真实 API 建立。保留已有 bundle 体积提示，不反复重审 GPU 关系模型。
 - 已部署 keel-v2-dev-backend，开发库 schema 22，8082 readiness database/logs/secrets/storage 全部 available；前端继续现有 0.0.0.0:5174。测试仅使用隔离数据库，未向开发库灌入测试硬件。规范更新至既有 Backend/API/DB/UX/API Inventory；用户原有未提交文档保持不变。
 - 后续继续连接与位置能力包：实际线缆专业属性/机柜与供电/IPAM 提交恢复；IB fabric/NVLink domain 成员、跨 Host 转移、breakout/LAG、真实适配器、固定 Revision 与三个消费者实际集成仍待完成。本次不以页面可调用替代共享工程事实交付。
+
+### 2026-11-10 — 机柜上架、更正、下架与历史查询闭环
+
+- 遵循主计划 P3/P4 的 RackPlacement 与关系/位置工作区要求；GPU 专项 P0–P3 编号继续独立，未重复审查已建立的 GPU 关系。CMDB-DOMAIN-AND-BACKEND-SUMMARY 作为权威导航，落实其指向的 Canonical/Asset Rules、Backend、Authority、Temporal、API、DB、Query 与 UX 规范。
+- Schema 23：typed rack_placement identity/period、半 U 范围、front/rear/both、精确 rack/device ModelRevision、容量、可选型号高度例外、来源和双时态。数据库排他约束防止同事实层/时间的 U+Face 占用及同设备多位置；both 与 front/rear 均冲突，planned/observed 独立。稳定关系身份不能改 rack/asset/fact layer；换柜明确结束旧关系后创建新关系。
+- 容量来自生效时间精确绑定的已发布机柜型号，不使用设备 u_height 代替 rack_height_u。未知容量不能假装校验通过；未知设备高度不默认 1U，安装面不默认 front。已知型号高度不匹配需明确例外证据；普通更换型号不能缩小已占用机柜容量或静默违背设备高度。历史截断副本保留原型号知识，不用后来的绑定重写历史。
+- 新增资产位置/机柜几何查询与明确下架 API，落实既有位置列表/创建/PATCH；补齐证据、有效时间、幂等与 known_at。PATCH/下架使用 Placement If-Match。双方授权根按固定顺序锁定，位置事实、双方资产版本/Change/Outbox/回执同事务；历史查询仍检查当前权限。mounted_at 与 rack_id 资产过滤直接读取相同 period，不复制页面关系事实。
+- Asset 360 与关系与位置复用 Placements UI；实际型号容量、设备/机柜名称、U/面、事实层、来源、历史和例外分层展示。冲突在同一 Sheet 显示真实授权占用，保留输入供修正；中英双语、共享控件、分页、错误恢复、禁用、提交、URL 恢复及移动端内部滚动。关系工作区 Tab/rack 查询可刷新恢复；没有新增拓扑画布或另建视觉体系。
+- 验证通过：空库 goose 1–23 和集中 CMDB 集成，覆盖容量上界、半 U、双面冲突、前后面独立、规划/观测并存、位置更正身份/历史、过期版本、下架/重放/释放复用、跨租户、型号高度例外及清除拒绝、直接 DB 越界拒绝、rack_id 过滤、mounted_at 一致、缩小机柜型号绑定拒绝并完整回滚。Go vet/契约编译、生成漂移、目标 ESLint、TS/生产构建通过；保留既有 bundle 体积提示。
+- 真实浏览器使用独立测试库和 API 建立/审核/发布 52U 型号与资产，走通上架→冲突→原表单查看占用并修正→更正→下架→双时态历史→关系工作区 URL 恢复。1440px/390px 验收通过，页面无整体横向溢出；未 SQL 注入业务位置事实，未向开发业务库写入测试设备。
+- 已部署 keel-v2-dev-backend，开发库 schema 23，8082 readiness database/logs/secrets/storage 全部 available；现有前端保持 0.0.0.0:5174。测试 API/Vite、独立测试数据库和会话文件已清理。规范同步至原 Backend/API/DB/UX/API Inventory；用户既有文档改动保留，公共脏文件只提交本次追加段落。
+- 边界/后续：U 校验不等于物理适配或 verified 验收；实测机柜几何、导轨/坐标、深度/门体/承重完整评估仍显示 not_evaluable，供电关系/实际线缆属性/IPAM 提交恢复继续连接与位置能力包。跨 Host 转移、IB fabric/NVLink domain、真实适配器、固定 Revision/三消费者实际集成与整体性能仍未完成；本次不宣称完整位置与电力或整个 CMDB 交付。
