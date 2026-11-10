@@ -434,4 +434,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：空库 goose 1–24 与集中 CMDB 集成通过，覆盖项目/部署范围、错误部署、租户范围默认拒绝、跨租户、单项读取、幂等、IPv4/IPv6 归一、同域重复/跨域复用、父子前缀、未知网关、错误地址族/越界网关、游标换过滤器拒绝、DB 越界/跨租户引用/身份修改拒绝。Go vet/契约编译、生成漂移、TS/生产构建与目标 ESLint 通过。真实浏览器使用独立库走通地址域→IPv4 错误修复→重复前缀修复为 IPv6→URL 刷新→390px；桌面/手机验收通过。没有向开发库注入测试业务数据，保留已有 bundle 体积提示。
 - 已部署 keel-v2-dev-backend，开发库 schema 24，8082 readiness database/logs/secrets/storage 全部 available；前端仍 0.0.0.0:5174。隔离浏览器 API/Vite、测试库及会话文件已清理。用户既有未提交文档改动保留；共享 UX/API Inventory 仅提交本次新增段落。
 - 明确依赖：租户级地址域要求显式 tenant-scope IPAM grant，但当前公开角色编辑只接受与角色相同 scope 的 permission，而 IPAM permissions 是 project scope。因此当前可用 UI 是项目/部署地址域，租户级授权创建/共享机制仍待明确；未为此重构 RBAC，也未绕过权限。供电当前只有 powered_by 关系及通用观测定义，端口级电气角色/规则不应靠猜测落库。
-- 未完成/下一步：联合完成 Interface IP Assignment、原生地址冲突/时态、all-or-nothing 批量、Draft/Validate/Commit、真实固定 CMDB/IP Plan Revision 和失败恢复；Kickoff 发布仍作为后续模块依赖，Fabric 不能消费未发布计划。当前地址空间记录不是地址分配，不证明三消费者已经共享事实。供电、线缆专业属性、完整机柜物理适配、跨 Host/IB domain、外部适配器及最终性能/消费者验收仍在总计划中。
+- 未完成（后续用户指令已明确：等待 Fabric 定制设计，不作为当前自动启动任务）：Interface IP Assignment、分配冲突/时态、all-or-nothing 批量、Draft/Validate/Commit、IP Plan Revision 和分配/发布失败恢复。Kickoff 发布仍作为后续模块依赖，Fabric 不能消费未发布计划。当前地址空间记录不是地址分配，不证明三消费者已经共享事实。供电、线缆专业属性、完整机柜物理适配、跨 Host/IB domain、外部适配器及最终性能/消费者验收仍在总计划中。
+
+
+### 2026-11-10 — 用户明确 Fabric 依赖边界与前置验收口径
+
+- IP 分配相关业务等待 Fabric 定制设计确认后开发；当前只允许按既定数据规范完成独立于 Fabric 策略的 CMDB 准备与验证，不自行决定地址池、保留地址、网关策略、VRF/VLAN 配置或批量分配/发布流程。覆盖上一节原先“下一步联合完成 IP 分配”的错误排期。
+- CMDB-DOMAIN-AND-BACKEND-SUMMARY.md 是参考导航（文件自身声明 Navigation Only），不是另一套资产规则权威；实现仍遵循其指向的 Canonical、Asset Rules、Backend、API、Authority、Temporal、Query、DB 与全局/模块 UX。
+- 已完成的地址空间前置：AddressDomain/Prefix 真实 API 与强类型数据、原生 IPv4/IPv6、同域前缀去重/跨域复用、网关基本合法性、作用域与权限、幂等、生成客户端、前后端及浏览器验收。上述验证已有记录，不为本次边界确认重跑测试。
+- 尚不能声明“全部可前置工作完成”：通用固定 CMDB Revision 与历史事实一致读取、对现有三消费者数据契约的 CMDB 侧准备及验证、其余未完成 CMDB 专业事实仍在实施计划内。只做现有契约明确、无需猜测 Fabric 业务的部分；真实跨模块消费验收等待对应模块可用，不用模拟成功替代。
+- 本次仅更正交接记录，不修改代码/API/schema，不启动 IP 分配，也不重开已冻结契约审查。租户级共享地址域授权缺口保持待明确状态。
