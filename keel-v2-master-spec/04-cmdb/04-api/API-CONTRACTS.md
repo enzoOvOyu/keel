@@ -360,3 +360,8 @@ Identity keys/external refs include optional manufacturer_id. Root asset serial/
 ### Implemented retirement and pinned catalog reads
 
 POST asset /retire records an immutable reason and effective time with If-Match and idempotency; it preserves identity/fact state and does not end physical relationships. Future scheduling is unsupported. GET revision /model-revisions and /external-refs resolve exact manifest members for engineering preparation. Pinned model contents exclude mutable catalog state; alias knowledge closure after capture is not returned as snapshot content. These endpoints do not bypass the published Release requirements on execution consumer APIs.
+
+
+### Asset workbench bulk commands
+
+POST /cmdb/assets/retire/bulk and /project-assignments/bulk accept 1–200 asset_id/revision items and return CmdbBulkResult. Both reuse the single-item Domain Service rules. Authorize every source asset and destination scope before mutation/replay; sorted locks, per-item savepoints and transactional idempotency preserve successes. Assignment consumes creator pending access only on success; no automatic transfer or identity/lifecycle promotion.

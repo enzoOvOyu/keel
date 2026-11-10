@@ -6121,6 +6121,97 @@ paths:
           $ref: '#/components/responses/Error409'
       security:
         - sessionCookie: []
+  /cmdb/assets/retire/bulk:
+    post:
+      operationId: cmdbBulkRetireAssets
+      summary: Retire selected assets with per-item revision results
+      description: Apply the existing retirement domain rules to 1–200 assets. Authorize
+        all items first, lock stable IDs, preserve successes with item-level conflicts,
+        and record the batch idempotently. Retirement does not delete identities or
+        close physical facts.
+      tags:
+      - Assets
+      security:
+      - sessionCookie: []
+      x-permission-code: cmdb.assets.retire
+      x-scope: tenant/project
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbBulkRetirementCreate'
+      responses:
+        '200':
+          description: Completed batch with explicit per-item results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbBulkResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /cmdb/assets/project-assignments/bulk:
+    post:
+      operationId: cmdbBulkAssignAssets
+      summary: Associate selected assets with an authorized project
+      description: Use the existing project-assignment domain rules. All targets and
+        destination scope are authorized before mutation. Each item supplies its asset
+        revision and returns success or conflict. Consume creator pending access only
+        on successful association; preserve existing temporal associations. Does not
+        transfer tenant ownership.
+      tags:
+      - Assets
+      security:
+      - sessionCookie: []
+      x-permission-code: cmdb.assets.update
+      x-scope: tenant/project
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmdbBulkAssignmentCreate'
+      responses:
+        '200':
+          description: Completed batch with explicit per-item results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbBulkResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
 components:
   securitySchemes:
     sessionCookie:
@@ -6173,6 +6264,69 @@ components:
         type: string
       description: 会话 CSRF token / Required for cookie-authenticated writes.
   schemas:
+    CmdbBulkAssignmentCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          type: string
+          format: uuid
+        valid_from:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - asset_id
+            - revision
+            properties:
+              asset_id:
+                type: string
+                format: uuid
+              revision:
+                type: integer
+                minimum: 1
+      required:
+      - project_id
+      - valid_from
+      - items
+    CmdbBulkRetirementCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - reason
+      - items
+      properties:
+        reason:
+          type: string
+          minLength: 1
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - asset_id
+            - revision
+            properties:
+              asset_id:
+                type: string
+                format: uuid
+              revision:
+                type: integer
+                minimum: 1
     CmdbPinnedModelRevision:
       type: object
       additionalProperties: false

@@ -66,6 +66,8 @@ export function Assets() {
   const [params, setParams] = useSearchParams();
   const [create, setCreate] = useState(false);
   const [batchEdit, setBatchEdit] = useState<Asset[]>();
+  const [batchRetire, setBatchRetire] = useState<Asset[]>();
+  const [batchAssign, setBatchAssign] = useState<Asset[]>();
   const [preview, setPreview] = useState<Asset | null>(null);
   const project = scope.data?.project_id;
   const selectionScope = [
@@ -405,6 +407,28 @@ export function Assets() {
               <Button
                 size="sm"
                 variant="outline"
+                disabled={
+                  !scope.data?.permissions.includes("cmdb.assets.update") ||
+                  chosen.length > 200
+                }
+                onClick={() => setBatchAssign(chosen)}
+              >
+                {t("retirement.assignTitle")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={
+                  !scope.data?.permissions.includes("cmdb.assets.retire") ||
+                  chosen.length > 200
+                }
+                onClick={() => setBatchRetire(chosen)}
+              >
+                {t("retirement.batchTitle")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const fields = [
                     "asset_id",
@@ -546,6 +570,26 @@ export function Assets() {
           assets={binding}
           onClose={() => {
             setBinding(undefined);
+            setSelection({ scope: selectionScope, assets: {} });
+          }}
+        />
+      )}
+      {batchAssign && selection.scope === selectionScope && (
+        <AssetBatchEdit
+          mode="assign"
+          assets={batchAssign}
+          onClose={() => {
+            setBatchAssign(undefined);
+            setSelection({ scope: selectionScope, assets: {} });
+          }}
+        />
+      )}
+      {batchRetire && selection.scope === selectionScope && (
+        <AssetBatchEdit
+          mode="retire"
+          assets={batchRetire}
+          onClose={() => {
+            setBatchRetire(undefined);
             setSelection({ scope: selectionScope, assets: {} });
           }}
         />

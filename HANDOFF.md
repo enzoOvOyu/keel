@@ -501,3 +501,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 新增固定 Revision 的 /model-revisions 和 /external-refs 编制读取。型号返回原修订规格、预期模板与来源，排除可变目录生命周期 state；别名读取原成员引用，后续更正不影响原返回内容。沿用当前范围授权和游标、原 snapshot hash；不是 published Release 执行消费者入口。PinnedCatalog 定向集成通过。
 - Go/TypeScript 实际生成、漂移检查、Go vet、前端构建和目标 ESLint 已通过。部署 keel-v2-dev-backend/schema 27，readiness 四项 available，5174 保持原访问方式。上轮被对话打断时仅剩文档/提交收尾；后台构建与测试已完成，没有等待中的开发任务。
 - 尚未整体完成：完整消费者分区投影、必要批量交互与最终性能验收仍需推进；真实 published Release/三消费者集成依赖后续模块。Fabric 的 IP 分配策略按用户要求等待 Fabric，不在本轮扩建。
+
+
+### 2026-11-10 — 资产清单批量操作闭环
+
+- 完成设计要求的批量退役与设置项目归属，复用现有 AssetBatchEdit Sheet/逐项结果/失败项重读；选中资产只读展示，不把生命周期与项目归属当作普通字段编辑。支持项目/部署真实名称选择、权限禁用、原因/说明、确认、部分失败、保留输入、只重试失败项和移动端布局。
+- 新增 POST /cmdb/assets/retire/bulk 与 /project-assignments/bulk（1–200 项，逐项资产 revision）。复用单项 applyRetirement/applyAssignment 与批量事务管线：全量授权、固定顺序锁、单项 savepoint、事件/Outbox/幂等回执。目的项目/部署在重放前也检查；只有成功关联消耗创建者待关联权限。保留既有身份、事实层和历史，不自动转移或覆盖关联。无新 schema，仍为 27。
+- 定向 BulkRetirement/AssetWorkbench/BulkAssignment 集成通过；两条浏览器链分别覆盖部分成功→版本冲突→重读失败项→重试成功，原因保留、真实归属/退役状态及 390px 布局。Go/TS 生成与漂移、TS/生产构建、目标 ESLint/Go vet 通过；保留原 TanStack Compiler/bundle 提示。
+- 已部署 keel-v2-dev-backend，readiness available。用户将重点收口到“支持 Kickoff 开发”的五页必要交互与性能验收；后续不继续扩建消费者业务或提前做 Fabric IP 策略。当前正在隔离测试库建立合成规模数据，性能尚未验收，不能宣称完成。

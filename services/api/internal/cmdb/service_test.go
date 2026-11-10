@@ -463,6 +463,40 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			t.Fatal("mutable retirement evidence")
 		}
 	})
+	t.Run("BulkRetirement", func(t *testing.T) {
+		makeAsset := func(key string) string {
+			return call(owner, "POST", "/cmdb/assets", body, key, 0, 201)["data"].(map[string]any)["asset_id"].(string)
+		}
+		a, b := makeAsset("retire-batch-a"), makeAsset("retire-batch-b")
+		call(owner, "PATCH", "/cmdb/assets/"+b, map[string]any{"display_name": "Concurrent update"}, "", 1, 200)
+		input := map[string]any{"reason": "Engineering decommission", "items": []any{map[string]any{"asset_id": a, "revision": 1}, map[string]any{"asset_id": b, "revision": 1}}}
+		result := call(owner, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch", 0, 200)
+		if result["succeeded_count"] != float64(1) || result["failed_count"] != float64(1) {
+			t.Fatal("batch did not preserve success", result)
+		}
+		replay := call(owner, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch", 0, 200)
+		if replay["batch_id"] != result["batch_id"] {
+			t.Fatal("batch replay changed receipt")
+		}
+		for _, id := range []string{a, b} {
+			v := call(owner, "GET", "/cmdb/assets/"+id, nil, "", 0, 200)["data"].(map[string]any)
+			want := "planned"
+			if id == a {
+				want = "retired"
+			}
+			if v["lifecycle_state"] != want || v["revision"] != float64(2) {
+				t.Fatal("batch item changed incorrectly", v)
+			}
+		}
+		input["items"] = []any{map[string]any{"asset_id": b, "revision": 2}}
+		success := call(owner, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch-retry", 0, 200)
+		if success["failed_count"] != float64(0) {
+			t.Fatal("failed item retry failed", success)
+		}
+		call(peer, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch-denied", 0, 404)
+		input["reason"] = ""
+		call(owner, "POST", "/cmdb/assets/retire/bulk", input, "retire-batch-empty", 0, 400)
+	})
 	t.Run("Asset360", func(t *testing.T) {
 		created := call(owner, "POST", "/cmdb/assets", body, "360-asset", 0, 201)["data"].(map[string]any)
 		asset := created["asset_id"].(string)
@@ -1735,6 +1769,42 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(foreign, "GET", "/cmdb/cables/"+cable, nil, "", 0, 404)
 	})
 
+	t.Run("BulkAssignment", func(t *testing.T) {
+		create := func(key string) string {
+			return call(owner, "POST", "/cmdb/assets", body, key, 0, 201)["data"].(map[string]any)["asset_id"].(string)
+		}
+		a, b := create("batch-assign-a"), create("batch-assign-b")
+		call(peer, "GET", "/cmdb/assets/"+a, nil, "", 0, 404)
+		call(owner, "PATCH", "/cmdb/assets/"+b, map[string]any{"display_name": "Updated pending asset"}, "", 1, 200)
+		input := map[string]any{"project_id": pr2, "valid_from": time.Now().UTC(), "items": []any{map[string]any{"asset_id": a, "revision": 1}, map[string]any{"asset_id": b, "revision": 1}}}
+		call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-denied", 0, 403)
+		input["project_id"] = pr
+		result := call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-ok", 0, 200)
+		if result["succeeded_count"] != float64(1) || result["failed_count"] != float64(1) {
+			t.Fatal("assignment item results wrong", result)
+		}
+		replay := call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-ok", 0, 200)
+		if replay["batch_id"] != result["batch_id"] {
+			t.Fatal("assignment replay duplicated")
+		}
+		call(peer, "GET", "/cmdb/assets/"+a, nil, "", 0, 200)
+		call(peer, "GET", "/cmdb/assets/"+b, nil, "", 0, 404)
+		var pending int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.pending_asset_access WHERE ci_id=ANY($1::uuid[]) AND consumed_at IS NULL`, []string{a, b}).Scan(&pending); e != nil || pending != 1 {
+			t.Fatal("failed assignment consumed pending access", pending, e)
+		}
+		input["items"] = []any{map[string]any{"asset_id": b, "revision": 2}}
+		result = call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-retry", 0, 200)
+		if result["failed_count"] != float64(0) {
+			t.Fatal("retry failed", result)
+		}
+		call(peer, "GET", "/cmdb/assets/"+b, nil, "", 0, 200)
+		input["items"] = []any{map[string]any{"asset_id": b, "revision": 3}}
+		duplicate := call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-duplicate", 0, 200)
+		if duplicate["failed_count"] != float64(1) {
+			t.Fatal("overlapping assignment was duplicated", duplicate)
+		}
+	})
 	t.Run("PinnedCatalog", func(t *testing.T) {
 		a := call(owner, "POST", "/cmdb/assets", body, "pinned-catalog-asset", 0, 201)["data"].(map[string]any)
 		id := a["asset_id"].(string)

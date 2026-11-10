@@ -3827,6 +3827,18 @@ type CmdbBreakoutMode struct {
 	SourceSoftware                string   `json:"source_software"`
 }
 
+// CmdbBulkAssignmentCreate defines model for CmdbBulkAssignmentCreate.
+type CmdbBulkAssignmentCreate struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	Items        []struct {
+		AssetId  openapi_types.UUID `json:"asset_id"`
+		Revision int                `json:"revision"`
+	} `json:"items"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+	Reason    *string            `json:"reason,omitempty"`
+	ValidFrom time.Time          `json:"valid_from"`
+}
+
 // CmdbBulkItemResult defines model for CmdbBulkItemResult.
 type CmdbBulkItemResult struct {
 	ConflictRefs *[]openapi_types.UUID    `json:"conflict_refs,omitempty"`
@@ -3859,6 +3871,15 @@ type CmdbBulkResult struct {
 	Items          []CmdbBulkItemResult `json:"items"`
 	NextCursor     *string              `json:"next_cursor,omitempty"`
 	SucceededCount int                  `json:"succeeded_count"`
+}
+
+// CmdbBulkRetirementCreate defines model for CmdbBulkRetirementCreate.
+type CmdbBulkRetirementCreate struct {
+	Items []struct {
+		AssetId  openapi_types.UUID `json:"asset_id"`
+		Revision int                `json:"revision"`
+	} `json:"items"`
+	Reason string `json:"reason"`
 }
 
 // CmdbCI defines model for CmdbCI.
@@ -6802,6 +6823,28 @@ type CmdbBulkBindAssetModelsParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbBulkAssignAssetsParams defines parameters for CmdbBulkAssignAssets.
+type CmdbBulkAssignAssetsParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbBulkRetireAssetsParams defines parameters for CmdbBulkRetireAssets.
+type CmdbBulkRetireAssetsParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbGetAssetParams defines parameters for CmdbGetAsset.
 type CmdbGetAssetParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -7820,6 +7863,12 @@ type CmdbBulkUpdateAssetsJSONRequestBody = CmdbAssetBulkUpdate
 
 // CmdbBulkBindAssetModelsJSONRequestBody defines body for CmdbBulkBindAssetModels for application/json ContentType.
 type CmdbBulkBindAssetModelsJSONRequestBody = CmdbBulkModelBindingCreate
+
+// CmdbBulkAssignAssetsJSONRequestBody defines body for CmdbBulkAssignAssets for application/json ContentType.
+type CmdbBulkAssignAssetsJSONRequestBody = CmdbBulkAssignmentCreate
+
+// CmdbBulkRetireAssetsJSONRequestBody defines body for CmdbBulkRetireAssets for application/json ContentType.
+type CmdbBulkRetireAssetsJSONRequestBody = CmdbBulkRetirementCreate
 
 // CmdbUpdateAssetJSONRequestBody defines body for CmdbUpdateAsset for application/json ContentType.
 type CmdbUpdateAssetJSONRequestBody = CmdbAssetPatch
@@ -9527,6 +9576,42 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
 	CmdbBulkBindAssetModels(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbBulkAssignAssetsWithBody Associate selected assets with an authorized project
+	//
+	// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+	CmdbBulkAssignAssetsWithBody(ctx context.Context, params *CmdbBulkAssignAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbBulkAssignAssets Associate selected assets with an authorized project
+	//
+	// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+	CmdbBulkAssignAssets(ctx context.Context, params *CmdbBulkAssignAssetsParams, body CmdbBulkAssignAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbBulkRetireAssetsWithBody Retire selected assets with per-item revision results
+	//
+	// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+	CmdbBulkRetireAssetsWithBody(ctx context.Context, params *CmdbBulkRetireAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbBulkRetireAssets Retire selected assets with per-item revision results
+	//
+	// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+	CmdbBulkRetireAssets(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetAsset 获取资产 / Get asset
 	//
 	// Corresponds with GET /cmdb/assets/{assetId} (the `CmdbGetAsset` operationId).
@@ -10641,6 +10726,82 @@ func (c *Client) CmdbBulkBindAssetModelsWithBody(ctx context.Context, params *Cm
 // Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
 func (c *Client) CmdbBulkBindAssetModels(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbBulkBindAssetModelsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkAssignAssetsWithBody Associate selected assets with an authorized project
+//
+// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+func (c *Client) CmdbBulkAssignAssetsWithBody(ctx context.Context, params *CmdbBulkAssignAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkAssignAssetsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkAssignAssets Associate selected assets with an authorized project
+//
+// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+func (c *Client) CmdbBulkAssignAssets(ctx context.Context, params *CmdbBulkAssignAssetsParams, body CmdbBulkAssignAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkAssignAssetsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkRetireAssetsWithBody Retire selected assets with per-item revision results
+//
+// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+func (c *Client) CmdbBulkRetireAssetsWithBody(ctx context.Context, params *CmdbBulkRetireAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkRetireAssetsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbBulkRetireAssets Retire selected assets with per-item revision results
+//
+// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+func (c *Client) CmdbBulkRetireAssets(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbBulkRetireAssetsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13401,6 +13562,152 @@ func NewCmdbBulkBindAssetModelsRequestWithBody(server string, params *CmdbBulkBi
 	}
 
 	operationPath := fmt.Sprintf("/cmdb/assets/model-bindings/bulk")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		if params.XRequestID != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbBulkAssignAssetsRequest calls the generic CmdbBulkAssignAssets builder with application/json body
+func NewCmdbBulkAssignAssetsRequest(server string, params *CmdbBulkAssignAssetsParams, body CmdbBulkAssignAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbBulkAssignAssetsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbBulkAssignAssetsRequestWithBody constructs an http.Request for the CmdbBulkAssignAssets method, with any body, and a specified content type
+func NewCmdbBulkAssignAssetsRequestWithBody(server string, params *CmdbBulkAssignAssetsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/project-assignments/bulk")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		if params.XRequestID != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam2)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbBulkRetireAssetsRequest calls the generic CmdbBulkRetireAssets builder with application/json body
+func NewCmdbBulkRetireAssetsRequest(server string, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbBulkRetireAssetsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCmdbBulkRetireAssetsRequestWithBody constructs an http.Request for the CmdbBulkRetireAssets method, with any body, and a specified content type
+func NewCmdbBulkRetireAssetsRequestWithBody(server string, params *CmdbBulkRetireAssetsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/assets/retire/bulk")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -22035,6 +22342,42 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/assets/model-bindings/bulk (the `CmdbBulkBindAssetModels` operationId).
 	CmdbBulkBindAssetModelsWithResponse(ctx context.Context, params *CmdbBulkBindAssetModelsParams, body CmdbBulkBindAssetModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkBindAssetModelsResponse, error)
 
+	// CmdbBulkAssignAssetsWithBodyWithResponse Associate selected assets with an authorized project
+	//
+	// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+	CmdbBulkAssignAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkAssignAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkAssignAssetsResponse, error)
+
+	// CmdbBulkAssignAssetsWithResponse Associate selected assets with an authorized project
+	//
+	// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+	CmdbBulkAssignAssetsWithResponse(ctx context.Context, params *CmdbBulkAssignAssetsParams, body CmdbBulkAssignAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkAssignAssetsResponse, error)
+
+	// CmdbBulkRetireAssetsWithBodyWithResponse Retire selected assets with per-item revision results
+	//
+	// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+	CmdbBulkRetireAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkRetireAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkRetireAssetsResponse, error)
+
+	// CmdbBulkRetireAssetsWithResponse Retire selected assets with per-item revision results
+	//
+	// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+	CmdbBulkRetireAssetsWithResponse(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkRetireAssetsResponse, error)
+
 	// CmdbGetAssetWithResponse 获取资产 / Get asset
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -23545,6 +23888,186 @@ func (r CmdbBulkBindAssetModelsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbBulkBindAssetModelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbBulkAssignAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbBulkResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON200() *CmdbBulkResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbBulkAssignAssetsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbBulkAssignAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbBulkAssignAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbBulkAssignAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbBulkAssignAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbBulkRetireAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbBulkResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON200() *CmdbBulkResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbBulkRetireAssetsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbBulkRetireAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbBulkRetireAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbBulkRetireAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbBulkRetireAssetsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33459,6 +33982,66 @@ func (c *ClientWithResponses) CmdbBulkBindAssetModelsWithResponse(ctx context.Co
 	return ParseCmdbBulkBindAssetModelsResponse(rsp)
 }
 
+// CmdbBulkAssignAssetsWithBodyWithResponse Associate selected assets with an authorized project
+//
+// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkAssignAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkAssignAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkAssignAssetsResponse, error) {
+	rsp, err := c.CmdbBulkAssignAssetsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkAssignAssetsResponse(rsp)
+}
+
+// CmdbBulkAssignAssetsWithResponse Associate selected assets with an authorized project
+//
+// Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/project-assignments/bulk (the `CmdbBulkAssignAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkAssignAssetsWithResponse(ctx context.Context, params *CmdbBulkAssignAssetsParams, body CmdbBulkAssignAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkAssignAssetsResponse, error) {
+	rsp, err := c.CmdbBulkAssignAssets(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkAssignAssetsResponse(rsp)
+}
+
+// CmdbBulkRetireAssetsWithBodyWithResponse Retire selected assets with per-item revision results
+//
+// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkRetireAssetsWithBodyWithResponse(ctx context.Context, params *CmdbBulkRetireAssetsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbBulkRetireAssetsResponse, error) {
+	rsp, err := c.CmdbBulkRetireAssetsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkRetireAssetsResponse(rsp)
+}
+
+// CmdbBulkRetireAssetsWithResponse Retire selected assets with per-item revision results
+//
+// Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/assets/retire/bulk (the `CmdbBulkRetireAssets` operationId).
+func (c *ClientWithResponses) CmdbBulkRetireAssetsWithResponse(ctx context.Context, params *CmdbBulkRetireAssetsParams, body CmdbBulkRetireAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbBulkRetireAssetsResponse, error) {
+	rsp, err := c.CmdbBulkRetireAssets(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbBulkRetireAssetsResponse(rsp)
+}
+
 // CmdbGetAssetWithResponse 获取资产 / Get asset
 //
 // Returns a wrapper object for the known response body format(s).
@@ -35712,6 +36295,156 @@ func ParseCmdbBulkBindAssetModelsResponse(rsp *http.Response) (*CmdbBulkBindAsse
 	}
 
 	response := &CmdbBulkBindAssetModelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbBulkResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbBulkAssignAssetsResponse parses an HTTP response from a CmdbBulkAssignAssetsWithResponse call
+func ParseCmdbBulkAssignAssetsResponse(rsp *http.Response) (*CmdbBulkAssignAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbBulkAssignAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbBulkResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbBulkRetireAssetsResponse parses an HTTP response from a CmdbBulkRetireAssetsWithResponse call
+func ParseCmdbBulkRetireAssetsResponse(rsp *http.Response) (*CmdbBulkRetireAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbBulkRetireAssetsResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

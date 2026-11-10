@@ -59,6 +59,144 @@
     }
   ],
   "paths": {
+    "/cmdb/assets/project-assignments/bulk": {
+      "post": {
+        "operationId": "cmdbBulkAssignAssets",
+        "summary": "Associate selected assets with an authorized project",
+        "description": "Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.",
+        "tags": ["Assets"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "cmdb.assets.update",
+        "x-scope": "tenant/project",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbBulkAssignmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed batch with explicit per-item results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbBulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/assets/retire/bulk": {
+      "post": {
+        "operationId": "cmdbBulkRetireAssets",
+        "summary": "Retire selected assets with per-item revision results",
+        "description": "Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.",
+        "tags": ["Assets"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "cmdb.assets.retire",
+        "x-scope": "tenant/project",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbBulkRetirementCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed batch with explicit per-item results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbBulkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/cmdb/revisions/{revisionId}/external-refs": {
       "get": {
         "operationId": "cmdbReadRevisionExternalRefs",
@@ -9519,34 +9657,6 @@
       }
     },
     "parameters": {
-      "Cursor": {
-        "name": "cursor",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "Limit": {
-        "name": "limit",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 200,
-          "default": 50
-        }
-      },
-      "XRequestId": {
-        "name": "X-Request-ID",
-        "in": "header",
-        "required": false,
-        "schema": {
-          "type": "string"
-        },
-        "description": "Correlation/request ID; server generates one if omitted."
-      },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",
@@ -9566,6 +9676,34 @@
         },
         "description": "会话 CSRF token / Required for cookie-authenticated writes."
       },
+      "XRequestId": {
+        "name": "X-Request-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Correlation/request ID; server generates one if omitted."
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
       "IfMatch": {
         "name": "If-Match",
         "in": "header",
@@ -9577,6 +9715,271 @@
       }
     },
     "schemas": {
+      "CmdbBulkAssignmentCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["asset_id", "revision"],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "required": ["project_id", "valid_from", "items"]
+      },
+      "CmdbBulkItemResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item_id", "status"],
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["accepted", "succeeded", "failed", "conflict", "skipped"]
+          },
+          "error_code": {
+            "type": ["string", "null"]
+          },
+          "message": {
+            "type": ["string", "null"]
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "result_ref": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          }
+        }
+      },
+      "CmdbBulkResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accepted_count": {
+            "type": "integer"
+          },
+          "succeeded_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbBulkItemResult"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch_id",
+          "accepted_count",
+          "succeeded_count",
+          "failed_count",
+          "items",
+          "has_more"
+        ]
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["field", "code", "message"]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "message", "details", "request_id"]
+      },
+      "CmdbBulkRetirementCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason", "items"],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["asset_id", "revision"],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      },
       "CmdbRevisionRef": {
         "type": "object",
         "additionalProperties": false,
@@ -9926,128 +10329,6 @@
             "type": ["string", "null"]
           }
         }
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": ["field", "code", "message"]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": ["code", "message", "details", "request_id"]
       },
       "CmdbInfrastructureProfile": {
         "type": "object",
@@ -11427,76 +11708,6 @@
           }
         },
         "required": ["items"]
-      },
-      "CmdbBulkItemResult": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["item_id", "status"],
-        "properties": {
-          "item_id": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["accepted", "succeeded", "failed", "conflict", "skipped"]
-          },
-          "error_code": {
-            "type": ["string", "null"]
-          },
-          "message": {
-            "type": ["string", "null"]
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "result_ref": {
-            "type": ["string", "null"],
-            "format": "uuid"
-          }
-        }
-      },
-      "CmdbBulkResult": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "batch_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accepted_count": {
-            "type": "integer"
-          },
-          "succeeded_count": {
-            "type": "integer"
-          },
-          "failed_count": {
-            "type": "integer"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbBulkItemResult"
-            }
-          },
-          "next_cursor": {
-            "type": ["string", "null"]
-          },
-          "has_more": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "batch_id",
-          "accepted_count",
-          "succeeded_count",
-          "failed_count",
-          "items",
-          "has_more"
-        ]
       },
       "CmdbLifecycleTransition": {
         "type": "object",
@@ -22450,6 +22661,16 @@
           }
         }
       },
+      "Error401": {
+        "description": "Unauthenticated",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
       "Error403": {
         "description": "Forbidden",
         "content": {
@@ -22480,26 +22701,6 @@
           }
         }
       },
-      "Error401": {
-        "description": "Unauthenticated",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error412": {
-        "description": "Precondition failed",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
       "Error422": {
         "description": "Domain validation failed",
         "content": {
@@ -22512,6 +22713,16 @@
       },
       "Error500": {
         "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error412": {
+        "description": "Precondition failed",
         "content": {
           "application/json": {
             "schema": {

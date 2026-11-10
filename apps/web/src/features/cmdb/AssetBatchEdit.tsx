@@ -1,7 +1,12 @@
+import { Choice } from "../admin/Choice";
+import { useEngineering } from "../project/context";
+import "./retirement-i18n";
+import { Textarea } from "@keel/ui/components/textarea";
+import { Field } from "../admin/common";
 import type { ColumnDef } from "@tanstack/react-table";
 import "./asset-workbench-i18n";
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
@@ -20,18 +25,113 @@ import type { Asset } from "./api";
 export function AssetBatchEdit({
   assets,
   onClose,
+  mode = "edit",
 }: {
+  mode?: "edit" | "retire" | "assign";
   assets: Asset[];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const cache = useQueryClient();
   const [rows, setRows] = useState(assets);
+  const [reason, setReason] = useState("");
+  const retiring = mode === "retire";
+  const assigning = mode === "assign";
+  const engineering = useEngineering();
+  const [projectId, setProjectId] = useState(
+    engineering.data?.project_id || "",
+  );
+  const [deploymentId, setDeploymentId] = useState(
+    engineering.data?.deployment_id || "",
+  );
+  const [validFrom] = useState(() => new Date().toISOString());
+  const project = useQuery({
+    queryKey: ["project", "selected", projectId],
+    enabled: assigning && !!projectId,
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/projects/{project_id}", {
+          params: { path: { project_id: projectId } },
+        }),
+      ),
+  });
+  const deployment = useQuery({
+    queryKey: ["project", "selected-deployment", projectId, deploymentId],
+    enabled: assigning && !!deploymentId,
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/deployments/{deployment_id}", {
+          params: { path: { deployment_id: deploymentId } },
+        }),
+      ),
+  });
+  const titleKey = assigning
+    ? "retirement.assignTitle"
+    : retiring
+      ? "retirement.batchTitle"
+      : "assetWork.batchEdit";
+  const confirmKey = assigning
+    ? "retirement.assignConfirm"
+    : retiring
+      ? "retirement.confirm"
+      : "cm.save";
+
   const [result, setResult] =
     useState<components["schemas"]["CmdbBulkResult"]>();
   const attempt = useRef<{ body: string; key: string }>(undefined);
   const save = useMutation({
     mutationFn: async () => {
+      if (assigning) {
+        const body = {
+          project_id: projectId,
+          deployment_id: deploymentId || undefined,
+          valid_from: validFrom,
+          reason: reason.trim() || undefined,
+          items: rows.map((a) => ({
+            asset_id: a.asset_id,
+            revision: a.revision,
+          })),
+        };
+        const fingerprint = JSON.stringify(body);
+        if (attempt.current?.body !== fingerprint)
+          attempt.current = { body: fingerprint, key: crypto.randomUUID() };
+        return unwrap(
+          await api.POST("/cmdb/assets/project-assignments/bulk", {
+            params: {
+              header: {
+                ...csrfHeaders(),
+                "Idempotency-Key": attempt.current.key,
+              },
+            },
+            body,
+          }),
+        );
+      }
+      if (retiring) {
+        const body = {
+          reason: reason.trim(),
+          items: rows.map((a) => ({
+            asset_id: a.asset_id,
+            revision: a.revision,
+          })),
+        };
+        const fingerprint = JSON.stringify(body);
+        if (attempt.current?.body !== fingerprint)
+          attempt.current = { body: fingerprint, key: crypto.randomUUID() };
+        return unwrap(
+          await api.POST("/cmdb/assets/retire/bulk", {
+            params: {
+              header: {
+                ...csrfHeaders(),
+                "Idempotency-Key": attempt.current.key,
+              },
+            },
+            body,
+          }),
+        );
+      }
       const body = {
         items: rows.map((a) => ({
           asset_id: a.asset_id,
@@ -143,11 +243,23 @@ export function AssetBatchEdit({
     >
       <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
         <SheetHeader>
-          <SheetTitle>{t("assetWork.batchEdit")}</SheetTitle>
-          <SheetDescription>{t("assetWork.batchHelp")}</SheetDescription>
+          <SheetTitle>{t(titleKey)}</SheetTitle>
+          <SheetDescription>
+            {t(
+              assigning
+                ? "retirement.assignHelp"
+                : retiring
+                  ? "retirement.help"
+                  : "assetWork.batchHelp",
+            )}
+          </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 p-6">
-          <ErrorNotice error={save.error || retry.error} />
+          <ErrorNotice
+            error={
+              save.error || retry.error || project.error || deployment.error
+            }
+          />
           {result ? (
             <>
               <p role="status">
@@ -187,7 +299,78 @@ export function AssetBatchEdit({
               )}
             </>
           ) : (
-            <CatalogRows items={rows} columns={editColumns} />
+            <div className="space-y-5">
+              {assigning && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t("p2.selectProject")}>
+                    <Choice
+                      kind="projects"
+                      value={projectId}
+                      label={project.data?.name || t("p2.selectProject")}
+                      disabled={save.isPending}
+                      onChange={(id) => {
+                        setProjectId(id);
+                        setDeploymentId("");
+                      }}
+                    />
+                  </Field>
+                  <Field label={t("p2.selectDeployment")}>
+                    <Choice
+                      kind="deployments"
+                      project={projectId}
+                      value={deploymentId}
+                      label={deployment.data?.name || t("p2.selectDeployment")}
+                      disabled={save.isPending || !projectId}
+                      onChange={setDeploymentId}
+                    />
+                    {deploymentId && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={save.isPending}
+                        onClick={() => setDeploymentId("")}
+                      >
+                        {t("retirement.projectOnly")}
+                      </Button>
+                    )}
+                  </Field>
+                </div>
+              )}
+              {(retiring || assigning) && (
+                <Field
+                  label={t(
+                    assigning ? "retirement.assignReason" : "retirement.reason",
+                  )}
+                >
+                  <Textarea
+                    value={reason}
+                    disabled={save.isPending}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </Field>
+              )}
+              <CatalogRows
+                items={rows}
+                columns={
+                  mode !== "edit"
+                    ? [
+                        {
+                          id: "name",
+                          header: t("cm.name"),
+                          cell: ({ row }) => row.original.display_name,
+                        },
+                        {
+                          id: "lifecycle",
+                          header: t("cm.lifecycle"),
+                          cell: ({ row }) =>
+                            t("cm." + row.original.lifecycle_state),
+                        },
+                      ]
+                    : editColumns
+                }
+              />
+            </div>
           )}
           <div className="flex justify-end gap-2">
             <Button
@@ -200,11 +383,21 @@ export function AssetBatchEdit({
             {!result && (
               <Button
                 disabled={
-                  save.isPending || rows.some((a) => !a.display_name.trim())
+                  save.isPending ||
+                  (assigning
+                    ? !projectId ||
+                      project.isPending ||
+                      !!project.error ||
+                      (!!deploymentId &&
+                        (deployment.isPending || !!deployment.error))
+                    : retiring
+                      ? !reason.trim()
+                      : rows.some((a) => !a.display_name.trim()))
                 }
+                variant={retiring ? "destructive" : "default"}
                 onClick={() => save.mutate()}
               >
-                {t("cm.save")}
+                {t(confirmKey)}
               </Button>
             )}
           </div>

@@ -9,28 +9,85 @@ import (
 	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"net/http"
+	"strings"
 )
 
 func (s *Service) bulkUpdateAssets(w http.ResponseWriter, r *http.Request) error {
-	var in contract.CmdbAssetBulkUpdate
-	if e := iam.Decode(r, &in); e != nil {
-		return e
+	type bulkItem struct {
+		ID       uuid.UUID
+		Revision *int
+		Patch    contract.CmdbAssetPatch
 	}
-	if len(in.Items) == 0 || len(in.Items) > 1000 {
-		return iam.Invalid
+	items := []bulkItem{}
+	var payload any
+	permission, operation := "cmdb.assets.update", "cmdb.asset.bulk_update"
+	retiring := strings.HasSuffix(r.URL.Path, "/retire/bulk")
+	assigning := strings.HasSuffix(r.URL.Path, "/project-assignments/bulk")
+	reason := ""
+	var assignment contract.CmdbProjectCIAssignmentCreate
+	switch {
+	case retiring:
+		var request contract.CmdbBulkRetirementCreate
+		if e := iam.Decode(r, &request); e != nil {
+			return e
+		}
+		if strings.TrimSpace(request.Reason) == "" || len(request.Items) < 1 || len(request.Items) > 200 {
+			return iam.Invalid
+		}
+		reason = request.Reason
+		payload = request
+		permission = "cmdb.assets.retire"
+		operation = "cmdb.asset.bulk_retire"
+		for _, item := range request.Items {
+			revision := item.Revision
+			items = append(items, bulkItem{ID: item.AssetId, Revision: &revision})
+		}
+	case assigning:
+		var request contract.CmdbBulkAssignmentCreate
+		if e := iam.Decode(r, &request); e != nil {
+			return e
+		}
+		if request.ProjectId == uuid.Nil || request.ValidFrom.IsZero() || request.DeploymentId != nil && *request.DeploymentId == uuid.Nil || len(request.Items) < 1 || len(request.Items) > 200 {
+			return iam.Invalid
+		}
+		assignment = contract.CmdbProjectCIAssignmentCreate{ProjectId: request.ProjectId, DeploymentId: request.DeploymentId, ValidFrom: request.ValidFrom, Reason: request.Reason}
+		payload = request
+		operation = "cmdb.asset.bulk_assign"
+		iam.EngineeringAudit(r, &assignment.ProjectId, assignment.DeploymentId)
+		for _, item := range request.Items {
+			revision := item.Revision
+			items = append(items, bulkItem{ID: item.AssetId, Revision: &revision})
+		}
+	default:
+		var request contract.CmdbAssetBulkUpdate
+		if e := iam.Decode(r, &request); e != nil {
+			return e
+		}
+		payload = request
+		if len(request.Items) == 0 || len(request.Items) > 1000 {
+			return iam.Invalid
+		}
+		for _, item := range request.Items {
+			items = append(items, bulkItem{ID: item.AssetId, Revision: item.Revision, Patch: item.Patch})
+		}
 	}
 	ids := []uuid.UUID{}
 	seen := map[uuid.UUID]bool{}
-	for _, item := range in.Items {
-		if item.AssetId == uuid.Nil || seen[item.AssetId] {
+	for _, item := range items {
+		if item.ID == uuid.Nil || seen[item.ID] {
 			return iam.Invalid
 		}
-		seen[item.AssetId] = true
-		ids = append(ids, item.AssetId)
+		seen[item.ID] = true
+		ids = append(ids, item.ID)
 	}
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
+		if assigning {
+			if e := s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), assignment.ProjectId, assignment.DeploymentId, "cmdb.assets.update", true); e != nil {
+				return e
+			}
+		}
 		for _, id := range ids {
-			if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
+			if _, e := s.authorize(r, tx, id, permission); e != nil {
 				return e
 			}
 			if e := s.writeScope(r, tx, id); e != nil {
@@ -39,25 +96,29 @@ func (s *Service) bulkUpdateAssets(w http.ResponseWriter, r *http.Request) error
 		}
 		return nil
 	}
-	result, e := s.command(r, "cmdb.asset.bulk_update", in, authorize, func(tx pgx.Tx) (commandResult, error) {
+	result, e := s.command(r, operation, payload, authorize, func(tx pgx.Tx) (commandResult, error) {
 		if e := authorize(tx, uuid.Nil); e != nil {
 			return commandResult{}, e
 		}
 		if _, e := tx.Exec(r.Context(), `SELECT ci_id FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=ANY($2::uuid[]) ORDER BY ci_id FOR UPDATE`, iam.Current(r).TenantID, ids); e != nil {
 			return commandResult{}, e
 		}
-		out := contract.CmdbBulkResult{BatchId: uuid.New(), AcceptedCount: len(in.Items), Items: []contract.CmdbBulkItemResult{}}
-		for _, item := range in.Items {
+		out := contract.CmdbBulkResult{BatchId: uuid.New(), AcceptedCount: len(items), Items: []contract.CmdbBulkItemResult{}}
+		for _, item := range items {
 			savepoint, e := tx.Begin(r.Context())
 			if e != nil {
 				return commandResult{}, e
 			}
 			if item.Revision == nil || *item.Revision < 1 {
 				e = failure(412, "REVISION_REQUIRED", "Each item requires its current asset revision")
+			} else if assigning {
+				_, e = s.applyAssignment(r, savepoint, item.ID, int64(*item.Revision), assignment)
+			} else if retiring {
+				_, e = s.applyRetirement(r, savepoint, item.ID, int64(*item.Revision), contract.CmdbLifecycleTransition{Reason: reason})
 			} else {
-				e = s.applyAssetPatch(r, savepoint, item.AssetId, int64(*item.Revision), item.Patch)
+				e = s.applyAssetPatch(r, savepoint, item.ID, int64(*item.Revision), item.Patch)
 			}
-			entry := contract.CmdbBulkItemResult{ItemId: item.AssetId.String(), Status: "succeeded", ResultRef: &item.AssetId}
+			entry := contract.CmdbBulkItemResult{ItemId: item.ID.String(), Status: "succeeded", ResultRef: &item.ID}
 			if e != nil {
 				if rollback := savepoint.Rollback(r.Context()); rollback != nil {
 					return commandResult{}, rollback

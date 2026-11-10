@@ -4381,6 +4381,18 @@ type CmdbBreakoutMode struct {
 	SourceSoftware                string   `json:"source_software"`
 }
 
+// CmdbBulkAssignmentCreate defines model for CmdbBulkAssignmentCreate.
+type CmdbBulkAssignmentCreate struct {
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	Items        []struct {
+		AssetId  openapi_types.UUID `json:"asset_id"`
+		Revision int                `json:"revision"`
+	} `json:"items"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+	Reason    *string            `json:"reason,omitempty"`
+	ValidFrom time.Time          `json:"valid_from"`
+}
+
 // CmdbBulkItemResult defines model for CmdbBulkItemResult.
 type CmdbBulkItemResult struct {
 	ConflictRefs *[]openapi_types.UUID    `json:"conflict_refs,omitempty"`
@@ -4413,6 +4425,15 @@ type CmdbBulkResult struct {
 	Items          []CmdbBulkItemResult `json:"items"`
 	NextCursor     *string              `json:"next_cursor,omitempty"`
 	SucceededCount int                  `json:"succeeded_count"`
+}
+
+// CmdbBulkRetirementCreate defines model for CmdbBulkRetirementCreate.
+type CmdbBulkRetirementCreate struct {
+	Items []struct {
+		AssetId  openapi_types.UUID `json:"asset_id"`
+		Revision int                `json:"revision"`
+	} `json:"items"`
+	Reason string `json:"reason"`
 }
 
 // CmdbCI defines model for CmdbCI.
@@ -8379,6 +8400,28 @@ type CmdbBulkBindAssetModelsParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbBulkAssignAssetsParams defines parameters for CmdbBulkAssignAssets.
+type CmdbBulkAssignAssetsParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbBulkRetireAssetsParams defines parameters for CmdbBulkRetireAssets.
+type CmdbBulkRetireAssetsParams struct {
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbGetAssetParams defines parameters for CmdbGetAsset.
 type CmdbGetAssetParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
@@ -9646,6 +9689,12 @@ type CmdbBulkUpdateAssetsJSONRequestBody = CmdbAssetBulkUpdate
 
 // CmdbBulkBindAssetModelsJSONRequestBody defines body for CmdbBulkBindAssetModels for application/json ContentType.
 type CmdbBulkBindAssetModelsJSONRequestBody = CmdbBulkModelBindingCreate
+
+// CmdbBulkAssignAssetsJSONRequestBody defines body for CmdbBulkAssignAssets for application/json ContentType.
+type CmdbBulkAssignAssetsJSONRequestBody = CmdbBulkAssignmentCreate
+
+// CmdbBulkRetireAssetsJSONRequestBody defines body for CmdbBulkRetireAssets for application/json ContentType.
+type CmdbBulkRetireAssetsJSONRequestBody = CmdbBulkRetirementCreate
 
 // CmdbUpdateAssetJSONRequestBody defines body for CmdbUpdateAsset for application/json ContentType.
 type CmdbUpdateAssetJSONRequestBody = CmdbAssetPatch
@@ -11500,6 +11549,12 @@ type ServerInterface interface {
 	// CmdbBulkBindAssetModels 批量绑定精确型号版本 / Bind one model revision to selected assets
 	// (POST /cmdb/assets/model-bindings/bulk)
 	CmdbBulkBindAssetModels(w http.ResponseWriter, r *http.Request, params CmdbBulkBindAssetModelsParams)
+	// CmdbBulkAssignAssets Associate selected assets with an authorized project
+	// (POST /cmdb/assets/project-assignments/bulk)
+	CmdbBulkAssignAssets(w http.ResponseWriter, r *http.Request, params CmdbBulkAssignAssetsParams)
+	// CmdbBulkRetireAssets Retire selected assets with per-item revision results
+	// (POST /cmdb/assets/retire/bulk)
+	CmdbBulkRetireAssets(w http.ResponseWriter, r *http.Request, params CmdbBulkRetireAssetsParams)
 	// CmdbGetAsset 获取资产 / Get asset
 	// (GET /cmdb/assets/{assetId})
 	CmdbGetAsset(w http.ResponseWriter, r *http.Request, assetId openapi_types.UUID, params CmdbGetAssetParams)
@@ -16259,6 +16314,180 @@ func (siw *ServerInterfaceWrapper) CmdbBulkBindAssetModels(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbBulkBindAssetModels(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbBulkAssignAssets operation middleware
+func (siw *ServerInterfaceWrapper) CmdbBulkAssignAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbBulkAssignAssetsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbBulkAssignAssets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbBulkRetireAssets operation middleware
+func (siw *ServerInterfaceWrapper) CmdbBulkRetireAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbBulkRetireAssetsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbBulkRetireAssets(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -27360,6 +27589,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets", wrapper.CmdbCreateAsset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/bulk-update", wrapper.CmdbBulkUpdateAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/model-bindings/bulk", wrapper.CmdbBulkBindAssetModels)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/project-assignments/bulk", wrapper.CmdbBulkAssignAssets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/retire/bulk", wrapper.CmdbBulkRetireAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}", wrapper.CmdbGetAsset)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/cmdb/assets/{assetId}", wrapper.CmdbUpdateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets/{assetId}/360", wrapper.CmdbGetAsset360)

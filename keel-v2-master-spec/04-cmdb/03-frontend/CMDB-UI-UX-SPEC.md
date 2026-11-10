@@ -313,3 +313,8 @@ Asset 360 includes a URL-restorable history/sources tab. Show real change entrie
 ### Retirement interaction
 
 Asset 360 offers permission-controlled retirement in the existing shared Sheet. Require a human rationale, clearly explain retained identity/history and unchanged physical facts, preserve input on errors and permit revision reload. Show recorded rationale and actual effective time in history. Disable submission while pending and hide the action for retired/replaced assets.
+
+
+### Delivered asset list bulk interactions
+
+Selected assets expose export, model binding, ordinary field editing, project/deployment assignment and retirement. Assignment and retirement reuse the shared result Sheet with read-only asset rows, appropriate explanation/confirmation, real scope names and per-item conflict results. Refresh and retry failures only, retaining explanation and target selection. Never edit scoped identity through the ordinary batch field form. Selection and an open batch dialog are bound to the current tenant/project/deployment context.

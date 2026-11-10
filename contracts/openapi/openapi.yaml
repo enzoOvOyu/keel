@@ -35,6 +35,10 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric and Provision; Kickoff releases
       remain Kickoff-owned.
 paths:
+  /cmdb/assets/project-assignments/bulk:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1project-assignments~1bulk
+  /cmdb/assets/retire/bulk:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1retire~1bulk
   /cmdb/revisions/{revisionId}/external-refs:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1external-refs
   /cmdb/revisions/{revisionId}/model-revisions:

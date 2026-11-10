@@ -27,38 +27,7 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request) error {
 		Input contract.CmdbProjectCIAssignmentCreate
 	}{id, in}
 	result, e := s.command(r, "cmdb.asset.assign", payload, func(tx pgx.Tx, _ uuid.UUID) error { _, e := s.authorize(r, tx, id, "cmdb.assets.update"); return e }, func(tx pgx.Tx) (commandResult, error) {
-		q := database.New(tx)
-		c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
-		if e != nil {
-			return commandResult{}, e
-		}
-		if _, e = s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
-			return commandResult{}, e
-		}
-		if e = s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), in.ProjectId, in.DeploymentId, "cmdb.assets.update", true); e != nil {
-			return commandResult{}, e
-		}
-		if e = s.writeScope(r, tx, id); e != nil {
-			return commandResult{}, e
-		}
-		a := contract.CmdbProjectCIAssignment{AssignmentId: uuid.New(), CiId: id, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, AssignmentRole: "engineering", ValidFrom: in.ValidFrom, Revision: 1}
-		e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,deployment_id,valid_from,reason) VALUES($1,$2,$3,$4,$5,$6,coalesce($7,'')) RETURNING recorded_from`, a.AssignmentId, iam.Current(r).TenantID, id, in.ProjectId, in.DeploymentId, in.ValidFrom, in.Reason).Scan(&a.RecordedFrom)
-		if e != nil {
-			return commandResult{}, e
-		}
-		_, e = tx.Exec(r.Context(), `UPDATE cmdb.pending_asset_access SET consumed_at=now() WHERE tenant_id=$1 AND ci_id=$2 AND consumed_at IS NULL`, iam.Current(r).TenantID, id)
-		if e != nil {
-			return commandResult{}, e
-		}
-		_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id)
-		if e != nil {
-			return commandResult{}, e
-		}
-		if e = s.change(r, tx, id, c.Revision+1, "ProjectAssigned", []string{"project_assignments"}); e != nil {
-			return commandResult{}, e
-		}
-		data, _ := json.Marshal(contract.CmdbProjectCIAssignmentResponse{Data: a})
-		return commandResult{ID: id, Body: data, Status: 201}, nil
+		return s.applyAssignment(r, tx, id, 0, in)
 	})
 	if e != nil {
 		return e
@@ -151,4 +120,42 @@ func (s *Service) closeAssignment(w http.ResponseWriter, r *http.Request) error 
 	}
 	iam.JSON(w, result.Status, result.Body)
 	return nil
+}
+
+func (s *Service) applyAssignment(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, in contract.CmdbProjectCIAssignmentCreate) (commandResult, error) {
+	q := database.New(tx)
+	c, e := q.CMDBLockCI(r.Context(), database.CMDBLockCIParams{TenantID: *iam.Current(r).TenantID, CiID: id})
+	if e != nil {
+		return commandResult{}, e
+	}
+	if revision > 0 && c.Revision != revision {
+		return commandResult{}, failure(412, "REVISION_MISMATCH", "Reload this asset before assigning")
+	}
+	if _, e = s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
+		return commandResult{}, e
+	}
+	if e = s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), in.ProjectId, in.DeploymentId, "cmdb.assets.update", true); e != nil {
+		return commandResult{}, e
+	}
+	if e = s.writeScope(r, tx, id); e != nil {
+		return commandResult{}, e
+	}
+	a := contract.CmdbProjectCIAssignment{AssignmentId: uuid.New(), CiId: id, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, AssignmentRole: "engineering", ValidFrom: in.ValidFrom, Revision: 1}
+	e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,deployment_id,valid_from,reason) VALUES($1,$2,$3,$4,$5,$6,coalesce($7,'')) RETURNING recorded_from`, a.AssignmentId, iam.Current(r).TenantID, id, in.ProjectId, in.DeploymentId, in.ValidFrom, in.Reason).Scan(&a.RecordedFrom)
+	if e != nil {
+		return commandResult{}, e
+	}
+	_, e = tx.Exec(r.Context(), `UPDATE cmdb.pending_asset_access SET consumed_at=now() WHERE tenant_id=$1 AND ci_id=$2 AND consumed_at IS NULL`, iam.Current(r).TenantID, id)
+	if e != nil {
+		return commandResult{}, e
+	}
+	_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id)
+	if e != nil {
+		return commandResult{}, e
+	}
+	if e = s.change(r, tx, id, c.Revision+1, "ProjectAssigned", []string{"project_assignments"}); e != nil {
+		return commandResult{}, e
+	}
+	data, _ := json.Marshal(contract.CmdbProjectCIAssignmentResponse{Data: a})
+	return commandResult{ID: id, Body: data, Status: 201}, nil
 }

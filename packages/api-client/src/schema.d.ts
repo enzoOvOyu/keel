@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/cmdb/assets/project-assignments/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Associate selected assets with an authorized project
+         * @description Use the existing project-assignment domain rules. All targets and destination scope are authorized before mutation. Each item supplies its asset revision and returns success or conflict. Consume creator pending access only on successful association; preserve existing temporal associations. Does not transfer tenant ownership.
+         */
+        post: operations["cmdbBulkAssignAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/assets/retire/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire selected assets with per-item revision results
+         * @description Apply the existing retirement domain rules to 1–200 assets. Authorize all items first, lock stable IDs, preserve successes with item-level conflicts, and record the batch idempotently. Retirement does not delete identities or close physical facts.
+         */
+        post: operations["cmdbBulkRetireAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cmdb/revisions/{revisionId}/external-refs": {
         parameters: {
             query?: never;
@@ -3421,6 +3461,86 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CmdbBulkAssignmentCreate: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id?: string;
+            /** Format: date-time */
+            valid_from: string;
+            reason?: string;
+            items: {
+                /** Format: uuid */
+                asset_id: string;
+                revision: number;
+            }[];
+        };
+        CmdbBulkItemResult: {
+            item_id: string;
+            /** @enum {string} */
+            status: "accepted" | "succeeded" | "failed" | "conflict" | "skipped";
+            error_code?: string | null;
+            message?: string | null;
+            conflict_refs?: string[];
+            /** Format: uuid */
+            result_ref?: string | null;
+        };
+        CmdbBulkResult: {
+            /** Format: uuid */
+            batch_id: string;
+            accepted_count: number;
+            succeeded_count: number;
+            failed_count: number;
+            items: components["schemas"]["CmdbBulkItemResult"][];
+            next_cursor?: string | null;
+            has_more: boolean;
+        };
+        CmdbIPAMConflict: {
+            code: string;
+            message: string;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            conflicting_assignment_id?: string;
+            ip_address: string;
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            interface_ci_id?: string;
+            /** Format: uuid */
+            conflicting_interface_ci_id?: string;
+            item_id: string;
+        };
+        CmdbErrorDetails: {
+            field_errors?: {
+                field: string;
+                code: string;
+                message: string;
+            }[];
+            conflict_refs?: string[];
+            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
+            expected_revision?: number;
+            actual_revision?: number;
+            /** Format: uuid */
+            policy_revision?: string;
+            conflict_count?: number;
+            truncated?: boolean;
+        };
+        CmdbErrorEnvelope: {
+            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
+            code: string;
+            message: string;
+            details: components["schemas"]["CmdbErrorDetails"];
+            request_id: string;
+        };
+        CmdbBulkRetirementCreate: {
+            reason: string;
+            items: {
+                /** Format: uuid */
+                asset_id: string;
+                revision: number;
+            }[];
+        };
         CmdbRevisionRef: {
             /** Format: uuid */
             revision_id: string;
@@ -3476,44 +3596,6 @@ export interface components {
             items: components["schemas"]["CmdbExternalRef"][];
             has_more: boolean;
             next_cursor: string | null;
-        };
-        CmdbIPAMConflict: {
-            code: string;
-            message: string;
-            /** Format: uuid */
-            assignment_id?: string;
-            /** Format: uuid */
-            conflicting_assignment_id?: string;
-            ip_address: string;
-            /** Format: uuid */
-            address_domain_id: string;
-            /** Format: uuid */
-            interface_ci_id?: string;
-            /** Format: uuid */
-            conflicting_interface_ci_id?: string;
-            item_id: string;
-        };
-        CmdbErrorDetails: {
-            field_errors?: {
-                field: string;
-                code: string;
-                message: string;
-            }[];
-            conflict_refs?: string[];
-            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
-            expected_revision?: number;
-            actual_revision?: number;
-            /** Format: uuid */
-            policy_revision?: string;
-            conflict_count?: number;
-            truncated?: boolean;
-        };
-        CmdbErrorEnvelope: {
-            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
-            code: string;
-            message: string;
-            details: components["schemas"]["CmdbErrorDetails"];
-            request_id: string;
         };
         CmdbInfrastructureProfile: {
             /** @enum {string} */
@@ -4560,26 +4642,6 @@ export interface components {
                 revision?: number;
                 patch: components["schemas"]["CmdbAssetPatch"];
             }[];
-        };
-        CmdbBulkItemResult: {
-            item_id: string;
-            /** @enum {string} */
-            status: "accepted" | "succeeded" | "failed" | "conflict" | "skipped";
-            error_code?: string | null;
-            message?: string | null;
-            conflict_refs?: string[];
-            /** Format: uuid */
-            result_ref?: string | null;
-        };
-        CmdbBulkResult: {
-            /** Format: uuid */
-            batch_id: string;
-            accepted_count: number;
-            succeeded_count: number;
-            failed_count: number;
-            items: components["schemas"]["CmdbBulkItemResult"][];
-            next_cursor?: string | null;
-            has_more: boolean;
         };
         CmdbLifecycleTransition: {
             reason: string;
@@ -7049,6 +7111,15 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
+        /** @description Unauthenticated */
+        Error401: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CmdbErrorEnvelope"];
+            };
+        };
         /** @description Forbidden */
         Error403: {
             headers: {
@@ -7076,24 +7147,6 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description Unauthenticated */
-        Error401: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["CmdbErrorEnvelope"];
-            };
-        };
-        /** @description Precondition failed */
-        Error412: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["CmdbErrorEnvelope"];
-            };
-        };
         /** @description Domain validation failed */
         Error422: {
             headers: {
@@ -7112,6 +7165,15 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
+        /** @description Precondition failed */
+        Error412: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CmdbErrorEnvelope"];
+            };
+        };
         /** @description 服务错误 / Service error */
         Error: {
             headers: {
@@ -7123,13 +7185,13 @@ export interface components {
         };
     };
     parameters: {
-        Cursor: string;
-        Limit: number;
-        /** @description Correlation/request ID; server generates one if omitted. */
-        XRequestId: string;
         IdempotencyKey: string;
         /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
         CSRF: string;
+        /** @description Correlation/request ID; server generates one if omitted. */
+        XRequestId: string;
+        Cursor: string;
+        Limit: number;
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
         IfMatch: string;
     };
@@ -7139,6 +7201,80 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cmdbBulkAssignAssets: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbBulkAssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Completed batch with explicit per-item results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbBulkResult"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbBulkRetireAssets: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbBulkRetirementCreate"];
+            };
+        };
+        responses: {
+            /** @description Completed batch with explicit per-item results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbBulkResult"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
     cmdbReadRevisionExternalRefs: {
         parameters: {
             query?: {
