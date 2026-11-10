@@ -2966,7 +2966,7 @@ export interface paths {
         put?: never;
         /**
          * cmdbRegisterManualObservationProducer
-         * @description Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+         * @description Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
          */
         post: operations["cmdbRegisterManualObservationProducer"];
         delete?: never;
@@ -3088,6 +3088,60 @@ export interface paths {
          * @description CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component.
          */
         post: operations["cmdbRemoveComponent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/gpus/{gpuId}/mig-resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** cmdbListMIGResources */
+        get: operations["cmdbListMIGResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/gpus/{gpuId}/mig-observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** cmdbListMIGObservations */
+        get: operations["cmdbListMIGObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/gpus/{gpuId}/mig-observations/{observationId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cmdbReviewMIGObservation
+         * @description Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+         */
+        post: operations["cmdbReviewMIGObservation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6285,6 +6339,8 @@ export interface components {
             has_more: boolean;
         };
         CmdbManualProducerCreate: {
+            /** @description Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened. */
+            field_paths?: ("hardware.inventory" | "gpu.mig_hierarchy")[];
             /** Format: uuid */
             project_id: string;
             deployment_id: string | null;
@@ -6392,6 +6448,55 @@ export interface components {
         CmdbInstallationClose: {
             reason: string;
             evidence_ref: string;
+        };
+        CmdbMIGResourceState: {
+            /** @constant */
+            fact_state: "observed";
+            resource: components["schemas"]["CmdbMIGResource"];
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbMIGResourcePage: {
+            items: components["schemas"]["CmdbMIGResourceState"][];
+            next_cursor: string | null;
+            has_more: boolean;
+            generation: string | null;
+            observed_at: string | null;
+            gpu_revision: number;
+        };
+        CmdbMIGObservation: {
+            /** Format: uuid */
+            observation_id: string;
+            status: string;
+            /** @enum {string} */
+            resolution: "pending" | "accepted" | "rejected";
+            assertion: components["schemas"]["CmdbObservationItem"];
+            hierarchy: components["schemas"]["CmdbMIGHierarchyObservation"] | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            review_reason: string | null;
+        };
+        CmdbMIGObservationPage: {
+            items: components["schemas"]["CmdbMIGObservation"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbMIGReviewCreate: {
+            /** @enum {string} */
+            decision: "accept" | "reject";
+            reason: string;
+            evidence_ref: string;
+        };
+        CmdbMIGReviewResponse: {
+            /** Format: uuid */
+            observation_id: string;
+            /** @enum {string} */
+            resolution: "accepted" | "rejected";
+            gpu_revision: number;
         };
     };
     responses: {
@@ -13223,6 +13328,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbComponentInstallationResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListMIGResources: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                valid_at?: string;
+                known_at?: string;
+            };
+            header?: never;
+            path: {
+                gpuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbMIGResourcePage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListMIGObservations: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                gpuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbMIGObservationPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbReviewMIGObservation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                gpuId: string;
+                observationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbMIGReviewCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbMIGReviewResponse"];
                 };
             };
             400: components["responses"]["Error400"];

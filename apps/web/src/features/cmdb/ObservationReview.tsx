@@ -269,13 +269,15 @@ export function ObservationReview({ assetId }: { assetId: string }) {
     </section>
   );
 }
-function RegisterProducer({
+export function RegisterProducer({
   project,
   deployment,
   done,
+  fieldPaths = ["hardware.inventory"],
 }: {
   project: string;
   deployment: string | null;
+  fieldPaths?: ("hardware.inventory" | "gpu.mig_hierarchy")[];
   done: () => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -285,12 +287,15 @@ function RegisterProducer({
     mutationFn: async (v: { collector: string; evidence: string }) =>
       unwrap(
         await api.POST("/cmdb/observation-producers", {
-          params: { header: commandHeaders({ v, project, deployment }) },
+          params: {
+            header: commandHeaders({ v, project, deployment, fieldPaths }),
+          },
           body: {
             project_id: project,
             deployment_id: deployment,
             collector_id: v.collector.trim(),
             approved_evidence_refs: [v.evidence.trim()],
+            field_paths: fieldPaths,
           },
         }),
       ),
@@ -324,7 +329,13 @@ function RegisterProducer({
           placeholder={t("obs.evidencePlaceholder")}
         />
       </Field>
-      <p className="text-xs text-muted-foreground">{t("obs.approval")}</p>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          fieldPaths.includes("gpu.mig_hierarchy")
+            ? "mig.sourceApproval"
+            : "obs.approval",
+        )}
+      </p>
       <ErrorNotice error={mutation.error} />
       <Button disabled={mutation.isPending || !project}>
         {mutation.isPending && <Loader2 className="animate-spin" />}

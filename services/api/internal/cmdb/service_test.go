@@ -876,6 +876,104 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 
 		})
 
+		t.Run("MIGGenerationReconciliation", func(t *testing.T) {
+			migCollector := "manual-mig-review"
+			call(owner, "POST", "/cmdb/observation-producers", map[string]any{"project_id": pr, "deployment_id": nil, "collector_id": migCollector, "approved_evidence_refs": []string{evidence}, "field_paths": []string{"gpu.mig_hierarchy"}}, "mig-producer", 0, 200)
+			resource := func(id uuid.UUID, gi int, ci *int, parent *uuid.UUID, gen string) map[string]any {
+				family := "instance"
+				if ci != nil {
+					family = "compute_instance"
+				}
+				return map[string]any{"resource_ci_id": id, "parent_gpu_ci_id": physical, "parent_gi_ci_id": parent, "entity_family": family, "gi_id": gi, "compute_instance_id": ci, "generation": gen, "profile": "captured-profile", "mig_uuid": nil}
+			}
+			send := func(gen string, complete bool, resources []any, stamp time.Time, key string) string {
+				input := map[string]any{"source_system": "manual", "collector_id": migCollector, "collector_version": "captured-v1", "observed_at": stamp, "source_revision_id": key, "source_sequence": nil, "evidence_ref": evidence, "payload_hash": strings.Repeat("c", 64), "schema_version": "cmdb.observation.v1", "project_id": pr, "deployment_id": nil, "authority_policy_revision": authorityRevision, "items": []any{map[string]any{"item_id": "mig", "ci_id": physical, "field_path": "gpu.mig_hierarchy", "value_state": "VALUE", "fact_state": "observed", "observed_at": stamp, "evidence_ref": evidence, "value": map[string]any{"parent_gpu_ci_id": physical, "generation": gen, "complete_snapshot": complete, "resources": resources}}}}
+				return call(owner, "POST", "/cmdb/observations/bulk", input, key, 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+			}
+			gpuBase := "/cmdb/gpus/" + physical.String()
+			approve := func(obs, key string, status int) {
+				rev := call(owner, "GET", "/cmdb/ci/"+physical.String(), nil, "", 0, 200)["data"].(map[string]any)["revision"]
+				call(owner, "POST", gpuBase+"/mig-observations/"+obs+"/review", map[string]any{"decision": "accept", "reason": "Captured driver hierarchy reviewed", "evidence_ref": evidence}, key, rev, status)
+			}
+			gi0, gi1, ci0, ci1 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+			zero := 0
+			start := time.Now().UTC().Add(-20 * time.Minute)
+			first := []any{resource(gi0, 0, nil, nil, "config-a"), resource(gi1, 1, nil, nil, "config-a"), resource(ci0, 0, &zero, &gi0, "config-a"), resource(ci1, 1, &zero, &gi1, "config-a")}
+			obs := send("config-a", true, first, start, "mig-first")
+			firstRevision := call(owner, "GET", "/cmdb/ci/"+physical.String(), nil, "", 0, 200)["data"].(map[string]any)["revision"]
+			approve(obs, "mig-accept", 200)
+			call(owner, "POST", gpuBase+"/mig-observations/"+obs+"/review", map[string]any{"decision": "accept", "reason": "Captured driver hierarchy reviewed", "evidence_ref": evidence}, "mig-accept", firstRevision, 200)
+
+			page := call(owner, "GET", gpuBase+"/mig-resources", nil, "", 0, 200)
+			if page["generation"] != "config-a" || len(page["items"].([]any)) != 4 {
+				t.Fatal("MIG hierarchy missing")
+			}
+			call(foreign, "GET", gpuBase+"/mig-resources", nil, "", 0, 404)
+			call(foreign, "GET", "/cmdb/ci/"+ci0.String(), nil, "", 0, 404)
+			for _, pair := range []struct{ GI, CI uuid.UUID }{{gi0, ci0}, {gi1, ci1}} {
+				aliases := call(owner, "GET", "/cmdb/ci/"+pair.GI.String()+"/external-refs", nil, "", 0, 200)["items"].([]any)
+				ref := aliases[0].(map[string]any)["external_ref_id"].(string)
+				lookup := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=mig_ci_id&value=0&entity_family=compute_instance&scope_ci_id="+physical.String()+"&generation=config-a&parent_external_ref_id="+ref, nil, "", 0, 200)
+				if lookup["outcome"] != "MATCHED" || lookup["matched_ci"].(map[string]any)["ci_id"] != pair.CI.String() {
+					t.Fatal("CI=0 collided between GI parents")
+				}
+				if lookup["gpu"].(map[string]any)["gpu_ci_id"] != physical.String() || lookup["gpu"].(map[string]any)["host_ci_id"] != host {
+					t.Fatal("MIG lookup lost physical GPU/Host context")
+				}
+
+			}
+			partial := send("config-a", false, first[:1], start.Add(time.Minute), "mig-partial")
+			approve(partial, "mig-partial-review", 200)
+			if len(call(owner, "GET", gpuBase+"/mig-resources", nil, "", 0, 200)["items"].([]any)) != 4 {
+				t.Fatal("partial snapshot removed missing children")
+			}
+			rejected := send("config-incomplete", false, []any{}, start.Add(2*time.Minute), "mig-incomplete")
+			approve(rejected, "mig-incomplete-review", 422)
+			known := time.Now().UTC().Format(time.RFC3339Nano)
+			giNew, ciNew := uuid.New(), uuid.New()
+			next := []any{resource(giNew, 0, nil, nil, "config-b"), resource(ciNew, 0, &zero, &giNew, "config-b")}
+			nextObs := send("config-b", true, next, start.Add(5*time.Minute), "mig-next")
+			approve(nextObs, "mig-next-review", 200)
+			current := call(owner, "GET", gpuBase+"/mig-resources", nil, "", 0, 200)
+			if current["generation"] != "config-b" || len(current["items"].([]any)) != 2 {
+				t.Fatal("generation replacement failed")
+			}
+			past := start.Add(3 * time.Minute).Format(time.RFC3339Nano)
+			if len(call(owner, "GET", gpuBase+"/mig-resources?valid_at="+past+"&known_at="+known, nil, "", 0, 200)["items"].([]any)) != 4 {
+				t.Fatal("MIG history erased")
+			}
+			if len(call(owner, "GET", gpuBase+"/mig-resources?valid_at="+past, nil, "", 0, 200)["items"].([]any)) != 4 {
+				t.Fatal("latest knowledge lost prior MIG interval")
+			}
+			aliasHistory := call(owner, "GET", "/cmdb/ci/"+gi0.String()+"/external-refs", nil, "", 0, 200)["items"].([]any)
+			var historicalParent string
+			for _, v := range aliasHistory {
+				a := v.(map[string]any)
+				if a["recorded_to"] == nil && a["valid_to"] != nil {
+					historicalParent = a["external_ref_id"].(string)
+				}
+			}
+			lookupPast := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=mig_ci_id&value=0&entity_family=compute_instance&scope_ci_id="+physical.String()+"&generation=config-a&parent_external_ref_id="+historicalParent+"&valid_at="+past, nil, "", 0, 200)
+			if lookupPast["outcome"] != "MATCHED" || lookupPast["matched_ci"].(map[string]any)["ci_id"] != ci0.String() {
+				t.Fatal("historical CI alias lost its parent GI reference")
+			}
+			stale := send("config-a", true, first, start.Add(6*time.Minute), "mig-reopen")
+			approve(stale, "mig-reopen-review", 409)
+			ended := send("config-c", true, []any{}, start.Add(7*time.Minute), "mig-empty")
+			approve(ended, "mig-empty-review", 200)
+			empty := call(owner, "GET", gpuBase+"/mig-resources", nil, "", 0, 200)
+			if empty["generation"] != "config-c" || len(empty["items"].([]any)) != 0 {
+				t.Fatal("explicit empty hierarchy must differ from unknown collection")
+			}
+			if _, err := pool.Exec(ctx, `UPDATE cmdb.mig_resource SET generation='tampered' WHERE ci_id=$1`, gi0); err == nil {
+				t.Fatal("mutable MIG identity")
+			}
+			var physicalRows int
+			if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.hardware_component WHERE ci_id=ANY($1)`, []uuid.UUID{gi0, gi1, ci0, ci1}).Scan(&physicalRows); err != nil || physicalRows != 0 {
+				t.Fatal("MIG masquerades as physical hardware")
+			}
+		})
+
 		assetBody["display_name"] = "Second reconciliation Host"
 		host2 := call(owner, "POST", "/cmdb/assets", assetBody, "review-host2", 0, 201)["data"].(map[string]any)["ci_id"].(string)
 		refs2 := []any{identityKey("gpu_uuid", "GPU-"+uuid.New().String(), nil, nil, nil), identityKey("pci_bdf", "0000:41:00.0", host2, "boot1", nil), identityKey("dcgm_entity_id", "0", host2, "engine1", "hostengine-a")}

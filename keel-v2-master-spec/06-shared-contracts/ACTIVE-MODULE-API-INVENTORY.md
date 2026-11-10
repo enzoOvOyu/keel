@@ -305,3 +305,7 @@ Authoritative operations are in `contracts/openapi/cmdb.yaml` and generated Go/T
 - `cmdbListComponentExpectations`, `cmdbListComponentRealizations`, `cmdbCreateComponentRealization`, `cmdbCloseComponentRealization`.
 - `cmdbListPhysicalSlots`, `cmdbCreatePhysicalSlot`, `cmdbListComponentInstallations`, existing `cmdbInstallComponent`, and `cmdbRemoveComponent`.
 - Asset scope and permission context are inherited server-side; writes use asset If-Match, CSRF, idempotency and evidence. Temporal read cursors pin valid/known time. These operations record canonical engineering facts, not Kickoff workflows or hardware execution.
+
+### CMDB MIG hierarchy increment (2026-11-10)
+
+Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, `cmdbReviewMIGObservation`. Reuse existing Observation bulk intake, source registration and identity lookup. Manual registration adds optional explicit `field_paths` without broadening existing grants. MIG review requires physical GPU revision and the original evidence; read models preserve generation, scoped GI/CI identity, observed fact state, provenance and both temporal axes. No scheduler/collector execution API is introduced.

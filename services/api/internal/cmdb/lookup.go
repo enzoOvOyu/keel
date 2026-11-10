@@ -89,7 +89,13 @@ func (s *Service) lookup(w http.ResponseWriter, r *http.Request) error {
 		out.MatchedCi = &out.Candidates[0]
 		out.Candidates = []contract.CmdbCI{}
 		rows.Close()
-		out.Gpu, e = s.gpuIdentity(r, out.MatchedCi.CiId, valid, known)
+		gpuID := out.MatchedCi.CiId
+		if out.MatchedCi.CiType == "mig_resource" {
+			if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT parent_gpu_ci_id FROM cmdb.mig_resource WHERE tenant_id=$1 AND ci_id=$2`, scope.Tenant, gpuID).Scan(&gpuID); e != nil {
+				return e
+			}
+		}
+		out.Gpu, e = s.gpuIdentity(r, gpuID, valid, known)
 		if e == iam.Missing {
 			out.Outcome = "UNRESOLVED"
 			out.MatchedCi = nil

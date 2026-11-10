@@ -1246,6 +1246,114 @@ func (e CmdbLifecycleState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbMIGObservationResolution.
+const (
+	CmdbMIGObservationResolutionAccepted CmdbMIGObservationResolution = "accepted"
+	CmdbMIGObservationResolutionPending  CmdbMIGObservationResolution = "pending"
+	CmdbMIGObservationResolutionRejected CmdbMIGObservationResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGObservationResolution enum.
+func (e CmdbMIGObservationResolution) Valid() bool {
+	switch e {
+	case CmdbMIGObservationResolutionAccepted:
+		return true
+	case CmdbMIGObservationResolutionPending:
+		return true
+	case CmdbMIGObservationResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGResourceEntityFamily.
+const (
+	ComputeInstance CmdbMIGResourceEntityFamily = "compute_instance"
+	Instance        CmdbMIGResourceEntityFamily = "instance"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGResourceEntityFamily enum.
+func (e CmdbMIGResourceEntityFamily) Valid() bool {
+	switch e {
+	case ComputeInstance:
+		return true
+	case Instance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGResourceStateFactState.
+const (
+	CmdbMIGResourceStateFactStateObserved CmdbMIGResourceStateFactState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGResourceStateFactState enum.
+func (e CmdbMIGResourceStateFactState) Valid() bool {
+	switch e {
+	case CmdbMIGResourceStateFactStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGReviewCreateDecision.
+const (
+	Accept CmdbMIGReviewCreateDecision = "accept"
+	Reject CmdbMIGReviewCreateDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGReviewCreateDecision enum.
+func (e CmdbMIGReviewCreateDecision) Valid() bool {
+	switch e {
+	case Accept:
+		return true
+	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGReviewResponseResolution.
+const (
+	CmdbMIGReviewResponseResolutionAccepted CmdbMIGReviewResponseResolution = "accepted"
+	CmdbMIGReviewResponseResolutionRejected CmdbMIGReviewResponseResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGReviewResponseResolution enum.
+func (e CmdbMIGReviewResponseResolution) Valid() bool {
+	switch e {
+	case CmdbMIGReviewResponseResolutionAccepted:
+		return true
+	case CmdbMIGReviewResponseResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbManualProducerCreateFieldPaths.
+const (
+	CmdbManualProducerCreateFieldPathsGpuMigHierarchy   CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
+	CmdbManualProducerCreateFieldPathsHardwareInventory CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+)
+
+// Valid indicates whether the value is a known member of the CmdbManualProducerCreateFieldPaths enum.
+func (e CmdbManualProducerCreateFieldPaths) Valid() bool {
+	switch e {
+	case CmdbManualProducerCreateFieldPathsGpuMigHierarchy:
+		return true
+	case CmdbManualProducerCreateFieldPathsHardwareInventory:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbModelCatalogScope.
 const (
 	CmdbModelCatalogScopeGlobal CmdbModelCatalogScope = "global"
@@ -4418,13 +4526,108 @@ type CmdbLifecycleTransition struct {
 	Reason           string     `json:"reason"`
 }
 
+// CmdbMIGHierarchyObservation defines model for CmdbMIGHierarchyObservation.
+type CmdbMIGHierarchyObservation struct {
+	CompleteSnapshot bool               `json:"complete_snapshot"`
+	Generation       string             `json:"generation"`
+	ParentGpuCiId    openapi_types.UUID `json:"parent_gpu_ci_id"`
+	Resources        []CmdbMIGResource  `json:"resources"`
+}
+
+// CmdbMIGObservation defines model for CmdbMIGObservation.
+type CmdbMIGObservation struct {
+	Assertion     CmdbObservationItem          `json:"assertion"`
+	Hierarchy     *CmdbMIGHierarchyObservation `json:"hierarchy"`
+	ObservationId openapi_types.UUID           `json:"observation_id"`
+	Provenance    CmdbProvenanceRef            `json:"provenance"`
+	Resolution    CmdbMIGObservationResolution `json:"resolution"`
+	ReviewReason  *string                      `json:"review_reason"`
+	Status        string                       `json:"status"`
+}
+
+// CmdbMIGObservationResolution defines model for CmdbMIGObservation.Resolution.
+type CmdbMIGObservationResolution string
+
+// CmdbMIGObservationPage defines model for CmdbMIGObservationPage.
+type CmdbMIGObservationPage struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []CmdbMIGObservation `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// CmdbMIGResource defines model for CmdbMIGResource.
+type CmdbMIGResource struct {
+	ComputeInstanceId *int                        `json:"compute_instance_id"`
+	EntityFamily      CmdbMIGResourceEntityFamily `json:"entity_family"`
+	Generation        string                      `json:"generation"`
+	GiId              int                         `json:"gi_id"`
+	MigUuid           *string                     `json:"mig_uuid"`
+	ParentGiCiId      *openapi_types.UUID         `json:"parent_gi_ci_id"`
+	ParentGpuCiId     openapi_types.UUID          `json:"parent_gpu_ci_id"`
+	Profile           string                      `json:"profile"`
+	ResourceCiId      openapi_types.UUID          `json:"resource_ci_id"`
+}
+
+// CmdbMIGResourceEntityFamily defines model for CmdbMIGResource.EntityFamily.
+type CmdbMIGResourceEntityFamily string
+
+// CmdbMIGResourcePage defines model for CmdbMIGResourcePage.
+type CmdbMIGResourcePage struct {
+	Generation  *string                `json:"generation"`
+	GpuRevision int                    `json:"gpu_revision"`
+	HasMore     bool                   `json:"has_more"`
+	Items       []CmdbMIGResourceState `json:"items"`
+	NextCursor  *string                `json:"next_cursor"`
+	ObservedAt  *time.Time             `json:"observed_at"`
+}
+
+// CmdbMIGResourceState defines model for CmdbMIGResourceState.
+type CmdbMIGResourceState struct {
+	FactState    CmdbMIGResourceStateFactState `json:"fact_state"`
+	Provenance   []CmdbProvenanceRef           `json:"provenance"`
+	RecordedFrom time.Time                     `json:"recorded_from"`
+	RecordedTo   *time.Time                    `json:"recorded_to"`
+	Resource     CmdbMIGResource               `json:"resource"`
+	ValidFrom    time.Time                     `json:"valid_from"`
+	ValidTo      *time.Time                    `json:"valid_to"`
+}
+
+// CmdbMIGResourceStateFactState defines model for CmdbMIGResourceState.FactState.
+type CmdbMIGResourceStateFactState string
+
+// CmdbMIGReviewCreate defines model for CmdbMIGReviewCreate.
+type CmdbMIGReviewCreate struct {
+	Decision    CmdbMIGReviewCreateDecision `json:"decision"`
+	EvidenceRef string                      `json:"evidence_ref"`
+	Reason      string                      `json:"reason"`
+}
+
+// CmdbMIGReviewCreateDecision defines model for CmdbMIGReviewCreate.Decision.
+type CmdbMIGReviewCreateDecision string
+
+// CmdbMIGReviewResponse defines model for CmdbMIGReviewResponse.
+type CmdbMIGReviewResponse struct {
+	GpuRevision   int                             `json:"gpu_revision"`
+	ObservationId openapi_types.UUID              `json:"observation_id"`
+	Resolution    CmdbMIGReviewResponseResolution `json:"resolution"`
+}
+
+// CmdbMIGReviewResponseResolution defines model for CmdbMIGReviewResponse.Resolution.
+type CmdbMIGReviewResponseResolution string
+
 // CmdbManualProducerCreate defines model for CmdbManualProducerCreate.
 type CmdbManualProducerCreate struct {
 	ApprovedEvidenceRefs []string            `json:"approved_evidence_refs"`
 	CollectorId          string              `json:"collector_id"`
 	DeploymentId         *openapi_types.UUID `json:"deployment_id"`
-	ProjectId            openapi_types.UUID  `json:"project_id"`
+
+	// FieldPaths Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened.
+	FieldPaths *[]CmdbManualProducerCreateFieldPaths `json:"field_paths,omitempty"`
+	ProjectId  openapi_types.UUID                    `json:"project_id"`
 }
+
+// CmdbManualProducerCreateFieldPaths defines model for CmdbManualProducerCreate.FieldPaths.
+type CmdbManualProducerCreateFieldPaths string
 
 // CmdbManufacturer defines model for CmdbManufacturer.
 type CmdbManufacturer struct {
@@ -6250,6 +6453,30 @@ type CmdbCreateConnectionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListMIGObservationsParams defines parameters for CmdbListMIGObservations.
+type CmdbListMIGObservationsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReviewMIGObservationParams defines parameters for CmdbReviewMIGObservation.
+type CmdbReviewMIGObservationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbListMIGResourcesParams defines parameters for CmdbListMIGResources.
+type CmdbListMIGResourcesParams struct {
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+}
+
 // CmdbListIdentityConflictsParams defines parameters for CmdbListIdentityConflicts.
 type CmdbListIdentityConflictsParams struct {
 	Cursor  *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -6799,6 +7026,9 @@ type CmdbCloseCIProjectAssignmentJSONRequestBody = CmdbTemporalClose
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
+
+// CmdbReviewMIGObservationJSONRequestBody defines body for CmdbReviewMIGObservation for application/json ContentType.
+type CmdbReviewMIGObservationJSONRequestBody = CmdbMIGReviewCreate
 
 // CmdbDecideIdentityConflictJSONRequestBody defines body for CmdbDecideIdentityConflict for application/json ContentType.
 type CmdbDecideIdentityConflictJSONRequestBody = CmdbIdentityConflictDecision
@@ -8704,6 +8934,34 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
 	CmdbCreateConnection(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListMIGObservations cmdbListMIGObservations
+	//
+	// Corresponds with GET /cmdb/gpus/{gpuId}/mig-observations (the `CmdbListMIGObservations` operationId).
+	CmdbListMIGObservations(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviewMIGObservationWithBody cmdbReviewMIGObservation
+	//
+	// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+	CmdbReviewMIGObservationWithBody(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviewMIGObservation cmdbReviewMIGObservation
+	//
+	// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+	CmdbReviewMIGObservation(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, body CmdbReviewMIGObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbListMIGResources cmdbListMIGResources
+	//
+	// Corresponds with GET /cmdb/gpus/{gpuId}/mig-resources (the `CmdbListMIGResources` operationId).
+	CmdbListMIGResources(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGResourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbListIdentityConflicts 身份冲突列表 / List identity conflicts
 	//
 	// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
@@ -8887,7 +9145,7 @@ type ClientInterface interface {
 
 	// CmdbRegisterManualObservationProducerWithBody cmdbRegisterManualObservationProducer
 	//
-	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -8896,7 +9154,7 @@ type ClientInterface interface {
 
 	// CmdbRegisterManualObservationProducer cmdbRegisterManualObservationProducer
 	//
-	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -9979,6 +10237,74 @@ func (c *Client) CmdbCreateConnection(ctx context.Context, params *CmdbCreateCon
 	return c.Client.Do(req)
 }
 
+// CmdbListMIGObservations cmdbListMIGObservations
+//
+// Corresponds with GET /cmdb/gpus/{gpuId}/mig-observations (the `CmdbListMIGObservations` operationId).
+func (c *Client) CmdbListMIGObservations(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListMIGObservationsRequest(c.Server, gpuId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviewMIGObservationWithBody cmdbReviewMIGObservation
+//
+// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+func (c *Client) CmdbReviewMIGObservationWithBody(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviewMIGObservationRequestWithBody(c.Server, gpuId, observationId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviewMIGObservation cmdbReviewMIGObservation
+//
+// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+func (c *Client) CmdbReviewMIGObservation(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, body CmdbReviewMIGObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviewMIGObservationRequest(c.Server, gpuId, observationId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListMIGResources cmdbListMIGResources
+//
+// Corresponds with GET /cmdb/gpus/{gpuId}/mig-resources (the `CmdbListMIGResources` operationId).
+func (c *Client) CmdbListMIGResources(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGResourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListMIGResourcesRequest(c.Server, gpuId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CmdbListIdentityConflicts 身份冲突列表 / List identity conflicts
 //
 // Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
@@ -10412,7 +10738,7 @@ func (c *Client) CmdbListObservationProducers(ctx context.Context, params *CmdbL
 
 // CmdbRegisterManualObservationProducerWithBody cmdbRegisterManualObservationProducer
 //
-// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 //
 // Takes any type of body and a specified content type.
 //
@@ -10431,7 +10757,7 @@ func (c *Client) CmdbRegisterManualObservationProducerWithBody(ctx context.Conte
 
 // CmdbRegisterManualObservationProducer cmdbRegisterManualObservationProducer
 //
-// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -14194,6 +14520,261 @@ func NewCmdbCreateConnectionRequestWithBody(server string, params *CmdbCreateCon
 			req.Header.Set("X-Request-ID", headerParam2)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewCmdbListMIGObservationsRequest constructs an http.Request for the CmdbListMIGObservations method
+func NewCmdbListMIGObservationsRequest(server string, gpuId openapi_types.UUID, params *CmdbListMIGObservationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "gpuId", gpuId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/gpus/%s/mig-observations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbReviewMIGObservationRequest calls the generic CmdbReviewMIGObservation builder with application/json body
+func NewCmdbReviewMIGObservationRequest(server string, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, body CmdbReviewMIGObservationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbReviewMIGObservationRequestWithBody(server, gpuId, observationId, params, "application/json", bodyReader)
+}
+
+// NewCmdbReviewMIGObservationRequestWithBody constructs an http.Request for the CmdbReviewMIGObservation method, with any body, and a specified content type
+func NewCmdbReviewMIGObservationRequestWithBody(server string, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "gpuId", gpuId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "observationId", observationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/gpus/%s/mig-observations/%s/review", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListMIGResourcesRequest constructs an http.Request for the CmdbListMIGResources method
+func NewCmdbListMIGResourcesRequest(server string, gpuId openapi_types.UUID, params *CmdbListMIGResourcesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "gpuId", gpuId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/gpus/%s/mig-resources", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ValidAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "valid_at", *params.ValidAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.KnownAt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "known_at", *params.KnownAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -18687,6 +19268,38 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/connections (the `CmdbCreateConnection` operationId).
 	CmdbCreateConnectionWithResponse(ctx context.Context, params *CmdbCreateConnectionParams, body CmdbCreateConnectionJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateConnectionResponse, error)
 
+	// CmdbListMIGObservationsWithResponse cmdbListMIGObservations
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/gpus/{gpuId}/mig-observations (the `CmdbListMIGObservations` operationId).
+	CmdbListMIGObservationsWithResponse(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListMIGObservationsResponse, error)
+
+	// CmdbReviewMIGObservationWithBodyWithResponse cmdbReviewMIGObservation
+	//
+	// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+	CmdbReviewMIGObservationWithBodyWithResponse(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviewMIGObservationResponse, error)
+
+	// CmdbReviewMIGObservationWithResponse cmdbReviewMIGObservation
+	//
+	// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+	CmdbReviewMIGObservationWithResponse(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, body CmdbReviewMIGObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviewMIGObservationResponse, error)
+
+	// CmdbListMIGResourcesWithResponse cmdbListMIGResources
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/gpus/{gpuId}/mig-resources (the `CmdbListMIGResources` operationId).
+	CmdbListMIGResourcesWithResponse(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGResourcesParams, reqEditors ...RequestEditorFn) (*CmdbListMIGResourcesResponse, error)
+
 	// CmdbListIdentityConflictsWithResponse 身份冲突列表 / List identity conflicts
 	//
 	// Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
@@ -18892,7 +19505,7 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbRegisterManualObservationProducerWithBodyWithResponse cmdbRegisterManualObservationProducer
 	//
-	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18901,7 +19514,7 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbRegisterManualObservationProducerWithResponse cmdbRegisterManualObservationProducer
 	//
-	// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+	// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -22725,6 +23338,297 @@ func (r CmdbCreateConnectionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbCreateConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListMIGObservationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbMIGObservationPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON200() *CmdbMIGObservationPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListMIGObservationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListMIGObservationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListMIGObservationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListMIGObservationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListMIGObservationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbReviewMIGObservationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbMIGReviewResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON200() *CmdbMIGReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbReviewMIGObservationResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbReviewMIGObservationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbReviewMIGObservationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbReviewMIGObservationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbReviewMIGObservationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListMIGResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbMIGResourcePage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON200() *CmdbMIGResourcePage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListMIGResourcesResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListMIGResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListMIGResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListMIGResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListMIGResourcesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28294,6 +29198,62 @@ func (c *ClientWithResponses) CmdbCreateConnectionWithResponse(ctx context.Conte
 	return ParseCmdbCreateConnectionResponse(rsp)
 }
 
+// CmdbListMIGObservationsWithResponse cmdbListMIGObservations
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/gpus/{gpuId}/mig-observations (the `CmdbListMIGObservations` operationId).
+func (c *ClientWithResponses) CmdbListMIGObservationsWithResponse(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListMIGObservationsResponse, error) {
+	rsp, err := c.CmdbListMIGObservations(ctx, gpuId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListMIGObservationsResponse(rsp)
+}
+
+// CmdbReviewMIGObservationWithBodyWithResponse cmdbReviewMIGObservation
+//
+// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+func (c *ClientWithResponses) CmdbReviewMIGObservationWithBodyWithResponse(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviewMIGObservationResponse, error) {
+	rsp, err := c.CmdbReviewMIGObservationWithBody(ctx, gpuId, observationId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviewMIGObservationResponse(rsp)
+}
+
+// CmdbReviewMIGObservationWithResponse cmdbReviewMIGObservation
+//
+// Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review (the `CmdbReviewMIGObservation` operationId).
+func (c *ClientWithResponses) CmdbReviewMIGObservationWithResponse(ctx context.Context, gpuId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewMIGObservationParams, body CmdbReviewMIGObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviewMIGObservationResponse, error) {
+	rsp, err := c.CmdbReviewMIGObservation(ctx, gpuId, observationId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviewMIGObservationResponse(rsp)
+}
+
+// CmdbListMIGResourcesWithResponse cmdbListMIGResources
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/gpus/{gpuId}/mig-resources (the `CmdbListMIGResources` operationId).
+func (c *ClientWithResponses) CmdbListMIGResourcesWithResponse(ctx context.Context, gpuId openapi_types.UUID, params *CmdbListMIGResourcesParams, reqEditors ...RequestEditorFn) (*CmdbListMIGResourcesResponse, error) {
+	rsp, err := c.CmdbListMIGResources(ctx, gpuId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListMIGResourcesResponse(rsp)
+}
+
 // CmdbListIdentityConflictsWithResponse 身份冲突列表 / List identity conflicts
 //
 // Inventory reconciliation candidates in an authorized physical asset. A candidate is not a canonical CI. Only actionable hardware.inventory VALUE observations with scoped identifiers appear.
@@ -28649,7 +29609,7 @@ func (c *ClientWithResponses) CmdbListObservationProducersWithResponse(ctx conte
 
 // CmdbRegisterManualObservationProducerWithBodyWithResponse cmdbRegisterManualObservationProducer
 //
-// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -28664,7 +29624,7 @@ func (c *ClientWithResponses) CmdbRegisterManualObservationProducerWithBodyWithR
 
 // CmdbRegisterManualObservationProducerWithResponse cmdbRegisterManualObservationProducer
 //
-// Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies.
+// Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -32536,6 +33496,252 @@ func ParseCmdbCreateConnectionResponse(rsp *http.Response) (*CmdbCreateConnectio
 			headers.XRequestID = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListMIGObservationsResponse parses an HTTP response from a CmdbListMIGObservationsWithResponse call
+func ParseCmdbListMIGObservationsResponse(rsp *http.Response) (*CmdbListMIGObservationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListMIGObservationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbMIGObservationPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbReviewMIGObservationResponse parses an HTTP response from a CmdbReviewMIGObservationWithResponse call
+func ParseCmdbReviewMIGObservationResponse(rsp *http.Response) (*CmdbReviewMIGObservationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbReviewMIGObservationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbMIGReviewResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListMIGResourcesResponse parses an HTTP response from a CmdbListMIGResourcesWithResponse call
+func ParseCmdbListMIGResourcesResponse(rsp *http.Response) (*CmdbListMIGResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListMIGResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbMIGResourcePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

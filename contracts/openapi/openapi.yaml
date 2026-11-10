@@ -335,6 +335,12 @@ paths:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1slots
   /cmdb/assets/{assetId}/component-installations/{installationId}/close:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-installations~1{installationId}~1close
+  /cmdb/gpus/{gpuId}/mig-resources:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-resources
+  /cmdb/gpus/{gpuId}/mig-observations:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-observations
+  /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review:
+    $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-observations~1{observationId}~1review
 components:
   securitySchemes:
     sessionCookie:

@@ -3,6 +3,7 @@ package cmdb
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,6 +26,24 @@ func (s *Service) registerManualProducer(w http.ResponseWriter, r *http.Request)
 			return iam.Invalid
 		}
 	}
+	fields := []string{"hardware.inventory"}
+	if in.FieldPaths != nil {
+		if len(*in.FieldPaths) < 1 || len(*in.FieldPaths) > 2 {
+			return iam.Invalid
+		}
+		fields = []string{}
+		for _, field := range *in.FieldPaths {
+			if field != "hardware.inventory" && field != "gpu.mig_hierarchy" {
+				return iam.Invalid
+			}
+			if !slices.Contains(fields, string(field)) {
+				fields = append(fields, string(field))
+			}
+		}
+		if len(fields) == 0 {
+			return iam.Invalid
+		}
+	}
 	auth := func(tx pgx.Tx, _ uuid.UUID) error {
 		return s.Projects.CheckEngineeringScope(r.Context(), tx, iam.Current(r), in.ProjectId, in.DeploymentId, "cmdb.sources.manage", true)
 	}
@@ -34,7 +53,7 @@ func (s *Service) registerManualProducer(w http.ResponseWriter, r *http.Request)
 		}
 		id := uuid.New()
 		var raw []byte
-		e := tx.QueryRow(r.Context(), `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths,approved_evidence_refs) VALUES($1,$2,$3,$4,$5,'manual',$6,ARRAY['hardware.inventory'],$7) RETURNING jsonb_build_object('data',`+producerJSON+`)`, id, iam.Current(r).TenantID, iam.Current(r).UserID, in.ProjectId, in.DeploymentId, strings.TrimSpace(in.CollectorId), in.ApprovedEvidenceRefs).Scan(&raw)
+		e := tx.QueryRow(r.Context(), `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths,approved_evidence_refs) VALUES($1,$2,$3,$4,$5,'manual',$6,$8,$7) RETURNING jsonb_build_object('data',`+producerJSON+`)`, id, iam.Current(r).TenantID, iam.Current(r).UserID, in.ProjectId, in.DeploymentId, strings.TrimSpace(in.CollectorId), in.ApprovedEvidenceRefs, fields).Scan(&raw)
 		return commandResult{ID: id, Status: 200, Body: raw}, e
 	})
 	if e != nil {

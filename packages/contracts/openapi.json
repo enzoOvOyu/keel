@@ -15172,7 +15172,7 @@
             }
           }
         },
-        "description": "Register an immutable manual inventory producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Grants hardware.inventory only; active authority policy still applies."
+        "description": "Register an immutable manual evidence producer for the authenticated actor. Explicit evidence approval and cmdb.sources.manage are required. This operation cannot register or impersonate external adapters. Explicit field_paths selects hardware.inventory and/or gpu.mig_hierarchy; omitted field_paths retains the hardware.inventory default. Existing registrations are never broadened; active authority policy still applies."
       }
     },
     "/cmdb/assets/{assetId}/observations": {
@@ -15848,6 +15848,256 @@
           }
         },
         "description": "CMDB hardware domain command/query. Physical slots are independently evidenced CIs, never automatic Expected expansion. Uses asset If-Match and the current authorized Host. Installation/removal retain bitemporal history; removing a slot association does not delete or retire the component."
+      }
+    },
+    "/cmdb/gpus/{gpuId}/mig-resources": {
+      "get": {
+        "operationId": "cmdbListMIGResources",
+        "tags": [
+          "Hardware"
+        ],
+        "summary": "cmdbListMIGResources",
+        "x-permission-code": "cmdb.assets.read",
+        "parameters": [
+          {
+            "name": "gpuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "valid_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "known_at",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbMIGResourcePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/gpus/{gpuId}/mig-observations": {
+      "get": {
+        "operationId": "cmdbListMIGObservations",
+        "tags": [
+          "Hardware"
+        ],
+        "summary": "cmdbListMIGObservations",
+        "x-permission-code": "cmdb.assets.read",
+        "parameters": [
+          {
+            "name": "gpuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbMIGObservationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/gpus/{gpuId}/mig-observations/{observationId}/review": {
+      "post": {
+        "operationId": "cmdbReviewMIGObservation",
+        "tags": [
+          "Hardware"
+        ],
+        "summary": "cmdbReviewMIGObservation",
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "gpuId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "observationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbMIGReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbMIGReviewCreate"
+              }
+            }
+          }
+        },
+        "description": "Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current."
       }
     }
   },
@@ -30817,6 +31067,20 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "field_paths": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "hardware.inventory",
+                "gpu.mig_hierarchy"
+              ]
+            },
+            "description": "Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened."
+          },
           "project_id": {
             "type": "string",
             "format": "uuid"
@@ -31341,6 +31605,262 @@
         "required": [
           "reason",
           "evidence_ref"
+        ]
+      },
+      "CmdbMIGResourceState": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fact_state": {
+            "type": "string",
+            "const": "observed"
+          },
+          "resource": {
+            "$ref": "#/components/schemas/CmdbMIGResource"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "fact_state",
+          "resource",
+          "valid_from",
+          "valid_to",
+          "recorded_from",
+          "recorded_to",
+          "provenance"
+        ]
+      },
+      "CmdbMIGResourcePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbMIGResourceState"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gpu_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more",
+          "generation",
+          "observed_at",
+          "gpu_revision"
+        ]
+      },
+      "CmdbMIGObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ]
+          },
+          "assertion": {
+            "$ref": "#/components/schemas/CmdbObservationItem"
+          },
+          "hierarchy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbMIGHierarchyObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CmdbProvenanceRef"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "observation_id",
+          "status",
+          "resolution",
+          "assertion",
+          "hierarchy",
+          "provenance",
+          "review_reason"
+        ]
+      },
+      "CmdbMIGObservationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbMIGObservation"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbMIGReviewCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "evidence_ref"
+        ]
+      },
+      "CmdbMIGReviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "gpu_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "observation_id",
+          "resolution",
+          "gpu_revision"
         ]
       }
     },

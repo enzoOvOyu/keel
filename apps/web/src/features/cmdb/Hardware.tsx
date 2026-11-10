@@ -1,3 +1,4 @@
+import { MIGHierarchy } from "./MIGHierarchy";
 import { Installations } from "./Installations";
 import { ComponentExpectations } from "./ComponentExpectations";
 import "./hardware-i18n";
@@ -29,6 +30,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const [cursor, setCursor] = useState<string>();
+  const [gpu, setGPU] = useState<{ id: string; name: string }>();
   const query = useQuery({
     queryKey: ["cmdb", ...scope, "hardware", assetId, cursor],
     retry: false,
@@ -111,6 +113,25 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
               ),
             },
             {
+              id: "mig",
+              header: t("mig.open"),
+              cell: ({ row }) =>
+                row.original.component_type === "gpu" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setGPU({
+                        id: row.original.ci_id,
+                        name: row.original.display_name,
+                      })
+                    }
+                  >
+                    {t("mig.open")}
+                  </Button>
+                ) : null,
+            },
+            {
               id: "identity",
               header: t("cm.identity"),
               cell: ({ row }) => <CopyValue value={row.original.ci_id} />,
@@ -139,6 +160,14 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
           </Button>
         )}
       </div>
+      {gpu && (
+        <MIGHierarchy
+          key={gpu.id}
+          gpuId={gpu.id}
+          name={gpu.name}
+          onClose={() => setGPU(undefined)}
+        />
+      )}
       <Installations assetId={assetId} />
       <ObservationReview assetId={assetId} />
     </section>

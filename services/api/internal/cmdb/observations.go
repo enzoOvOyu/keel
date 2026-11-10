@@ -57,6 +57,17 @@ func (s *Service) authorizeObservation(r *http.Request, tx pgx.Tx, in contract.C
 		if e = s.observationCIInScope(r, tx, in, target); e != nil {
 			return p, e
 		}
+		if item.FieldPath == "gpu.mig_hierarchy" && item.ValueState == "VALUE" {
+			raw, _ := json.Marshal(item.Value)
+			var hierarchy contract.CmdbMIGHierarchyObservation
+			if json.Unmarshal(raw, &hierarchy) != nil || hierarchy.ParentGpuCiId != item.CiId {
+				return p, iam.Invalid
+			}
+			if err := validateMIG(hierarchy); err != nil {
+				return p, err
+			}
+			continue
+		}
 		// All explicit CI references in typed values must remain in the producer's scope.
 		var visit func(any) error
 		visit = func(v any) error {

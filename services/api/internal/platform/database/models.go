@@ -312,6 +312,61 @@ type CmdbManufacturer struct {
 	Website        pgtype.Text
 }
 
+type CmdbMigConfigurationPeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	GpuID        uuid.UUID
+	Generation   string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+}
+
+type CmdbMigGeneration struct {
+	TenantID   uuid.UUID
+	GpuID      uuid.UUID
+	Generation string
+}
+
+type CmdbMigResource struct {
+	TenantID          uuid.UUID
+	CiID              uuid.UUID
+	ParentGpuCiID     uuid.UUID
+	ParentGiCiID      pgtype.UUID
+	EntityFamily      string
+	GiID              int32
+	ComputeInstanceID pgtype.Int4
+	Generation        string
+	Profile           string
+	MigUuid           pgtype.Text
+}
+
+type CmdbMigResourcePeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	CiID         uuid.UUID
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
+}
+
+type CmdbMigReview struct {
+	ObservationID uuid.UUID
+	TenantID      uuid.UUID
+	GpuID         uuid.UUID
+	Generation    pgtype.Text
+	Decision      string
+	Reason        string
+	EvidenceRef   string
+	ActorID       uuid.UUID
+	ObservedAt    pgtype.Timestamptz
+	RecordedAt    pgtype.Timestamptz
+	GpuRevision   int64
+}
+
 type CmdbModelBinding struct {
 	BindingID       uuid.UUID
 	TenantID        uuid.UUID

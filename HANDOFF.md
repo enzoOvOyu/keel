@@ -376,3 +376,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 准确边界：本次是硬件能力包的联合增量，仍不表示完整 CMDB 或 GPU 专项完成。MIG/GI/CI 代际实体调解、PCIe/NVLink/HCA/IB 专业关系、跨 Host 转移、消费者固定 Revision 等仍待后续；不虚构采集器或外部硬件行为。当前安装命令只记录有来源的 observed 事实，不绕过 verified 权威流程。
 - 验证结果：空库 goose 1–18 与集中 CMDB 集成通过；Go 客户端/HTTP 契约编译测试、vet、前端 TS/生产构建、目标 ESLint、生成漂移检查通过。浏览器完整链路通过；视觉检查后修正长组件名称/证据列的换行。保留既有 bundle 体积提示，不为此引入新框架或无关重构。
 - 已部署至 keel-v2-dev：开发库 goose 18、后端 healthy，readiness database/logs/secrets/storage 均 available，前端继续 0.0.0.0:5174。未将浏览器夹具写入开发业务库，未修改用户原有文档变更。
+
+### 2026-11-10 — MIG 代际身份、观察审核与历史前后端闭环
+
+- 主计划 P3/P4、GPU 专项 P0/P1 的联合增量；两套编号仍分别使用，不表示 GPU 路线全部完成。复用 `gpu.mig_hierarchy` Observation、现有字段权威和人工来源登记；可显式批准 MIG field_paths，原有注册保持原权限，未启用外部 AI/DCGM/NVML 采集器。
+- Schema 19：typed MIG generation/configuration period/resource/resource period/review。物理 GPU 与 GI/CI 动态 CI 分离；同一 GPU/代际/GI 内 CI 编号唯一，两个 GI 的 CI=0 不冲突；数据库约束 parent family/GPU/epoch、配置/父 GI 的时态覆盖、不可变身份/Profile，禁止重新打开旧代际。动态实例不计入物理组件数量。
+- 首次/新代际必须完整快照；同代际部分快照不删除未出现的实例；完整切换关闭旧资源/别名，复制历史时同步重映射 CI→GI alias。较旧/同时间快照不能回退当前事实；UNKNOWN 留证据、不清空层级。人工审核确认层级事实仍为 observed，不伪造硬件 verified。
+- 复用根资产→GPU 锁序、项目授权、幂等；资源/GI/CI/别名分批 COPY，历史关闭、事件及 Outbox 集合写入。审核理由/证据/回执同事务。MIG lookup 保持动态 matched_ci，并返回其物理 GPU、Host 和型号上下文。
+- 前端在实际 GPU 行展开 MIG 详情，提供 GI/CI 当前与双时态历史、采集来源批准、结构化 GI/CI 快照录入、候选预览及采纳/拒绝。无需手填内部 UUID；按同代际真实身份复用，Profile/UUID 未采集则不推断。中英双语、分页、错误恢复、禁用权限、加载/未知/显式空状态；复用共享组件，没有独立审批产品。
+- 关键集成覆盖两个 GI 下 CI=0、父级 lookup、部分快照保留、完整换代新 CI、旧代际拒绝、历史/历史别名父引用还原、跨租户、幂等重放、空层级与物理计数隔离。真实浏览器走通登记来源→两 GI/CI 录入→审核→新代际→当前/历史切换；桌面与 390px 视觉检查、无页面横向溢出通过。
+- 剩余：PCIe/NVLink/NVSwitch/HCA/IB 专业关系、跨 Host 转移、实际 DCGM/NVML/调度器适配与 allocation 投影、固定 Revision/三消费者闭环仍未完成；本次不虚构硬件行为或运行时分配，也不宣称硬件包/整个 CMDB 已完成。下一步按既定硬件包补齐专业关系，再进入连接/位置/IPAM。
+- 验证：空库 goose 1–19 + 集中 CMDB 集成通过；Go 客户端/HTTP 契约编译测试、vet、生成漂移检查、前端 TS/生产构建和目标 ESLint 通过。仅针对新链路开展浏览器验收，保留已有 bundle 体积提示，没有重跑登录等无关流程。后续契约说明同步后重新生成产物。
+- 已部署 keel-v2-dev / schema 19；后端 healthy，readiness database/logs/secrets/storage 全部 available；前端继续 0.0.0.0:5174。隔离浏览器 API/Vite、测试库和测试会话文件已清理，未向开发业务库写入示例 GPU/MIG 数据。用户已有未提交文件与文档变更保持原样，仅提交本次新增规范段落。

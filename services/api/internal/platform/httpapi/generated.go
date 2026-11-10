@@ -1264,6 +1264,114 @@ func (e CmdbLifecycleState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbMIGObservationResolution.
+const (
+	CmdbMIGObservationResolutionAccepted CmdbMIGObservationResolution = "accepted"
+	CmdbMIGObservationResolutionPending  CmdbMIGObservationResolution = "pending"
+	CmdbMIGObservationResolutionRejected CmdbMIGObservationResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGObservationResolution enum.
+func (e CmdbMIGObservationResolution) Valid() bool {
+	switch e {
+	case CmdbMIGObservationResolutionAccepted:
+		return true
+	case CmdbMIGObservationResolutionPending:
+		return true
+	case CmdbMIGObservationResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGResourceEntityFamily.
+const (
+	ComputeInstance CmdbMIGResourceEntityFamily = "compute_instance"
+	Instance        CmdbMIGResourceEntityFamily = "instance"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGResourceEntityFamily enum.
+func (e CmdbMIGResourceEntityFamily) Valid() bool {
+	switch e {
+	case ComputeInstance:
+		return true
+	case Instance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGResourceStateFactState.
+const (
+	CmdbMIGResourceStateFactStateObserved CmdbMIGResourceStateFactState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGResourceStateFactState enum.
+func (e CmdbMIGResourceStateFactState) Valid() bool {
+	switch e {
+	case CmdbMIGResourceStateFactStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGReviewCreateDecision.
+const (
+	Accept CmdbMIGReviewCreateDecision = "accept"
+	Reject CmdbMIGReviewCreateDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGReviewCreateDecision enum.
+func (e CmdbMIGReviewCreateDecision) Valid() bool {
+	switch e {
+	case Accept:
+		return true
+	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbMIGReviewResponseResolution.
+const (
+	CmdbMIGReviewResponseResolutionAccepted CmdbMIGReviewResponseResolution = "accepted"
+	CmdbMIGReviewResponseResolutionRejected CmdbMIGReviewResponseResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbMIGReviewResponseResolution enum.
+func (e CmdbMIGReviewResponseResolution) Valid() bool {
+	switch e {
+	case CmdbMIGReviewResponseResolutionAccepted:
+		return true
+	case CmdbMIGReviewResponseResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbManualProducerCreateFieldPaths.
+const (
+	CmdbManualProducerCreateFieldPathsGpuMigHierarchy   CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
+	CmdbManualProducerCreateFieldPathsHardwareInventory CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+)
+
+// Valid indicates whether the value is a known member of the CmdbManualProducerCreateFieldPaths enum.
+func (e CmdbManualProducerCreateFieldPaths) Valid() bool {
+	switch e {
+	case CmdbManualProducerCreateFieldPathsGpuMigHierarchy:
+		return true
+	case CmdbManualProducerCreateFieldPathsHardwareInventory:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbModelCatalogScope.
 const (
 	CmdbModelCatalogScopeGlobal CmdbModelCatalogScope = "global"
@@ -4972,13 +5080,108 @@ type CmdbLifecycleTransition struct {
 	Reason           string     `json:"reason"`
 }
 
+// CmdbMIGHierarchyObservation defines model for CmdbMIGHierarchyObservation.
+type CmdbMIGHierarchyObservation struct {
+	CompleteSnapshot bool               `json:"complete_snapshot"`
+	Generation       string             `json:"generation"`
+	ParentGpuCiId    openapi_types.UUID `json:"parent_gpu_ci_id"`
+	Resources        []CmdbMIGResource  `json:"resources"`
+}
+
+// CmdbMIGObservation defines model for CmdbMIGObservation.
+type CmdbMIGObservation struct {
+	Assertion     CmdbObservationItem          `json:"assertion"`
+	Hierarchy     *CmdbMIGHierarchyObservation `json:"hierarchy"`
+	ObservationId openapi_types.UUID           `json:"observation_id"`
+	Provenance    CmdbProvenanceRef            `json:"provenance"`
+	Resolution    CmdbMIGObservationResolution `json:"resolution"`
+	ReviewReason  *string                      `json:"review_reason"`
+	Status        string                       `json:"status"`
+}
+
+// CmdbMIGObservationResolution defines model for CmdbMIGObservation.Resolution.
+type CmdbMIGObservationResolution string
+
+// CmdbMIGObservationPage defines model for CmdbMIGObservationPage.
+type CmdbMIGObservationPage struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []CmdbMIGObservation `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// CmdbMIGResource defines model for CmdbMIGResource.
+type CmdbMIGResource struct {
+	ComputeInstanceId *int                        `json:"compute_instance_id"`
+	EntityFamily      CmdbMIGResourceEntityFamily `json:"entity_family"`
+	Generation        string                      `json:"generation"`
+	GiId              int                         `json:"gi_id"`
+	MigUuid           *string                     `json:"mig_uuid"`
+	ParentGiCiId      *openapi_types.UUID         `json:"parent_gi_ci_id"`
+	ParentGpuCiId     openapi_types.UUID          `json:"parent_gpu_ci_id"`
+	Profile           string                      `json:"profile"`
+	ResourceCiId      openapi_types.UUID          `json:"resource_ci_id"`
+}
+
+// CmdbMIGResourceEntityFamily defines model for CmdbMIGResource.EntityFamily.
+type CmdbMIGResourceEntityFamily string
+
+// CmdbMIGResourcePage defines model for CmdbMIGResourcePage.
+type CmdbMIGResourcePage struct {
+	Generation  *string                `json:"generation"`
+	GpuRevision int                    `json:"gpu_revision"`
+	HasMore     bool                   `json:"has_more"`
+	Items       []CmdbMIGResourceState `json:"items"`
+	NextCursor  *string                `json:"next_cursor"`
+	ObservedAt  *time.Time             `json:"observed_at"`
+}
+
+// CmdbMIGResourceState defines model for CmdbMIGResourceState.
+type CmdbMIGResourceState struct {
+	FactState    CmdbMIGResourceStateFactState `json:"fact_state"`
+	Provenance   []CmdbProvenanceRef           `json:"provenance"`
+	RecordedFrom time.Time                     `json:"recorded_from"`
+	RecordedTo   *time.Time                    `json:"recorded_to"`
+	Resource     CmdbMIGResource               `json:"resource"`
+	ValidFrom    time.Time                     `json:"valid_from"`
+	ValidTo      *time.Time                    `json:"valid_to"`
+}
+
+// CmdbMIGResourceStateFactState defines model for CmdbMIGResourceState.FactState.
+type CmdbMIGResourceStateFactState string
+
+// CmdbMIGReviewCreate defines model for CmdbMIGReviewCreate.
+type CmdbMIGReviewCreate struct {
+	Decision    CmdbMIGReviewCreateDecision `json:"decision"`
+	EvidenceRef string                      `json:"evidence_ref"`
+	Reason      string                      `json:"reason"`
+}
+
+// CmdbMIGReviewCreateDecision defines model for CmdbMIGReviewCreate.Decision.
+type CmdbMIGReviewCreateDecision string
+
+// CmdbMIGReviewResponse defines model for CmdbMIGReviewResponse.
+type CmdbMIGReviewResponse struct {
+	GpuRevision   int                             `json:"gpu_revision"`
+	ObservationId openapi_types.UUID              `json:"observation_id"`
+	Resolution    CmdbMIGReviewResponseResolution `json:"resolution"`
+}
+
+// CmdbMIGReviewResponseResolution defines model for CmdbMIGReviewResponse.Resolution.
+type CmdbMIGReviewResponseResolution string
+
 // CmdbManualProducerCreate defines model for CmdbManualProducerCreate.
 type CmdbManualProducerCreate struct {
 	ApprovedEvidenceRefs []string            `json:"approved_evidence_refs"`
 	CollectorId          string              `json:"collector_id"`
 	DeploymentId         *openapi_types.UUID `json:"deployment_id"`
-	ProjectId            openapi_types.UUID  `json:"project_id"`
+
+	// FieldPaths Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened.
+	FieldPaths *[]CmdbManualProducerCreateFieldPaths `json:"field_paths,omitempty"`
+	ProjectId  openapi_types.UUID                    `json:"project_id"`
 }
+
+// CmdbManualProducerCreateFieldPaths defines model for CmdbManualProducerCreate.FieldPaths.
+type CmdbManualProducerCreateFieldPaths string
 
 // CmdbManufacturer defines model for CmdbManufacturer.
 type CmdbManufacturer struct {
@@ -7827,6 +8030,30 @@ type CmdbCreateConnectionParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListMIGObservationsParams defines parameters for CmdbListMIGObservations.
+type CmdbListMIGObservationsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReviewMIGObservationParams defines parameters for CmdbReviewMIGObservation.
+type CmdbReviewMIGObservationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// CmdbListMIGResourcesParams defines parameters for CmdbListMIGResources.
+type CmdbListMIGResourcesParams struct {
+	Cursor  *string    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit   *int       `form:"limit,omitempty" json:"limit,omitempty"`
+	ValidAt *time.Time `form:"valid_at,omitempty" json:"valid_at,omitempty"`
+	KnownAt *time.Time `form:"known_at,omitempty" json:"known_at,omitempty"`
+}
+
 // CmdbListIdentityConflictsParams defines parameters for CmdbListIdentityConflicts.
 type CmdbListIdentityConflictsParams struct {
 	Cursor  *Cursor                                `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -8625,6 +8852,9 @@ type CmdbCloseCIProjectAssignmentJSONRequestBody = CmdbTemporalClose
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
+
+// CmdbReviewMIGObservationJSONRequestBody defines body for CmdbReviewMIGObservation for application/json ContentType.
+type CmdbReviewMIGObservationJSONRequestBody = CmdbMIGReviewCreate
 
 // CmdbDecideIdentityConflictJSONRequestBody defines body for CmdbDecideIdentityConflict for application/json ContentType.
 type CmdbDecideIdentityConflictJSONRequestBody = CmdbIdentityConflictDecision
@@ -10509,6 +10739,15 @@ type ServerInterface interface {
 	// CmdbCreateConnection 创建连接 / Create connection
 	// (POST /cmdb/connections)
 	CmdbCreateConnection(w http.ResponseWriter, r *http.Request, params CmdbCreateConnectionParams)
+	// CmdbListMIGObservations cmdbListMIGObservations
+	// (GET /cmdb/gpus/{gpuId}/mig-observations)
+	CmdbListMIGObservations(w http.ResponseWriter, r *http.Request, gpuId openapi_types.UUID, params CmdbListMIGObservationsParams)
+	// CmdbReviewMIGObservation cmdbReviewMIGObservation
+	// (POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review)
+	CmdbReviewMIGObservation(w http.ResponseWriter, r *http.Request, gpuId openapi_types.UUID, observationId openapi_types.UUID, params CmdbReviewMIGObservationParams)
+	// CmdbListMIGResources cmdbListMIGResources
+	// (GET /cmdb/gpus/{gpuId}/mig-resources)
+	CmdbListMIGResources(w http.ResponseWriter, r *http.Request, gpuId openapi_types.UUID, params CmdbListMIGResourcesParams)
 	// CmdbListIdentityConflicts 身份冲突列表 / List identity conflicts
 	// (GET /cmdb/identity/conflicts)
 	CmdbListIdentityConflicts(w http.ResponseWriter, r *http.Request, params CmdbListIdentityConflictsParams)
@@ -17779,6 +18018,251 @@ func (siw *ServerInterfaceWrapper) CmdbCreateConnection(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListMIGObservations operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListMIGObservations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "gpuId" -------------
+	var gpuId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "gpuId", r.PathValue("gpuId"), &gpuId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gpuId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListMIGObservationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListMIGObservations(w, r, gpuId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbReviewMIGObservation operation middleware
+func (siw *ServerInterfaceWrapper) CmdbReviewMIGObservation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "gpuId" -------------
+	var gpuId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "gpuId", r.PathValue("gpuId"), &gpuId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gpuId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "observationId" -------------
+	var observationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "observationId", r.PathValue("observationId"), &observationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "observationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbReviewMIGObservationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbReviewMIGObservation(w, r, gpuId, observationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbListMIGResources operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListMIGResources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "gpuId" -------------
+	var gpuId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "gpuId", r.PathValue("gpuId"), &gpuId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "gpuId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListMIGResourcesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "valid_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "valid_at", r.URL.Query(), &params.ValidAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "valid_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "valid_at", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "known_at" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "known_at", r.URL.Query(), &params.KnownAt, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "known_at"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "known_at", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListMIGResources(w, r, gpuId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbListIdentityConflicts operation middleware
 func (siw *ServerInterfaceWrapper) CmdbListIdentityConflicts(w http.ResponseWriter, r *http.Request) {
 
@@ -24356,6 +24840,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/relationships", wrapper.CmdbGetCIRelationshipsAsOf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbListConnections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbCreateConnection)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-observations", wrapper.CmdbListMIGObservations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-observations/{observationId}/review", wrapper.CmdbReviewMIGObservation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/gpus/{gpuId}/mig-resources", wrapper.CmdbListMIGResources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/identity/conflicts", wrapper.CmdbListIdentityConflicts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/identity/conflicts/{conflictId}/decision", wrapper.CmdbDecideIdentityConflict)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/identity/lookup", wrapper.CmdbLookupIdentity)

@@ -23,6 +23,9 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/gpus/{gpuId}/mig-resources":                                       s.migResources,
+		"GET /cmdb/gpus/{gpuId}/mig-observations":                                    s.migObservations,
+		"POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review":            s.reviewMIG,
 		"GET /cmdb/assets/{assetId}/slots":                                           s.physicalSlots,
 		"POST /cmdb/assets/{assetId}/slots":                                          s.createPhysicalSlot,
 		"GET /cmdb/assets/{assetId}/component-installations":                         s.installations,
@@ -138,13 +141,15 @@ const directVisibleCI = `(EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa,
  AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND a.recorded_to IS NULL))))`
 
 // 组件不复制项目归属；访问由当前有效物理 Host 的授权派生。
-const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
+const visibleHardwareCI = `((NOT EXISTS(SELECT 1 FROM cmdb.hardware_component hc WHERE hc.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.ci_id=c.ci_id) AND NOT EXISTS(SELECT 1 FROM cmdb.mig_resource mr WHERE mr.ci_id=c.ci_id) AND ` + directVisibleCI + `) OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period hp
  JOIN cmdb.ci host ON host.tenant_id=hp.tenant_id AND host.ci_id=hp.root_asset_id
  WHERE hp.tenant_id=c.tenant_id AND hp.ci_id=c.ci_id AND hp.recorded_to IS NULL
  AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now()
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=host.ci_id AND ` + directVisibleCI + `)))`
 
-const visibleCI = `(` + visibleHardwareCI + ` OR EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.tenant_id=c.tenant_id AND hs.ci_id=c.ci_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hs.root_asset_id AND ` + directVisibleCI + `)))`
+const visiblePhysicalCI = `(` + visibleHardwareCI + ` OR EXISTS(SELECT 1 FROM cmdb.hardware_slot hs WHERE hs.tenant_id=c.tenant_id AND hs.ci_id=c.ci_id AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hs.root_asset_id AND ` + directVisibleCI + `)))`
+
+const visibleCI = `(` + visiblePhysicalCI + ` OR EXISTS(SELECT 1 FROM cmdb.mig_resource mr JOIN cmdb.hardware_component_period hp ON hp.tenant_id=mr.tenant_id AND hp.ci_id=mr.parent_gpu_ci_id WHERE mr.tenant_id=c.tenant_id AND mr.ci_id=c.ci_id AND hp.recorded_to IS NULL AND tstzrange(hp.valid_from,hp.valid_to,'[)') @> now() AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=hp.root_asset_id AND ` + directVisibleCI + `)))`
 
 func (s *Service) authorize(r *http.Request, db database.DBTX, id uuid.UUID, permission string) (accessScope, error) {
 	scope, e := s.scope(r, permission)
