@@ -675,7 +675,14 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		batch := func(proposed uuid.UUID, stamp time.Time, refs []any, source string) map[string]any {
 			return map[string]any{"source_system": "manual", "collector_id": collector, "collector_version": "test1", "observed_at": stamp, "source_revision_id": source, "source_sequence": nil, "evidence_ref": evidence, "payload_hash": strings.Repeat("b", 64), "schema_version": "cmdb.observation.v1", "project_id": pr, "deployment_id": nil, "authority_policy_revision": authorityRevision, "items": []any{map[string]any{"item_id": "gpu", "ci_id": proposed, "field_path": "hardware.inventory", "value_state": "VALUE", "fact_state": "observed", "observed_at": stamp, "evidence_ref": evidence, "value": map[string]any{"component_type": "gpu", "parent_ci_id": host, "model_revision_id": nil, "slot_id": nil, "external_refs": refs}}}}
 		}
+		gpuModel := call(owner, "POST", "/cmdb/models", map[string]any{"manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": "gpu", "model_name": "Reviewed GPU", "catalog_scope": "tenant"}, "review-gpu-model", 0, 201)["data"].(map[string]any)["model_id"].(string)
+		gpuVariant := call(owner, "POST", "/cmdb/models/"+gpuModel+"/variants", map[string]any{"name": "SXM", "entity_scope": "gpu_component"}, "review-gpu-variant", 0, 201)["data"].(map[string]any)["variant_id"]
+		gpuRevision := call(owner, "POST", "/cmdb/models/"+gpuModel+"/revisions", map[string]any{"revision_label": "R1", "variant_id": gpuVariant, "specification": map[string]any{"gpu_form_factor": "sxm"}, "source_evidence": []any{map[string]any{"field_path": "specification.gpu_form_factor", "source_url": evidence, "source_title": "Reviewed GPU specification", "source_revision": "R1", "applicable_variant_id": gpuVariant, "captured_at": now, "review_state": "approved"}}}, "review-gpu-revision", 0, 201)["data"].(map[string]any)["model_revision_id"].(string)
+		gpuRevisionPath := "/cmdb/models/" + gpuModel + "/revisions/" + gpuRevision
+		call(owner, "GET", gpuRevisionPath, nil, "", 0, 200)
+		call(owner, "POST", gpuRevisionPath+"/transitions", publish, "review-gpu-publish", lastETag, 200)
 		first := batch(physical, at, refs, "review1")
+		first["items"].([]any)[0].(map[string]any)["value"].(map[string]any)["model_revision_id"] = gpuRevision
 		obs := call(owner, "POST", "/cmdb/observations/bulk", first, "review-observation", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
 		pending := call(owner, "GET", "/cmdb/assets/"+host+"/observations", nil, "", 0, 200)["items"].([]any)
 		if len(pending) != 1 || pending[0].(map[string]any)["resolution"] != "pending" {
@@ -699,6 +706,9 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		if lookup["outcome"] != "MATCHED" || lookup["gpu"].(map[string]any)["host_ci_id"] != host {
 			t.Fatal("GPU Host lookup")
 		}
+		if lookup["gpu"].(map[string]any)["model_revision_id"] != gpuRevision {
+			t.Fatal("reviewed GPU lost its exact published model revision")
+		}
 		before := time.Now().UTC()
 		refs[2] = identityKey("dcgm_entity_id", "0", host, "engine2", "hostengine-b")
 		second := call(owner, "POST", "/cmdb/observations/bulk", batch(uuid.New(), at.Add(20*time.Minute), refs, "review2"), "review-observation2", 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
@@ -709,6 +719,9 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		lookup = call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value="+gpuUUID, nil, "", 0, 200)
 		if lookup["matched_ci"].(map[string]any)["ci_id"] != physical.String() {
 			t.Fatal("restart changed GPU identity")
+		}
+		if lookup["gpu"].(map[string]any)["model_revision_id"] != gpuRevision {
+			t.Fatal("unknown model in later observation erased the reviewed model revision")
 		}
 		var oldCurrent int
 		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.external_ref WHERE ci_id=$1 AND identifier_type='dcgm_entity_id' AND generation='engine1' AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, physical).Scan(&oldCurrent); e != nil {

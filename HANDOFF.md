@@ -358,3 +358,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 空库 CMDB 集成通过，新增事实状态过滤、非法状态和跨租户断言。真实浏览器通过总览→设备关系→事实过滤→历史获知时间→刷新恢复→资产 360→折叠菜单型号目录→移动导航，总览 390px 无页面溢出，桌面视觉核对通过；原资产/型号绑定浏览器用例两项回归通过。测试数据通过真实 CMDB API 建立。
 - 已部署 keel-v2-dev，前端继续 5174，后端 readiness 检查通过。用户已有文档改动保留；仅提交本次 UX 规范追加段落。此切片是主计划 P4 的增量，不代表主计划 P3/P4 或 GPU 路线全部完成。
 - 下一领域切片为 Expected→实际 Component 的显式 realization；当前契约已有读取对象，但缺少独立关联/解除命令与资产级 Expected 对账入口，需先补齐既有 OpenAPI，再实现数量/型号/父级/时态约束及 UI。槽位安装、MIG、IPAM、固定 Revision/消费者仍按既定后续顺序，不列为本次完成项。
+
+### 2026-11-10 — 收敛交付粒度与硬件型号审核修复
+
+- 根据用户反馈，后续以四个较大业务验收包推进：①硬件组成（Expected 对账/realization、槽位安装替换历史、嵌套组件及 GPU/MIG 身份）；②连接与位置（接口端口、线缆、机柜/供电、IPAM 提交与恢复）；③共享事实（固定 Revision、三消费者投影、Observation/Outbox 一致性）；④整体交付（五页面完整交互、搜索/批量/历史、代表性工程链与性能）。这只是执行组织，不替换主实施计划 P0–P6 或 GPU 专项 P0–P3，不取消任何设计要求。
+- 不再将导航/展示/单个接口分别作为业务完成口径；每包联合实现后端、契约、前端，再做关键路径验收。当前继续硬件组成；下列修复不表示该包已完成。
+- 修复 inventory reconciliation 非空 model_revision_id 校验引用不存在的 cmdb.model，改为真实 product_model。无 API/schema 变更。集成测试通过正式 API 创建并发布 GPU 型号 Revision，再完成 Observation→人工审核→物理 GPU 查询，确认精确型号保留；后续型号未知的观察不会清空已确认型号。
+- 独立临时数据库 goose 1–17 与 CMDB 集成测试通过，测试数据库自动清理。Expected realization、安装/MIG 等仍未完成，不能从本修复推断完成。

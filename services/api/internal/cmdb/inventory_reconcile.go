@@ -186,7 +186,7 @@ func (s *Service) materializeInventory(r *http.Request, tx pgx.Tx, observation u
 	}
 	if v.Inventory.ModelRevisionId != nil {
 		var valid bool
-		e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.model_revision r JOIN cmdb.model m USING(model_id) WHERE r.model_revision_id=$1 AND (r.tenant_id IS NULL OR r.tenant_id=$2) AND r.state IN('published','deprecated') AND (m.model_type=$3 OR m.model_type='other'))`, v.Inventory.ModelRevisionId, tenant, v.Inventory.ComponentType).Scan(&valid)
+		e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id) WHERE r.model_revision_id=$1 AND (r.tenant_id IS NULL OR r.tenant_id=$2) AND r.state IN('published','deprecated') AND (m.model_type=$3 OR m.model_type='other'))`, v.Inventory.ModelRevisionId, tenant, v.Inventory.ComponentType).Scan(&valid)
 		if e != nil {
 			return uuid.Nil, e
 		}
