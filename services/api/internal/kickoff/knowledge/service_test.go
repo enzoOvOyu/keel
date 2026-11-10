@@ -145,7 +145,7 @@ func TestKnowledgeLifecycle(t *testing.T) {
 		t.Fatal("worker did not finish", path)
 		return nil
 	}
-	src := upload("B300 synthetic retrieval fixture", "# Power\nSynthetic power supply redundancy example. 机柜供电，仅测试。\n")
+	src := upload("B300 synthetic retrieval fixture", "# Power\nSynthetic power supply redundancy example. 机柜供电，仅测试。\n# Placement\nSynthetic placement reference.\n")
 	id := src["source_id"].(string)
 	path := "/knowledge-sources/" + id
 	call("POST", path+"/approve", map[string]any{"expected_revision": src["revision"], "reason": "premature"}, "premature", 409)
@@ -161,6 +161,14 @@ func TestKnowledgeLifecycle(t *testing.T) {
 	check("KickoffKnowledgeChunkPage", excerpts)
 	if len(excerpts["items"].([]any)) != 1 {
 		t.Fatal(excerpts)
+	}
+	first := excerpts["items"].([]any)[0].(map[string]any)
+	if first["section"] != "Power" || excerpts["has_more"] != true {
+		t.Fatal("first source section lost", excerpts)
+	}
+	second := call("GET", path+"/chunks?limit=1&source_revision_id="+src["source_revision_id"].(string)+"&cursor="+excerpts["next_cursor"].(string), nil, "", 200)
+	if second["items"].([]any)[0].(map[string]any)["section"] != "Placement" {
+		t.Fatal("source order/section lost", second)
 	}
 	src = call("POST", path+"/approve", map[string]any{"expected_revision": src["revision"], "reason": "approve synthetic test only"}, "approve", 200)
 	packBody := map[string]any{"display_name": "Synthetic pack", "source_revision_ids": []any{src["source_revision_id"]}, "canonical_schema_version": "1.0.0", "rule_revision_ids": []string{"kickoff-normalize-v1"}, "mapping_revision_ids": []string{}, "retrieval_config_revision": "fts-trgm-v1", "regression_dataset_revision": "kickoff-reference-v1"}

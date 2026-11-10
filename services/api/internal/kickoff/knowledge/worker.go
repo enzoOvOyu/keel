@@ -113,7 +113,14 @@ func (s *Service) Ingest(ctx context.Context, j jobs.Job, _ func(json.RawMessage
 			ordinal++
 			digest := sha256.Sum256([]byte(part))
 			id := uuid.NewSHA1(revision, []byte(strconvI(ordinal)))
-			rows = append(rows, []any{id, revision, ordinal, part, page, section, hex.EncodeToString(digest[:])})
+			var pageValue, sectionValue any
+			if page != nil {
+				pageValue = *page
+			}
+			if section != nil {
+				sectionValue = *section
+			}
+			rows = append(rows, []any{id, revision, ordinal, part, pageValue, sectionValue, hex.EncodeToString(digest[:])})
 			if len(rows) > 20000 {
 				return errors.New("CHUNK_LIMIT")
 			}

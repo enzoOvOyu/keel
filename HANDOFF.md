@@ -583,3 +583,4 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 资料状态必须准确：原文已在工作目录下载、扫描，**尚未上传开发环境 Admin 库、尚未批准/激活**。提供显式下载校验与经过正常认证的批量上传/扫描脚本；不伪造管理员会话或人工审批。未知版本保持未确认；旧版/预发布资料保持真实适用范围。当前 DCGM HTML 未冒充 PDF 或已覆盖来源。
 - 验证：隔离空库迁移到 31；现有导入关键路径含禁用 Skill，知识来源/实际扫描/检索/替代版本/错误 revision/撤回及未知回归集失败通过；Runner 非法 JSON/字段/关系/跨项目或伪造证据/凭据脱敏/超时/一次修复测试通过；Gateway 本地 HTTP 协议、实际数据库授权/政策/旧能力版本/预算/使用量及 synthetic capability fallback 通过。前端 TS/build、目标 lint（保留原有 React Hook Form/TanStack 警告）、全 Go 编译、生成漂移检查通过。协议测试用本地模拟 Provider，绝不代表真实模型质量通过。
 - 保留用户全部原有未提交设计改动。剩余门禁：真实 Provider/模型/Task Routing 配置及对应管理入口、实际 capability acceptance、官方资料上传人工审核及代表性文档质量评估。当前 Provider 页面仍是原有连接配置，不宣称模型/路由管理已开放。下一项可继续步骤 4 确定性聚合核查→CMDB；外部 AI 和 Fabric 分配边界保持关闭。
+- 收尾修复：Markdown 批量分块时复制每块的章节定位值，避免复用可变指针导致所有块显示最后一章。新增两章节真实扫描/提取/游标分页断言通过；不改变契约或数据库。后端最终部署包含此修复。
