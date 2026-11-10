@@ -492,3 +492,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Schema 26：manufacturer-aware external_ref 排他规则与候选决策约束。同制造商/设备类别 SN 跨 provider 不得归属两个 CI；不同制造商允许相同 SN。更正保留有效/获知历史，直接数据库写入不能绕过约束。固定 Revision 的旧 NULL manufacturer 行哈希保持兼容。生成 Go/TS 契约及 SQL 类型。
 - 定向 Asset360、AssetIdentityEnrichment 集成及两条真实浏览器业务链通过；空库迁移 1–26、前端构建、生成漂移通过。没有重跑整个 GPU 模型。用户未提交设计改动保留。
 - 本阶段继续处理既有退役操作和 CMDB 固定版本读取缺口；不把未来 Kickoff Release/Fabric IP 策略/Provision 配置与真实消费者未开发等同于当前 CMDB 新增任务，也不宣称 CMDB 已整体完成。
+
+
+### 2026-11-10 — 退役操作与固定型号/身份读取
+
+- 已实现既有 POST /cmdb/assets/{assetId}/retire：权限、If-Match、幂等、原因、实际有效时间、变更事件/Outbox/AssetVersion 同事务。Schema 27 的 asset_retirement 保留不可改写的决策；不删除 CI、不修改事实层、不自动结束组件/连接/位置。未来时间不调度；有效时间不能早于资产创建。历史显示真实原因和有效时间。
+- Asset360 共享 Sheet 提供原因输入、确认、版本冲突恢复；真实浏览器完成退役→历史→刷新→移动端。AssetRetirement 定向集成验证越权/幂等/过期版本/原因与时间/事件及证据不可改写，空库迁移 1–27 通过。
+- 新增固定 Revision 的 /model-revisions 和 /external-refs 编制读取。型号返回原修订规格、预期模板与来源，排除可变目录生命周期 state；别名读取原成员引用，后续更正不影响原返回内容。沿用当前范围授权和游标、原 snapshot hash；不是 published Release 执行消费者入口。PinnedCatalog 定向集成通过。
+- Go/TypeScript 实际生成、漂移检查、Go vet、前端构建和目标 ESLint 已通过。部署 keel-v2-dev-backend/schema 27，readiness 四项 available，5174 保持原访问方式。上轮被对话打断时仅剩文档/提交收尾；后台构建与测试已完成，没有等待中的开发任务。
+- 尚未整体完成：完整消费者分区投影、必要批量交互与最终性能验收仍需推进；真实 published Release/三消费者集成依赖后续模块。Fabric 的 IP 分配策略按用户要求等待 Fabric，不在本轮扩建。

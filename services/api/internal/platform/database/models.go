@@ -23,6 +23,17 @@ type CmdbAsset struct {
 	Attributes      []byte
 }
 
+type CmdbAssetRetirement struct {
+	TenantID          uuid.UUID
+	AssetID           uuid.UUID
+	AggregateRevision int64
+	PreviousState     string
+	Reason            string
+	EffectiveAt       pgtype.Timestamptz
+	RecordedAt        pgtype.Timestamptz
+	ActorID           uuid.UUID
+}
+
 type CmdbAssetVersion struct {
 	TenantID        uuid.UUID
 	CiID            uuid.UUID

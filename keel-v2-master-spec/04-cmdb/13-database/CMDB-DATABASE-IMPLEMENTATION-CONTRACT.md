@@ -246,3 +246,8 @@ The existing cmdb.ipam.read/manage permissions are activated as project permissi
 ### Schema 26: asset identity reconciliation
 
 external_ref adds optional manufacturer_id, required for root-asset serial_number/service_tag. Exclusion constraints enforce manufacturer/family uniqueness across providers and prohibit overlapping differing serial values/manufacturers on one asset. A trigger enforces root asset family and excludes runtime/parent scope. Existing candidate/decision tables accept identity.external_ref for same-CI confirmation or rejection. Immutable old revision hashes exclude the newly added column when NULL; new manufacturer-scoped aliases include it.
+
+
+### Schema 27: retirement evidence
+
+asset_retirement records asset revision, previous lifecycle, reason, actor and effective/recorded times. Tenant/asset FK and immutable evidence trigger preserve the decision. AssetVersion, change ledger and Outbox update in the same Domain Service transaction. No physical relation is implicitly removed by retirement.

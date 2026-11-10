@@ -428,6 +428,41 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			t.Fatal("expected quantities not counted", bound, expected)
 		}
 	})
+	t.Run("AssetRetirement", func(t *testing.T) {
+		a := call(owner, "POST", "/cmdb/assets", body, "retire-create", 0, 201)["data"].(map[string]any)
+		id := a["asset_id"].(string)
+		path := "/cmdb/assets/" + id + "/retire"
+		call(peer, "POST", path, map[string]any{"reason": "other actor"}, "retire-peer", 1, 404)
+		call(owner, "POST", path, map[string]any{"reason": ""}, "retire-empty", 1, 400)
+		call(owner, "POST", path, map[string]any{"reason": "future", "effective_at": time.Now().Add(time.Hour)}, "retire-future", 1, 422)
+		call(owner, "POST", path, map[string]any{"reason": "stale"}, "retire-stale", 2, 412)
+		in := map[string]any{"reason": "End of engineering service", "expected_revision": 1}
+		retired := call(owner, "POST", path, in, "retire-good", 1, 200)["data"].(map[string]any)
+		if retired["lifecycle_state"] != "retired" || retired["fact_state"] != "planned" || retired["ci_id"] != id || retired["revision"] != float64(2) {
+			t.Fatal("retirement changed identity or fact state", retired)
+		}
+		replay := call(owner, "POST", path, in, "retire-good", 1, 200)["data"].(map[string]any)
+		if replay["revision"] != float64(2) {
+			t.Fatal("replay mutated asset")
+		}
+		call(owner, "POST", path, in, "retire-again", 2, 422)
+		call(owner, "POST", path, map[string]any{"reason": "again"}, "retire-again2", 2, 409)
+		events := call(owner, "GET", "/cmdb/ci/"+id+"/history", nil, "", 0, 200)["items"].([]any)
+		first := events[0].(map[string]any)
+		if first["event_type"] != "AssetRetired" || first["reason"] != in["reason"] || first["valid_from"] == nil {
+			t.Fatal("retirement evidence missing", first)
+		}
+		var versions, eventsCount, outbox int
+		if e := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM cmdb.asset_version WHERE ci_id=$1),(SELECT count(*) FROM cmdb.ci_change_event WHERE ci_id=$1),(SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1)`, id).Scan(&versions, &eventsCount, &outbox); e != nil {
+			t.Fatal(e)
+		}
+		if versions != 2 || eventsCount != 2 || outbox != 2 {
+			t.Fatal("retirement transaction incomplete", versions, eventsCount, outbox)
+		}
+		if _, e := pool.Exec(ctx, `UPDATE cmdb.asset_retirement SET reason='rewrite' WHERE asset_id=$1`, id); e == nil {
+			t.Fatal("mutable retirement evidence")
+		}
+	})
 	t.Run("Asset360", func(t *testing.T) {
 		created := call(owner, "POST", "/cmdb/assets", body, "360-asset", 0, 201)["data"].(map[string]any)
 		asset := created["asset_id"].(string)
@@ -1700,6 +1735,49 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(foreign, "GET", "/cmdb/cables/"+cable, nil, "", 0, 404)
 	})
 
+	t.Run("PinnedCatalog", func(t *testing.T) {
+		a := call(owner, "POST", "/cmdb/assets", body, "pinned-catalog-asset", 0, 201)["data"].(map[string]any)
+		id := a["asset_id"].(string)
+		call(owner, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "pinned-catalog-assign", 0, 201)
+		current := call(owner, "GET", "/cmdb/assets/"+id, nil, "", 0, 200)["data"].(map[string]any)
+		call(owner, "POST", "/cmdb/assets/"+id+"/model-binding", map[string]any{"model_revision_id": nextRevision}, "pinned-catalog-model", current["revision"], 200)
+		alias := uuid.New()
+		exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at) VALUES($1,$2,$3,'fixture','server','external_id','ORIGINAL','ORIGINAL',now(),now(),now())`, alias, tenant, id)
+		frozen := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{id}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"catalog-fixture"}}, "pinned-catalog-capture", 0, 201)["data"].(map[string]any)
+		rid := frozen["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		models := call(owner, "GET", "/cmdb/revisions/"+rid+"/model-revisions", nil, "", 0, 200)
+		found := false
+		for _, raw := range models["items"].([]any) {
+			v := raw.(map[string]any)
+			if v["model_revision_id"] == nextRevision {
+				found = true
+				if _, ok := v["state"]; ok {
+					t.Fatal("mutable catalog state leaked into pinned contents")
+				}
+				if len(v["component_templates"].([]any)) == 0 {
+					t.Fatal("expected template missing")
+				}
+			}
+		}
+		if !found {
+			t.Fatal("pinned model not returned")
+		}
+		before := call(owner, "GET", "/cmdb/revisions/"+rid+"/external-refs", nil, "", 0, 200)
+		exec(`UPDATE cmdb.external_ref SET recorded_to=clock_timestamp() WHERE external_ref_id=$1`, alias)
+		exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at) VALUES($1,$2,$3,'fixture','server','external_id','CORRECTED','CORRECTED',now(),now(),now())`, uuid.New(), tenant, id)
+		after := call(owner, "GET", "/cmdb/revisions/"+rid+"/external-refs", nil, "", 0, 200)
+		one, _ := json.Marshal(before)
+		two, _ := json.Marshal(after)
+		if !bytes.Equal(one, two) {
+			t.Fatal("pinned identity followed correction", before, after)
+		}
+		rows := after["items"].([]any)
+		if len(rows) != 1 || rows[0].(map[string]any)["identifier_value"] != "ORIGINAL" {
+			t.Fatal("wrong captured identity", rows)
+		}
+		call(foreign, "GET", "/cmdb/revisions/"+rid+"/model-revisions", nil, "", 0, 404)
+		call(owner, "GET", "/cmdb/revisions/"+uuid.NewString()+"/external-refs", nil, "", 0, 404)
+	})
 	t.Run("PinnedCMDBRevision", func(t *testing.T) {
 		fresh := call(owner, "POST", "/cmdb/assets", body, "revision-asset", 0, 201)["data"].(map[string]any)["ci_id"].(string)
 		call(owner, "POST", "/cmdb/ci/"+fresh+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "revision-assign", 0, 201)

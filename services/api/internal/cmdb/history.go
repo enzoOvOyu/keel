@@ -38,7 +38,7 @@ func (s *Service) historyPage(r *http.Request, db database.DBTX) (out contract.C
 	if e != nil {
 		return out, e
 	}
-	rows, e := db.Query(r.Context(), `SELECT jsonb_build_object('event_id',event_id,'ci_id',ci_id,'event_type',event_type,'aggregate_revision',aggregate_revision,'valid_from',NULL,'recorded_from',recorded_at,'provenance',NULL,'changed_fields',changed_fields) FROM cmdb.ci_change_event WHERE tenant_id=$1 AND ci_id=$2 AND recorded_at<=$3 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR (recorded_at,event_id)<($5,$4)) ORDER BY recorded_at DESC,event_id DESC LIMIT $6`, iam.Current(r).TenantID, id, known, cursor.ID, before, limit+1)
+	rows, e := db.Query(r.Context(), `SELECT jsonb_build_object('event_id',event_id,'ci_id',ci_id,'event_type',event_type,'aggregate_revision',aggregate_revision,'valid_from',(SELECT effective_at FROM cmdb.asset_retirement ar WHERE ar.tenant_id=ce.tenant_id AND ar.asset_id=ce.ci_id AND ar.aggregate_revision=ce.aggregate_revision),'reason',(SELECT reason FROM cmdb.asset_retirement ar WHERE ar.tenant_id=ce.tenant_id AND ar.asset_id=ce.ci_id AND ar.aggregate_revision=ce.aggregate_revision),'recorded_from',recorded_at,'provenance',NULL,'changed_fields',changed_fields) FROM cmdb.ci_change_event ce WHERE tenant_id=$1 AND ci_id=$2 AND recorded_at<=$3 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR (recorded_at,event_id)<($5,$4)) ORDER BY recorded_at DESC,event_id DESC LIMIT $6`, iam.Current(r).TenantID, id, known, cursor.ID, before, limit+1)
 	if e != nil {
 		return out, e
 	}

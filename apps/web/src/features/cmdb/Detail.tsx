@@ -1,3 +1,4 @@
+import { RetireAsset } from "./RetireAsset";
 import { AssetHistory } from "./AssetHistory";
 import { AssetMetrics } from "./AssetMetrics";
 import "./identity-history-i18n";
@@ -192,6 +193,7 @@ export function AssetDetail() {
   ).toISOString();
   const identityValid = params.get("identity_valid_at") || identityCut;
   const identityKnown = params.get("identity_known_at") || identityCut;
+  const [retiring, setRetiring] = useState(false);
   const [associationKey] = useState(() => crypto.randomUUID());
   const [validFrom] = useState(() => new Date().toISOString());
   const aliases = useQuery({
@@ -288,6 +290,18 @@ export function AssetDetail() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
+                {a.lifecycle_state !== "retired" &&
+                  a.lifecycle_state !== "replaced" && (
+                    <Button
+                      variant="ghost"
+                      disabled={
+                        !scope.data?.permissions.includes("cmdb.assets.retire")
+                      }
+                      onClick={() => setRetiring(true)}
+                    >
+                      {t("retirement.title")}
+                    </Button>
+                  )}
                 <Button disabled={!canEdit} onClick={() => setBinding(true)}>
                   <Link2 />
                   {t("catalog.bind")}
@@ -302,6 +316,9 @@ export function AssetDetail() {
                 </Button>
               </div>
             </header>
+            {retiring && (
+              <RetireAsset asset={a} onClose={() => setRetiring(false)} />
+            )}
             {binding && (
               <ModelBinding
                 key={a.asset_id}

@@ -355,3 +355,8 @@ GET `/api/v1/cmdb/ci/{ciId}/external-refs` 支持 OpenAPI 可选 `valid_at` / `k
 GET /cmdb/assets/{assetId}/360 returns typed bounded sections, exact read cut and continuation links. GET /cmdb/ci/{ciId}/history returns actual change-ledger entries; valid_from/provenance are nullable, and valid_at filtering is rejected when engineering effective time was not recorded. GET asset observations supports field_path=all and a cursor-pinned receipt known_at cutoff; receipt acceptance and current human resolution are separate.
 
 Identity keys/external refs include optional manufacturer_id. Root asset serial/service-tag confirmation requires it; lookup may filter it and never treats an unscoped serial as globally unique. Manual producer registration explicitly permits identity.external_ref. Existing identity decisions confirm the original asset or reject the candidate. Returned manufacturer_name is a catalog display label, not an identity key. OpenAPI and generated Go/TypeScript remain authoritative.
+
+
+### Implemented retirement and pinned catalog reads
+
+POST asset /retire records an immutable reason and effective time with If-Match and idempotency; it preserves identity/fact state and does not end physical relationships. Future scheduling is unsupported. GET revision /model-revisions and /external-refs resolve exact manifest members for engineering preparation. Pinned model contents exclude mutable catalog state; alias knowledge closure after capture is not returned as snapshot content. These endpoints do not bypass the published Release requirements on execution consumer APIs.

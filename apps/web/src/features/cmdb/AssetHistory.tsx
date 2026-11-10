@@ -89,7 +89,8 @@ export function AssetHistory({ id }: { id: string }) {
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {row.original.changed_fields.join(", ")}
+                      {row.original.reason ||
+                        row.original.changed_fields.join(", ")}
                     </p>
                   </div>
                 ),

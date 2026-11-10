@@ -308,3 +308,8 @@ Asset360 外部标识默认读取当前双时态切片，展示查询时间；�
 ### Asset history, sources and shared identity review
 
 Asset 360 includes a URL-restorable history/sources tab. Show real change entries and typed observation receipts with recorded/observed times, evidence and separate receipt/resolution states. Missing effective time is unknown, never inferred. Use cursor pagination and progressive assertion disclosure. Pending device identity reuses the existing review Sheet, displays manufacturer/provider/evidence, and confirms the original asset only. No dedicated serial management product or manual internal-ID targeting. Refresh identity after confirmation without requiring a page reload. Preserve shared tokens/components, permission-disabled actions, bilingual labels and mobile internal scrolling.
+
+
+### Retirement interaction
+
+Asset 360 offers permission-controlled retirement in the existing shared Sheet. Require a human rationale, clearly explain retained identity/history and unchanged physical facts, preserve input on errors and permit revision reload. Show recorded rationale and actual effective time in history. Disable submission while pending and hide the action for retired/replaced assets.

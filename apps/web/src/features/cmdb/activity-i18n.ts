@@ -51,6 +51,7 @@ for (const [lang, index] of [
           lang === "zh"
             ? {
                 AssetCreated: "创建规划资产",
+                AssetRetired: "资产退役",
                 AssetUpdated: "更新基础信息",
                 ProjectAssigned: "关联工程项目",
                 ProjectAssignmentClosed: "结束工程归属",

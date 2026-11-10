@@ -1978,6 +1978,24 @@ func (e CmdbPhysicalSlotCapacity) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPinnedModelRevisionCatalogScope.
+const (
+	CmdbPinnedModelRevisionCatalogScopeGlobal CmdbPinnedModelRevisionCatalogScope = "global"
+	CmdbPinnedModelRevisionCatalogScopeTenant CmdbPinnedModelRevisionCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedModelRevisionCatalogScope enum.
+func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
+	switch e {
+	case CmdbPinnedModelRevisionCatalogScopeGlobal:
+		return true
+	case CmdbPinnedModelRevisionCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPlacementDimensionEvaluation.
 const (
 	NotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
@@ -5080,8 +5098,11 @@ type CmdbHistoryEntry struct {
 	EventType         string             `json:"event_type"`
 
 	// Provenance Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence.
-	Provenance   *CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom time.Time          `json:"recorded_from"`
+	Provenance *CmdbProvenanceRef `json:"provenance"`
+
+	// Reason Recorded lifecycle decision rationale when available.
+	Reason       *string   `json:"reason,omitempty"`
+	RecordedFrom time.Time `json:"recorded_from"`
 
 	// ValidFrom Null when the change ledger did not record engineering valid time; recorded time is not a substitute.
 	ValidFrom *time.Time `json:"valid_from"`
@@ -6078,6 +6099,31 @@ type CmdbPhysicalSlotResponse struct {
 	Data          CmdbPhysicalSlot `json:"data"`
 }
 
+// CmdbPinnedModelRevision Exact immutable model engineering contents and templates. Mutable catalog lifecycle state is excluded.
+type CmdbPinnedModelRevision struct {
+	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
+	BasedOnRevisionId  *openapi_types.UUID                 `json:"based_on_revision_id,omitempty"`
+	CatalogScope       CmdbPinnedModelRevisionCatalogScope `json:"catalog_scope"`
+	ComponentTemplates *[]CmdbComponentTemplate            `json:"component_templates,omitempty"`
+	CreatedAt          time.Time                           `json:"created_at"`
+	InterfaceTemplates *[]CmdbInterfaceTemplate            `json:"interface_templates,omitempty"`
+	ModelId            openapi_types.UUID                  `json:"model_id"`
+	ModelRevisionId    openapi_types.UUID                  `json:"model_revision_id"`
+
+	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
+	RevisionLabel   string                    `json:"revision_label"`
+	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification   CmdbModelSpecification    `json:"specification"`
+	TenantId        *openapi_types.UUID       `json:"tenant_id"`
+	VariantId       openapi_types.UUID        `json:"variant_id"`
+}
+
+// CmdbPinnedModelRevisionCatalogScope defines model for CmdbPinnedModelRevision.CatalogScope.
+type CmdbPinnedModelRevisionCatalogScope string
+
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
 	AssetId               openapi_types.UUID                `json:"asset_id"`
@@ -6690,6 +6736,14 @@ type CmdbRevisionCreate struct {
 	ValidAt           time.Time             `json:"valid_at"`
 }
 
+// CmdbRevisionExternalRefsPage defines model for CmdbRevisionExternalRefsPage.
+type CmdbRevisionExternalRefsPage struct {
+	CmdbRevision CmdbRevisionRef   `json:"cmdb_revision"`
+	HasMore      bool              `json:"has_more"`
+	Items        []CmdbExternalRef `json:"items"`
+	NextCursor   *string           `json:"next_cursor"`
+}
+
 // CmdbRevisionManifest defines model for CmdbRevisionManifest.
 type CmdbRevisionManifest struct {
 	AssetSetHash      string               `json:"asset_set_hash"`
@@ -6707,6 +6761,14 @@ type CmdbRevisionManifest struct {
 	SourceRevisionIds []string           `json:"source_revision_ids"`
 	TenantId          openapi_types.UUID `json:"tenant_id"`
 	ValidAt           time.Time          `json:"valid_at"`
+}
+
+// CmdbRevisionModelsPage defines model for CmdbRevisionModelsPage.
+type CmdbRevisionModelsPage struct {
+	CmdbRevision CmdbRevisionRef           `json:"cmdb_revision"`
+	HasMore      bool                      `json:"has_more"`
+	Items        []CmdbPinnedModelRevision `json:"items"`
+	NextCursor   *string                   `json:"next_cursor"`
 }
 
 // CmdbRevisionRef defines model for CmdbRevisionRef.
@@ -9097,6 +9159,18 @@ type CmdbGetCMDBRevisionParams struct {
 
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReadRevisionExternalRefsParams defines parameters for CmdbReadRevisionExternalRefs.
+type CmdbReadRevisionExternalRefsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReadRevisionModelsParams defines parameters for CmdbReadRevisionModels.
+type CmdbReadRevisionModelsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -11648,6 +11722,12 @@ type ServerInterface interface {
 	// CmdbListRevisionAssets Read exact asset versions captured in a CMDB Revision
 	// (GET /cmdb/revisions/{revisionId}/assets)
 	CmdbListRevisionAssets(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbListRevisionAssetsParams)
+	// CmdbReadRevisionExternalRefs Read pinned external-refs for CMDB engineering preparation
+	// (GET /cmdb/revisions/{revisionId}/external-refs)
+	CmdbReadRevisionExternalRefs(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbReadRevisionExternalRefsParams)
+	// CmdbReadRevisionModels Read pinned model-revisions for CMDB engineering preparation
+	// (GET /cmdb/revisions/{revisionId}/model-revisions)
+	CmdbReadRevisionModels(w http.ResponseWriter, r *http.Request, revisionId openapi_types.UUID, params CmdbReadRevisionModelsParams)
 	// CmdbSearchCMDB CMDB 全局搜索 / Search CMDB
 	// (GET /cmdb/search)
 	CmdbSearchCMDB(w http.ResponseWriter, r *http.Request, params CmdbSearchCMDBParams)
@@ -23117,6 +23197,116 @@ func (siw *ServerInterfaceWrapper) CmdbListRevisionAssets(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbReadRevisionExternalRefs operation middleware
+func (siw *ServerInterfaceWrapper) CmdbReadRevisionExternalRefs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbReadRevisionExternalRefsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbReadRevisionExternalRefs(w, r, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbReadRevisionModels operation middleware
+func (siw *ServerInterfaceWrapper) CmdbReadRevisionModels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "revisionId" -------------
+	var revisionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "revisionId", r.PathValue("revisionId"), &revisionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revisionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbReadRevisionModelsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbReadRevisionModels(w, r, revisionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbSearchCMDB operation middleware
 func (siw *ServerInterfaceWrapper) CmdbSearchCMDB(w http.ResponseWriter, r *http.Request) {
 
@@ -27244,6 +27434,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/revisions", wrapper.CmdbCaptureCMDBRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}", wrapper.CmdbGetCMDBRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}/assets", wrapper.CmdbListRevisionAssets)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}/external-refs", wrapper.CmdbReadRevisionExternalRefs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}/model-revisions", wrapper.CmdbReadRevisionModels)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/search", wrapper.CmdbSearchCMDB)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/termination-points/{id}/connections", wrapper.CmdbListTerminationPointConnections)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)

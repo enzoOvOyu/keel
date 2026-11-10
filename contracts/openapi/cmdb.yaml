@@ -37,6 +37,10 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/revisions/{revisionId}/external-refs:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1external-refs
+  /cmdb/revisions/{revisionId}/model-revisions:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1model-revisions
   /cmdb/model-extension-schemas:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1model-extension-schemas
   /cmdb/catalog:

@@ -350,3 +350,8 @@ POST /cmdb/revisions; GET /cmdb/revisions/{revisionId}; GET/PUT /cmdb/cables/{id
 ### CMDB 360 / shared identity enrichment delivery
 
 Implemented existing GET asset /360 and CI /history; extended observation reads with field_path/receipt known_at. Existing Observation -> identity candidate -> decision API supports device aliases on the original CI with manufacturer-scoped serial validation. No new Kickoff workflow. Future Release consumer projections remain a separate integration boundary; source receipts are not canonical acceptance.
+
+
+### Retirement and pinned preparation reads
+
+Implemented POST /cmdb/assets/{assetId}/retire. Added GET /cmdb/revisions/{revisionId}/model-revisions and /external-refs for exact-version preparation reads; generated Go/TypeScript contract includes typed pinned model contents. Execution consumer Release authorization remains required on its separate endpoints.

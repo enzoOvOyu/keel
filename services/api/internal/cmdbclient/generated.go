@@ -1960,6 +1960,24 @@ func (e CmdbPhysicalSlotCapacity) Valid() bool {
 	}
 }
 
+// Defines values for CmdbPinnedModelRevisionCatalogScope.
+const (
+	CmdbPinnedModelRevisionCatalogScopeGlobal CmdbPinnedModelRevisionCatalogScope = "global"
+	CmdbPinnedModelRevisionCatalogScopeTenant CmdbPinnedModelRevisionCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedModelRevisionCatalogScope enum.
+func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
+	switch e {
+	case CmdbPinnedModelRevisionCatalogScopeGlobal:
+		return true
+	case CmdbPinnedModelRevisionCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbPlacementDimensionEvaluation.
 const (
 	NotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
@@ -4526,8 +4544,11 @@ type CmdbHistoryEntry struct {
 	EventType         string             `json:"event_type"`
 
 	// Provenance Null when the event has no authoritative fact provenance; never borrow unrelated asset planning evidence.
-	Provenance   *CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom time.Time          `json:"recorded_from"`
+	Provenance *CmdbProvenanceRef `json:"provenance"`
+
+	// Reason Recorded lifecycle decision rationale when available.
+	Reason       *string   `json:"reason,omitempty"`
+	RecordedFrom time.Time `json:"recorded_from"`
 
 	// ValidFrom Null when the change ledger did not record engineering valid time; recorded time is not a substitute.
 	ValidFrom *time.Time `json:"valid_from"`
@@ -5524,6 +5545,31 @@ type CmdbPhysicalSlotResponse struct {
 	Data          CmdbPhysicalSlot `json:"data"`
 }
 
+// CmdbPinnedModelRevision Exact immutable model engineering contents and templates. Mutable catalog lifecycle state is excluded.
+type CmdbPinnedModelRevision struct {
+	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
+	BasedOnRevisionId  *openapi_types.UUID                 `json:"based_on_revision_id,omitempty"`
+	CatalogScope       CmdbPinnedModelRevisionCatalogScope `json:"catalog_scope"`
+	ComponentTemplates *[]CmdbComponentTemplate            `json:"component_templates,omitempty"`
+	CreatedAt          time.Time                           `json:"created_at"`
+	InterfaceTemplates *[]CmdbInterfaceTemplate            `json:"interface_templates,omitempty"`
+	ModelId            openapi_types.UUID                  `json:"model_id"`
+	ModelRevisionId    openapi_types.UUID                  `json:"model_revision_id"`
+
+	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
+	RevisionLabel   string                    `json:"revision_label"`
+	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification   CmdbModelSpecification    `json:"specification"`
+	TenantId        *openapi_types.UUID       `json:"tenant_id"`
+	VariantId       openapi_types.UUID        `json:"variant_id"`
+}
+
+// CmdbPinnedModelRevisionCatalogScope defines model for CmdbPinnedModelRevision.CatalogScope.
+type CmdbPinnedModelRevisionCatalogScope string
+
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
 	AssetId               openapi_types.UUID                `json:"asset_id"`
@@ -6136,6 +6182,14 @@ type CmdbRevisionCreate struct {
 	ValidAt           time.Time             `json:"valid_at"`
 }
 
+// CmdbRevisionExternalRefsPage defines model for CmdbRevisionExternalRefsPage.
+type CmdbRevisionExternalRefsPage struct {
+	CmdbRevision CmdbRevisionRef   `json:"cmdb_revision"`
+	HasMore      bool              `json:"has_more"`
+	Items        []CmdbExternalRef `json:"items"`
+	NextCursor   *string           `json:"next_cursor"`
+}
+
 // CmdbRevisionManifest defines model for CmdbRevisionManifest.
 type CmdbRevisionManifest struct {
 	AssetSetHash      string               `json:"asset_set_hash"`
@@ -6153,6 +6207,14 @@ type CmdbRevisionManifest struct {
 	SourceRevisionIds []string           `json:"source_revision_ids"`
 	TenantId          openapi_types.UUID `json:"tenant_id"`
 	ValidAt           time.Time          `json:"valid_at"`
+}
+
+// CmdbRevisionModelsPage defines model for CmdbRevisionModelsPage.
+type CmdbRevisionModelsPage struct {
+	CmdbRevision CmdbRevisionRef           `json:"cmdb_revision"`
+	HasMore      bool                      `json:"has_more"`
+	Items        []CmdbPinnedModelRevision `json:"items"`
+	NextCursor   *string                   `json:"next_cursor"`
 }
 
 // CmdbRevisionRef defines model for CmdbRevisionRef.
@@ -7520,6 +7582,18 @@ type CmdbGetCMDBRevisionParams struct {
 
 // CmdbListRevisionAssetsParams defines parameters for CmdbListRevisionAssets.
 type CmdbListRevisionAssetsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReadRevisionExternalRefsParams defines parameters for CmdbReadRevisionExternalRefs.
+type CmdbReadRevisionExternalRefsParams struct {
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReadRevisionModelsParams defines parameters for CmdbReadRevisionModels.
+type CmdbReadRevisionModelsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -9685,12 +9759,16 @@ type ClientInterface interface {
 
 	// CmdbRetireAssetWithBody 退役资产 / Retire asset
 	//
+	// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
 	CmdbRetireAssetWithBody(ctx context.Context, assetId openapi_types.UUID, params *CmdbRetireAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbRetireAsset 退役资产 / Retire asset
+	//
+	// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -10230,6 +10308,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
 	CmdbListRevisionAssets(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReadRevisionExternalRefs Read pinned external-refs for CMDB engineering preparation
+	//
+	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/external-refs (the `CmdbReadRevisionExternalRefs` operationId).
+	CmdbReadRevisionExternalRefs(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReadRevisionModels Read pinned model-revisions for CMDB engineering preparation
+	//
+	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/model-revisions (the `CmdbReadRevisionModels` operationId).
+	CmdbReadRevisionModels(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionModelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbSearchCMDB CMDB 全局搜索 / Search CMDB
 	//
@@ -11111,6 +11203,8 @@ func (c *Client) CmdbGetAssetRelationships(ctx context.Context, assetId openapi_
 
 // CmdbRetireAssetWithBody 退役资产 / Retire asset
 //
+// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
@@ -11127,6 +11221,8 @@ func (c *Client) CmdbRetireAssetWithBody(ctx context.Context, assetId openapi_ty
 }
 
 // CmdbRetireAsset 退役资产 / Retire asset
+//
+// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -12387,6 +12483,40 @@ func (c *Client) CmdbGetCMDBRevision(ctx context.Context, revisionId openapi_typ
 // Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
 func (c *Client) CmdbListRevisionAssets(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbListRevisionAssetsRequest(c.Server, revisionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReadRevisionExternalRefs Read pinned external-refs for CMDB engineering preparation
+//
+// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/external-refs (the `CmdbReadRevisionExternalRefs` operationId).
+func (c *Client) CmdbReadRevisionExternalRefs(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReadRevisionExternalRefsRequest(c.Server, revisionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReadRevisionModels Read pinned model-revisions for CMDB engineering preparation
+//
+// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/model-revisions (the `CmdbReadRevisionModels` operationId).
+func (c *Client) CmdbReadRevisionModels(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionModelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReadRevisionModelsRequest(c.Server, revisionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -19965,6 +20095,152 @@ func NewCmdbListRevisionAssetsRequest(server string, revisionId openapi_types.UU
 	return req, nil
 }
 
+// NewCmdbReadRevisionExternalRefsRequest constructs an http.Request for the CmdbReadRevisionExternalRefs method
+func NewCmdbReadRevisionExternalRefsRequest(server string, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "revisionId", revisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/revisions/%s/external-refs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbReadRevisionModelsRequest constructs an http.Request for the CmdbReadRevisionModels method
+func NewCmdbReadRevisionModelsRequest(server string, revisionId openapi_types.UUID, params *CmdbReadRevisionModelsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "revisionId", revisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/revisions/%s/model-revisions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbSearchCMDBRequest constructs an http.Request for the CmdbSearchCMDB method
 func NewCmdbSearchCMDBRequest(server string, params *CmdbSearchCMDBParams) (*http.Request, error) {
 	var err error
@@ -22015,12 +22291,16 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbRetireAssetWithBodyWithResponse 退役资产 / Retire asset
 	//
+	// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
 	CmdbRetireAssetWithBodyWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbRetireAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbRetireAssetResponse, error)
 
 	// CmdbRetireAssetWithResponse 退役资产 / Retire asset
+	//
+	// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -22620,6 +22900,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/revisions/{revisionId}/assets (the `CmdbListRevisionAssets` operationId).
 	CmdbListRevisionAssetsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbListRevisionAssetsParams, reqEditors ...RequestEditorFn) (*CmdbListRevisionAssetsResponse, error)
+
+	// CmdbReadRevisionExternalRefsWithResponse Read pinned external-refs for CMDB engineering preparation
+	//
+	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/external-refs (the `CmdbReadRevisionExternalRefs` operationId).
+	CmdbReadRevisionExternalRefsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams, reqEditors ...RequestEditorFn) (*CmdbReadRevisionExternalRefsResponse, error)
+
+	// CmdbReadRevisionModelsWithResponse Read pinned model-revisions for CMDB engineering preparation
+	//
+	// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/revisions/{revisionId}/model-revisions (the `CmdbReadRevisionModels` operationId).
+	CmdbReadRevisionModelsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionModelsParams, reqEditors ...RequestEditorFn) (*CmdbReadRevisionModelsResponse, error)
 
 	// CmdbSearchCMDBWithResponse CMDB 全局搜索 / Search CMDB
 	//
@@ -30828,6 +31126,144 @@ func (r CmdbListRevisionAssetsResponse) ContentType() string {
 	return ""
 }
 
+type CmdbReadRevisionExternalRefsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRevisionExternalRefsPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbReadRevisionExternalRefsResponse) GetJSON200() *CmdbRevisionExternalRefsPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbReadRevisionExternalRefsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbReadRevisionExternalRefsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbReadRevisionExternalRefsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbReadRevisionExternalRefsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbReadRevisionExternalRefsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbReadRevisionExternalRefsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbReadRevisionExternalRefsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbReadRevisionExternalRefsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbReadRevisionModelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRevisionModelsPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbReadRevisionModelsResponse) GetJSON200() *CmdbRevisionModelsPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbReadRevisionModelsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbReadRevisionModelsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbReadRevisionModelsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbReadRevisionModelsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbReadRevisionModelsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbReadRevisionModelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbReadRevisionModelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbReadRevisionModelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbSearchCMDBResponse200Headers the declared response headers of an HTTP 200 response for CmdbSearchCMDB
 type CmdbSearchCMDBResponse200Headers struct {
 	ETag       *string
@@ -33471,6 +33907,8 @@ func (c *ClientWithResponses) CmdbGetAssetRelationshipsWithResponse(ctx context.
 
 // CmdbRetireAssetWithBodyWithResponse 退役资产 / Retire asset
 //
+// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /cmdb/assets/{assetId}/retire (the `CmdbRetireAsset` operationId).
@@ -33483,6 +33921,8 @@ func (c *ClientWithResponses) CmdbRetireAssetWithBodyWithResponse(ctx context.Co
 }
 
 // CmdbRetireAssetWithResponse 退役资产 / Retire asset
+//
+// Retire the existing asset with immutable reason/effective-time evidence. Does not delete identity, assignments, hardware, placement or connections, or promote fact_state. effective_at defaults to now, must fall between creation and now; future scheduling is unsupported. Fixed Revisions retain captured lifecycle state.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -34519,6 +34959,36 @@ func (c *ClientWithResponses) CmdbListRevisionAssetsWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCmdbListRevisionAssetsResponse(rsp)
+}
+
+// CmdbReadRevisionExternalRefsWithResponse Read pinned external-refs for CMDB engineering preparation
+//
+// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/external-refs (the `CmdbReadRevisionExternalRefs` operationId).
+func (c *ClientWithResponses) CmdbReadRevisionExternalRefsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionExternalRefsParams, reqEditors ...RequestEditorFn) (*CmdbReadRevisionExternalRefsResponse, error) {
+	rsp, err := c.CmdbReadRevisionExternalRefs(ctx, revisionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReadRevisionExternalRefsResponse(rsp)
+}
+
+// CmdbReadRevisionModelsWithResponse Read pinned model-revisions for CMDB engineering preparation
+//
+// Resolve only immutable manifest member versions. Recheck current scope and asset permissions. No latest fallback. This preparation API does not replace published Release authorization for execution consumers. Cursors bind revision, hash, section and limit.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/revisions/{revisionId}/model-revisions (the `CmdbReadRevisionModels` operationId).
+func (c *ClientWithResponses) CmdbReadRevisionModelsWithResponse(ctx context.Context, revisionId openapi_types.UUID, params *CmdbReadRevisionModelsParams, reqEditors ...RequestEditorFn) (*CmdbReadRevisionModelsResponse, error) {
+	rsp, err := c.CmdbReadRevisionModels(ctx, revisionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReadRevisionModelsResponse(rsp)
 }
 
 // CmdbSearchCMDBWithResponse CMDB 全局搜索 / Search CMDB
@@ -42361,6 +42831,114 @@ func ParseCmdbListRevisionAssetsResponse(rsp *http.Response) (*CmdbListRevisionA
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbReadRevisionExternalRefsResponse parses an HTTP response from a CmdbReadRevisionExternalRefsWithResponse call
+func ParseCmdbReadRevisionExternalRefsResponse(rsp *http.Response) (*CmdbReadRevisionExternalRefsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbReadRevisionExternalRefsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRevisionExternalRefsPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbReadRevisionModelsResponse parses an HTTP response from a CmdbReadRevisionModelsWithResponse call
+func ParseCmdbReadRevisionModelsResponse(rsp *http.Response) (*CmdbReadRevisionModelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbReadRevisionModelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRevisionModelsPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
