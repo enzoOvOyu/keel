@@ -1302,16 +1302,16 @@ func (e CmdbMIGResourceStateFactState) Valid() bool {
 
 // Defines values for CmdbMIGReviewCreateDecision.
 const (
-	Accept CmdbMIGReviewCreateDecision = "accept"
-	Reject CmdbMIGReviewCreateDecision = "reject"
+	CmdbMIGReviewCreateDecisionAccept CmdbMIGReviewCreateDecision = "accept"
+	CmdbMIGReviewCreateDecisionReject CmdbMIGReviewCreateDecision = "reject"
 )
 
 // Valid indicates whether the value is a known member of the CmdbMIGReviewCreateDecision enum.
 func (e CmdbMIGReviewCreateDecision) Valid() bool {
 	switch e {
-	case Accept:
+	case CmdbMIGReviewCreateDecisionAccept:
 		return true
-	case Reject:
+	case CmdbMIGReviewCreateDecisionReject:
 		return true
 	default:
 		return false
@@ -1338,8 +1338,9 @@ func (e CmdbMIGReviewResponseResolution) Valid() bool {
 
 // Defines values for CmdbManualProducerCreateFieldPaths.
 const (
-	CmdbManualProducerCreateFieldPathsGpuMigHierarchy   CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
-	CmdbManualProducerCreateFieldPathsHardwareInventory CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+	CmdbManualProducerCreateFieldPathsGpuMigHierarchy      CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
+	CmdbManualProducerCreateFieldPathsHardwareInventory    CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+	CmdbManualProducerCreateFieldPathsTopologyRelationship CmdbManualProducerCreateFieldPaths = "topology.relationship"
 )
 
 // Valid indicates whether the value is a known member of the CmdbManualProducerCreateFieldPaths enum.
@@ -1348,6 +1349,8 @@ func (e CmdbManualProducerCreateFieldPaths) Valid() bool {
 	case CmdbManualProducerCreateFieldPathsGpuMigHierarchy:
 		return true
 	case CmdbManualProducerCreateFieldPathsHardwareInventory:
+		return true
+	case CmdbManualProducerCreateFieldPathsTopologyRelationship:
 		return true
 	default:
 		return false
@@ -2317,6 +2320,156 @@ func (e CmdbRackHierarchyNodeLevel) Valid() bool {
 	case CmdbRackHierarchyNodeLevelRow:
 		return true
 	case CmdbRackHierarchyNodeLevelSite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationCandidateResolution.
+const (
+	CmdbRelationCandidateResolutionAccepted CmdbRelationCandidateResolution = "accepted"
+	CmdbRelationCandidateResolutionPending  CmdbRelationCandidateResolution = "pending"
+	CmdbRelationCandidateResolutionRejected CmdbRelationCandidateResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationCandidateResolution enum.
+func (e CmdbRelationCandidateResolution) Valid() bool {
+	switch e {
+	case CmdbRelationCandidateResolutionAccepted:
+		return true
+	case CmdbRelationCandidateResolutionPending:
+		return true
+	case CmdbRelationCandidateResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationDirection.
+const (
+	Bidirectional CmdbRelationObservationDirection = "bidirectional"
+	Directed      CmdbRelationObservationDirection = "directed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationDirection enum.
+func (e CmdbRelationObservationDirection) Valid() bool {
+	switch e {
+	case Bidirectional:
+		return true
+	case Directed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationRelationType.
+const (
+	ComponentOf        CmdbRelationObservationRelationType = "component_of"
+	ConnectedTo        CmdbRelationObservationRelationType = "connected_to"
+	DependsOn          CmdbRelationObservationRelationType = "depends_on"
+	HcaPort            CmdbRelationObservationRelationType = "hca_port"
+	IbFabricMember     CmdbRelationObservationRelationType = "ib_fabric_member"
+	InstalledInSlot    CmdbRelationObservationRelationType = "installed_in_slot"
+	NumaAffinity       CmdbRelationObservationRelationType = "numa_affinity"
+	NvlinkConnectedTo  CmdbRelationObservationRelationType = "nvlink_connected_to"
+	NvlinkDomainMember CmdbRelationObservationRelationType = "nvlink_domain_member"
+	PcieParent         CmdbRelationObservationRelationType = "pcie_parent"
+	PoweredBy          CmdbRelationObservationRelationType = "powered_by"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationRelationType enum.
+func (e CmdbRelationObservationRelationType) Valid() bool {
+	switch e {
+	case ComponentOf:
+		return true
+	case ConnectedTo:
+		return true
+	case DependsOn:
+		return true
+	case HcaPort:
+		return true
+	case IbFabricMember:
+		return true
+	case InstalledInSlot:
+		return true
+	case NumaAffinity:
+		return true
+	case NvlinkConnectedTo:
+		return true
+	case NvlinkDomainMember:
+		return true
+	case PcieParent:
+		return true
+	case PoweredBy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationTechnology.
+const (
+	CmdbRelationObservationTechnologyEthernet   CmdbRelationObservationTechnology = "ethernet"
+	CmdbRelationObservationTechnologyInfiniband CmdbRelationObservationTechnology = "infiniband"
+	CmdbRelationObservationTechnologyNvlink     CmdbRelationObservationTechnology = "nvlink"
+	CmdbRelationObservationTechnologyOther      CmdbRelationObservationTechnology = "other"
+	CmdbRelationObservationTechnologyPcie       CmdbRelationObservationTechnology = "pcie"
+	CmdbRelationObservationTechnologyPower      CmdbRelationObservationTechnology = "power"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationTechnology enum.
+func (e CmdbRelationObservationTechnology) Valid() bool {
+	switch e {
+	case CmdbRelationObservationTechnologyEthernet:
+		return true
+	case CmdbRelationObservationTechnologyInfiniband:
+		return true
+	case CmdbRelationObservationTechnologyNvlink:
+		return true
+	case CmdbRelationObservationTechnologyOther:
+		return true
+	case CmdbRelationObservationTechnologyPcie:
+		return true
+	case CmdbRelationObservationTechnologyPower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationReviewCreateDecision.
+const (
+	CmdbRelationReviewCreateDecisionAccept CmdbRelationReviewCreateDecision = "accept"
+	CmdbRelationReviewCreateDecisionReject CmdbRelationReviewCreateDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationReviewCreateDecision enum.
+func (e CmdbRelationReviewCreateDecision) Valid() bool {
+	switch e {
+	case CmdbRelationReviewCreateDecisionAccept:
+		return true
+	case CmdbRelationReviewCreateDecisionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationReviewResponseResolution.
+const (
+	CmdbRelationReviewResponseResolutionAccepted CmdbRelationReviewResponseResolution = "accepted"
+	CmdbRelationReviewResponseResolutionRejected CmdbRelationReviewResponseResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationReviewResponseResolution enum.
+func (e CmdbRelationReviewResponseResolution) Valid() bool {
+	switch e {
+	case CmdbRelationReviewResponseResolutionAccepted:
+		return true
+	case CmdbRelationReviewResponseResolutionRejected:
 		return true
 	default:
 		return false
@@ -5527,20 +5680,88 @@ type CmdbRackHierarchyNode struct {
 // CmdbRackHierarchyNodeLevel defines model for CmdbRackHierarchyNode.Level.
 type CmdbRackHierarchyNodeLevel string
 
+// CmdbRelationCandidate defines model for CmdbRelationCandidate.
+type CmdbRelationCandidate struct {
+	Assertion     CmdbObservationItem             `json:"assertion"`
+	ObservationId openapi_types.UUID              `json:"observation_id"`
+	Provenance    CmdbProvenanceRef               `json:"provenance"`
+	Relation      *CmdbRelationObservation        `json:"relation"`
+	Resolution    CmdbRelationCandidateResolution `json:"resolution"`
+	ReviewReason  *string                         `json:"review_reason"`
+	Status        string                          `json:"status"`
+}
+
+// CmdbRelationCandidateResolution defines model for CmdbRelationCandidate.Resolution.
+type CmdbRelationCandidateResolution string
+
+// CmdbRelationObservation defines model for CmdbRelationObservation.
+type CmdbRelationObservation struct {
+	BandwidthBps *int                                `json:"bandwidth_bps"`
+	Direction    CmdbRelationObservationDirection    `json:"direction"`
+	FromCiId     openapi_types.UUID                  `json:"from_ci_id"`
+	RelationType CmdbRelationObservationRelationType `json:"relation_type"`
+	Technology   CmdbRelationObservationTechnology   `json:"technology"`
+	ToCiId       openapi_types.UUID                  `json:"to_ci_id"`
+	ValidFrom    time.Time                           `json:"valid_from"`
+	ValidTo      *time.Time                          `json:"valid_to"`
+}
+
+// CmdbRelationObservationDirection defines model for CmdbRelationObservation.Direction.
+type CmdbRelationObservationDirection string
+
+// CmdbRelationObservationRelationType defines model for CmdbRelationObservation.RelationType.
+type CmdbRelationObservationRelationType string
+
+// CmdbRelationObservationTechnology defines model for CmdbRelationObservation.Technology.
+type CmdbRelationObservationTechnology string
+
+// CmdbRelationObservationPage defines model for CmdbRelationObservationPage.
+type CmdbRelationObservationPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []CmdbRelationCandidate `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// CmdbRelationReviewCreate defines model for CmdbRelationReviewCreate.
+type CmdbRelationReviewCreate struct {
+	Decision    CmdbRelationReviewCreateDecision `json:"decision"`
+	EvidenceRef string                           `json:"evidence_ref"`
+	Reason      string                           `json:"reason"`
+}
+
+// CmdbRelationReviewCreateDecision defines model for CmdbRelationReviewCreate.Decision.
+type CmdbRelationReviewCreateDecision string
+
+// CmdbRelationReviewResponse defines model for CmdbRelationReviewResponse.
+type CmdbRelationReviewResponse struct {
+	CiRevision    int                                  `json:"ci_revision"`
+	ObservationId openapi_types.UUID                   `json:"observation_id"`
+	Resolution    CmdbRelationReviewResponseResolution `json:"resolution"`
+}
+
+// CmdbRelationReviewResponseResolution defines model for CmdbRelationReviewResponse.Resolution.
+type CmdbRelationReviewResponseResolution string
+
 // CmdbRelationship defines model for CmdbRelationship.
 type CmdbRelationship struct {
-	Attributes       map[string]interface{} `json:"attributes"`
-	Direction        string                 `json:"direction"`
-	FactState        CmdbFactState          `json:"fact_state"`
-	FromCiId         openapi_types.UUID     `json:"from_ci_id"`
-	Provenance       []CmdbProvenanceRef    `json:"provenance"`
-	RecordedFrom     time.Time              `json:"recorded_from"`
-	RecordedTo       *time.Time             `json:"recorded_to"`
-	RelationshipId   openapi_types.UUID     `json:"relationship_id"`
-	RelationshipType string                 `json:"relationship_type"`
-	ToCiId           openapi_types.UUID     `json:"to_ci_id"`
-	ValidFrom        time.Time              `json:"valid_from"`
-	ValidTo          *time.Time             `json:"valid_to"`
+	Attributes map[string]interface{} `json:"attributes"`
+	Direction  string                 `json:"direction"`
+	FactState  CmdbFactState          `json:"fact_state"`
+	FromCiId   openapi_types.UUID     `json:"from_ci_id"`
+
+	// FromDisplayName Current authorized endpoint label; stable identity is from_ci_id.
+	FromDisplayName  *string             `json:"from_display_name,omitempty"`
+	Provenance       []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom     time.Time           `json:"recorded_from"`
+	RecordedTo       *time.Time          `json:"recorded_to"`
+	RelationshipId   openapi_types.UUID  `json:"relationship_id"`
+	RelationshipType string              `json:"relationship_type"`
+	ToCiId           openapi_types.UUID  `json:"to_ci_id"`
+
+	// ToDisplayName Current authorized endpoint label; stable identity is to_ci_id.
+	ToDisplayName *string    `json:"to_display_name,omitempty"`
+	ValidFrom     time.Time  `json:"valid_from"`
+	ValidTo       *time.Time `json:"valid_to"`
 }
 
 // CmdbRelationshipListResponse defines model for CmdbRelationshipListResponse.
@@ -6418,6 +6639,22 @@ type CmdbCloseCIProjectAssignmentParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListRelationObservationsParams defines parameters for CmdbListRelationObservations.
+type CmdbListRelationObservationsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReviewRelationObservationParams defines parameters for CmdbReviewRelationObservation.
+type CmdbReviewRelationObservationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
 // CmdbGetCIRelationshipsAsOfParams defines parameters for CmdbGetCIRelationshipsAsOf.
 type CmdbGetCIRelationshipsAsOfParams struct {
 	// FactState Filter server-side by fact state; omission returns all authorized relationships.
@@ -7023,6 +7260,9 @@ type CmdbAssignCIToProjectJSONRequestBody = CmdbProjectCIAssignmentCreate
 
 // CmdbCloseCIProjectAssignmentJSONRequestBody defines body for CmdbCloseCIProjectAssignment for application/json ContentType.
 type CmdbCloseCIProjectAssignmentJSONRequestBody = CmdbTemporalClose
+
+// CmdbReviewRelationObservationJSONRequestBody defines body for CmdbReviewRelationObservation for application/json ContentType.
+type CmdbReviewRelationObservationJSONRequestBody = CmdbRelationReviewCreate
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
@@ -8910,6 +9150,29 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close (the `CmdbCloseCIProjectAssignment` operationId).
 	CmdbCloseCIProjectAssignment(ctx context.Context, ciId openapi_types.UUID, assignmentId openapi_types.UUID, params *CmdbCloseCIProjectAssignmentParams, body CmdbCloseCIProjectAssignmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListRelationObservations cmdbListRelationObservations
+	//
+	// Corresponds with GET /cmdb/ci/{ciId}/relation-observations (the `CmdbListRelationObservations` operationId).
+	CmdbListRelationObservations(ctx context.Context, ciId openapi_types.UUID, params *CmdbListRelationObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviewRelationObservationWithBody cmdbReviewRelationObservation
+	//
+	// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+	CmdbReviewRelationObservationWithBody(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CmdbReviewRelationObservation cmdbReviewRelationObservation
+	//
+	// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+	CmdbReviewRelationObservation(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, body CmdbReviewRelationObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetCIRelationshipsAsOf 配置项时态关系 / Get CI temporal relationships
 	//
 	// Corresponds with GET /cmdb/ci/{ciId}/relationships (the `CmdbGetCIRelationshipsAsOf` operationId).
@@ -10163,6 +10426,59 @@ func (c *Client) CmdbCloseCIProjectAssignmentWithBody(ctx context.Context, ciId 
 // Corresponds with POST /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close (the `CmdbCloseCIProjectAssignment` operationId).
 func (c *Client) CmdbCloseCIProjectAssignment(ctx context.Context, ciId openapi_types.UUID, assignmentId openapi_types.UUID, params *CmdbCloseCIProjectAssignmentParams, body CmdbCloseCIProjectAssignmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbCloseCIProjectAssignmentRequest(c.Server, ciId, assignmentId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListRelationObservations cmdbListRelationObservations
+//
+// Corresponds with GET /cmdb/ci/{ciId}/relation-observations (the `CmdbListRelationObservations` operationId).
+func (c *Client) CmdbListRelationObservations(ctx context.Context, ciId openapi_types.UUID, params *CmdbListRelationObservationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListRelationObservationsRequest(c.Server, ciId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviewRelationObservationWithBody cmdbReviewRelationObservation
+//
+// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+func (c *Client) CmdbReviewRelationObservationWithBody(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviewRelationObservationRequestWithBody(c.Server, ciId, observationId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbReviewRelationObservation cmdbReviewRelationObservation
+//
+// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+func (c *Client) CmdbReviewRelationObservation(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, body CmdbReviewRelationObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbReviewRelationObservationRequest(c.Server, ciId, observationId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -14217,6 +14533,164 @@ func NewCmdbCloseCIProjectAssignmentRequestWithBody(server string, ciId openapi_
 
 			req.Header.Set("X-Request-ID", headerParam3)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewCmdbListRelationObservationsRequest constructs an http.Request for the CmdbListRelationObservations method
+func NewCmdbListRelationObservationsRequest(server string, ciId openapi_types.UUID, params *CmdbListRelationObservationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "ciId", ciId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/ci/%s/relation-observations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCmdbReviewRelationObservationRequest calls the generic CmdbReviewRelationObservation builder with application/json body
+func NewCmdbReviewRelationObservationRequest(server string, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, body CmdbReviewRelationObservationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCmdbReviewRelationObservationRequestWithBody(server, ciId, observationId, params, "application/json", bodyReader)
+}
+
+// NewCmdbReviewRelationObservationRequestWithBody constructs an http.Request for the CmdbReviewRelationObservation method, with any body, and a specified content type
+func NewCmdbReviewRelationObservationRequestWithBody(server string, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "ciId", ciId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "observationId", observationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/ci/%s/relation-observations/%s/review", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam2)
 
 	}
 
@@ -19240,6 +19714,31 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close (the `CmdbCloseCIProjectAssignment` operationId).
 	CmdbCloseCIProjectAssignmentWithResponse(ctx context.Context, ciId openapi_types.UUID, assignmentId openapi_types.UUID, params *CmdbCloseCIProjectAssignmentParams, body CmdbCloseCIProjectAssignmentJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCloseCIProjectAssignmentResponse, error)
 
+	// CmdbListRelationObservationsWithResponse cmdbListRelationObservations
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/ci/{ciId}/relation-observations (the `CmdbListRelationObservations` operationId).
+	CmdbListRelationObservationsWithResponse(ctx context.Context, ciId openapi_types.UUID, params *CmdbListRelationObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListRelationObservationsResponse, error)
+
+	// CmdbReviewRelationObservationWithBodyWithResponse cmdbReviewRelationObservation
+	//
+	// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+	CmdbReviewRelationObservationWithBodyWithResponse(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviewRelationObservationResponse, error)
+
+	// CmdbReviewRelationObservationWithResponse cmdbReviewRelationObservation
+	//
+	// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+	CmdbReviewRelationObservationWithResponse(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, body CmdbReviewRelationObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviewRelationObservationResponse, error)
+
 	// CmdbGetCIRelationshipsAsOfWithResponse 配置项时态关系 / Get CI temporal relationships
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -23023,6 +23522,200 @@ func (r CmdbCloseCIProjectAssignmentResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CmdbCloseCIProjectAssignmentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbListRelationObservationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRelationObservationPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON200() *CmdbRelationObservationPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListRelationObservationsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListRelationObservationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListRelationObservationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListRelationObservationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListRelationObservationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CmdbReviewRelationObservationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRelationReviewResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON200() *CmdbRelationReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbReviewRelationObservationResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbReviewRelationObservationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbReviewRelationObservationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbReviewRelationObservationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbReviewRelationObservationResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -29146,6 +29839,49 @@ func (c *ClientWithResponses) CmdbCloseCIProjectAssignmentWithResponse(ctx conte
 	return ParseCmdbCloseCIProjectAssignmentResponse(rsp)
 }
 
+// CmdbListRelationObservationsWithResponse cmdbListRelationObservations
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/ci/{ciId}/relation-observations (the `CmdbListRelationObservations` operationId).
+func (c *ClientWithResponses) CmdbListRelationObservationsWithResponse(ctx context.Context, ciId openapi_types.UUID, params *CmdbListRelationObservationsParams, reqEditors ...RequestEditorFn) (*CmdbListRelationObservationsResponse, error) {
+	rsp, err := c.CmdbListRelationObservations(ctx, ciId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListRelationObservationsResponse(rsp)
+}
+
+// CmdbReviewRelationObservationWithBodyWithResponse cmdbReviewRelationObservation
+//
+// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+func (c *ClientWithResponses) CmdbReviewRelationObservationWithBodyWithResponse(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CmdbReviewRelationObservationResponse, error) {
+	rsp, err := c.CmdbReviewRelationObservationWithBody(ctx, ciId, observationId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviewRelationObservationResponse(rsp)
+}
+
+// CmdbReviewRelationObservationWithResponse cmdbReviewRelationObservation
+//
+// Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review (the `CmdbReviewRelationObservation` operationId).
+func (c *ClientWithResponses) CmdbReviewRelationObservationWithResponse(ctx context.Context, ciId openapi_types.UUID, observationId openapi_types.UUID, params *CmdbReviewRelationObservationParams, body CmdbReviewRelationObservationJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbReviewRelationObservationResponse, error) {
+	rsp, err := c.CmdbReviewRelationObservation(ctx, ciId, observationId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbReviewRelationObservationResponse(rsp)
+}
+
 // CmdbGetCIRelationshipsAsOfWithResponse 配置项时态关系 / Get CI temporal relationships
 //
 // Returns a wrapper object for the known response body format(s).
@@ -33190,6 +33926,170 @@ func ParseCmdbCloseCIProjectAssignmentResponse(rsp *http.Response) (*CmdbCloseCI
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListRelationObservationsResponse parses an HTTP response from a CmdbListRelationObservationsWithResponse call
+func ParseCmdbListRelationObservationsResponse(rsp *http.Response) (*CmdbListRelationObservationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListRelationObservationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRelationObservationPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbReviewRelationObservationResponse parses an HTTP response from a CmdbReviewRelationObservationWithResponse call
+func ParseCmdbReviewRelationObservationResponse(rsp *http.Response) (*CmdbReviewRelationObservationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbReviewRelationObservationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRelationReviewResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

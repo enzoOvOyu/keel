@@ -341,6 +341,11 @@ paths:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-observations
   /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-observations~1{observationId}~1review
+  /cmdb/ci/{ciId}/relation-observations:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations
+  /cmdb/ci/{ciId}/relation-observations/{observationId}/review:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations~1{observationId}~1review
+
 components:
   securitySchemes:
     sessionCookie:

@@ -23,6 +23,8 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /cmdb/ci/{ciId}/relation-observations":                                  s.relationObservations,
+		"POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review":          s.reviewRelation,
 		"GET /cmdb/gpus/{gpuId}/mig-resources":                                       s.migResources,
 		"GET /cmdb/gpus/{gpuId}/mig-observations":                                    s.migObservations,
 		"POST /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review":            s.reviewMIG,

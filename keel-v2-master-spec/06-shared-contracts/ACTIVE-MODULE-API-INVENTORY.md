@@ -309,3 +309,10 @@ Authoritative operations are in `contracts/openapi/cmdb.yaml` and generated Go/T
 ### CMDB MIG hierarchy increment (2026-11-10)
 
 Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, `cmdbReviewMIGObservation`. Reuse existing Observation bulk intake, source registration and identity lookup. Manual registration adds optional explicit `field_paths` without broadening existing grants. MIG review requires physical GPU revision and the original evidence; read models preserve generation, scoped GI/CI identity, observed fact state, provenance and both temporal axes. No scheduler/collector execution API is introduced.
+
+### CMDB physical interconnect increment (2026-11-10)
+
+- `cmdbListRelationObservations`: GET `/cmdb/ci/{ciId}/relation-observations`, read permission, cursor page of immutable candidates and review resolution.
+- `cmdbReviewRelationObservation`: POST `/cmdb/ci/{ciId}/relation-observations/{observationId}/review`, assets.update on both endpoints, anchor If-Match, evidence, reason and idempotency; PCIe/NVLink domain rules.
+- `cmdbGetCIRelationshipsAsOf`: containment plus typed hardware interconnects, both endpoints authorized, stable identity and valid/known-time pagination. Host queries include their hardware interconnects.
+- `cmdbRegisterManualObservationProducer`: explicit topology.relationship grant added; existing grants unchanged. OpenAPI generated Go/TypeScript clients remain authoritative.

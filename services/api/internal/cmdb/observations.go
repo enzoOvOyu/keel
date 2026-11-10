@@ -245,7 +245,7 @@ func (s *Service) ingestObservations(w http.ResponseWriter, r *http.Request) err
 			}
 			if status == "candidate" {
 				var later bool
-				err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical') AND o.observed_at>$4)`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt).Scan(&later)
+				err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical') AND o.observed_at>$4 AND ($3<>'topology.relationship' OR (o.assertion->'value'->>'relation_type'=$5::jsonb->>'relation_type' AND o.assertion->'value'->>'from_ci_id'=$5::jsonb->>'from_ci_id' AND o.assertion->'value'->>'to_ci_id'=$5::jsonb->>'to_ci_id')))`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt, item.Value).Scan(&later)
 				if err != nil {
 					return commandResult{}, err
 				}

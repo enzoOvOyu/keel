@@ -1320,16 +1320,16 @@ func (e CmdbMIGResourceStateFactState) Valid() bool {
 
 // Defines values for CmdbMIGReviewCreateDecision.
 const (
-	Accept CmdbMIGReviewCreateDecision = "accept"
-	Reject CmdbMIGReviewCreateDecision = "reject"
+	CmdbMIGReviewCreateDecisionAccept CmdbMIGReviewCreateDecision = "accept"
+	CmdbMIGReviewCreateDecisionReject CmdbMIGReviewCreateDecision = "reject"
 )
 
 // Valid indicates whether the value is a known member of the CmdbMIGReviewCreateDecision enum.
 func (e CmdbMIGReviewCreateDecision) Valid() bool {
 	switch e {
-	case Accept:
+	case CmdbMIGReviewCreateDecisionAccept:
 		return true
-	case Reject:
+	case CmdbMIGReviewCreateDecisionReject:
 		return true
 	default:
 		return false
@@ -1356,8 +1356,9 @@ func (e CmdbMIGReviewResponseResolution) Valid() bool {
 
 // Defines values for CmdbManualProducerCreateFieldPaths.
 const (
-	CmdbManualProducerCreateFieldPathsGpuMigHierarchy   CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
-	CmdbManualProducerCreateFieldPathsHardwareInventory CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+	CmdbManualProducerCreateFieldPathsGpuMigHierarchy      CmdbManualProducerCreateFieldPaths = "gpu.mig_hierarchy"
+	CmdbManualProducerCreateFieldPathsHardwareInventory    CmdbManualProducerCreateFieldPaths = "hardware.inventory"
+	CmdbManualProducerCreateFieldPathsTopologyRelationship CmdbManualProducerCreateFieldPaths = "topology.relationship"
 )
 
 // Valid indicates whether the value is a known member of the CmdbManualProducerCreateFieldPaths enum.
@@ -1366,6 +1367,8 @@ func (e CmdbManualProducerCreateFieldPaths) Valid() bool {
 	case CmdbManualProducerCreateFieldPathsGpuMigHierarchy:
 		return true
 	case CmdbManualProducerCreateFieldPathsHardwareInventory:
+		return true
+	case CmdbManualProducerCreateFieldPathsTopologyRelationship:
 		return true
 	default:
 		return false
@@ -2335,6 +2338,156 @@ func (e CmdbRackHierarchyNodeLevel) Valid() bool {
 	case CmdbRackHierarchyNodeLevelRow:
 		return true
 	case CmdbRackHierarchyNodeLevelSite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationCandidateResolution.
+const (
+	CmdbRelationCandidateResolutionAccepted CmdbRelationCandidateResolution = "accepted"
+	CmdbRelationCandidateResolutionPending  CmdbRelationCandidateResolution = "pending"
+	CmdbRelationCandidateResolutionRejected CmdbRelationCandidateResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationCandidateResolution enum.
+func (e CmdbRelationCandidateResolution) Valid() bool {
+	switch e {
+	case CmdbRelationCandidateResolutionAccepted:
+		return true
+	case CmdbRelationCandidateResolutionPending:
+		return true
+	case CmdbRelationCandidateResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationDirection.
+const (
+	Bidirectional CmdbRelationObservationDirection = "bidirectional"
+	Directed      CmdbRelationObservationDirection = "directed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationDirection enum.
+func (e CmdbRelationObservationDirection) Valid() bool {
+	switch e {
+	case Bidirectional:
+		return true
+	case Directed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationRelationType.
+const (
+	ComponentOf        CmdbRelationObservationRelationType = "component_of"
+	ConnectedTo        CmdbRelationObservationRelationType = "connected_to"
+	DependsOn          CmdbRelationObservationRelationType = "depends_on"
+	HcaPort            CmdbRelationObservationRelationType = "hca_port"
+	IbFabricMember     CmdbRelationObservationRelationType = "ib_fabric_member"
+	InstalledInSlot    CmdbRelationObservationRelationType = "installed_in_slot"
+	NumaAffinity       CmdbRelationObservationRelationType = "numa_affinity"
+	NvlinkConnectedTo  CmdbRelationObservationRelationType = "nvlink_connected_to"
+	NvlinkDomainMember CmdbRelationObservationRelationType = "nvlink_domain_member"
+	PcieParent         CmdbRelationObservationRelationType = "pcie_parent"
+	PoweredBy          CmdbRelationObservationRelationType = "powered_by"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationRelationType enum.
+func (e CmdbRelationObservationRelationType) Valid() bool {
+	switch e {
+	case ComponentOf:
+		return true
+	case ConnectedTo:
+		return true
+	case DependsOn:
+		return true
+	case HcaPort:
+		return true
+	case IbFabricMember:
+		return true
+	case InstalledInSlot:
+		return true
+	case NumaAffinity:
+		return true
+	case NvlinkConnectedTo:
+		return true
+	case NvlinkDomainMember:
+		return true
+	case PcieParent:
+		return true
+	case PoweredBy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationObservationTechnology.
+const (
+	CmdbRelationObservationTechnologyEthernet   CmdbRelationObservationTechnology = "ethernet"
+	CmdbRelationObservationTechnologyInfiniband CmdbRelationObservationTechnology = "infiniband"
+	CmdbRelationObservationTechnologyNvlink     CmdbRelationObservationTechnology = "nvlink"
+	CmdbRelationObservationTechnologyOther      CmdbRelationObservationTechnology = "other"
+	CmdbRelationObservationTechnologyPcie       CmdbRelationObservationTechnology = "pcie"
+	CmdbRelationObservationTechnologyPower      CmdbRelationObservationTechnology = "power"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationObservationTechnology enum.
+func (e CmdbRelationObservationTechnology) Valid() bool {
+	switch e {
+	case CmdbRelationObservationTechnologyEthernet:
+		return true
+	case CmdbRelationObservationTechnologyInfiniband:
+		return true
+	case CmdbRelationObservationTechnologyNvlink:
+		return true
+	case CmdbRelationObservationTechnologyOther:
+		return true
+	case CmdbRelationObservationTechnologyPcie:
+		return true
+	case CmdbRelationObservationTechnologyPower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationReviewCreateDecision.
+const (
+	CmdbRelationReviewCreateDecisionAccept CmdbRelationReviewCreateDecision = "accept"
+	CmdbRelationReviewCreateDecisionReject CmdbRelationReviewCreateDecision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationReviewCreateDecision enum.
+func (e CmdbRelationReviewCreateDecision) Valid() bool {
+	switch e {
+	case CmdbRelationReviewCreateDecisionAccept:
+		return true
+	case CmdbRelationReviewCreateDecisionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRelationReviewResponseResolution.
+const (
+	CmdbRelationReviewResponseResolutionAccepted CmdbRelationReviewResponseResolution = "accepted"
+	CmdbRelationReviewResponseResolutionRejected CmdbRelationReviewResponseResolution = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRelationReviewResponseResolution enum.
+func (e CmdbRelationReviewResponseResolution) Valid() bool {
+	switch e {
+	case CmdbRelationReviewResponseResolutionAccepted:
+		return true
+	case CmdbRelationReviewResponseResolutionRejected:
 		return true
 	default:
 		return false
@@ -6081,20 +6234,88 @@ type CmdbRackHierarchyNode struct {
 // CmdbRackHierarchyNodeLevel defines model for CmdbRackHierarchyNode.Level.
 type CmdbRackHierarchyNodeLevel string
 
+// CmdbRelationCandidate defines model for CmdbRelationCandidate.
+type CmdbRelationCandidate struct {
+	Assertion     CmdbObservationItem             `json:"assertion"`
+	ObservationId openapi_types.UUID              `json:"observation_id"`
+	Provenance    CmdbProvenanceRef               `json:"provenance"`
+	Relation      *CmdbRelationObservation        `json:"relation"`
+	Resolution    CmdbRelationCandidateResolution `json:"resolution"`
+	ReviewReason  *string                         `json:"review_reason"`
+	Status        string                          `json:"status"`
+}
+
+// CmdbRelationCandidateResolution defines model for CmdbRelationCandidate.Resolution.
+type CmdbRelationCandidateResolution string
+
+// CmdbRelationObservation defines model for CmdbRelationObservation.
+type CmdbRelationObservation struct {
+	BandwidthBps *int                                `json:"bandwidth_bps"`
+	Direction    CmdbRelationObservationDirection    `json:"direction"`
+	FromCiId     openapi_types.UUID                  `json:"from_ci_id"`
+	RelationType CmdbRelationObservationRelationType `json:"relation_type"`
+	Technology   CmdbRelationObservationTechnology   `json:"technology"`
+	ToCiId       openapi_types.UUID                  `json:"to_ci_id"`
+	ValidFrom    time.Time                           `json:"valid_from"`
+	ValidTo      *time.Time                          `json:"valid_to"`
+}
+
+// CmdbRelationObservationDirection defines model for CmdbRelationObservation.Direction.
+type CmdbRelationObservationDirection string
+
+// CmdbRelationObservationRelationType defines model for CmdbRelationObservation.RelationType.
+type CmdbRelationObservationRelationType string
+
+// CmdbRelationObservationTechnology defines model for CmdbRelationObservation.Technology.
+type CmdbRelationObservationTechnology string
+
+// CmdbRelationObservationPage defines model for CmdbRelationObservationPage.
+type CmdbRelationObservationPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []CmdbRelationCandidate `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// CmdbRelationReviewCreate defines model for CmdbRelationReviewCreate.
+type CmdbRelationReviewCreate struct {
+	Decision    CmdbRelationReviewCreateDecision `json:"decision"`
+	EvidenceRef string                           `json:"evidence_ref"`
+	Reason      string                           `json:"reason"`
+}
+
+// CmdbRelationReviewCreateDecision defines model for CmdbRelationReviewCreate.Decision.
+type CmdbRelationReviewCreateDecision string
+
+// CmdbRelationReviewResponse defines model for CmdbRelationReviewResponse.
+type CmdbRelationReviewResponse struct {
+	CiRevision    int                                  `json:"ci_revision"`
+	ObservationId openapi_types.UUID                   `json:"observation_id"`
+	Resolution    CmdbRelationReviewResponseResolution `json:"resolution"`
+}
+
+// CmdbRelationReviewResponseResolution defines model for CmdbRelationReviewResponse.Resolution.
+type CmdbRelationReviewResponseResolution string
+
 // CmdbRelationship defines model for CmdbRelationship.
 type CmdbRelationship struct {
-	Attributes       map[string]interface{} `json:"attributes"`
-	Direction        string                 `json:"direction"`
-	FactState        CmdbFactState          `json:"fact_state"`
-	FromCiId         openapi_types.UUID     `json:"from_ci_id"`
-	Provenance       []CmdbProvenanceRef    `json:"provenance"`
-	RecordedFrom     time.Time              `json:"recorded_from"`
-	RecordedTo       *time.Time             `json:"recorded_to"`
-	RelationshipId   openapi_types.UUID     `json:"relationship_id"`
-	RelationshipType string                 `json:"relationship_type"`
-	ToCiId           openapi_types.UUID     `json:"to_ci_id"`
-	ValidFrom        time.Time              `json:"valid_from"`
-	ValidTo          *time.Time             `json:"valid_to"`
+	Attributes map[string]interface{} `json:"attributes"`
+	Direction  string                 `json:"direction"`
+	FactState  CmdbFactState          `json:"fact_state"`
+	FromCiId   openapi_types.UUID     `json:"from_ci_id"`
+
+	// FromDisplayName Current authorized endpoint label; stable identity is from_ci_id.
+	FromDisplayName  *string             `json:"from_display_name,omitempty"`
+	Provenance       []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom     time.Time           `json:"recorded_from"`
+	RecordedTo       *time.Time          `json:"recorded_to"`
+	RelationshipId   openapi_types.UUID  `json:"relationship_id"`
+	RelationshipType string              `json:"relationship_type"`
+	ToCiId           openapi_types.UUID  `json:"to_ci_id"`
+
+	// ToDisplayName Current authorized endpoint label; stable identity is to_ci_id.
+	ToDisplayName *string    `json:"to_display_name,omitempty"`
+	ValidFrom     time.Time  `json:"valid_from"`
+	ValidTo       *time.Time `json:"valid_to"`
 }
 
 // CmdbRelationshipListResponse defines model for CmdbRelationshipListResponse.
@@ -7995,6 +8216,22 @@ type CmdbCloseCIProjectAssignmentParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListRelationObservationsParams defines parameters for CmdbListRelationObservations.
+type CmdbListRelationObservationsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CmdbReviewRelationObservationParams defines parameters for CmdbReviewRelationObservation.
+type CmdbReviewRelationObservationParams struct {
+	// IfMatch 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag
+	IfMatch        IfMatch        `json:"If-Match"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
 // CmdbGetCIRelationshipsAsOfParams defines parameters for CmdbGetCIRelationshipsAsOf.
 type CmdbGetCIRelationshipsAsOfParams struct {
 	// FactState Filter server-side by fact state; omission returns all authorized relationships.
@@ -8849,6 +9086,9 @@ type CmdbAssignCIToProjectJSONRequestBody = CmdbProjectCIAssignmentCreate
 
 // CmdbCloseCIProjectAssignmentJSONRequestBody defines body for CmdbCloseCIProjectAssignment for application/json ContentType.
 type CmdbCloseCIProjectAssignmentJSONRequestBody = CmdbTemporalClose
+
+// CmdbReviewRelationObservationJSONRequestBody defines body for CmdbReviewRelationObservation for application/json ContentType.
+type CmdbReviewRelationObservationJSONRequestBody = CmdbRelationReviewCreate
 
 // CmdbCreateConnectionJSONRequestBody defines body for CmdbCreateConnection for application/json ContentType.
 type CmdbCreateConnectionJSONRequestBody = CmdbConnectionCreate
@@ -10730,6 +10970,12 @@ type ServerInterface interface {
 	// CmdbCloseCIProjectAssignment 关闭项目资产关联 / Close project CI assignment
 	// (POST /cmdb/ci/{ciId}/project-assignments/{assignmentId}/close)
 	CmdbCloseCIProjectAssignment(w http.ResponseWriter, r *http.Request, ciId openapi_types.UUID, assignmentId openapi_types.UUID, params CmdbCloseCIProjectAssignmentParams)
+	// CmdbListRelationObservations cmdbListRelationObservations
+	// (GET /cmdb/ci/{ciId}/relation-observations)
+	CmdbListRelationObservations(w http.ResponseWriter, r *http.Request, ciId openapi_types.UUID, params CmdbListRelationObservationsParams)
+	// CmdbReviewRelationObservation cmdbReviewRelationObservation
+	// (POST /cmdb/ci/{ciId}/relation-observations/{observationId}/review)
+	CmdbReviewRelationObservation(w http.ResponseWriter, r *http.Request, ciId openapi_types.UUID, observationId openapi_types.UUID, params CmdbReviewRelationObservationParams)
 	// CmdbGetCIRelationshipsAsOf 配置项时态关系 / Get CI temporal relationships
 	// (GET /cmdb/ci/{ciId}/relationships)
 	CmdbGetCIRelationshipsAsOf(w http.ResponseWriter, r *http.Request, ciId openapi_types.UUID, params CmdbGetCIRelationshipsAsOfParams)
@@ -17714,6 +17960,170 @@ func (siw *ServerInterfaceWrapper) CmdbCloseCIProjectAssignment(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbCloseCIProjectAssignment(w, r, ciId, assignmentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbListRelationObservations operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListRelationObservations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ciId" -------------
+	var ciId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ciId", r.PathValue("ciId"), &ciId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ciId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListRelationObservationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListRelationObservations(w, r, ciId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbReviewRelationObservation operation middleware
+func (siw *ServerInterfaceWrapper) CmdbReviewRelationObservation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "ciId" -------------
+	var ciId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "ciId", r.PathValue("ciId"), &ciId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ciId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "observationId" -------------
+	var observationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "observationId", r.PathValue("observationId"), &observationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "observationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbReviewRelationObservationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbReviewRelationObservation(w, r, ciId, observationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24837,6 +25247,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/history", wrapper.CmdbGetCIHistory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/ci/{ciId}/project-assignments", wrapper.CmdbAssignCIToProject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/ci/{ciId}/project-assignments/{assignmentId}/close", wrapper.CmdbCloseCIProjectAssignment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/relation-observations", wrapper.CmdbListRelationObservations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/ci/{ciId}/relation-observations/{observationId}/review", wrapper.CmdbReviewRelationObservation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/ci/{ciId}/relationships", wrapper.CmdbGetCIRelationshipsAsOf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbListConnections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/connections", wrapper.CmdbCreateConnection)

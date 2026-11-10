@@ -277,7 +277,9 @@ export function RegisterProducer({
 }: {
   project: string;
   deployment: string | null;
-  fieldPaths?: ("hardware.inventory" | "gpu.mig_hierarchy")[];
+  fieldPaths?: (
+    "hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship"
+  )[];
   done: () => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -331,9 +333,11 @@ export function RegisterProducer({
       </Field>
       <p className="text-xs text-muted-foreground">
         {t(
-          fieldPaths.includes("gpu.mig_hierarchy")
-            ? "mig.sourceApproval"
-            : "obs.approval",
+          fieldPaths.includes("topology.relationship")
+            ? "rel.sourceApproval"
+            : fieldPaths.includes("gpu.mig_hierarchy")
+              ? "mig.sourceApproval"
+              : "obs.approval",
         )}
       </p>
       <ErrorNotice error={mutation.error} />

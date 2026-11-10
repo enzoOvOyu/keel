@@ -235,6 +235,34 @@ type CmdbHardwareComponentPeriod struct {
 	RecordedTo      pgtype.Timestamptz
 }
 
+type CmdbHardwareRelation struct {
+	TenantID       uuid.UUID
+	RelationshipID uuid.UUID
+	FromCiID       uuid.UUID
+	ToCiID         uuid.UUID
+	RelationType   string
+}
+
+type CmdbHardwareRelationPeriod struct {
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	RelationshipID uuid.UUID
+	FromCiID       uuid.UUID
+	ToCiID         uuid.UUID
+	RelationType   string
+	Direction      string
+	Technology     string
+	BandwidthBps   pgtype.Int8
+	FactState      string
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	ObservedAt     pgtype.Timestamptz
+	ObservationID  uuid.UUID
+	Provenance     []byte
+}
+
 type CmdbHardwareSlot struct {
 	TenantID                uuid.UUID
 	CiID                    uuid.UUID
@@ -577,6 +605,19 @@ type CmdbProjectCiAssignment struct {
 	ValidTo        pgtype.Timestamptz
 	RecordedFrom   pgtype.Timestamptz
 	RecordedTo     pgtype.Timestamptz
+}
+
+type CmdbRelationReview struct {
+	TenantID      uuid.UUID
+	ObservationID uuid.UUID
+	CiID          uuid.UUID
+	Decision      string
+	Reason        string
+	EvidenceRef   string
+	ActorID       uuid.UUID
+	ObservedAt    pgtype.Timestamptz
+	RecordedAt    pgtype.Timestamptz
+	CiRevision    int64
 }
 
 type CmdbSlotTemplate struct {

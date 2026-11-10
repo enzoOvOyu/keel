@@ -28,12 +28,12 @@ func (s *Service) registerManualProducer(w http.ResponseWriter, r *http.Request)
 	}
 	fields := []string{"hardware.inventory"}
 	if in.FieldPaths != nil {
-		if len(*in.FieldPaths) < 1 || len(*in.FieldPaths) > 2 {
+		if len(*in.FieldPaths) < 1 || len(*in.FieldPaths) > 3 {
 			return iam.Invalid
 		}
 		fields = []string{}
 		for _, field := range *in.FieldPaths {
-			if field != "hardware.inventory" && field != "gpu.mig_hierarchy" {
+			if field != "hardware.inventory" && field != "gpu.mig_hierarchy" && field != "topology.relationship" {
 				return iam.Invalid
 			}
 			if !slices.Contains(fields, string(field)) {

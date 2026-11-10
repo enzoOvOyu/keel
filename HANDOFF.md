@@ -388,3 +388,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 剩余：PCIe/NVLink/NVSwitch/HCA/IB 专业关系、跨 Host 转移、实际 DCGM/NVML/调度器适配与 allocation 投影、固定 Revision/三消费者闭环仍未完成；本次不虚构硬件行为或运行时分配，也不宣称硬件包/整个 CMDB 已完成。下一步按既定硬件包补齐专业关系，再进入连接/位置/IPAM。
 - 验证：空库 goose 1–19 + 集中 CMDB 集成通过；Go 客户端/HTTP 契约编译测试、vet、生成漂移检查、前端 TS/生产构建和目标 ESLint 通过。仅针对新链路开展浏览器验收，保留已有 bundle 体积提示，没有重跑登录等无关流程。后续契约说明同步后重新生成产物。
 - 已部署 keel-v2-dev / schema 19；后端 healthy，readiness database/logs/secrets/storage 全部 available；前端继续 0.0.0.0:5174。隔离浏览器 API/Vite、测试库和测试会话文件已清理，未向开发业务库写入示例 GPU/MIG 数据。用户已有未提交文件与文档变更保持原样，仅提交本次新增规范段落。
+
+### 2026-11-10 — PCIe / NVLink 物理互连事实闭环
+
+- 主计划 P3/P4 与 GPU 专项 P1 增量，不混淆编号、不宣称硬件包/CMDB 全部完成。遵循 CMDB-DOMAIN-AND-BACKEND-SUMMARY 导航指向的领域标准。按用户新增参考读取 `/home/ubuntu/keel-dev/docs/modules/topology.md` 及其 visualization API 字段说明，只作消费者证据，未查看/移植旧代码。旧 snapshot_id 修订指纹不替代 V2 不可变 CMDB Revision。
+- Schema 20：typed hardware_relation/period/review；稳定关系身份、租户端点 FK、observed 层、来源带宽可未知、双时态历史。数据库负责 PCIe 单父级、同 Host、无环/有界递归、NVLink GPU/NVSwitch 类型及方向/技术约束。NVLink 双向端点规范化、允许多个对端和有证据的跨 Host 连接，不伪造 NVL72 结构。HCA 可作为物理 PCIe 端点；HCA→IB Port/声明 fabric/domain 成员关系等待真实端口/域实体，未用占位 CI 实现。
+- 复用 topology.relationship Observation 和来源批准；新增候选列表/审核 API。审核重查双方权限、原生产者工程范围、证据、策略、If-Match；事实、双方 CI revision/事件/Outbox、审核及幂等回执同事务。修正关系来源顺序按具体端点/关系比较，避免不同连接相互误判历史；时间精度与 PostgreSQL 微秒一致。明确结束保留历史；未知/缺失不删除关系。
+- Asset 360 硬件行内互连详情支持选择真实组件、记录/审核、当前和双时态查询；关系与位置页显示明确关系类型，Host 查询含其硬件互连。中英双语、共享表格/Sheet/Select、来源分页、错误恢复、权限禁用、移动端内部滚动。未重做拓扑页面或启用外部采集器。
+- 本次验收聚焦新关系不变量及真实业务链，不重审整个 GPU 模型。后续靠本次自动化测试保持规则，真正跨模块消费验证留在固定 Revision/三消费者集成阶段，不能以本次页面/API 成功替代。
+- 验证通过：空库 goose 1–20、集中 CMDB 领域集成（PCIe 第二父级/环路/自环/跨 Host 拒绝，NVLink 多对端/反向重复/GPU→NVSwitch/跨 Host、HCA 错作 NVLink 端点拒绝，明确结束/重建/属性保护/双时态/稳定 ID/重放/越权/不可变身份）。GPU UUID 查询同步读取同一互连事实，已断言与关系查询一致；这不是三消费者集成验收。Go 契约编译、vet、生成漂移、TS、目标 ESLint 和生产构建通过，保留已有 bundle 体积提示。真实浏览器 1 条完整操作链通过；桌面/390px 视觉检查通过。后续修改仅增加同一读侧投影及关闭属性保护，相应 Go 集成已通过。
+- 剩余：真实 HCA/IB Port、NVLink domain/IB fabric 实体及成员关系、接口/连接/位置/IPAM、跨 Host 物理转移、真实适配器、固定 Revision 与三消费者实际集成及整体性能验收。下一步结合端口/接口领域实现 HCA/IB 连接与身份，不能把这次 PCIe/NVLink 完成等同于 GPU 专项 P1 完成。
+- 已部署到 `keel-v2-dev-backend`（Compose 项目 `keel-v2-dev`），开发库 schema 20，8082 readiness 的 database/logs/secrets/storage 全部 available；前端仍为现有 0.0.0.0:5174。隔离浏览器 API/Vite、测试数据库和测试会话文件已清理。未写入开发库示例硬件，未改用户既有文档内容；共享 UX/API Inventory 只提交本次追加段落。

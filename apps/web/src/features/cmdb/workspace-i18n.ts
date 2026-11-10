@@ -54,8 +54,8 @@ const words: Record<string, [string, string]> = {
   kind: ["关系", "Relationship"],
   allFacts: ["全部事实状态", "All fact states"],
   empty: [
-    "所选设备、时间和事实状态下没有可读取的组件归属。未观测不代表设备没有硬件。",
-    "No readable containment records for this device, time and fact state. Missing observations do not mean the device has no hardware.",
+    "所选设备、时间和事实状态下没有可读取的关系。未观测不代表没有硬件或连接。",
+    "No readable relations for this device, time and fact state. Missing observations do not imply missing hardware or connectivity.",
   ],
   unknownIdentity: ["身份信息暂不可用", "Identity information unavailable"],
   query: ["查询关系", "Query relationships"],

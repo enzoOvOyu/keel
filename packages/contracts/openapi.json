@@ -16099,6 +16099,166 @@
         },
         "description": "Reviews an immutable gpu.mig_hierarchy candidate; requires physical GPU If-Match, original approved evidence and authorized project scope. No hardware configuration or scheduler writes. New generation requires a complete snapshot and new dynamic CIs. Partial collection never removes missing resources; stale or reused closed generations cannot become current."
       }
+    },
+    "/cmdb/ci/{ciId}/relation-observations": {
+      "get": {
+        "operationId": "cmdbListRelationObservations",
+        "tags": [
+          "Hardware"
+        ],
+        "summary": "cmdbListRelationObservations",
+        "x-permission-code": "cmdb.assets.read",
+        "parameters": [
+          {
+            "name": "ciId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbRelationObservationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/cmdb/ci/{ciId}/relation-observations/{observationId}/review": {
+      "post": {
+        "operationId": "cmdbReviewRelationObservation",
+        "tags": [
+          "Hardware"
+        ],
+        "summary": "cmdbReviewRelationObservation",
+        "x-permission-code": "cmdb.assets.update",
+        "parameters": [
+          {
+            "name": "ciId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "observationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbRelationReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmdbRelationReviewCreate"
+              }
+            }
+          }
+        },
+        "description": "Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts."
+      }
     }
   },
   "components": {
@@ -22334,6 +22494,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "from_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is from_ci_id."
+          },
+          "to_display_name": {
+            "type": "string",
+            "description": "Current authorized endpoint label; stable identity is to_ci_id."
+          },
           "relationship_id": {
             "type": "string",
             "format": "uuid"
@@ -31070,13 +31238,14 @@
           "field_paths": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 2,
+            "maxItems": 3,
             "uniqueItems": true,
             "items": {
               "type": "string",
               "enum": [
                 "hardware.inventory",
-                "gpu.mig_hierarchy"
+                "gpu.mig_hierarchy",
+                "topology.relationship"
               ]
             },
             "description": "Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened."
@@ -31861,6 +32030,144 @@
           "observation_id",
           "resolution",
           "gpu_revision"
+        ]
+      },
+      "CmdbRelationCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ]
+          },
+          "assertion": {
+            "$ref": "#/components/schemas/CmdbObservationItem"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbRelationObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CmdbProvenanceRef"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "observation_id",
+          "status",
+          "resolution",
+          "assertion",
+          "relation",
+          "provenance",
+          "review_reason"
+        ]
+      },
+      "CmdbRelationObservationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbRelationCandidate"
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "CmdbRelationReviewCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "evidence_ref"
+        ]
+      },
+      "CmdbRelationReviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "ci_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "observation_id",
+          "resolution",
+          "ci_revision"
         ]
       }
     },

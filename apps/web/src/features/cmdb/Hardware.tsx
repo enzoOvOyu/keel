@@ -1,3 +1,4 @@
+import { HardwareRelations } from "./HardwareRelations";
 import { MIGHierarchy } from "./MIGHierarchy";
 import { Installations } from "./Installations";
 import { ComponentExpectations } from "./ComponentExpectations";
@@ -30,6 +31,7 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const [cursor, setCursor] = useState<string>();
+  const [relation, setRelation] = useState<{ id: string; name: string }>();
   const [gpu, setGPU] = useState<{ id: string; name: string }>();
   const query = useQuery({
     queryKey: ["cmdb", ...scope, "hardware", assetId, cursor],
@@ -132,6 +134,24 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
                 ) : null,
             },
             {
+              id: "relations",
+              header: t("rel.title"),
+              cell: ({ row }) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setRelation({
+                      id: row.original.ci_id,
+                      name: row.original.display_name,
+                    })
+                  }
+                >
+                  {t("rel.open")}
+                </Button>
+              ),
+            },
+            {
               id: "identity",
               header: t("cm.identity"),
               cell: ({ row }) => <CopyValue value={row.original.ci_id} />,
@@ -166,6 +186,15 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
           gpuId={gpu.id}
           name={gpu.name}
           onClose={() => setGPU(undefined)}
+        />
+      )}
+      {relation && (
+        <HardwareRelations
+          key={relation.id}
+          ciId={relation.id}
+          assetId={assetId}
+          name={relation.name}
+          onClose={() => setRelation(undefined)}
         />
       )}
       <Installations assetId={assetId} />

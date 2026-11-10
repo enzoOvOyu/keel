@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -876,6 +877,118 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 
 		})
 
+		t.Run("HardwareRelationshipEvidenceAndHistory", func(t *testing.T) {
+			source := "manual-relation-review"
+			call(owner, "POST", "/cmdb/observation-producers", map[string]any{"project_id": pr, "deployment_id": nil, "collector_id": source, "approved_evidence_refs": []string{evidence}, "field_paths": []string{"topology.relationship"}}, "rel-source", 0, 200)
+			// Physical endpoints are created through the inventory identity review API.
+			createGPU := func(key, kind, root string) uuid.UUID {
+				id := uuid.New()
+				input := batch(id, at, []any{identityKey("gpu_uuid", "GPU-"+uuid.New().String(), nil, nil, nil)}, key)
+				value := input["items"].([]any)[0].(map[string]any)["value"].(map[string]any)
+				value["component_type"] = kind
+				value["parent_ci_id"] = root
+				if kind != "gpu" {
+					ref := identityKey("serial_number", key, nil, nil, nil)
+					ref["entity_family"] = kind
+					value["external_refs"] = []any{ref}
+				}
+
+				obs := call(owner, "POST", "/cmdb/observations/bulk", input, "relation-"+key, 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+				call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)
+				call(owner, "POST", "/cmdb/identity/conflicts/"+obs+"/decision", map[string]any{"decision": "separate_ci", "reason": "Captured physical endpoint", "evidence_refs": []string{evidence}}, key+"-review", 1, 200)
+				return id
+			}
+			peer, other := createGPU("rel-peer", "gpu", host), createGPU("rel-other", "gpu", host)
+
+			hca := createGPU("rel-hca", "hca", host)
+			nvswitch := createGPU("rel-nvswitch", "nvswitch", host)
+			hostBody := map[string]any{"display_name": "NVLink peer host", "asset_type": "server", "fact_state": "planned", "provenance": assetBody["provenance"]}
+			peerHost := call(owner, "POST", "/cmdb/assets", hostBody, "rel-peer-host", 0, 201)["data"].(map[string]any)["ci_id"].(string)
+			remote := createGPU("rel-remote-gpu", "gpu", peerHost)
+			start := time.Now().UTC().Add(-10 * time.Minute)
+			send := func(from, to uuid.UUID, kind string, begin time.Time, end *time.Time, observed time.Time, key string, bandwidth ...int) string {
+				direction, tech := "directed", "pcie"
+				if kind == "nvlink_connected_to" {
+					direction, tech = "bidirectional", "nvlink"
+				}
+				input := map[string]any{"source_system": "manual", "collector_id": source, "collector_version": "capture.v1", "observed_at": observed, "source_revision_id": key, "source_sequence": nil, "evidence_ref": evidence, "payload_hash": strings.Repeat("e", 64), "schema_version": "cmdb.observation.v1", "project_id": pr, "deployment_id": nil, "authority_policy_revision": authorityRevision, "items": []any{map[string]any{"item_id": key, "ci_id": from, "field_path": "topology.relationship", "value_state": "VALUE", "fact_state": "observed", "observed_at": observed, "evidence_ref": evidence, "value": map[string]any{"from_ci_id": from, "to_ci_id": to, "relation_type": kind, "direction": direction, "technology": tech, "bandwidth_bps": nil, "valid_from": begin, "valid_to": end}}}}
+				if len(bandwidth) > 0 {
+					input["items"].([]any)[0].(map[string]any)["value"].(map[string]any)["bandwidth_bps"] = bandwidth[0]
+				}
+				return call(owner, "POST", "/cmdb/observations/bulk", input, key, 0, 200)["items"].([]any)[0].(map[string]any)["observation_id"].(string)
+			}
+			review := func(from uuid.UUID, obs, key string, status int) {
+				rev := call(owner, "GET", "/cmdb/ci/"+from.String(), nil, "", 0, 200)["data"].(map[string]any)["revision"]
+				call(owner, "POST", "/cmdb/ci/"+from.String()+"/relation-observations/"+obs+"/review", map[string]any{"decision": "accept", "reason": "Captured topology reviewed", "evidence_ref": evidence}, key, rev, status)
+			}
+			first := send(physical, peer, "pcie_parent", start, nil, start, "rel-first")
+			review(physical, first, "rel-review-first", 200)
+
+			// Replay is checked before optimistic concurrency and does not create a second fact/event.
+			var receiptRevision any
+			original := call(owner, "GET", "/cmdb/ci/"+physical.String(), nil, "", 0, 200)["data"].(map[string]any)["revision"].(float64)
+			receiptRevision = original - 1
+			call(owner, "POST", "/cmdb/ci/"+physical.String()+"/relation-observations/"+first+"/review", map[string]any{"decision": "accept", "reason": "Captured topology reviewed", "evidence_ref": evidence}, "rel-review-first", receiptRevision, 200)
+			known := time.Now().UTC()
+			page := call(owner, "GET", "/cmdb/ci/"+physical.String()+"/relationships", nil, "", 0, 200)
+			var relationID string
+			for _, raw := range page["items"].([]any) {
+				v := raw.(map[string]any)
+				if v["relationship_type"] == "pcie_parent" {
+					relationID = v["relationship_id"].(string)
+				}
+			}
+			if relationID == "" {
+				t.Fatal("review did not publish typed relation")
+			}
+			lookupFacts := call(owner, "GET", "/cmdb/identity/lookup?identifier_type=gpu_uuid&value="+gpuUUID, nil, "", 0, 200)["gpu"].(map[string]any)["relationships"].([]any)
+			lookupEdge := false
+			for _, edge := range lookupFacts {
+				if edge.(map[string]any)["relationship_id"] == relationID {
+					lookupEdge = true
+				}
+			}
+			if !lookupEdge {
+				t.Fatal("GPU identity projection diverges from relationship facts")
+			}
+
+			review(physical, send(physical, other, "pcie_parent", start, nil, start.Add(time.Second), "rel-second-parent"), "rel-second-parent-review", 409)
+			review(peer, send(peer, physical, "pcie_parent", start, nil, start, "rel-cycle"), "rel-cycle-review", 422)
+			review(physical, send(physical, physical, "pcie_parent", start, nil, start, "rel-self"), "rel-self-review", 422)
+			review(physical, send(physical, remote, "pcie_parent", start, nil, start, "rel-cross-host"), "rel-cross-host-review", 422)
+			review(physical, send(physical, hca, "nvlink_connected_to", start, nil, start, "rel-invalid-type"), "rel-invalid-type-review", 422)
+			review(physical, send(physical, nvswitch, "nvlink_connected_to", start, nil, start, "rel-nvswitch"), "rel-nvswitch-review", 200)
+			review(physical, send(physical, remote, "nvlink_connected_to", start, nil, start, "rel-cross-host-nv"), "rel-cross-host-nv-review", 200)
+			// NVLink allows multiple distinct peers and canonicalizes reversed endpoints.
+			review(physical, send(physical, peer, "nvlink_connected_to", start, nil, start, "rel-nv1"), "rel-nv1-review", 200)
+			review(physical, send(physical, other, "nvlink_connected_to", start, nil, start, "rel-nv2"), "rel-nv2-review", 200)
+			review(peer, send(peer, physical, "nvlink_connected_to", start, nil, start, "rel-nv-reverse"), "rel-nv-reverse-review", 409)
+			end := start.Add(time.Minute)
+			review(physical, send(physical, peer, "pcie_parent", start, &end, end, "rel-close-mutation", 1000), "rel-close-mutation-review", 409)
+			review(physical, send(physical, peer, "pcie_parent", start, &end, end, "rel-close"), "rel-close-review", 200)
+			live := call(owner, "GET", "/cmdb/ci/"+physical.String()+"/relationships", nil, "", 0, 200)
+			for _, raw := range live["items"].([]any) {
+				if raw.(map[string]any)["relationship_type"] == "pcie_parent" {
+					t.Fatal("closed edge remains current")
+				}
+			}
+			historical := call(owner, "GET", "/cmdb/ci/"+physical.String()+"/relationships?valid_at="+url.QueryEscape(start.Add(30*time.Second).Format(time.RFC3339Nano))+"&known_at="+url.QueryEscape(known.Format(time.RFC3339Nano)), nil, "", 0, 200)
+			found := false
+			for _, raw := range historical["items"].([]any) {
+				if raw.(map[string]any)["relationship_id"] == relationID {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatal("relationship identity/history lost")
+			}
+			review(physical, send(physical, other, "pcie_parent", end, nil, end.Add(time.Second), "rel-reparent"), "rel-reparent-review", 200)
+			review(physical, send(physical, peer, "pcie_parent", start, nil, start, "rel-stale"), "rel-stale-review", 409)
+			call(foreign, "GET", "/cmdb/ci/"+physical.String()+"/relation-observations", nil, "", 0, 404)
+			if _, e := pool.Exec(ctx, `UPDATE cmdb.hardware_relation SET to_ci_id=$2 WHERE relationship_id=$1`, relationID, other); e == nil {
+				t.Fatal("mutable relation identity")
+			}
+		})
 		t.Run("MIGGenerationReconciliation", func(t *testing.T) {
 			migCollector := "manual-mig-review"
 			call(owner, "POST", "/cmdb/observation-producers", map[string]any{"project_id": pr, "deployment_id": nil, "collector_id": migCollector, "approved_evidence_refs": []string{evidence}, "field_paths": []string{"gpu.mig_hierarchy"}}, "mig-producer", 0, 200)

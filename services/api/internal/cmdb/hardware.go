@@ -125,13 +125,22 @@ func (s *Service) hardwareRelationships(w http.ResponseWriter, r *http.Request) 
 	if e != nil {
 		return e
 	}
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+containmentJSON+` FROM cmdb.hardware_component_period p
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT body FROM (
+ SELECT p.period_id id,`+containmentJSON+` body FROM cmdb.hardware_component_period p
  WHERE p.tenant_id=$1 AND (p.ci_id=$6 OR p.parent_ci_id=$6) AND p.period_id>$7
  AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.ci_id AND `+visibleCI+`)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.parent_ci_id AND `+visibleCI+`)
  AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.root_asset_id AND `+directVisibleCI+`)
- AND ($11='' OR p.fact_state=$11) ORDER BY p.period_id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1, state)
+ AND ($11='' OR p.fact_state=$11)
+ UNION ALL
+ SELECT p.relationship_id id,`+hardwareRelationJSON+` body FROM cmdb.hardware_relation_period p
+ WHERE p.tenant_id=$1 AND (p.from_ci_id=$6 OR p.to_ci_id=$6 OR EXISTS(SELECT 1 FROM cmdb.hardware_component_period h WHERE h.tenant_id=p.tenant_id AND h.ci_id IN(p.from_ci_id,p.to_ci_id) AND h.root_asset_id=$6 AND tstzrange(h.valid_from,h.valid_to,'[)') @> $8::timestamptz AND tstzrange(h.recorded_from,h.recorded_to,'[)') @> $9::timestamptz)) AND p.relationship_id>$7
+ AND tstzrange(p.valid_from,p.valid_to,'[)') @> $8::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $9::timestamptz
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.from_ci_id AND `+visibleCI+`)
+ AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.to_ci_id AND `+visibleCI+`)
+ AND ($11='' OR p.fact_state=$11)
+ ) facts ORDER BY id LIMIT $10`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, cursor.ID, valid, known, limit+1, state)
 	if e != nil {
 		return e
 	}
@@ -224,5 +233,27 @@ func (s *Service) gpuIdentity(r *http.Request, id uuid.UUID, valid, known time.T
 		return nil, e
 	}
 	out.Relationships = append(out.Relationships, relation)
+	rows, e = s.IAM.Pool.Query(r.Context(), `SELECT `+hardwareRelationJSON+` FROM cmdb.hardware_relation_period p WHERE p.tenant_id=$1 AND (p.from_ci_id=$6 OR p.to_ci_id=$6)
+      AND tstzrange(p.valid_from,p.valid_to,'[)') @> $7::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $8::timestamptz
+      AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.from_ci_id AND `+visibleCI+`)
+      AND EXISTS(SELECT 1 FROM cmdb.ci c WHERE c.ci_id=p.to_ci_id AND `+visibleCI+`) ORDER BY p.relationship_id`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, id, valid, known)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var data []byte
+		if e = rows.Scan(&data); e != nil {
+			return nil, e
+		}
+		var edge contract.CmdbRelationship
+		if e = json.Unmarshal(data, &edge); e != nil {
+			return nil, e
+		}
+		out.Relationships = append(out.Relationships, edge)
+	}
+	if e = rows.Err(); e != nil {
+		return nil, e
+	}
 	return out, nil
 }

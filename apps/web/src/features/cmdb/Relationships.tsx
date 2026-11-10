@@ -1,3 +1,4 @@
+import "./relation-i18n";
 import "./workspace-i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -47,7 +48,7 @@ import { useCatalogScope } from "./catalog-api";
 import { CatalogRows } from "./CatalogTables";
 import { useAsset } from "./api";
 
-function CIName({ id, asset = false }: { id: string; asset?: boolean }) {
+export function CIName({ id, asset = false }: { id: string; asset?: boolean }) {
   const scope = useCatalogScope();
   const { t } = useTranslation();
   const query = useQuery({
@@ -82,7 +83,7 @@ function CIName({ id, asset = false }: { id: string; asset?: boolean }) {
     </span>
   );
 }
-function AssetPicker({
+export function AssetPicker({
   value,
   onChange,
 }: {
@@ -344,20 +345,26 @@ export function Relationships() {
                   columns={[
                     {
                       id: "component",
-                      header: t("cmw.component"),
+                      header: t("rel.from"),
                       cell: ({ row }) => (
                         <CIName id={row.original.from_ci_id} />
                       ),
                     },
                     {
                       id: "parent",
-                      header: t("cmw.parent"),
+                      header: t("rel.to"),
                       cell: ({ row }) => (
                         <CIName
                           id={row.original.to_ci_id}
                           asset={row.original.to_ci_id === asset}
                         />
                       ),
+                    },
+                    {
+                      id: "type",
+                      header: t("rel.type"),
+                      cell: ({ row }) =>
+                        t("rel." + row.original.relationship_type),
                     },
                     {
                       id: "fact",

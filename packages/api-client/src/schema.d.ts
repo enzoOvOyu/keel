@@ -3148,6 +3148,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cmdb/ci/{ciId}/relation-observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** cmdbListRelationObservations */
+        get: operations["cmdbListRelationObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cmdb/ci/{ciId}/relation-observations/{observationId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cmdbReviewRelationObservation
+         * @description Review an immutable topology.relationship candidate anchored on from_ci_id. If-Match refers to that CI. Both endpoints require current write permission and the original producer scope. Supports PCIe child-to-parent and bidirectional physical GPU/NVSwitch NVLink facts. Explicit valid_to closes a known interval; missing observations never remove links. Endpoint types, PCIe single parent and acyclicity are enforced by PostgreSQL. Newer evidence cannot rewrite planning or verified facts.
+         */
+        post: operations["cmdbReviewRelationObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4642,6 +4679,10 @@ export interface components {
             generated_at: string;
         };
         CmdbRelationship: {
+            /** @description Current authorized endpoint label; stable identity is from_ci_id. */
+            from_display_name?: string;
+            /** @description Current authorized endpoint label; stable identity is to_ci_id. */
+            to_display_name?: string;
             /** Format: uuid */
             relationship_id: string;
             /** Format: uuid */
@@ -6340,7 +6381,7 @@ export interface components {
         };
         CmdbManualProducerCreate: {
             /** @description Explicit approved fields. Defaults to hardware.inventory; existing registrations are not broadened. */
-            field_paths?: ("hardware.inventory" | "gpu.mig_hierarchy")[];
+            field_paths?: ("hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship")[];
             /** Format: uuid */
             project_id: string;
             deployment_id: string | null;
@@ -6497,6 +6538,35 @@ export interface components {
             /** @enum {string} */
             resolution: "accepted" | "rejected";
             gpu_revision: number;
+        };
+        CmdbRelationCandidate: {
+            /** Format: uuid */
+            observation_id: string;
+            status: string;
+            /** @enum {string} */
+            resolution: "pending" | "accepted" | "rejected";
+            assertion: components["schemas"]["CmdbObservationItem"];
+            relation: components["schemas"]["CmdbRelationObservation"] | null;
+            provenance: components["schemas"]["CmdbProvenanceRef"];
+            review_reason: string | null;
+        };
+        CmdbRelationObservationPage: {
+            items: components["schemas"]["CmdbRelationCandidate"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        CmdbRelationReviewCreate: {
+            /** @enum {string} */
+            decision: "accept" | "reject";
+            reason: string;
+            evidence_ref: string;
+        };
+        CmdbRelationReviewResponse: {
+            /** Format: uuid */
+            observation_id: string;
+            /** @enum {string} */
+            resolution: "accepted" | "rejected";
+            ci_revision: number;
         };
     };
     responses: {
@@ -13437,6 +13507,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbMIGReviewResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListRelationObservations: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                ciId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRelationObservationPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbReviewRelationObservation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                ciId: string;
+                observationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmdbRelationReviewCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRelationReviewResponse"];
                 };
             };
             400: components["responses"]["Error400"];
