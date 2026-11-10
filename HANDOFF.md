@@ -520,3 +520,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实批量更新 9600 项全部成功，版本/审计/Outbox 保留；5/20/50 并发约 263/318/281 项每秒，50 并发每批 64 项 P95 12.08s。高并发仍有排队延迟；这是测量基线，不宣称满足尚未定义的生产 SLO。大规模布线/位置/历史变更及同资产竞争写入未覆盖。
 - 最终空库 goose 1–28、QueryHotPaths/Asset360BoundedPool/BulkAssignment/BulkRetirement/AssetWorkbench/PinnedCatalog 定向集成、Go vet、目标 ESLint、Python 编译、diff 检查通过；未重复生成不变的 OpenAPI，未重跑全 GPU 模型。已部署 keel-v2-dev-backend/schema 28；8082 readiness 四项 available，前端仍为 5174。
 - 当前范围可转入 Kickoff 接入开发，不等于 P0–P6 全部验收。完整 published Release 消费投影及真实 Topology/Fabric/Provision 联调留在消费者实施；Fabric IP 分配继续等待 Fabric 设计。
+
+### 2026-11-10 — 04-cmdb 设计差距审查
+
+- 应用户要求按当前工作区设计与 ea2ecfc 实现做静态 review，结果：`docs/CMDB-DESIGN-IMPLEMENTATION-GAPS.md`。记录 11 项实现 gap、5 项延期/依赖、2 项证据不足和2项文档范围问题；逐项含来源、代码证据、影响、最小动作和阻塞边界。
+- 修正交付表述：具备开始 Kickoff 接入开发的基础，不等于 Phase 3/主 P0–P6 全退出。三消费者 CMDB 投影仍是 CMDB 自身待实现职责，不能全推给后续模块；IPAM 策略依用户要求延期。
+- OpenAPI 102 operation 对照 CMDB 注册匹配86、未注册16（资产关系1、消费者投影3、延期 IPAM12），不是完成百分比。五页工程摘要列/高级筛选/类型适用区、批量规划创建与规则结果仍有缺口。
+- 本轮只新增审查记录和此交接条目，无业务/API/schema 修改，无重复生成或测试；既有用户未提交设计变更保留。
