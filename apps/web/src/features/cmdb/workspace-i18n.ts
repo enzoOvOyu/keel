@@ -30,8 +30,8 @@ const words: Record<string, [string, string]> = {
   open: ["打开工作区", "Open workspace"],
   topology: ["Topology 工作区", "Topology workspace"],
   relationIntro: [
-    "查询组件归属与双时态历史。物理连接和机柜位置随对应领域能力开放。",
-    "Query component containment and bitemporal history. Physical connections and rack placement become available with their domain capabilities.",
+    "查询组件归属、物理连接、机柜位置与地址空间。各领域保留自己的事实层和历史语义。",
+    "Inspect containment, physical connections, rack placement and address space. Each domain preserves its fact layers and history semantics.",
   ],
   components: ["组件归属", "Component containment"],
   connections: ["端口连接", "Port connections"],

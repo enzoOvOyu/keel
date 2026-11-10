@@ -363,6 +363,8 @@ paths:
   /cmdb/racks/{rackId}/geometry:
     $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1racks~1{rackId}~1geometry
 
+  /ipam/address-domains/{domainId}:
+    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1address-domains~1{domainId}
 components:
   securitySchemes:
     sessionCookie:

@@ -3313,6 +3313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ipam/address-domains/{domainId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 地址域详情 / Get address domain
+         * @description Read the authoritative scoped address domain, including for URL-restored prefix views.
+         */
+        get: operations["cmdbGetAddressDomain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5274,6 +5294,11 @@ export interface components {
             deployment_id?: string;
             name: string;
             vrf_name?: string;
+            /** @enum {string} */
+            scope_type?: "tenant" | "project" | "deployment";
+            description?: string;
+            /** Format: date-time */
+            created_at?: string;
             revision?: number;
         };
         CmdbAddressDomainListResponse: {
@@ -5305,6 +5330,11 @@ export interface components {
             prefix: string;
             address_family: components["schemas"]["CmdbAddressFamily"];
             description?: string;
+            gateway_ip?: string | null;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            created_at?: string;
             revision?: number;
         };
         CmdbPrefixListResponse: {
@@ -14145,6 +14175,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbRackGeometryResponse"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbGetAddressDomain: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path: {
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    /** @description Resource revision when mutable; immutable projections use the pinned CMDB snapshot hash. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbAddressDomainResponse"];
                 };
             };
             400: components["responses"]["Error400"];

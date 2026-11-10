@@ -81,6 +81,86 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		}
 		return out
 	}
+
+	t.Run("IPAMAddressSpace", func(t *testing.T) {
+		call(owner, "GET", "/ipam/address-domains", nil, "", 0, 403)
+		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='NE'`, uuid.New(), owner, tenant, pr)
+		input := map[string]any{"name": "Engineering VRF", "scope_type": "project", "project_id": pr, "vrf_name": "engineering", "description": "Address space fixture"}
+		domain := call(owner, "POST", "/ipam/address-domains", input, "domain1", 0, 201)["data"].(map[string]any)
+		did := domain["address_domain_id"].(string)
+		if domain["scope_type"] != "project" || domain["project_id"] != pr.String() {
+			t.Fatal("domain scope lost")
+		}
+		if call(owner, "POST", "/ipam/address-domains", input, "domain1", 0, 201)["data"].(map[string]any)["address_domain_id"] != did {
+			t.Fatal("domain replay duplicated identity")
+		}
+		dep, foreignDep := uuid.New(), uuid.New()
+		exec(`INSERT INTO project.deployment(deployment_id,project_id,code,name) VALUES($1,$2,'ipam-deployment','IPAM deployment'),($3,$4,'other-deployment','Other deployment')`, dep, pr, foreignDep, pr2)
+		deployInput := map[string]any{"name": "Deployment address space", "scope_type": "deployment", "project_id": pr, "deployment_id": dep}
+		dd := call(owner, "POST", "/ipam/address-domains", deployInput, "deployment-domain", 0, 201)["data"].(map[string]any)
+		if call(owner, "GET", "/ipam/address-domains/"+dd["address_domain_id"].(string), nil, "", 0, 200)["data"].(map[string]any)["deployment_id"] != dep.String() {
+			t.Fatal("deployment domain scope lost")
+		}
+		deployInput["deployment_id"] = foreignDep
+		call(owner, "POST", "/ipam/address-domains", deployInput, "wrong-deployment-domain", 0, 403)
+		call(foreign, "GET", "/ipam/address-domains/"+did, nil, "", 0, 404)
+		input["project_id"] = pr2
+		call(owner, "POST", "/ipam/address-domains", input, "domain-other-project", 0, 403)
+		call(owner, "POST", "/ipam/address-domains", map[string]any{"name": "Tenant", "scope_type": "tenant"}, "domain-tenant", 0, 403)
+		call(owner, "POST", "/ipam/address-domains", map[string]any{"name": "Bad shape", "scope_type": "tenant", "project_id": pr}, "domain-bad-scope", 0, 400)
+		input["project_id"] = pr
+		second := call(owner, "POST", "/ipam/address-domains", input, "domain2", 0, 201)["data"].(map[string]any)["address_domain_id"].(string)
+		prefix := map[string]any{"address_domain_id": did, "prefix": "10.20.30.42/24", "gateway_ip": "10.20.30.1", "description": "Management subnet"}
+		first := call(owner, "POST", "/ipam/prefixes", prefix, "prefix1", 0, 201)["data"].(map[string]any)
+		if first["prefix"] != "10.20.30.0/24" || first["gateway_ip"] != "10.20.30.1" || first["address_family"] != "ipv4" {
+			t.Fatal("native prefix normalization or gateway lost")
+		}
+		if call(owner, "POST", "/ipam/prefixes", prefix, "prefix1", 0, 201)["data"].(map[string]any)["prefix_id"] != first["prefix_id"] {
+			t.Fatal("prefix replay duplicated")
+		}
+		prefix["prefix"] = "10.20.30.0/24"
+		call(owner, "POST", "/ipam/prefixes", prefix, "prefix-duplicate", 0, 409)
+		prefix["address_domain_id"] = second
+		call(owner, "POST", "/ipam/prefixes", prefix, "prefix-other-domain", 0, 201)
+		prefix["address_domain_id"] = did
+		prefix["gateway_ip"] = "10.20.31.1"
+		call(owner, "POST", "/ipam/prefixes", prefix, "prefix-gateway", 0, 422)
+		prefix["prefix"] = "2001:db8:1::42/64"
+		prefix["gateway_ip"] = "10.20.30.1"
+		call(owner, "POST", "/ipam/prefixes", prefix, "prefix-family", 0, 422)
+		prefix["gateway_ip"] = "2001:db8:1::1"
+		v6 := call(owner, "POST", "/ipam/prefixes", prefix, "prefix-v6", 0, 201)["data"].(map[string]any)
+		if v6["prefix"] != "2001:db8:1::/64" || v6["address_family"] != "ipv6" {
+			t.Fatal("IPv6 normalization failed")
+		}
+		prefix["prefix"] = "10.20.0.0/16"
+		delete(prefix, "gateway_ip")
+		parent := call(owner, "POST", "/ipam/prefixes", prefix, "prefix-parent", 0, 201)["data"].(map[string]any)
+		if parent["gateway_ip"] != nil {
+			t.Fatal("unknown gateway fabricated")
+		}
+		page := call(owner, "GET", "/ipam/prefixes?address_domain_id="+did+"&limit=1", nil, "", 0, 200)
+		if page["has_more"] != true {
+			t.Fatal("prefix pagination missing")
+		}
+		cursor := page["next_cursor"].(string)
+		next := call(owner, "GET", "/ipam/prefixes?address_domain_id="+did+"&limit=1&cursor="+url.QueryEscape(cursor), nil, "", 0, 200)
+		if next["items"].([]any)[0].(map[string]any)["prefix_id"] == page["items"].([]any)[0].(map[string]any)["prefix_id"] {
+			t.Fatal("cursor repeated prefix")
+		}
+		call(owner, "GET", "/ipam/prefixes?address_domain_id="+second+"&limit=1&cursor="+url.QueryEscape(cursor), nil, "", 0, 409)
+		call(peer, "GET", "/ipam/prefixes?address_domain_id="+did, nil, "", 0, 403)
+		call(foreign, "POST", "/ipam/prefixes", prefix, "foreign-prefix", 0, 404)
+		if _, e := pool.Exec(ctx, `INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,gateway_ip,valid_from,created_by) VALUES($1,$2,$3,'10.99.0.0/24','10.99.1.1',now(),$4)`, uuid.New(), tenant, did, owner); e == nil {
+			t.Fatal("DB accepted out-of-prefix gateway")
+		}
+		if _, e := pool.Exec(ctx, `UPDATE cmdb.ip_address_domain SET project_id=$1 WHERE address_domain_id=$2`, pr2, did); e == nil {
+			t.Fatal("domain scope mutable")
+		}
+		if _, e := pool.Exec(ctx, `INSERT INTO cmdb.ip_prefix(prefix_id,tenant_id,address_domain_id,prefix,valid_from,created_by) VALUES($1,$2,$3,'10.99.0.0/24',now(),$4)`, uuid.New(), other, did, foreign); e == nil {
+			t.Fatal("DB accepted cross-tenant domain reference")
+		}
+	})
 	now := time.Now().UTC()
 	body := map[string]any{"display_name": "Planned server", "asset_type": "server", "fact_state": "planned", "provenance": []any{map[string]any{"source_system": "manual", "source_revision_id": "initial-plan", "evidence_ref": "engineering-plan:test", "observed_at": now, "received_at": now, "authority_policy_revision": authorityRevision}}}
 	call(owner, "GET", "/cmdb/authority-policy", nil, "", 0, 200)

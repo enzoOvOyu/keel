@@ -6,6 +6,7 @@ package database
 
 import (
 	"net"
+	"net/netip"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -360,6 +361,33 @@ type CmdbInterfaceTemplate struct {
 	CatalogScope         string
 	TenantID             pgtype.UUID
 	OwnerScope           pgtype.UUID
+}
+
+type CmdbIpAddressDomain struct {
+	AddressDomainID uuid.UUID
+	TenantID        uuid.UUID
+	ScopeType       string
+	ProjectID       pgtype.UUID
+	DeploymentID    pgtype.UUID
+	Name            string
+	VrfName         pgtype.Text
+	Description     string
+	Revision        int64
+	CreatedAt       pgtype.Timestamptz
+	CreatedBy       uuid.UUID
+}
+
+type CmdbIpPrefix struct {
+	PrefixID        uuid.UUID
+	TenantID        uuid.UUID
+	AddressDomainID uuid.UUID
+	Prefix          netip.Prefix
+	GatewayIp       *netip.Addr
+	Description     string
+	ValidFrom       pgtype.Timestamptz
+	Revision        int64
+	CreatedAt       pgtype.Timestamptz
+	CreatedBy       uuid.UUID
 }
 
 type CmdbManufacturer struct {

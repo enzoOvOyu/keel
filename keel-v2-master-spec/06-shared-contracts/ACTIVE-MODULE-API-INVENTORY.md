@@ -328,3 +328,9 @@ Added executable operations: `cmdbListMIGResources`, `cmdbListMIGObservations`, 
 - Implemented `cmdbListRackPlacements`, `cmdbCreatePlacement`, `cmdbUpdatePlacement`; added `cmdbListAssetPlacements`, `cmdbClosePlacement`, `cmdbGetRackGeometry` in authoritative OpenAPI and executable wrappers.
 - Added evidence, exact-model/capacity read fields, known_at/fact filtering and explicit end semantics. PATCH/close use placement revision; all mutations are idempotent. Current rack_id asset filtering and mounted_at projection share the canonical period store.
 - Source evidence and planned/observed facts remain separate from verified acceptance. Geometry capability references are immutable model revisions; physical-fit result currently not_evaluable. This does not implement fixed consumer Revision manifests or power/IPAM workflows.
+
+### CMDB IPAM address-space increment (2026-11-10)
+
+- Implemented GET/POST `/ipam/address-domains` and `/ipam/prefixes`; added GET `/ipam/address-domains/{domainId}`. Read fields expose actual scope, gateway and effective/creation timestamps. Go/TypeScript generation is synchronized.
+- Native IPv4/IPv6 prefix/gateway validation, domain-scoped exact-prefix uniqueness, authorization-before-pagination and idempotent registration are active. NE receives the existing project IPAM permissions per baseline; other roles require explicit grants.
+- Tenant-scope IPAM grant provisioning remains a permission-contract dependency. Assignment/bulk/draft/validate/commit/revision/Release operations remain pending and must not be reported as implemented by this foundation.

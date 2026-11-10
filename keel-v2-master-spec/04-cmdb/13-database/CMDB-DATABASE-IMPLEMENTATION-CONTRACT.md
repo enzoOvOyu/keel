@@ -228,3 +228,11 @@ Schema 22 adds immutable `physical_connection`, bitemporal `connection_period` a
 GiST exclusions cover rack + overlapping U range + intersecting face range + fact layer + valid/recorded intervals. A both-face record intersects front and rear; front and rear are independently addressable. A second exclusion prevents one asset occupying two positions in the same layer/time. Planned and observed occupancy remain separate. Capacity bounds, exact effective rack-model binding and device-height/exception checks run in database guards, not only handlers. Truncated historical copies retain their original model evidence rather than being reinterpreted using later bindings. A model-binding insertion checks overlapping placement periods so capacity/height cannot be invalidated through another write path.
 
 Physical-fit evaluation is explicitly not_evaluable in this increment; no canvas coordinates, inferred rail geometry, power state or acceptance status are stored as physical facts.
+
+### Schema 24: scoped address domains and canonical prefixes
+
+`ip_address_domain` stores tenant, explicit scope_type, optional project/deployment, name, VRF reference, description, revision 1 and creation audit metadata. Composite Tenant→Project and Project→Deployment foreign keys plus a scope-shape CHECK prevent mismatched references. Display names are not identity keys and are not globally unique.
+
+`ip_prefix` stores native cidr, optional inet gateway, address_domain_id, valid_from, description and creation metadata. Domain FK includes tenant. UNIQUE(tenant_id,address_domain_id,prefix) prevents canonical duplicates while allowing the same network in independent domains. A database CHECK enforces gateway family, host mask and subnet containment. Parent/child prefixes are allowed; prefix registration is not an IP allocation collision check. These first-version records cannot be overwritten/deleted directly; future metadata/lifecycle changes require an explicit versioned command rather than replacing their stable identities.
+
+The existing cmdb.ipam.read/manage permissions are activated as project permissions, with the documented NE baseline. Asset update permissions do not imply IPAM access. No IP assignment, IP Plan revision or consumer snapshot table is fabricated by this increment.

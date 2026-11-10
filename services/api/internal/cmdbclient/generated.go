@@ -19,6 +19,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for CmdbAddressDomainScopeType.
+const (
+	CmdbAddressDomainScopeTypeDeployment CmdbAddressDomainScopeType = "deployment"
+	CmdbAddressDomainScopeTypeProject    CmdbAddressDomainScopeType = "project"
+	CmdbAddressDomainScopeTypeTenant     CmdbAddressDomainScopeType = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAddressDomainScopeType enum.
+func (e CmdbAddressDomainScopeType) Valid() bool {
+	switch e {
+	case CmdbAddressDomainScopeTypeDeployment:
+		return true
+	case CmdbAddressDomainScopeTypeProject:
+		return true
+	case CmdbAddressDomainScopeTypeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAddressDomainCreateScopeType.
 const (
 	CmdbAddressDomainCreateScopeTypeDeployment CmdbAddressDomainCreateScopeType = "deployment"
@@ -3504,14 +3525,20 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 
 // CmdbAddressDomain defines model for CmdbAddressDomain.
 type CmdbAddressDomain struct {
-	AddressDomainId openapi_types.UUID  `json:"address_domain_id"`
-	DeploymentId    *openapi_types.UUID `json:"deployment_id,omitempty"`
-	Name            string              `json:"name"`
-	ProjectId       *openapi_types.UUID `json:"project_id,omitempty"`
-	Revision        *int                `json:"revision,omitempty"`
-	TenantId        openapi_types.UUID  `json:"tenant_id"`
-	VrfName         *string             `json:"vrf_name,omitempty"`
+	AddressDomainId openapi_types.UUID          `json:"address_domain_id"`
+	CreatedAt       *time.Time                  `json:"created_at,omitempty"`
+	DeploymentId    *openapi_types.UUID         `json:"deployment_id,omitempty"`
+	Description     *string                     `json:"description,omitempty"`
+	Name            string                      `json:"name"`
+	ProjectId       *openapi_types.UUID         `json:"project_id,omitempty"`
+	Revision        *int                        `json:"revision,omitempty"`
+	ScopeType       *CmdbAddressDomainScopeType `json:"scope_type,omitempty"`
+	TenantId        openapi_types.UUID          `json:"tenant_id"`
+	VrfName         *string                     `json:"vrf_name,omitempty"`
 }
+
+// CmdbAddressDomainScopeType defines model for CmdbAddressDomain.ScopeType.
+type CmdbAddressDomainScopeType string
 
 // CmdbAddressDomainCreate defines model for CmdbAddressDomainCreate.
 type CmdbAddressDomainCreate struct {
@@ -5527,10 +5554,13 @@ type CmdbPortTemplate struct {
 type CmdbPrefix struct {
 	AddressDomainId openapi_types.UUID `json:"address_domain_id"`
 	AddressFamily   CmdbAddressFamily  `json:"address_family"`
+	CreatedAt       *time.Time         `json:"created_at,omitempty"`
 	Description     *string            `json:"description,omitempty"`
+	GatewayIp       *string            `json:"gateway_ip,omitempty"`
 	Prefix          string             `json:"prefix"`
 	PrefixId        openapi_types.UUID `json:"prefix_id"`
 	Revision        *int               `json:"revision,omitempty"`
+	ValidFrom       *time.Time         `json:"valid_from,omitempty"`
 }
 
 // CmdbPrefixCreate defines model for CmdbPrefixCreate.
@@ -7343,6 +7373,12 @@ type CmdbCreateAddressDomainParams struct {
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbGetAddressDomainParams defines parameters for CmdbGetAddressDomain.
+type CmdbGetAddressDomainParams struct {
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
@@ -9986,6 +10022,13 @@ type ClientInterface interface {
 	// Corresponds with POST /ipam/address-domains (the `CmdbCreateAddressDomain` operationId).
 	CmdbCreateAddressDomain(ctx context.Context, params *CmdbCreateAddressDomainParams, body CmdbCreateAddressDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbGetAddressDomain 地址域详情 / Get address domain
+	//
+	// Read the authoritative scoped address domain, including for URL-restored prefix views.
+	//
+	// Corresponds with GET /ipam/address-domains/{domainId} (the `CmdbGetAddressDomain` operationId).
+	CmdbGetAddressDomain(ctx context.Context, domainId openapi_types.UUID, params *CmdbGetAddressDomainParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbListIPAssignments IP 地址分配列表 / List IP assignments
 	//
 	// Corresponds with GET /ipam/assignments (the `CmdbListIPAssignments` operationId).
@@ -12092,6 +12135,23 @@ func (c *Client) CmdbCreateAddressDomainWithBody(ctx context.Context, params *Cm
 // Corresponds with POST /ipam/address-domains (the `CmdbCreateAddressDomain` operationId).
 func (c *Client) CmdbCreateAddressDomain(ctx context.Context, params *CmdbCreateAddressDomainParams, body CmdbCreateAddressDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbCreateAddressDomainRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbGetAddressDomain 地址域详情 / Get address domain
+//
+// Read the authoritative scoped address domain, including for URL-restored prefix views.
+//
+// Corresponds with GET /ipam/address-domains/{domainId} (the `CmdbGetAddressDomain` operationId).
+func (c *Client) CmdbGetAddressDomain(ctx context.Context, domainId openapi_types.UUID, params *CmdbGetAddressDomainParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbGetAddressDomainRequest(c.Server, domainId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -19595,6 +19655,55 @@ func NewCmdbCreateAddressDomainRequestWithBody(server string, params *CmdbCreate
 	return req, nil
 }
 
+// NewCmdbGetAddressDomainRequest constructs an http.Request for the CmdbGetAddressDomain method
+func NewCmdbGetAddressDomainRequest(server string, domainId openapi_types.UUID, params *CmdbGetAddressDomainParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "domainId", domainId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/ipam/address-domains/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbListIPAssignmentsRequest constructs an http.Request for the CmdbListIPAssignments method
 func NewCmdbListIPAssignmentsRequest(server string, params *CmdbListIPAssignmentsParams) (*http.Request, error) {
 	var err error
@@ -21824,6 +21933,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /ipam/address-domains (the `CmdbCreateAddressDomain` operationId).
 	CmdbCreateAddressDomainWithResponse(ctx context.Context, params *CmdbCreateAddressDomainParams, body CmdbCreateAddressDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbCreateAddressDomainResponse, error)
+
+	// CmdbGetAddressDomainWithResponse 地址域详情 / Get address domain
+	//
+	// Read the authoritative scoped address domain, including for URL-restored prefix views.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /ipam/address-domains/{domainId} (the `CmdbGetAddressDomain` operationId).
+	CmdbGetAddressDomainWithResponse(ctx context.Context, domainId openapi_types.UUID, params *CmdbGetAddressDomainParams, reqEditors ...RequestEditorFn) (*CmdbGetAddressDomainResponse, error)
 
 	// CmdbListIPAssignmentsWithResponse IP 地址分配列表 / List IP assignments
 	//
@@ -30138,6 +30256,111 @@ func (r CmdbCreateAddressDomainResponse) ContentType() string {
 	return ""
 }
 
+// CmdbGetAddressDomainResponse200Headers the declared response headers of an HTTP 200 response for CmdbGetAddressDomain
+type CmdbGetAddressDomainResponse200Headers struct {
+	ETag       *string
+	XRequestID *string
+}
+
+type CmdbGetAddressDomainResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbAddressDomainResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON412 the response for an HTTP 412 `application/json` response
+	JSON412 *Error412
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *CmdbGetAddressDomainResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON200() *CmdbAddressDomainResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON412 returns the response for an HTTP 412 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON412() *Error412 {
+	return r.JSON412
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbGetAddressDomainResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbGetAddressDomainResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbGetAddressDomainResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbGetAddressDomainResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbGetAddressDomainResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbListIPAssignmentsResponse200Headers the declared response headers of an HTTP 200 response for CmdbListIPAssignments
 type CmdbListIPAssignmentsResponse200Headers struct {
 	ETag       *string
@@ -33294,6 +33517,21 @@ func (c *ClientWithResponses) CmdbCreateAddressDomainWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseCmdbCreateAddressDomainResponse(rsp)
+}
+
+// CmdbGetAddressDomainWithResponse 地址域详情 / Get address domain
+//
+// Read the authoritative scoped address domain, including for URL-restored prefix views.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /ipam/address-domains/{domainId} (the `CmdbGetAddressDomain` operationId).
+func (c *ClientWithResponses) CmdbGetAddressDomainWithResponse(ctx context.Context, domainId openapi_types.UUID, params *CmdbGetAddressDomainParams, reqEditors ...RequestEditorFn) (*CmdbGetAddressDomainResponse, error) {
+	rsp, err := c.CmdbGetAddressDomain(ctx, domainId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbGetAddressDomainResponse(rsp)
 }
 
 // CmdbListIPAssignmentsWithResponse IP 地址分配列表 / List IP assignments
@@ -41240,6 +41478,108 @@ func ParseCmdbCreateAddressDomainResponse(rsp *http.Response) (*CmdbCreateAddres
 			headers.XRequestID = &value
 		}
 		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbGetAddressDomainResponse parses an HTTP response from a CmdbGetAddressDomainWithResponse call
+func ParseCmdbGetAddressDomainResponse(rsp *http.Response) (*CmdbGetAddressDomainResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbGetAddressDomainResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbAddressDomainResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error412
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers CmdbGetAddressDomainResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-Request-ID"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XRequestID = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil

@@ -1,3 +1,4 @@
+import { AddressSpace } from "./AddressSpace";
 import { Placements } from "./Placements";
 import "./workspace-i18n";
 import "./relation-i18n";
@@ -93,7 +94,7 @@ export function Relationships() {
       />
       <Tabs
         value={
-          ["components", "connections", "placements"].includes(
+          ["components", "connections", "placements", "address-space"].includes(
             params.get("view") || "",
           )
             ? params.get("view")!
@@ -101,10 +102,14 @@ export function Relationships() {
         }
         onValueChange={(v) => update("view", v)}
       >
-        <TabsList variant="line">
+        <TabsList
+          variant="line"
+          className="max-w-full justify-start overflow-x-auto [&_[data-slot=tabs-trigger]]:flex-none"
+        >
           <TabsTrigger value="components">{t("cmw.components")}</TabsTrigger>
           <TabsTrigger value="connections">{t("cmw.connections")}</TabsTrigger>
           <TabsTrigger value="placements">{t("cmw.placements")}</TabsTrigger>
+          <TabsTrigger value="address-space">{t("ipam.title")}</TabsTrigger>
         </TabsList>
         <TabsContent value="components" className="space-y-5 pt-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -318,6 +323,9 @@ export function Relationships() {
               {t("place.chooseRack")}
             </p>
           )}
+        </TabsContent>
+        <TabsContent value="address-space" className="pt-4">
+          <AddressSpace />
         </TabsContent>
       </Tabs>
     </div>

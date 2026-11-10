@@ -37,6 +37,27 @@ func (e AIPolicyWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for CmdbAddressDomainScopeType.
+const (
+	CmdbAddressDomainScopeTypeDeployment CmdbAddressDomainScopeType = "deployment"
+	CmdbAddressDomainScopeTypeProject    CmdbAddressDomainScopeType = "project"
+	CmdbAddressDomainScopeTypeTenant     CmdbAddressDomainScopeType = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAddressDomainScopeType enum.
+func (e CmdbAddressDomainScopeType) Valid() bool {
+	switch e {
+	case CmdbAddressDomainScopeTypeDeployment:
+		return true
+	case CmdbAddressDomainScopeTypeProject:
+		return true
+	case CmdbAddressDomainScopeTypeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAddressDomainCreateScopeType.
 const (
 	CmdbAddressDomainCreateScopeTypeDeployment CmdbAddressDomainCreateScopeType = "deployment"
@@ -4058,14 +4079,20 @@ type BindingWrite struct {
 
 // CmdbAddressDomain defines model for CmdbAddressDomain.
 type CmdbAddressDomain struct {
-	AddressDomainId openapi_types.UUID  `json:"address_domain_id"`
-	DeploymentId    *openapi_types.UUID `json:"deployment_id,omitempty"`
-	Name            string              `json:"name"`
-	ProjectId       *openapi_types.UUID `json:"project_id,omitempty"`
-	Revision        *int                `json:"revision,omitempty"`
-	TenantId        openapi_types.UUID  `json:"tenant_id"`
-	VrfName         *string             `json:"vrf_name,omitempty"`
+	AddressDomainId openapi_types.UUID          `json:"address_domain_id"`
+	CreatedAt       *time.Time                  `json:"created_at,omitempty"`
+	DeploymentId    *openapi_types.UUID         `json:"deployment_id,omitempty"`
+	Description     *string                     `json:"description,omitempty"`
+	Name            string                      `json:"name"`
+	ProjectId       *openapi_types.UUID         `json:"project_id,omitempty"`
+	Revision        *int                        `json:"revision,omitempty"`
+	ScopeType       *CmdbAddressDomainScopeType `json:"scope_type,omitempty"`
+	TenantId        openapi_types.UUID          `json:"tenant_id"`
+	VrfName         *string                     `json:"vrf_name,omitempty"`
 }
+
+// CmdbAddressDomainScopeType defines model for CmdbAddressDomain.ScopeType.
+type CmdbAddressDomainScopeType string
 
 // CmdbAddressDomainCreate defines model for CmdbAddressDomainCreate.
 type CmdbAddressDomainCreate struct {
@@ -6081,10 +6108,13 @@ type CmdbPortTemplate struct {
 type CmdbPrefix struct {
 	AddressDomainId openapi_types.UUID `json:"address_domain_id"`
 	AddressFamily   CmdbAddressFamily  `json:"address_family"`
+	CreatedAt       *time.Time         `json:"created_at,omitempty"`
 	Description     *string            `json:"description,omitempty"`
+	GatewayIp       *string            `json:"gateway_ip,omitempty"`
 	Prefix          string             `json:"prefix"`
 	PrefixId        openapi_types.UUID `json:"prefix_id"`
 	Revision        *int               `json:"revision,omitempty"`
+	ValidFrom       *time.Time         `json:"valid_from,omitempty"`
 }
 
 // CmdbPrefixCreate defines model for CmdbPrefixCreate.
@@ -8935,6 +8965,12 @@ type CmdbCreateAddressDomainParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbGetAddressDomainParams defines parameters for CmdbGetAddressDomain.
+type CmdbGetAddressDomainParams struct {
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbListIPAssignmentsParams defines parameters for CmdbListIPAssignments.
 type CmdbListIPAssignmentsParams struct {
 	Cursor          *Cursor              `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -11432,6 +11468,9 @@ type ServerInterface interface {
 	// CmdbCreateAddressDomain 创建地址域 / Create address domain
 	// (POST /ipam/address-domains)
 	CmdbCreateAddressDomain(w http.ResponseWriter, r *http.Request, params CmdbCreateAddressDomainParams)
+	// CmdbGetAddressDomain 地址域详情 / Get address domain
+	// (GET /ipam/address-domains/{domainId})
+	CmdbGetAddressDomain(w http.ResponseWriter, r *http.Request, domainId openapi_types.UUID, params CmdbGetAddressDomainParams)
 	// CmdbListIPAssignments IP 地址分配列表 / List IP assignments
 	// (GET /ipam/assignments)
 	CmdbListIPAssignments(w http.ResponseWriter, r *http.Request, params CmdbListIPAssignmentsParams)
@@ -23029,6 +23068,56 @@ func (siw *ServerInterfaceWrapper) CmdbCreateAddressDomain(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbGetAddressDomain operation middleware
+func (siw *ServerInterfaceWrapper) CmdbGetAddressDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "domainId" -------------
+	var domainId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domainId", r.PathValue("domainId"), &domainId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domainId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbGetAddressDomainParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbGetAddressDomain(w, r, domainId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbListIPAssignments operation middleware
 func (siw *ServerInterfaceWrapper) CmdbListIPAssignments(w http.ResponseWriter, r *http.Request) {
 
@@ -26591,6 +26680,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbListAddressDomains)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbCreateAddressDomain)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains/{domainId}", wrapper.CmdbGetAddressDomain)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/assignments", wrapper.CmdbListIPAssignments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/assignments", wrapper.CmdbCreateIPAssignment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/assignments/bulk", wrapper.CmdbBulkCreateIPAssignments)

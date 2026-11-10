@@ -5845,6 +5845,59 @@ paths:
         no physical dimension validation is implied.
       security:
       - sessionCookie: []
+  /ipam/address-domains/{domainId}:
+    get:
+      operationId: cmdbGetAddressDomain
+      summary: 地址域详情 / Get address domain
+      tags:
+      - IPAM
+      x-permission-code: cmdb.ipam.read
+      x-scope: tenant with explicit project association grants; tenant-wide access requires
+        tenant-scope binding
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbAddressDomainResponse'
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            ETag:
+              description: Resource revision when mutable; immutable projections use
+                the pinned CMDB snapshot hash.
+              schema:
+                type: string
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+      - name: domainId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/XRequestId'
+      description: Read the authoritative scoped address domain, including for URL-restored
+        prefix views.
+      security:
+      - sessionCookie: []
 components:
   securitySchemes:
     sessionCookie:
@@ -8233,6 +8286,14 @@ components:
           type: string
         vrf_name:
           type: string
+        scope_type:
+          type: string
+          enum: [tenant, project, deployment]
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
         revision:
           type: integer
       required:
@@ -8300,6 +8361,14 @@ components:
           $ref: "#/components/schemas/CmdbAddressFamily"
         description:
           type: string
+        gateway_ip:
+          type: [string, "null"]
+        valid_from:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
         revision:
           type: integer
       required:

@@ -423,3 +423,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实浏览器使用独立测试库和 API 建立/审核/发布 52U 型号与资产，走通上架→冲突→原表单查看占用并修正→更正→下架→双时态历史→关系工作区 URL 恢复。1440px/390px 验收通过，页面无整体横向溢出；未 SQL 注入业务位置事实，未向开发业务库写入测试设备。
 - 已部署 keel-v2-dev-backend，开发库 schema 23，8082 readiness database/logs/secrets/storage 全部 available；现有前端保持 0.0.0.0:5174。测试 API/Vite、独立测试数据库和会话文件已清理。规范同步至原 Backend/API/DB/UX/API Inventory；用户既有文档改动保留，公共脏文件只提交本次追加段落。
 - 边界/后续：U 校验不等于物理适配或 verified 验收；实测机柜几何、导轨/坐标、深度/门体/承重完整评估仍显示 not_evaluable，供电关系/实际线缆属性/IPAM 提交恢复继续连接与位置能力包。跨 Host 转移、IB fabric/NVLink domain、真实适配器、固定 Revision/三消费者实际集成与整体性能仍未完成；本次不宣称完整位置与电力或整个 CMDB 交付。
+
+### 2026-11-10 — IPAM 地址空间基础前后端闭环
+
+- 按平台 Phase 3 的 IPAM Domain Service 路线推进主计划 P3/P4；与 GPU 专项 P0–P3 分开计量，没有重新检查已验证的 GPU 关系模型。当前先落实已明确的地址域/前缀契约，不伪造尚未实现的 IP Plan/CMDB Revision 或供电端口规则。
+- Schema 24：cmdb.ip_address_domain / ip_prefix。项目/部署/租户范围形状与复合 FK、稳定身份、native cidr/inet、同地址域规范化前缀唯一、同地址族/网段内网关约束。父子前缀允许共存，相同 CIDR 可以存在于不同地址域；名称不是身份主键。网关未知保持 null，不猜测 network+1，不把 VRF 引用变成网络配置。
+- 既有 cmdb.ipam.read/manage 权限入库，按角色基线仅给 protected NE 默认项目授权；DL/DE/其他角色须显式授权，资产编辑权限不会自动扩大。后端复用 IAM EngineeringGrants/Project CheckEngineeringScope，过滤先于分页；跨租户/项目/部署伪造被拒绝。登记通过既有事务、审计与幂等回执，同 key 重试返回同一身份并重新检查写权限。
+- 实现已有地址域/前缀 GET/POST，新增地址域单项 GET 供真实名称与 URL 恢复；读取补齐 scope_type/description/created_at 与 gateway_ip/valid_from。实际生成 Go/TS 客户端和 sqlc 类型，生成漂移通过。
+- “关系与位置 → 地址空间”复用全局组件/Token/RHF/TanStack，未添加一级产品模块。域/前缀分页、选择和刷新恢复、项目上下文切换、只读/无权限、空/错误/加载/提交状态、中英双语。CIDR/IP 真实文本+复制，IPv6 前缀长度不拆行；移动端表格内部滚动。越界网关和重复 CIDR 在原表单恢复，不抹掉输入。
+- 验证：空库 goose 1–24 与集中 CMDB 集成通过，覆盖项目/部署范围、错误部署、租户范围默认拒绝、跨租户、单项读取、幂等、IPv4/IPv6 归一、同域重复/跨域复用、父子前缀、未知网关、错误地址族/越界网关、游标换过滤器拒绝、DB 越界/跨租户引用/身份修改拒绝。Go vet/契约编译、生成漂移、TS/生产构建与目标 ESLint 通过。真实浏览器使用独立库走通地址域→IPv4 错误修复→重复前缀修复为 IPv6→URL 刷新→390px；桌面/手机验收通过。没有向开发库注入测试业务数据，保留已有 bundle 体积提示。
+- 已部署 keel-v2-dev-backend，开发库 schema 24，8082 readiness database/logs/secrets/storage 全部 available；前端仍 0.0.0.0:5174。隔离浏览器 API/Vite、测试库及会话文件已清理。用户既有未提交文档改动保留；共享 UX/API Inventory 仅提交本次新增段落。
+- 明确依赖：租户级地址域要求显式 tenant-scope IPAM grant，但当前公开角色编辑只接受与角色相同 scope 的 permission，而 IPAM permissions 是 project scope。因此当前可用 UI 是项目/部署地址域，租户级授权创建/共享机制仍待明确；未为此重构 RBAC，也未绕过权限。供电当前只有 powered_by 关系及通用观测定义，端口级电气角色/规则不应靠猜测落库。
+- 未完成/下一步：联合完成 Interface IP Assignment、原生地址冲突/时态、all-or-nothing 批量、Draft/Validate/Commit、真实固定 CMDB/IP Plan Revision 和失败恢复；Kickoff 发布仍作为后续模块依赖，Fabric 不能消费未发布计划。当前地址空间记录不是地址分配，不证明三消费者已经共享事实。供电、线缆专业属性、完整机柜物理适配、跨 Host/IB domain、外部适配器及最终性能/消费者验收仍在总计划中。
