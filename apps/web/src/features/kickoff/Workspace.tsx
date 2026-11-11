@@ -221,7 +221,13 @@ export function KickoffWorkspace() {
         >
           {w("识别工作区", "Recognition workspace")}
         </Link>
-        {[w("场景准备", "Scenarios"), w("发布记录", "Releases")].map((x) => (
+        <Link
+          to="/kickoff/scenarios"
+          className="whitespace-nowrap pb-3 text-muted-foreground"
+        >
+          {w("场景准备", "Scenarios")}
+        </Link>
+        {[w("发布记录", "Releases")].map((x) => (
           <span
             key={x}
             title={w(

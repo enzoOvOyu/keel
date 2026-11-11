@@ -176,6 +176,57 @@ func TestReviewCommitTransaction(t *testing.T) {
 	retry := request(job)
 	call("POST", base+"/commit", retry, "commit-retry", 202)
 	job = wait("completed")
+	// P5 reuses the real committed asset, exact capture and domain checks.
+	committedCandidate := call("GET", cpath, nil, "", 200)
+	p5Asset := committedCandidate["result_ci_id"]
+	scenarioPath := "/kickoff/scenarios/topology?project_id=" + projectID.String()
+	initial := call("GET", scenarioPath, nil, "", 200)
+	patch := map[string]any{"expected_revision": initial["revision"], "preparation": map[string]any{"scenario_key": "topology", "asset_ids": []any{p5Asset}, "view_scope": []string{"global", "rack_detail", "physical_cabling"}}}
+	draft := call("PATCH", scenarioPath, patch, "p5-draft", 200)
+	call("PATCH", scenarioPath, patch, "p5-stale", 409)
+	pinned := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "asset_ids": []any{p5Asset}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{draft["scenario_revision_id"].(string)}}, "p5-pin", 201)
+	manifest := pinned["data"].(map[string]any)
+	ref := manifest["cmdb_revision"].(map[string]any)["revision_id"]
+	if _, err := cmdbService.CheckTopologyPreparation(ctx, iam.Principal{UserID: user, TenantID: &tenant}, uuid.MustParse(ref.(string)), []uuid.UUID{uuid.MustParse(p5Asset.(string))}, []string{"global", "rack_detail", "physical_cabling"}); err != nil {
+		t.Fatal("P5 domain check", err)
+	}
+	validation := map[string]any{"expected_revision": draft["revision"], "cmdb_revision_id": ref}
+	checked := call("POST", "/kickoff/scenarios/topology/validate?project_id="+projectID.String(), validation, "p5-validate", 200)
+	if checked["state"] != "blocked" || checked["blocking_count"].(float64) < 2 {
+		t.Fatal("missing model/placement/ports were not reported", checked)
+	}
+	results := call("GET", "/kickoff/scenarios/topology/readiness/results?project_id="+projectID.String()+"&readiness_id="+checked["readiness_id"].(string), nil, "", 200)
+	if len(results["items"].([]any)) < 2 {
+		t.Fatal("missing actual preparation issues", results)
+	}
+	call("GET", "/kickoff/scenarios/topology/preparation?project_id="+projectID.String()+"&scenario_revision_id="+draft["scenario_revision_id"].(string), nil, "", 200)
+	duplicate := call("POST", "/kickoff/scenarios/topology/validate?project_id="+projectID.String(), validation, "p5-validate", 200)
+	if fmt.Sprint(checked) != fmt.Sprint(duplicate) {
+		t.Fatal("P5 validation replay changed")
+	}
+	if fixture := os.Getenv("KICKOFF_P5_UI_FIXTURE"); fixture != "" {
+		listener, err := net.Listen("tcp", "127.0.0.1:18082")
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := &http.Server{Handler: mux}
+		go server.Serve(listener)
+		defer server.Close()
+		raw, _ := json.Marshal(map[string]any{"token": token, "project": projectID, "import_id": importID})
+		if err = os.WriteFile(fixture, raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+		t.Log("P5 browser fixture ready")
+		for n := 0; n < 180; n++ {
+			if _, err = os.Stat(fixture + ".done"); err == nil {
+				break
+			}
+			time.Sleep(time.Second)
+		}
+		if _, err = os.Stat(fixture + ".done"); err != nil {
+			t.Fatal("P5 browser timeout")
+		}
+	}
 	baseline := job["versions"].(map[string]any)["base_cmdb_revision_id"]
 	if baseline == nil {
 		t.Fatal("missing exact CMDB baseline")

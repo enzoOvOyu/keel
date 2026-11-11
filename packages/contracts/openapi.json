@@ -3298,7 +3298,8 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -3374,7 +3375,8 @@
           }
         ],
         "x-permission": "kickoff.scenario.prepare",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -3481,7 +3483,8 @@
           }
         ],
         "x-permission": "kickoff.scenario.prepare",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -3588,7 +3591,8 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -3675,7 +3679,8 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
         "parameters": [
           {
             "name": "scenarioKey",

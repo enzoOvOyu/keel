@@ -1,0 +1,311 @@
+package kickoff
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+	k "keel/services/api/internal/kickoffclient"
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+)
+
+type topologyPreparationFacts interface {
+	ReadRevision(context.Context, iam.Principal, uuid.UUID) (cm.CmdbRevisionManifest, error)
+	CheckTopologyPreparation(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, []string) ([]k.KickoffRuleResult, error)
+}
+type topologyDraft struct {
+	ID, Version     uuid.UUID
+	Revision        int64
+	Assets          []uuid.UUID
+	Views           []string
+	State           string
+	CMDB, Readiness *uuid.UUID
+	Updated         time.Time
+}
+
+func draftJSON(v topologyDraft, p uuid.UUID, d *uuid.UUID) map[string]any {
+	return map[string]any{"scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "revision": v.Revision, "state": v.State, "cmdb_revision_id": v.CMDB, "readiness_id": v.Readiness, "current_release_id": nil, "publication_state": "not_started", "ip_plan_revision_id": nil, "updated_at": v.Updated}
+}
+func (s *Service) loadTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, tx pgx.Tx) (v topologyDraft, e error) {
+	v = topologyDraft{ID: uuid.NewSHA1(p, []byte("topology:"+uuidText(d))), Version: uuid.NewSHA1(p, []byte("topology:initial:"+uuidText(d))), Revision: 1, Assets: []uuid.UUID{}, Views: []string{}, State: "not_started", Updated: time.Now().UTC()}
+	const sql = `SELECT scenario_id,scenario_revision_id,revision,asset_ids,view_scope,state,cmdb_revision_id,readiness_id,updated_at FROM kickoff.scenario_topology WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid`
+	if tx != nil {
+		e = tx.QueryRow(r.Context(), sql+` FOR UPDATE`, iam.Current(r).TenantID, p, d).Scan(&v.ID, &v.Version, &v.Revision, &v.Assets, &v.Views, &v.State, &v.CMDB, &v.Readiness, &v.Updated)
+	} else {
+		e = s.IAM.Pool.QueryRow(r.Context(), sql, iam.Current(r).TenantID, p, d).Scan(&v.ID, &v.Version, &v.Revision, &v.Assets, &v.Views, &v.State, &v.CMDB, &v.Readiness, &v.Updated)
+	}
+	if e == pgx.ErrNoRows {
+		e = nil
+	}
+	return
+}
+func uuidText(v *uuid.UUID) string {
+	if v == nil {
+		return ""
+	}
+	return v.String()
+}
+func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error {
+	if r.PathValue("scenarioKey") != "topology" {
+		return iam.Unavailable
+	}
+	p, d, e := queryScope(r)
+	if e != nil {
+		return e
+	}
+	permission := "kickoff.scenario.read"
+	if r.Method != "GET" {
+		permission = "kickoff.scenario.prepare"
+	}
+	if e = s.scope(r, s.IAM.Pool, p, d, permission); e != nil {
+		return e
+	}
+	path := r.URL.Path
+	if r.Method == "PATCH" {
+		return s.patchTopology(w, r, p, d)
+	}
+	if strings.HasSuffix(path, "/validate") {
+		return s.validateTopology(w, r, p, d)
+	}
+	v, e := s.loadTopology(r, p, d, nil)
+	if e != nil {
+		return e
+	}
+	if strings.HasSuffix(path, "/preparation") {
+		version := v.Version
+		if raw := r.URL.Query().Get("scenario_revision_id"); raw != "" {
+			version, e = uuid.Parse(raw)
+			if e != nil {
+				return iam.Invalid
+			}
+		}
+		var ids []uuid.UUID
+		var views []string
+		e = s.IAM.Pool.QueryRow(r.Context(), `SELECT asset_ids,view_scope FROM kickoff.scenario_topology_version WHERE scenario_id=$1 AND scenario_revision_id=$2`, v.ID, version).Scan(&ids, &views)
+		if e != nil {
+			return iam.Missing
+		}
+		after, limit, finger, e := pageCursor(r)
+		if e != nil {
+			return e
+		}
+		selected := []uuid.UUID{}
+		for _, id := range ids {
+			if id.String() > after {
+				selected = append(selected, id)
+			}
+		}
+		more := len(selected) > limit
+		if more {
+			selected = selected[:limit]
+		}
+		items := []map[string]any{}
+		for _, id := range selected {
+			items = append(items, map[string]any{"scenario_key": "topology", "asset_ids": []uuid.UUID{id}, "view_scope": views})
+		}
+		var next *string
+		if more {
+			value := base64.RawURLEncoding.EncodeToString([]byte(finger + ":" + selected[len(selected)-1].String()))
+			next = &value
+		}
+		iam.JSON(w, 200, map[string]any{"scenario_revision_id": version, "items": items, "next_cursor": next, "has_more": more})
+		return nil
+	}
+	if strings.HasSuffix(path, "/readiness/results") {
+		id, e := uuid.Parse(r.URL.Query().Get("readiness_id"))
+		if e != nil {
+			return iam.Invalid
+		}
+		return s.page(w, r, `SELECT i.payload,i.result_id::text FROM kickoff.scenario_topology_issue i JOIN kickoff.scenario_topology_check c USING(readiness_id) WHERE c.scenario_id=$1 AND c.readiness_id=$2 AND ($3='' OR i.result_id::text>$3) ORDER BY i.result_id LIMIT $4`, v.ID, id)
+	}
+	if strings.HasSuffix(path, "/readiness") {
+		if v.Readiness == nil {
+			return iam.Missing
+		}
+		version, e := uuid.Parse(r.URL.Query().Get("scenario_revision_id"))
+		if e != nil {
+			return iam.Conflict
+		}
+		return s.one(w, r, `SELECT payload FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND scenario_revision_id=$2 ORDER BY created_at DESC LIMIT 1`, v.ID, version)
+	}
+	iam.JSON(w, 200, draftJSON(v, p, d))
+	return nil
+}
+func (s *Service) patchTopology(w http.ResponseWriter, r *http.Request, p uuid.UUID, d *uuid.UUID) error {
+	var in struct {
+		Expected    int64 `json:"expected_revision"`
+		Preparation struct {
+			Key    string      `json:"scenario_key"`
+			Assets []uuid.UUID `json:"asset_ids"`
+			Views  []string    `json:"view_scope"`
+		} `json:"preparation"`
+		Remove []uuid.UUID `json:"remove_asset_ids"`
+	}
+	if iam.Decode(r, &in) != nil || in.Expected < 1 || in.Preparation.Key != "topology" || len(in.Preparation.Assets) > 200 || len(in.Remove) > 200 {
+		return iam.Invalid
+	}
+	allowed := map[string]bool{"global": true, "network_architecture": true, "physical_cabling": true, "link_tracing": true, "rack_detail": true}
+	for _, v := range in.Preparation.Views {
+		if !allowed[v] {
+			return iam.Invalid
+		}
+	}
+	_, out, e := s.writeResponse(r, "topology_draft", map[string]any{"project_id": p, "deployment_id": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+uuidText(d)); e != nil {
+			return uuid.Nil, nil, e
+		}
+		v, e := s.loadTopology(r, p, d, tx)
+		if e != nil {
+			return v.ID, nil, e
+		}
+		if v.Revision != in.Expected {
+			return v.ID, nil, iam.Conflict
+		}
+		members := map[uuid.UUID]bool{}
+		for _, id := range v.Assets {
+			members[id] = true
+		}
+		for _, id := range in.Preparation.Assets {
+			if id == uuid.Nil {
+				return v.ID, nil, iam.Invalid
+			}
+			members[id] = true
+		}
+		for _, id := range in.Remove {
+			delete(members, id)
+		}
+		// Membership visibility is checked by the CMDB owner, not a client tenant ID.
+		v.Assets = []uuid.UUID{}
+		for id := range members {
+			v.Assets = append(v.Assets, id)
+		}
+		sort.Slice(v.Assets, func(i, j int) bool { return v.Assets[i].String() < v.Assets[j].String() })
+		if e = s.checkTopologyMembers(r, p, d, in.Preparation.Assets); e != nil {
+			return v.ID, nil, e
+		}
+		v.Version = uuid.New()
+		v.Revision++
+		v.State = "in_progress"
+		v.CMDB = nil
+		v.Readiness = nil
+		v.Views = in.Preparation.Views
+		if v.Views == nil {
+			v.Views = []string{}
+		}
+		v.Updated = time.Now().UTC()
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology(scenario_id,tenant_id,project_id,deployment_id,revision,scenario_revision_id,asset_ids,view_scope,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(scenario_id) DO UPDATE SET revision=EXCLUDED.revision,scenario_revision_id=EXCLUDED.scenario_revision_id,asset_ids=EXCLUDED.asset_ids,view_scope=EXCLUDED.view_scope,state=EXCLUDED.state,cmdb_revision_id=NULL,readiness_id=NULL,updated_at=now()`, v.ID, iam.Current(r).TenantID, p, d, v.Revision, v.Version, v.Assets, v.Views, v.State)
+		if e != nil {
+			return v.ID, nil, e
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_version(scenario_revision_id,scenario_id,asset_ids,view_scope) VALUES($1,$2,$3,$4)`, v.Version, v.ID, v.Assets, v.Views)
+		return v.ID, marsh(draftJSON(v, p, d)), e
+	})
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, json.RawMessage(out))
+	return nil
+}
+func (s *Service) checkTopologyMembers(r *http.Request, p uuid.UUID, d *uuid.UUID, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	if s.CMDB == nil {
+		return iam.Unavailable
+	}
+	inputs := []ports.ImportLookup{}
+	for _, id := range ids {
+		v := id
+		inputs = append(inputs, ports.ImportLookup{ItemID: id.String(), AssetID: &v})
+	}
+	found, e := s.CMDB.LookupImports(r.Context(), *iam.Current(r), p, d, inputs)
+	if e != nil {
+		return e
+	}
+	matches := map[string]bool{}
+	for _, v := range found {
+		for _, a := range v.Assets {
+			if v.Assigned[a.CiId] {
+				matches[a.CiId.String()] = true
+			}
+		}
+	}
+	for _, id := range ids {
+		if !matches[id.String()] {
+			return iam.Missing
+		}
+	}
+	return nil
+}
+func (s *Service) validateTopology(w http.ResponseWriter, r *http.Request, p uuid.UUID, d *uuid.UUID) error {
+	var in k.KickoffValidateScenario
+	if iam.Decode(r, &in) != nil || in.ExpectedRevision < 1 {
+		return iam.Invalid
+	}
+	adapter, ok := s.CMDB.(topologyPreparationFacts)
+	if !ok {
+		return iam.Unavailable
+	}
+	manifest, e := adapter.ReadRevision(r.Context(), *iam.Current(r), in.CmdbRevisionId)
+	if e != nil {
+		return e
+	}
+	if manifest.ProjectId != p || !sameUUID(manifest.DeploymentId, d) {
+		return iam.Missing
+	}
+	_, raw, e := s.writeResponse(r, "topology_validate", map[string]any{"project_id": p, "deployment_id": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		v, e := s.loadTopology(r, p, d, tx)
+		if e != nil {
+			return v.ID, nil, e
+		}
+		if v.Revision != in.ExpectedRevision || v.State == "not_started" {
+			return v.ID, nil, iam.Conflict
+		}
+		issues, e := adapter.CheckTopologyPreparation(r.Context(), *iam.Current(r), in.CmdbRevisionId, v.Assets, v.Views)
+		if e != nil {
+			return v.ID, nil, e
+		}
+		if len(v.Views) == 0 {
+			return v.ID, nil, iam.Invalid
+		}
+		id := uuid.New()
+		blocking, warnings := 0, 0
+		for _, issue := range issues {
+			if issue.Severity == "error" || issue.Severity == "critical" {
+				blocking++
+			} else {
+				warnings++
+			}
+		}
+		state := "ready"
+		if blocking > 0 {
+			state = "blocked"
+		} else if warnings > 0 {
+			state = "needs_review"
+		}
+		payload := map[string]any{"readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v1", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
+		if e != nil {
+			return id, nil, e
+		}
+		for _, issue := range issues {
+			if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_issue(readiness_id,result_id,payload) VALUES($1,$2,$3)`, id, issue.ResultId, marsh(issue)); e != nil {
+				return id, nil, e
+			}
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE kickoff.scenario_topology SET readiness_id=$2,cmdb_revision_id=$3,state=$4,revision=revision+1,updated_at=now() WHERE scenario_id=$1`, v.ID, id, in.CmdbRevisionId, state)
+		return id, marsh(payload), e
+	})
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, json.RawMessage(raw))
+	return nil
+}

@@ -768,3 +768,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - App.tsx 增加 `/kickoff/results` 与 `/kickoff/results/:importId`；Workspace.tsx 复用全部原上传、任务列表和详情组件。旧查询链接replace兼容，上传/重处理转新详情，返回到工作区列表。详情view存URL，刷新与前后退恢复原标签，原证据、关联、型号、映射、审核和提交均保留。
 - 不改后端、API契约、数据库、权限或其他模块。用户原设计改动保持独立；导航说明补回现有Kickoff UX规范。
 - 验证：TypeScript、目标ESLint；真实浏览器检查开局/上传无重复列表、工作区任务列表、旧链接跳转、原记录证据操作、详情刷新/后退恢复、390px无横向溢出。临时只读验证会话验收后清理。
+
+### 2026-11-11 — P5 Topology 场景准备启动
+
+- 新增 /kickoff/scenarios：实际场景草稿、视图范围、固定版本准备检查、分组缺口及复用CMDB批量型号关联/资产/落位入口。既有导入与识别页面保留。
+- topology_scenario.go 接入6个既有operation；00037仅存Kickoff场景版本/检查/结果，不修改CMDB冻结模型。topology_preparation_rules.go 在CMDB领域内检查精确Revision中的型号、落位、机柜几何、端口与角色未知。SN/MAC不作为规划门槛。
+- 隔离数据库+真实CMDB服务验证：已审核资产提交→场景草稿→固定Revision→型号/落位/端口缺口；过期版本409、幂等重放、准备分页通过。浏览器实际点击计算并展示3组缺口，390px无溢出、无页面异常。测试库清理。Go针对性测试、TypeScript、目标lint通过。5174热更新，后端重启加载00037。
+- P5尚未完成：当前是准备检查，不能当完整发布门禁。导入暂存/型号继承与五视图需求全面差额归并、内嵌批量补录、不可变Release/stale/Receipt及test.xlsx最终消费仍待完成。无缺项不代表全Topology已就绪。继续同一P5主线，不增加前置阶段。
+- 用户原ports、旧readiness和00033 pending草稿保持独立，未覆盖或提交。

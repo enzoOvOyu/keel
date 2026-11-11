@@ -1,3 +1,4 @@
+import { TopologyPreparation } from "./features/kickoff/TopologyPreparation";
 import { lazy, Suspense } from "react";
 const TopologyWorkspace = lazy(() =>
   import("./features/topology/Workspace").then((m) => ({
@@ -87,6 +88,7 @@ export function App() {
         <Route path="/cmdb/models/:modelId" element={<ModelDetail />} />
         <Route path="/cmdb/assets" element={<Assets />} />
         <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
+        <Route path="/kickoff/scenarios" element={<TopologyPreparation />} />
         <Route path="/kickoff" element={<KickoffWorkspace />} />
         <Route path="/kickoff/imports" element={<KickoffWorkspace />} />
         <Route path="/kickoff/results" element={<KickoffWorkspace />} />
