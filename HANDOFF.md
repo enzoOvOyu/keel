@@ -696,3 +696,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - TypeScript、Vite build、目标lint通过（既有TanStack警告与主包size提示保留）。一次集中实际浏览器验收五视图/矩阵成员/物理追踪/未知几何/需求导出/390px；隔离测试库+实际Go API，三QA资产两端口一连接，无Mock响应；库/临时服务已清理。初次夹具过期If-Match 412经修正夹具后通过，未放宽领域规则。不再重复全库/GPU模型验证。
 - 当前5174热更新已生效，`keel-v2-dev-backend`已重启加载此前查询实现，readyz200。截图仅在/tmp/keel-live-*.png；不要求用户审核截图。用户原有spec未提交变更和test.xlsx未覆盖。
 - 仍有边界：完整位置层级及独立矩阵轴服务端投影、完整供电关系、正式Release/Receipt、真实规模SLO和未来Fabric/Provision交付未宣称完成；详见数据依据§12.1。下一步围绕真实test.xlsx开展Kickoff识别→型号复用→P5差额补录→固定事实/正式发布，而非继续扩张通用识别架构。
+
+## 2026-11-11 — Kickoff Skill v2：对象存储切片与候选映射（当前只做 Skill）
+
+- 用户再次明确本轮集中重写 Skill，不开发 P5/Release/Topology、不做聊天 Agent、不逐行调用模型。共同依据为本轮指定的 ingestion、Engineering Skill/Definition/Invocation/Knowledge、Canonical、Scenario、API、extraction schema、performance/acceptance、AI Gateway、全局设计与平台上下文文件，已阅读。
+- 替换 `skill_pipeline.go` 的随机 UUID 排序取24个单元格、设备专用提取。解析分块保存到 S3/MinIO；`kickoff.parsed_artifact` 只存 chunk/object key/hash/size/parser revision。Runner读取首/中/尾分块中的完整代表行，保留列、公式、隐藏状态、locator和已有server-issued evidence ID，不把抽样结果冒充全量实体提取。
+- Skill Definition 改为代码内嵌 `skill/definition.md`，版本 engineering-skill-v2/engineering-evidence-v2。Go `EngineeringSkillRunner` 组织闭合Schema、来源/任务上下文、敏感值处理、Gateway调用和候选校验；厂商任务仍要求固定批准Knowledge Pack，复用现有Search，不引入框架/工具调用/网络抓取。项目列映射本身不强制厂商知识。
+- `SuggestMapping` 返回现有extraction envelope中的field_mapping候选，再转换为typed `KickoffMappingSuggestion`；只持久化section.mapping_suggestion及invocation，不插入可提交的资产候选。前端必要接入尚未做，生成API已能读取建议；现有映射确认API可保存并应用对应fields。未把这一点宣称完整UI闭环。
+- 正式工程事实仍走已有 Mapping → deterministic normalize → bulk identity/relation resolver → validator/review → CMDB Domain Service。新增明确 `_ignore`（只忽略事实提取，原证据保留）、成对设备/端口列合成endpoint引用；缺一端保持待处理。字段/单位不确定不得补猜。重映射清除旧建议，保留历史候选/证据。
+- 合同只增加KickoffMappingSuggestion与section可空建议，未改变冻结CMDB/extraction envelope。Go/TS/root+Kickoff bundle已生成。迁移为 `00033_kickoff_skill_documents.sql`。先前未应用的P5迁移草稿保留为 `00033_kickoff_topology_delivery.sql.pending`，不提交、不执行；未来恢复P5时必须重新编号。ports/Topology readiness草稿保持未提交，未新增P5操作。
+- 验证：Runner schema/evidence/secret/disabled/repair边界、映射候选及paired-endpoint测试通过；XLSX/CSV source locator测试通过；隔离PostgreSQL+实际MinIO+ClamAV的TestIngestionLifecycle通过（测试替身只替代模型，包含对象切片→映射建议→人工确认API→重解析、历史、2001行checkpoint恢复）；测试对象和隔离库已清理。Go server build、前端TypeScript通过。没有外部模型调用，没有上传test.xlsx，没有全CMDB一致性回归。
+- 限制必须保留：XLSX解析器当前仍以每Sheet首个非空行作为初始表头；任意多区域/多层表头结构识别和跨文件歧义任务的专用调用适配尚未闭环，不能称为所有复杂工程资料已可自动识别。这里交付的是重写后的文档映射核心，不是完整Kickoff P1–P5或全部Skill任务验收。后续继续在Skill内补结构识别/任务适配，再用获授权的真实模型做识别验证；不要跳回P5或扩张消费者。
+- 外部AI运行开关和Tenant AI Policy未擅自打开。用户此前“开发完Skill再验证”的要求仍适用：未实现能力不以更多测试代替；真实Provider识别准确率没有验收结论。

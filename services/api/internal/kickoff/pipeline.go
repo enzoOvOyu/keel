@@ -1,8 +1,10 @@
 package kickoff
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -270,6 +272,17 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uuid.UUID, generation string, rows []ingestion.Row, mappings []c.KickoffMappingProfile, principal *iam.Principal, dep *uuid.UUID) error {
 	section := uuid.NewSHA1(importID, []byte(file.String()+rows[0].Section))
 	chunk := uuid.NewSHA1(section, []byte(fmt.Sprint(rows[0].Number)+generation))
+	// Parsed source slices live in object storage; PostgreSQL holds references and candidates.
+	payload := marsh(rows)
+	digest := sha256.Sum256(payload)
+	objectKey := "kickoff/" + j.TenantID.String() + "/" + j.ProjectID.String() + "/" + importID.String() + "/parsed/" + chunk.String() + ".json"
+	store, e := s.Store(ctx)
+	if e != nil {
+		return e
+	}
+	if e = store.Put(ctx, objectKey, bytes.NewReader(payload), int64(len(payload)), "application/json", base64.StdEncoding.EncodeToString(digest[:])); e != nil {
+		return e
+	}
 	tx, e := s.IAM.Pool.Begin(ctx)
 	if e != nil {
 		return e
@@ -309,11 +322,14 @@ func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uui
 		}
 	}
 	first := normalize(rows[0], uuid.NewSHA1(chunk, []byte(fmt.Sprint(rows[0].Number))), fields, intent)
-	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=(SELECT jsonb_agg(DISTINCT value) FROM jsonb_array_elements(kickoff.section.headers||EXCLUDED.headers)),intent=EXCLUDED.intent,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(rows[0].Metadata), len(rows))
+	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=EXCLUDED.headers,intent=EXCLUDED.intent,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(rows[0].Metadata), len(rows))
 	if e != nil {
 		return e
 	}
 	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count,finished_at) VALUES($1,$2,$3,$4,'normalize','succeeded',$5,$6,$7,now())`, chunk, importID, file, section, generation, rows[0].Number, len(rows)); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.parsed_artifact(chunk_id,object_key,sha256,byte_size,parser_revision) VALUES($1,$2,$3,$4,$5)`, chunk, objectKey, fmt.Sprintf("%x", digest), len(payload), fmt.Sprint(rows[0].Metadata["parser_revision"])); e != nil {
 		return e
 	}
 	candidateRows := [][]any{}

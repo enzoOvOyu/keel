@@ -80,13 +80,7 @@ func parseCSV(ctx context.Context, path string, emit Emit) error {
 		br.Discard(3)
 	}
 	first, _ := br.Peek(4096)
-	line := strings.SplitN(string(first), "\n", 2)[0]
-	delim := ','
-	for _, v := range []rune{'\t', ';'} {
-		if strings.Count(line, string(v)) > strings.Count(line, string(delim)) {
-			delim = v
-		}
-	}
+	delim := csvDelimiter(string(first))
 	r := csv.NewReader(br)
 	r.Comma = delim
 	r.FieldsPerRecord = -1
@@ -117,12 +111,12 @@ func parseCSV(ctx context.Context, path string, emit Emit) error {
 		if n > 100001 {
 			return errors.New("ROW_LIMIT")
 		}
-		row := Row{Section: "CSV", Number: n, Headers: headers, Metadata: map[string]any{"delimiter": string(delim)}}
+		row := Row{Section: "CSV", Number: n, Headers: headers, Metadata: map[string]any{"delimiter": string(delim), "header_values": headers, "header_row": 1}}
 		for i, v := range values {
 			if !utf8.ValidString(v) || strings.ContainsRune(v, 0) {
 				return errors.New("CSV_ENCODING_UTF8_REQUIRED")
 			}
-			row.Cells = append(row.Cells, Cell{Raw: v, Locator: map[string]any{"kind": "csv", "row": n, "column": fmt.Sprint(i + 1)}})
+			row.Cells = append(row.Cells, Cell{Raw: v, Locator: map[string]any{"kind": "csv", "row": csvLine(r, i), "column": fmt.Sprint(i + 1)}})
 		}
 		if e = emit(row); e != nil {
 			return e
@@ -182,7 +176,7 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				headerRow = n
 				continue
 			}
-			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow}}
+			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers}}
 			for i, v := range vals {
 				axis, _ := excelize.CoordinatesToCellName(i+1, n)
 				formula, e := f.GetCellFormula(sheet, axis)
@@ -365,3 +359,35 @@ func ErrorSummary(err error) string {
 	}
 	return "Source could not be parsed. Check the file format and structure."
 }
+
+// Evaluate CSV syntax, not separator counts inside quoted descriptions.
+func csvDelimiter(sample string) rune {
+	best, score := ',', 0
+	for _, delimiter := range []rune{',', '\t', ';'} {
+		reader := csv.NewReader(strings.NewReader(sample))
+		reader.Comma = delimiter
+		reader.FieldsPerRecord = -1
+		first, err := reader.Read()
+		if err != nil || len(first) <= 1 {
+			continue
+		}
+		consistent := 1
+		for i := 0; i < 4; i++ {
+			row, err := reader.Read()
+			if err != nil {
+				break
+			}
+			if len(row) != len(first) {
+				consistent = 0
+				break
+			}
+			consistent++
+		}
+		if consistent*len(first) > score {
+			score = consistent * len(first)
+			best = delimiter
+		}
+	}
+	return best
+}
+func csvLine(reader *csv.Reader, column int) int { line, _ := reader.FieldPos(column); return line }

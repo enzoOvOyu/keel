@@ -14,6 +14,7 @@ import (
 
 // 别名字典只识别明确字段，不通过名称推断实际硬件、身份或连接事实。
 var aliases = map[string]string{
+	"endpoint_a_device": "endpoint_a_device", "endpoint_a_port": "endpoint_a_port", "endpoint_b_device": "endpoint_b_device", "endpoint_b_port": "endpoint_b_port",
 	"relationship_action": "relationship_action", "关系操作": "relationship_action",
 	"port_name": "port_name", "port_kind": "port_kind", "supported_speed_bps": "supported_speed_bps", "interface_kind": "interface_kind", "network_purpose": "network_purpose",
 	"name": "display_name", "device_name": "display_name", "display_name": "display_name", "设备名称": "display_name", "设备名": "display_name", "hostname": "display_name",
@@ -83,6 +84,9 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 		if strings.TrimSpace(cell.Raw) == "" && cell.Formula == "" {
 			continue
 		}
+		if target == "_ignore" {
+			continue
+		}
 		if target == "" {
 			unresolved = append(unresolved, source)
 			continue
@@ -102,6 +106,10 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 				continue
 			}
 			if normalizer == "unit" {
+				if selected == nil || selected.SourceUnit == nil || selected.TargetUnit == nil {
+					unresolved = append(unresolved, source)
+					continue
+				}
 				factor, ok := unitFactor(*selected.SourceUnit, *selected.TargetUnit)
 				if !ok {
 					unresolved = append(unresolved, source)
@@ -171,8 +179,42 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			source = row.Headers[i]
 		}
 		eid := uuid.NewSHA1(candidate, []byte("raw:"+source+fmt.Sprint(i)))
-		out.Evidence = append(out.Evidence, evidenceValue{eid, cell.Locator, cell.Raw, nil})
-		evidence = append(evidence, map[string]any{"field_path": "source." + source, "source_kind": "project_file", "project_evidence_ref": eid, "knowledge_evidence_ref": nil, "resolved_locator": cell.Locator, "raw_value": cell.Raw, "normalized_value": nil, "resolution_rule_ref": "kickoff-normalize-v1"})
+		raw := any(cell.Raw)
+		if cell.Formula != "" {
+			raw = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
+		}
+		out.Evidence = append(out.Evidence, evidenceValue{eid, cell.Locator, raw, nil})
+		evidence = append(evidence, map[string]any{"field_path": "source." + source, "source_kind": "project_file", "project_evidence_ref": eid, "knowledge_evidence_ref": nil, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": nil, "resolution_rule_ref": "kickoff-normalize-v1"})
+	}
+	// Paired columns are composed only when both values exist; identity resolution
+	// still uses the project-scoped CMDB resolver, never name-derived hardware facts.
+	for _, side := range []string{"a", "b"} {
+		endpoint := "endpoint_" + side
+		device, dok := attrs[endpoint+"_device"].(string)
+		port, pok := attrs[endpoint+"_port"].(string)
+		if dok || pok {
+			if !dok || !pok || device == "" || port == "" {
+				unresolved = append(unresolved, endpoint)
+				continue
+			}
+			if existing, ok := attrs[endpoint]; ok && existing != device+"/"+port {
+				unresolved = append(unresolved, endpoint)
+				continue
+			}
+			attrs[endpoint] = device + "/" + port
+			for _, ev := range append([]map[string]any(nil), evidence...) {
+				if ev["field_path"] == endpoint+"_device" || ev["field_path"] == endpoint+"_port" {
+					derived := map[string]any{}
+					for k, v := range ev {
+						derived[k] = v
+					}
+					derived["field_path"] = endpoint
+					derived["normalized_value"] = attrs[endpoint]
+					derived["resolution_rule_ref"] = "paired-endpoint-v1"
+					evidence = append(evidence, derived)
+				}
+			}
+		}
 	}
 	if out.Intent == "" {
 		switch {

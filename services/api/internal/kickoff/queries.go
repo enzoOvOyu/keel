@@ -175,7 +175,7 @@ func (s *Service) saveMapping(w http.ResponseWriter, r *http.Request) error {
 	}
 	seen := map[string]bool{}
 	for _, f := range in.Fields {
-		if !allowedField(f.TargetFieldPath) || f.SourceColumn == "" || seen[f.SourceColumn] || !f.Normalizer.Valid() {
+		if (!allowedField(f.TargetFieldPath) && f.TargetFieldPath != "_ignore") || f.SourceColumn == "" || seen[f.SourceColumn] || !f.Normalizer.Valid() {
 			return iam.Invalid
 		}
 		seen[f.SourceColumn] = true

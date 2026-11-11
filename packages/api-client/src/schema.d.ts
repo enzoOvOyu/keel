@@ -5543,6 +5543,7 @@ export interface components {
         } & (unknown & unknown & unknown);
         KickoffMappingField: {
             source_column: string;
+            /** @description Canonical import field; _ignore explicitly preserves source evidence without proposing a fact. endpoint_a_device/endpoint_a_port and endpoint_b_device/endpoint_b_port compose deterministic endpoint references. */
             target_field_path: string;
             /** @enum {string} */
             normalizer: "identity" | "trim" | "integer" | "decimal" | "unit" | "enum";
@@ -9343,7 +9344,16 @@ export interface components {
                 revision: number;
             }[];
         };
+        /** @description Candidate table mapping. Human confirmation creates an immutable project mapping; never a CMDB fact. */
+        KickoffMappingSuggestion: {
+            intent: components["schemas"]["KickoffIntent"];
+            fields: components["schemas"]["KickoffMappingField"][];
+            evidence_refs: string[];
+            warnings: string[];
+            skill_version: string;
+        };
         KickoffSection: {
+            mapping_suggestion?: components["schemas"]["KickoffMappingSuggestion"] | null;
             /** Format: uuid */
             section_id: string;
             /** Format: uuid */

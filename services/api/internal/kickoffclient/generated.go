@@ -1548,12 +1548,14 @@ type KickoffMappingCreate struct {
 
 // KickoffMappingField defines model for KickoffMappingField.
 type KickoffMappingField struct {
-	EnumMap         *map[string]string            `json:"enum_map,omitempty"`
-	Normalizer      KickoffMappingFieldNormalizer `json:"normalizer"`
-	SourceColumn    string                        `json:"source_column"`
-	SourceUnit      *string                       `json:"source_unit,omitempty"`
-	TargetFieldPath string                        `json:"target_field_path"`
-	TargetUnit      *string                       `json:"target_unit,omitempty"`
+	EnumMap      *map[string]string            `json:"enum_map,omitempty"`
+	Normalizer   KickoffMappingFieldNormalizer `json:"normalizer"`
+	SourceColumn string                        `json:"source_column"`
+	SourceUnit   *string                       `json:"source_unit,omitempty"`
+
+	// TargetFieldPath Canonical import field; _ignore explicitly preserves source evidence without proposing a fact. endpoint_a_device/endpoint_a_port and endpoint_b_device/endpoint_b_port compose deterministic endpoint references.
+	TargetFieldPath string  `json:"target_field_path"`
+	TargetUnit      *string `json:"target_unit,omitempty"`
 }
 
 // KickoffMappingFieldNormalizer defines model for KickoffMappingField.Normalizer.
@@ -1584,6 +1586,15 @@ type KickoffMappingRevisionCreate struct {
 	Fields           []KickoffMappingField `json:"fields"`
 	Intent           KickoffIntent         `json:"intent"`
 	Reason           string                `json:"reason"`
+}
+
+// KickoffMappingSuggestion Candidate table mapping. Human confirmation creates an immutable project mapping; never a CMDB fact.
+type KickoffMappingSuggestion struct {
+	EvidenceRefs []openapi_types.UUID  `json:"evidence_refs"`
+	Fields       []KickoffMappingField `json:"fields"`
+	Intent       KickoffIntent         `json:"intent"`
+	SkillVersion string                `json:"skill_version"`
+	Warnings     []string              `json:"warnings"`
 }
 
 // KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
@@ -1856,14 +1867,15 @@ type KickoffScope struct {
 
 // KickoffSection defines model for KickoffSection.
 type KickoffSection struct {
-	Headers          []string               `json:"headers"`
-	ImportId         openapi_types.UUID     `json:"import_id"`
-	Intent           *string                `json:"intent"`
-	Metadata         map[string]interface{} `json:"metadata"`
-	Name             string                 `json:"name"`
-	RowCount         int                    `json:"row_count"`
-	SectionId        openapi_types.UUID     `json:"section_id"`
-	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
+	Headers           []string                  `json:"headers"`
+	ImportId          openapi_types.UUID        `json:"import_id"`
+	Intent            *string                   `json:"intent"`
+	MappingSuggestion *KickoffMappingSuggestion `json:"mapping_suggestion,omitempty"`
+	Metadata          map[string]interface{}    `json:"metadata"`
+	Name              string                    `json:"name"`
+	RowCount          int                       `json:"row_count"`
+	SectionId         openapi_types.UUID        `json:"section_id"`
+	SourceDocumentId  openapi_types.UUID        `json:"source_document_id"`
 }
 
 // KickoffSectionPage defines model for KickoffSectionPage.

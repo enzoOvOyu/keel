@@ -3981,6 +3981,7 @@ components:
           type: string
           minLength: 1
         target_field_path:
+          description: Canonical import field; _ignore explicitly preserves source evidence without proposing a fact. endpoint_a_device/endpoint_a_port and endpoint_b_device/endpoint_b_port compose deterministic endpoint references.
           type: string
           minLength: 1
         normalizer:
@@ -5168,6 +5169,30 @@ components:
           items:
             type: string
             format: uuid
+    KickoffMappingSuggestion:
+      description: Candidate table mapping. Human confirmation creates an immutable project mapping; never a CMDB fact.
+      type: object
+      additionalProperties: false
+      required: [intent, fields, evidence_refs, warnings, skill_version]
+      properties:
+        intent:
+          $ref: "#/components/schemas/KickoffIntent"
+        fields:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/KickoffMappingField"
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            format: uuid
+        warnings:
+          type: array
+          items:
+            type: string
+        skill_version:
+          type: string
     KickoffSection:
       type: object
       additionalProperties: false
@@ -5181,6 +5206,10 @@ components:
         - metadata
         - row_count
       properties:
+        mapping_suggestion:
+          oneOf:
+            - $ref: "#/components/schemas/KickoffMappingSuggestion"
+            - type: "null"
         section_id:
           type: string
           format: uuid

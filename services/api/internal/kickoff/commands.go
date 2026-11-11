@@ -168,7 +168,7 @@ func (s *Service) applyMappingTx(r *http.Request, tx pgx.Tx, id, p uuid.UUID, d 
 		return id, failure("MAPPING_UNCHANGED")
 	}
 	versions["mapping_revision_ids"] = in.MappingRevisionIds
-	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0 WHERE import_id=$1`, id); e != nil {
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0,mapping_suggestion=NULL WHERE import_id=$1`, id); e != nil {
 		return id, e
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded' WHERE import_id=$1`, id); e != nil {

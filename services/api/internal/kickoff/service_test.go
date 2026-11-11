@@ -55,7 +55,7 @@ func TestIngestionLifecycle(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer func() {
-		rows, _ := pool.Query(ctx, `SELECT object_key FROM kickoff.source_document WHERE tenant_id=$1`, tenant)
+		rows, _ := pool.Query(ctx, `SELECT object_key FROM kickoff.source_document WHERE tenant_id=$1 UNION ALL SELECT a.object_key FROM kickoff.parsed_artifact a JOIN kickoff.chunk_run c USING(chunk_id) JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1`, tenant)
 		if rows != nil {
 			defer rows.Close()
 			for rows.Next() {
@@ -67,7 +67,9 @@ func TestIngestionLifecycle(t *testing.T) {
 	}()
 	identity := &iam.Service{Pool: pool}
 	projects := &project.Service{IAM: identity}
-	svc := &Service{Skill: &skill.Runner{Gateway: skill.DisabledGateway{}}, IAM: identity, Projects: projects, Store: func(context.Context) (storage.ObjectStore, error) { return store, nil }, Scanner: ingestion.ClamAV{Address: "127.0.0.1:3310"}}
+	// Synthetic model boundary: no customer data or network inference in this test.
+	exec(`INSERT INTO iam.ai_policy(tenant_id,ai_processing_enabled,allowed_data_classes) VALUES($1,true,ARRAY['project_evidence','canonical_rules'])`, tenant)
+	svc := &Service{SkillEnabled: true, Skill: &skill.Runner{Gateway: mappingTestGateway{}}, IAM: identity, Projects: projects, Store: func(context.Context) (storage.ObjectStore, error) { return store, nil }, Scanner: ingestion.ClamAV{Address: "127.0.0.1:3310"}}
 	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second}
 	worker.Handlers = map[string]jobs.Handler{"import": svc.HandleImport}
 	svc.Worker = worker
@@ -181,6 +183,15 @@ func TestIngestionLifecycle(t *testing.T) {
 	job = wait()
 	sections := call("GET", "/kickoff/imports/"+id+"/sections", nil, "", 200)
 	check("KickoffSectionPage", sections)
+	section := sections["items"].([]any)[0].(map[string]any)
+	if section["mapping_suggestion"] == nil {
+		t.Fatal("object-backed semantic mapping missing")
+	}
+	check("KickoffMappingSuggestion", section["mapping_suggestion"])
+	var artifacts int
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM kickoff.parsed_artifact a JOIN kickoff.chunk_run c USING(chunk_id) WHERE c.import_id=$1`, id).Scan(&artifacts); e != nil || artifacts == 0 {
+		t.Fatal("parsed source artifact missing", e)
+	}
 	result := call("GET", "/kickoff/imports/"+id+"/candidates?review_state=needs_input", nil, "", 200)
 	check("KickoffCandidatePage", result)
 	if len(result["items"].([]any)) != 2 {
@@ -291,4 +302,39 @@ func TestIngestionLifecycle(t *testing.T) {
 		}
 		t.Fatal("browser fixture timeout")
 	}
+}
+
+// This fake replaces only the provider, not parser/storage/worker/domain services.
+type mappingTestGateway struct{}
+
+func (mappingTestGateway) GenerateStructured(_ context.Context, req skill.Request) (skill.Response, error) {
+	var input struct {
+		Evidence []struct {
+			Ref  uuid.UUID `json:"project_evidence_ref"`
+			Text string    `json:"text"`
+		} `json:"evidence"`
+	}
+	if e := json.Unmarshal(req.Context, &input); e != nil {
+		return skill.Response{}, e
+	}
+	var ref uuid.UUID
+	for _, ev := range input.Evidence {
+		var value struct {
+			Column string `json:"source_column"`
+		}
+		json.Unmarshal([]byte(ev.Text), &value)
+		if value.Column == "Device label" {
+			ref = ev.Ref
+			break
+		}
+	}
+	if ref == uuid.Nil {
+		return skill.Response{}, skill.ErrInvalid
+	}
+	attrs := map[string]any{"source_column": "Device label", "target_field_path": "display_name", "normalizer": "trim", "intent": "asset_inventory"}
+	evidence := []any{}
+	for field := range attrs {
+		evidence = append(evidence, map[string]any{"field_path": field, "source_kind": "project_file", "project_evidence_ref": ref})
+	}
+	return skill.Response{JSON: marsh(map[string]any{"candidates": []any{map[string]any{"entity_type": "field_mapping", "attributes": attrs, "field_evidence": evidence, "unresolved_fields": []string{}, "warnings": []string{}}}, "warnings": []string{}})}, nil
 }

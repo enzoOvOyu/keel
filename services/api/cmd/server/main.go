@@ -163,7 +163,8 @@ func run() error {
 	kickoffService := &kickoff.Service{CMDB: cmdbService, IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	kickoffService.Knowledge = knowledgeService
-	kickoffService.Skill = &skill.Runner{Gateway: &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}}
+	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
+	kickoffService.Skill = &skill.Runner{Knowledge: knowledgeService, Gateway: &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}}
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
 	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
