@@ -9241,6 +9241,14 @@
         },
         "parameters": [
           {
+            "name": "provider_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -31218,6 +31226,31 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "initial_model": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider_model_name",
+              "context_limit",
+              "output_limit"
+            ],
+            "properties": {
+              "provider_model_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "context_limit": {
+                "type": "integer",
+                "minimum": 256,
+                "maximum": 1000000
+              },
+              "output_limit": {
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 32768
+              }
+            }
+          },
           "display_name": {
             "type": "string"
           },

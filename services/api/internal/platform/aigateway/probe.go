@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/google/uuid"
+	"keel/services/api/internal/iam"
 	"keel/services/api/internal/platform/secretstore"
 	"time"
 )
@@ -18,7 +19,7 @@ func (s *Service) TestModel(ctx context.Context, actor, model uuid.UUID) error {
 		return ErrUnavailable
 	}
 	var m route
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,p.revision,m.revision FROM platform.ai_model m JOIN platform.ai_provider p USING(provider_id) WHERE model_id=$1 AND p.protocol IN ('openai_chat_completions','openai_responses')`, model).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.ProviderRevision, &m.ModelRevision)
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,p.revision,m.revision,LEAST(m.output_limit,2048),p.timeout_seconds FROM platform.ai_model m JOIN platform.ai_provider p USING(provider_id) WHERE model_id=$1 AND p.protocol IN ('openai_chat_completions','openai_responses')`, model).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.ProviderRevision, &m.ModelRevision, &m.Tokens, &m.Timeout)
 	if e != nil {
 		return e
 	}
@@ -34,15 +35,16 @@ func (s *Service) TestModel(ctx context.Context, actor, model uuid.UUID) error {
 			key[i] = 0
 		}
 	}()
-	m.Tokens = 64
-	m.Timeout = 10
+	m.Timeout = min(m.Timeout, 30)
 	r := Request{Prompt: `Reply with JSON {"ok":true}.`, Context: json.RawMessage(`{"synthetic":true}`), Schema: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"ok":{"const":true}},"required":["ok"]}`)}
 	passed := false
+	var lastErr error
 	mode := "json_object"
 	for _, jsonMode := range []bool{true, false} {
-		callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		response, err := call(callCtx, s.Policy.Client(10*time.Second), m, r, key, jsonMode)
+		callCtx, cancel := context.WithTimeout(ctx, time.Duration(m.Timeout)*time.Second)
+		response, err := call(callCtx, s.Policy.Client(time.Duration(m.Timeout)*time.Second), m, r, key, jsonMode)
 		cancel()
+		lastErr = err
 		var result map[string]any
 		if err == nil && json.Unmarshal(response.JSON, &result) == nil && len(result) == 1 && result["ok"] == true {
 			passed = true
@@ -85,7 +87,10 @@ func (s *Service) TestModel(ctx context.Context, actor, model uuid.UUID) error {
 		return e
 	}
 	if !passed {
-		return ErrUnavailable
+		if lastErr != nil {
+			return lastErr
+		}
+		return &iam.Failure{Status: 503, Code: "AI_MODEL_OUTPUT_INVALID", Message: "模型未返回完整且符合要求的 JSON，请检查模型名称、输出上限或重试"}
 	}
 	return nil
 }

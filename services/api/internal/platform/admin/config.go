@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"io"
@@ -34,6 +35,7 @@ const providerJSON = `(to_jsonb(p)-'secret_ref'-'secret_owner')||jsonb_build_obj
 
 func (a *Admin) Register(m *http.ServeMux) {
 	s := a.IAM
+	a.registerModels(m)
 	s.Route(m, "GET /api/v1/admin/settings", "platform.settings.read", func(w http.ResponseWriter, r *http.Request) error {
 		return s.One(w, r, `SELECT to_jsonb(s)-'singleton' FROM platform.settings s WHERE singleton`)
 	})
@@ -88,6 +90,10 @@ func (a *Admin) Register(m *http.ServeMux) {
 		}
 		gateway := aigateway.Service{IAM: a.IAM, Secrets: a.Secrets, Policy: a.Policy, Enabled: true}
 		if err = gateway.TestModel(r.Context(), iam.Current(r).UserID, in.ModelId); err != nil {
+			var failure *iam.Failure
+			if errors.As(err, &failure) {
+				return failure
+			}
 			return iam.Unavailable
 		}
 		iam.OK(w)
@@ -250,6 +256,14 @@ func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 	if iam.Decode(r, &in) != nil || strings.TrimSpace(in.DisplayName) == "" || (string(in.Protocol) != "openai_chat_completions" && string(in.Protocol) != "openai_responses") || a.Policy.Validate(in.BaseUrl) != nil {
 		return iam.Invalid
 	}
+	if in.InitialModel != nil {
+		if r.Method != "POST" || !validModel(in.InitialModel.ProviderModelName, in.InitialModel.ContextLimit, in.InitialModel.OutputLimit) {
+			return iam.Invalid
+		}
+		if !a.IAM.Allowed(r.Context(), iam.Current(r).UserID, "platform.ai.models.manage", nil, nil, nil) {
+			return iam.Denied
+		}
+	}
 	id := uuid.New()
 	rev := int64(0)
 	var ref uuid.UUID
@@ -282,6 +296,15 @@ func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 	e = a.IAM.Transaction(r, "ai.provider.save", id.String(), func(tx pgx.Tx) error {
 		if r.Method == "POST" {
 			_, e := tx.Exec(r.Context(), `INSERT INTO platform.ai_provider(provider_id,display_name,base_url,secret_ref,secret_owner,protocol,region,policy_evidence,retention_terms,training_terms,timeout_seconds,concurrency_limit) VALUES($1,$2,$3,$4,$5,$6,'','','','',30,2)`, id, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, in.Protocol)
+			if e != nil {
+				return e
+			}
+			if in.InitialModel != nil {
+				if !a.IAM.AllowedWithDB(r.Context(), tx, iam.Current(r).UserID, "platform.ai.models.manage", nil, nil, nil) {
+					return iam.Denied
+				}
+				_, e = tx.Exec(r.Context(), `INSERT INTO platform.ai_model(model_id,provider_id,provider_model_name,context_limit,output_limit) VALUES($1,$2,$3,$4,$5)`, uuid.New(), id, strings.TrimSpace(in.InitialModel.ProviderModelName), in.InitialModel.ContextLimit, in.InitialModel.OutputLimit)
+			}
 			return e
 		}
 		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider SET display_name=$1,base_url=$2,secret_ref=$3,secret_owner=$4,enabled=false,test_status='untested',last_test_at=NULL,protocol=$7,revision=revision+1 WHERE provider_id=$5 AND revision=$6`, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, id, rev, in.Protocol)

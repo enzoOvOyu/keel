@@ -10159,10 +10159,15 @@ type ProviderPage struct {
 
 // ProviderWrite defines model for ProviderWrite.
 type ProviderWrite struct {
-	ApiKey      string                `json:"api_key"`
-	BaseUrl     string                `json:"base_url"`
-	DisplayName string                `json:"display_name"`
-	Protocol    ProviderWriteProtocol `json:"protocol"`
+	ApiKey       string `json:"api_key"`
+	BaseUrl      string `json:"base_url"`
+	DisplayName  string `json:"display_name"`
+	InitialModel *struct {
+		ContextLimit      int    `json:"context_limit"`
+		OutputLimit       int    `json:"output_limit"`
+		ProviderModelName string `json:"provider_model_name"`
+	} `json:"initial_model,omitempty"`
+	Protocol ProviderWriteProtocol `json:"protocol"`
 }
 
 // ProviderWriteProtocol defines model for ProviderWrite.Protocol.
@@ -10662,9 +10667,10 @@ type KickoffWithdrawKnowledgeSourceParams struct {
 
 // ListModelParams defines parameters for ListModel.
 type ListModelParams struct {
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
-	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	ProviderId *openapi_types.UUID `form:"provider_id,omitempty" json:"provider_id,omitempty"`
+	Cursor     *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *string             `form:"q,omitempty" json:"q,omitempty"`
 }
 
 // CreateModelParams defines parameters for CreateModel.
@@ -16535,6 +16541,19 @@ func (siw *ServerInterfaceWrapper) ListModel(w http.ResponseWriter, r *http.Requ
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListModelParams
+
+	// ------------- Optional query parameter "provider_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "provider_id", r.URL.Query(), &params.ProviderId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provider_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "cursor" -------------
 

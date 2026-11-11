@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -242,7 +243,25 @@ func call(ctx context.Context, client *http.Client, m route, r Request, key []by
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return out, ErrUnavailable
+		raw, _ := io.ReadAll(io.LimitReader(response.Body, 16<<10))
+		var detail struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(raw, &detail)
+		message := detail.Error.Message
+		if message == "" {
+			message = http.StatusText(response.StatusCode)
+		}
+		if len(key) > 0 {
+			message = strings.ReplaceAll(message, string(key), "[REDACTED]")
+		}
+		chars := []rune(message)
+		if len(chars) > 512 {
+			message = string(chars[:512])
+		}
+		return out, &iam.Failure{Status: 503, Code: "AI_MODEL_REQUEST_FAILED", Message: fmt.Sprintf("模型测试/调用失败（HTTP %d）：%s", response.StatusCode, message)}
 	}
 	raw, e := io.ReadAll(io.LimitReader(response.Body, (256<<10)+1))
 	if e != nil || len(raw) > 256<<10 {

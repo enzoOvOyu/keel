@@ -83,3 +83,9 @@ Provider keys use platform SecretStore. Custom base URLs are Platform-Admin-only
 - Phase 0: SecretStore encryption foundation and deployment master-key injection.
 - Phase 1: SecretStore integration, Admin Providers/Models/Task Routing, tenant AI policy and AIGateway.
 - Phase 4: Knowledge Sources tab/API, source ingestion/approval, Knowledge Pack and Go EngineeringSkillRunner.
+
+## Implementation update — 2026-11-11
+
+The user-authorized protocol addition supports `openai_chat_completions` and `openai_responses` through the same Gateway; Responses uses typed text output, local schema validation and no model tools. Both adapters have synthetic protocol and scoped PostgreSQL/SecretStore integration coverage. This extends the protocol statement in §2; the remaining policy and module boundaries still apply.
+
+Provider creation accepts optional `initial_model` (API model identifier, configured context budget and output limit), atomically creating the existing Model entity with the Provider. The Provider detail page manages its models and binds tested/enabled models to the existing Kickoff task profiles. Connection probing (`/models`) and synthetic model inference are separate actions; neither approves project data processing. Changes to model identity/budgets invalidate capability results. Activation checks the exact tested Provider revision. Model configuration does not enable the external AI process switch or tenant data policy.

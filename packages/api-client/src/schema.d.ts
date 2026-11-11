@@ -6475,6 +6475,11 @@ export interface components {
             has_more: boolean;
         };
         ProviderWrite: {
+            initial_model?: {
+                provider_model_name: string;
+                context_limit: number;
+                output_limit: number;
+            };
             display_name: string;
             base_url: string;
             api_key: string;
@@ -13218,6 +13223,7 @@ export interface operations {
     listModel: {
         parameters: {
             query?: {
+                provider_id?: string;
                 cursor?: string;
                 limit?: number;
                 q?: string;

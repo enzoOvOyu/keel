@@ -618,3 +618,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 共享 API Client 保留后端 message；Admin 对没有已知翻译映射的错误展示实际 message，避免统一替换为“操作未完成，请重试”。已有已知错误翻译保持使用。
 - 连接测试返回上游 HTTP 状态与 JSON error.message/message，网络失败返回实际 DNS/超时/连接原因；无 JSON 详情用 HTTP 状态文本，不展示任意 HTML；完整 API Key 脱敏，限制错误长度。新增无效地址专属错误。
 - 定向 Go 测试验证上游错误详情与 Key 脱敏；前端 TS 检查及浏览器合成 HTTP 401 错误展示验证。无 API/schema 变更，部署现有环境。
+
+### 2026-11-11 — Provider 模型配置缺口闭环
+
+- 创建页增加模型 API 标识、请求上下文预算和输出上限；ProviderWrite 增补可选 initial_model，仅创建时使用，在现有事务中写 Provider + 首个 Model，避免保存两步造成半成品。编辑旧 Provider 不重建模型。
+- 同一详情页提供模型列表/新增/编辑、真实合成 JSON 能力测试、测试后启用/停用，以及按既定 Kickoff task profile 绑定主模型；复用既有 Model/TaskProfile API 与 RBAC，不新建模型实体/路由产品。请求预算是配置值，不声称探测出模型实际最大容量。
+- 实现原定 GET/POST/PATCH ai/models、GET/PUT ai/task-profiles；游标分页、If-Match、审计、模型归属约束。模型名/预算变更作废旧测试；启用和任务绑定核查当前 Provider revision 的测试结果。模型测试按已配置输出上限预算（最多 2048 tokens）及 Provider timeout（最多 30 秒），不再固定 64 tokens；HTTP 失败保留脱敏上游错误。
+- Go/TS/OpenAPI 生成与漂移、定向 lint/TS 通过。隔离 PostgreSQL + 真实 SecretStore + 合成 Responses HTTP 测试覆盖原子创建→能力测试→启用→任务绑定、配置失效和过期写入；两协议 Gateway 隔离测试通过。实际浏览器验证创建 Provider+模型、详情回显、编辑、模型测试入口及 390px 无溢出。浏览器只配置合成地址/Key，未向外部服务发送资料；临时配置/身份已清理，审计保持不可改写。
+- 无数据库 schema 变更；部署现有 keel-v2-dev，保留用户原有设计和上传资料。外部 AI 总开关仍默认 false，Provider 数据政策/租户授权门禁保持：模型测试及任务配置完成不等同于项目资料已获外发授权，也未宣称真实厂商模型/真实工程文档效果验收完成。

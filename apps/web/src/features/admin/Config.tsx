@@ -39,6 +39,7 @@ import {
   ErrorNotice,
   useSave,
 } from "./common";
+import { ProviderModels } from "./ProviderModels";
 import { KnowledgeSources } from "./Knowledge";
 import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Choice } from "./Choice";
@@ -207,6 +208,9 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
   );
 }
 const providerSchema = z.object({
+  model_name: z.string(),
+  context_limit: z.number().min(256).max(1000000),
+  output_limit: z.number().min(16).max(32768),
   protocol: z.enum(["openai_chat_completions", "openai_responses"]),
   display_name: z.string().min(1).max(120),
   endpoint: z.string().url(),
@@ -262,6 +266,9 @@ function ProviderForm({
   const form = useForm({
     resolver: zodResolver(providerSchema),
     defaultValues: {
+      model_name: "",
+      context_limit: 8192,
+      output_limit: 2048,
       display_name: current?.display_name || "",
       endpoint: current
         ? "base_url" in current
@@ -322,8 +329,16 @@ function ProviderForm({
         base_url: v.endpoint,
         api_key: v.key,
         protocol: v.protocol,
+        initial_model:
+          !current && v.model_name.trim()
+            ? {
+                provider_model_name: v.model_name.trim(),
+                context_limit: v.context_limit,
+                output_limit: v.output_limit,
+              }
+            : undefined,
       };
-      return current
+      const saved = current
         ? unwrap(
             await api.PATCH("/admin/ai/providers/{provider_id}", {
               params: { path: { provider_id: current.provider_id }, header },
@@ -333,8 +348,12 @@ function ProviderForm({
         : unwrap(
             await api.POST("/admin/ai/providers", { params: { header }, body }),
           );
+      navigate(base + "/" + saved.provider_id);
+      return saved;
     },
-    () => navigate(base),
+    () => {
+      if (oidc) navigate(base);
+    },
   );
   const connectionTest = useMutation({
     mutationFn: async () => {
@@ -510,6 +529,37 @@ function ProviderForm({
               </Section>
             )}
             {!oidc && !current && (
+              <Section title={t("p1.modelConfiguration")}>
+                <Field label={t("p1.modelName")}>
+                  <Input
+                    required
+                    {...form.register("model_name")}
+                    placeholder="provider-model-id"
+                  />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t("p1.contextBudget")}>
+                    <Input
+                      type="number"
+                      min={256}
+                      {...form.register("context_limit", {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </Field>
+                  <Field label={t("p1.outputBudget")}>
+                    <Input
+                      type="number"
+                      min={16}
+                      {...form.register("output_limit", {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </Field>
+                </div>
+              </Section>
+            )}
+            {!oidc && !current && (
               <div className="space-y-3 py-5">
                 <Button
                   type="button"
@@ -553,6 +603,9 @@ function ProviderForm({
             )}
           </fieldset>
         </form>
+        {!oidc && current && (
+          <ProviderModels providerId={current.provider_id} />
+        )}
         {oidc && current && (
           <section className="border-t py-6">
             <div className="mb-4 flex items-center gap-3">
