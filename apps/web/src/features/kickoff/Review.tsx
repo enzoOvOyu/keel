@@ -79,8 +79,14 @@ export function ReviewRows({
   open,
   job,
   queryKey,
+  filters,
 }: {
   items: Candidate[];
+  filters: {
+    review_lane?: components["schemas"]["KickoffReviewLane"];
+    review_state?: components["schemas"]["KickoffReviewState"];
+    issue_group_id?: string;
+  };
   open: (c: Candidate) => void;
   job: Import;
   queryKey: unknown[];
@@ -93,6 +99,8 @@ export function ReviewRows({
     ["awaiting_review", "partially_committed", "cancelled", "failed"].includes(
       job.state,
     );
+  const [allItems, setAllItems] = useState<Candidate[]>();
+  const [processed, setProcessed] = useState(0);
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [action, setAction] = useState<"accept" | "reject" | "model">();
   const [reason, setReason] = useState("");
@@ -132,7 +140,7 @@ export function ReviewRows({
       id: "selection",
       header: ({ table }) => (
         <Checkbox
-          aria-label={w("选择当前页", "Select current page")}
+          aria-label={w("选择已加载记录", "Select loaded records")}
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
@@ -259,7 +267,40 @@ export function ReviewRows({
       !r.original.committed_at &&
       !["rejected", "superseded"].includes(r.original.review_state),
   });
-  const selected = table.getSelectedRowModel().rows.map((r) => r.original);
+  const selected = allItems
+    ? allItems.filter((c) => selection[c.candidate_id])
+    : table.getSelectedRowModel().rows.map((r) => r.original);
+  const selectAll = useMutation({
+    mutationFn: async () => {
+      const result: Candidate[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = unwrap(
+          await api.GET("/kickoff/imports/{importId}/candidates", {
+            params: {
+              path: { importId: job.import_id },
+              query: { ...filters, limit: 200, cursor },
+            },
+          }),
+        );
+        result.push(...page.items);
+        cursor = page.next_cursor || undefined;
+      } while (cursor);
+      return result;
+    },
+    onSuccess: (result) => {
+      const eligible = result.filter(
+        (c) =>
+          !c.committed_at &&
+          !["rejected", "superseded"].includes(c.review_state),
+      );
+      setAllItems(eligible);
+      setSelection(
+        Object.fromEntries(eligible.map((c) => [c.candidate_id, true])),
+      );
+    },
+  });
+
   const modelType = String(selected[0]?.content.attributes.asset_type || "");
   const canSelectModel =
     !!modelType &&
@@ -270,34 +311,94 @@ export function ReviewRows({
     );
   const mutation = useMutation({
     mutationFn: async () => {
-      const body = {
-        import_id: job.import_id,
-        items: selected.map((c) => ({
-          candidate_id: c.candidate_id,
-          expected_revision: c.revision,
-        })),
-        reason,
-      };
-      if (action === "model")
-        return unwrap(
-          await api.POST("/kickoff/reviews/bulk-resolve-model", {
-            params: { header: headers(key) },
-            body: { ...body, model_revision_id: batchModel },
-          }),
-        );
-      const options = { params: { header: headers(key) }, body };
-      return action === "accept"
-        ? unwrap(await api.POST("/kickoff/reviews/bulk-confirm", options))
-        : unwrap(await api.POST("/kickoff/reviews/bulk-reject", options));
+      for (let offset = processed; offset < selected.length; offset += 200) {
+        const body = {
+          import_id: job.import_id,
+          items: selected.slice(offset, offset + 200).map((c) => ({
+            candidate_id: c.candidate_id,
+            expected_revision: c.revision,
+          })),
+          reason,
+        };
+        const options = {
+          params: { header: headers(`${key}:${offset}`) },
+          body,
+        };
+        if (action === "model")
+          unwrap(
+            await api.POST("/kickoff/reviews/bulk-resolve-model", {
+              ...options,
+              body: { ...body, model_revision_id: batchModel },
+            }),
+          );
+        else if (action === "accept")
+          unwrap(await api.POST("/kickoff/reviews/bulk-confirm", options));
+        else unwrap(await api.POST("/kickoff/reviews/bulk-reject", options));
+        setProcessed(offset + body.items.length);
+      }
     },
     onSuccess: () => {
       setAction(undefined);
       setSelection({});
+      setAllItems(undefined);
+      setProcessed(0);
       void cache.invalidateQueries({ queryKey });
     },
   });
+  const leaveAction = () => {
+    if (processed > 0) {
+      const completed = new Set(
+        selected.slice(0, processed).map((c) => c.candidate_id),
+      );
+      setSelection((old) =>
+        Object.fromEntries(
+          Object.entries(old).filter(([id]) => !completed.has(id)),
+        ),
+      );
+      setProcessed(0);
+      void cache.invalidateQueries({ queryKey });
+    }
+    setAction(undefined);
+  };
   return (
     <>
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+        <span className="mr-auto text-xs text-muted-foreground">
+          {w("已加载", "Loaded")} {items.length}
+          {allItems
+            ? ` · ${w("筛选范围可选", "Selectable in filter")} ${allItems.length}`
+            : ""}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!can || selectAll.isPending}
+          onClick={() => table.toggleAllRowsSelected(true)}
+        >
+          {w("全选已加载", "Select loaded")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!can || selectAll.isPending}
+          onClick={() => selectAll.mutate()}
+        >
+          {selectAll.isPending ? <Loader2 className="animate-spin" /> : null}
+          {w("全选当前筛选结果", "Select all matching results")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!selected.length || selectAll.isPending}
+          onClick={() => {
+            setSelection({});
+            setAllItems(undefined);
+          }}
+        >
+          {w("取消选择", "Clear selection")}
+        </Button>
+      </div>
+      <ErrorNotice error={selectAll.error} />
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3">
           <span className="mr-auto text-sm">
@@ -310,6 +411,7 @@ export function ReviewRows({
               size="sm"
               variant="outline"
               onClick={() => {
+                setProcessed(0);
                 setAction("model");
                 setBatchModel("");
                 setReason("");
@@ -323,6 +425,7 @@ export function ReviewRows({
             size="sm"
             variant="outline"
             onClick={() => {
+              setProcessed(0);
               setAction("reject");
               setReason("");
               setKey(crypto.randomUUID());
@@ -334,6 +437,7 @@ export function ReviewRows({
             size="sm"
             disabled={selected.some((c) => c.review_state !== "suggested")}
             onClick={() => {
+              setProcessed(0);
               setAction("accept");
               setReason("");
               setKey(crypto.randomUUID());
@@ -374,7 +478,7 @@ export function ReviewRows({
       <Dialog
         open={!!action}
         onOpenChange={(v) => {
-          if (!v && !mutation.isPending) setAction(undefined);
+          if (!v && !mutation.isPending) leaveAction();
         }}
       >
         <DialogContent>
@@ -404,7 +508,7 @@ export function ReviewRows({
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
-            {selected.map((c) => (
+            {selected.slice(0, 30).map((c) => (
               <div
                 key={c.candidate_id}
                 className="flex justify-between gap-3 text-sm"
@@ -414,21 +518,38 @@ export function ReviewRows({
               </div>
             ))}
           </div>
+          {selected.length > 30 && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "上方展示30条样例，操作将应用于全部所选记录：",
+                "Showing 30 examples. This applies to all selected records: ",
+              )}
+              {selected.length}
+            </p>
+          )}
+          {processed > 0 && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {w("已处理", "Processed")} {processed}/{selected.length}
+            </p>
+          )}
           {action === "model" && (
-            <ModelConfigurationPicker
-              modelType={modelType}
-              value={batchModel}
-              onChange={(v) => {
-                setBatchModel(v);
-                setKey(crypto.randomUUID());
-              }}
-            />
+            <fieldset disabled={mutation.isPending || processed > 0}>
+              <ModelConfigurationPicker
+                modelType={modelType}
+                value={batchModel}
+                onChange={(v) => {
+                  setBatchModel(v);
+                  setKey(crypto.randomUUID());
+                }}
+              />
+            </fieldset>
           )}
           <Label htmlFor="review-reason">
             {w("审核说明", "Review reason")}
           </Label>
           <Input
             id="review-reason"
+            disabled={mutation.isPending || processed > 0}
             value={reason}
             onChange={(e) => {
               setReason(e.target.value);
@@ -441,7 +562,7 @@ export function ReviewRows({
             <Button
               variant="outline"
               disabled={mutation.isPending}
-              onClick={() => setAction(undefined)}
+              onClick={leaveAction}
             >
               {w("返回", "Back")}
             </Button>

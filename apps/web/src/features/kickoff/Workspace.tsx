@@ -1283,7 +1283,11 @@ function ImportDetail({
                   </span>
                 </Button>
                 <Button
-                  variant={view === "all" ? "secondary" : "ghost"}
+                  variant={
+                    view === "all" && lane === "all" && group === "all"
+                      ? "secondary"
+                      : "ghost"
+                  }
                   size="sm"
                   onClick={() => inspect()}
                 >
@@ -1298,7 +1302,13 @@ function ImportDetail({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-              <Select value={group} onValueChange={setGroup}>
+              <Select
+                value={group}
+                onValueChange={(value) => {
+                  setGroup(value);
+                  setView("all");
+                }}
+              >
                 <SelectTrigger
                   className="w-full sm:w-72"
                   aria-label={w("问题分组", "Issue group")}
@@ -1320,7 +1330,7 @@ function ImportDetail({
                 </SelectContent>
               </Select>
               <Button
-                variant={view === "suggested" ? "secondary" : "ghost"}
+                variant={lane === "ready" ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => {
                   inspect("ready");
@@ -1355,8 +1365,11 @@ function ImportDetail({
                 <h3 className="text-sm font-medium">
                   {running
                     ? w("正在整理项目资料", "Preparing your sources")
-                    : view === "needs_input"
-                      ? w("当前没有需要补充的字段", "No fields need attention")
+                    : data.counts.processed > 0
+                      ? w(
+                          "当前筛选没有匹配记录",
+                          "No records match these filters",
+                        )
                       : w("还没有解析记录", "No records extracted yet")}
                 </h3>
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -1366,13 +1379,19 @@ function ImportDetail({
                         "You can leave this page. Progress is saved automatically.",
                       )
                     : w(
-                        "标准化记录可在「全部记录」查看；此处不代表已完成工程校验。",
-                        "See All records for extracted data. Extraction is not engineering validation.",
+                        "分类、问题分组和审核状态共同决定结果，可调整筛选条件。空结果不代表工程校验已通过。",
+                        "Category, issue group and review status are combined. Adjust filters to see other results. An empty result is not engineering approval.",
                       )}
                 </p>
               </div>
             ) : (
               <ReviewRows
+                key={`${id}:${lane}:${view}:${group}`}
+                filters={{
+                  review_lane: lane === "all" ? undefined : lane,
+                  review_state: view === "all" ? undefined : view,
+                  issue_group_id: group === "all" ? undefined : group,
+                }}
                 items={candidates.data.pages.flatMap((p) => p.items)}
                 open={setCandidate}
                 job={data}
