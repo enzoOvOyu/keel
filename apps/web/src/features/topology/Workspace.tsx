@@ -1,6 +1,6 @@
 import "./i18n";
 import "./topology.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -30,6 +30,8 @@ import {
   SheetDescription,
 } from "@keel/ui/components/sheet";
 import { snapshot, endpoint, members } from "./model";
+import { RevisionEvidence } from "./RevisionEvidence";
+import { EngineeringEvidence } from "./EngineeringEvidence";
 import { GraphView, Directory } from "./Graphs";
 import { Cabling } from "./Cabling";
 import { Trace } from "./Trace";
@@ -81,12 +83,23 @@ export function TopologyWorkspace() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [set]);
-  const s = snapshot;
+  const fabricFilter = params.get("fabric") ?? "all";
+  const s = useMemo(
+    () => ({
+      ...snapshot,
+      cables: snapshot.cables.filter(
+        (c) => fabricFilter === "all" || c.fabric_id === fabricFilter,
+      ),
+    }),
+    [fabricFilter],
+  );
   const scopeDevices = s.devices.filter(
     (d) => pod === "all" || d.pod_id === pod,
   );
   const filteredDevices = scopeDevices.filter((d) =>
-    `${d.display_name} ${d.model_name}`.toLowerCase().includes(q.toLowerCase()),
+    `${d.display_name} ${d.model_name} ${d.asset_id}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
   );
   const scopeRows = s.cables.filter((c) =>
     [endpoint(s, c.a).device, endpoint(s, c.b).device].some(
@@ -97,7 +110,7 @@ export function TopologyWorkspace() {
     const a = endpoint(s, c.a),
       b = endpoint(s, c.b);
     return (
-      `${a.device?.display_name} ${a.port?.name} ${b.device?.display_name} ${b.port?.name} CB-${c.cable_id.slice(-4)}`
+      `${a.device?.display_name} ${a.port?.name} ${b.device?.display_name} ${b.port?.name} CB-${c.cable_id.slice(-4)} ${c.cable_id} ${c.connection_id} ${c.source_locator}`
         .toLowerCase()
         .includes(q.toLowerCase()) &&
       (params.get("status") !== "incomplete" || !c.b) &&
@@ -122,6 +135,8 @@ export function TopologyWorkspace() {
   const switchView = (v: string) =>
     set({
       view: v,
+      matrix_row_page: null,
+      matrix_col_page: null,
       mode: null,
       pod: v === "global" ? "all" : pod === "all" ? "pod-1" : pod,
       selected: null,
@@ -244,6 +259,8 @@ export function TopologyWorkspace() {
             onChange={(v) =>
               set({
                 pod: v,
+                matrix_row_page: null,
+                matrix_col_page: null,
                 selected: null,
                 bundle: null,
                 row: null,
@@ -255,6 +272,28 @@ export function TopologyWorkspace() {
               })
             }
           />
+          <Choice
+            label="Fabric"
+            value={fabricFilter}
+            options={[
+              { id: "all", label: t("topo.allFabrics") },
+              ...Array.from(
+                new Set(snapshot.cables.map((c) => c.fabric_id)),
+              ).map((id) => ({ id, label: id })),
+            ]}
+            onChange={(fabric) =>
+              set({
+                fabric,
+                bundle: null,
+                row: null,
+                col: null,
+                trace: null,
+                selected: null,
+                matrix_row_page: null,
+                matrix_col_page: null,
+              })
+            }
+          />
           <div className="relative min-w-48 flex-1 md:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
             <Input
@@ -262,10 +301,29 @@ export function TopologyWorkspace() {
               placeholder={t("topo.search")}
               aria-label={t("topo.search")}
               className="h-9 bg-surface pl-9"
-              onChange={(e) => set({ q: e.target.value || null })}
+              onChange={(e) =>
+                set({
+                  q: e.target.value || null,
+                  matrix_row_page: null,
+                  matrix_col_page: null,
+                  row: null,
+                  col: null,
+                })
+              }
               onKeyDown={(e) => {
-                if (e.key === "Enter" && filteredDevices[0])
-                  inspect(filteredDevices[0].asset_id);
+                if (e.key === "Enter") {
+                  const exact = filteredDevices.find(
+                    (d) =>
+                      d.asset_id === q ||
+                      d.display_name.toLowerCase() === q.toLowerCase(),
+                  );
+                  const target =
+                    exact ??
+                    (filteredDevices.length === 1
+                      ? filteredDevices[0]
+                      : undefined);
+                  if (target) inspect(target.asset_id);
+                }
               }}
             />
           </div>
@@ -291,6 +349,7 @@ export function TopologyWorkspace() {
             {t("topo.connections")}
           </span>
         </div>
+        <EngineeringEvidence rows={scopeRows} view={view} set={set} />
         <div
           className={
             "grid items-start gap-4 " +
@@ -317,6 +376,14 @@ export function TopologyWorkspace() {
                 key={pod + q + params.get("status")}
                 s={s}
                 rows={rows}
+                rowPage={Math.max(
+                  0,
+                  Number(params.get("matrix_row_page")) || 0,
+                )}
+                colPage={Math.max(
+                  0,
+                  Number(params.get("matrix_col_page")) || 0,
+                )}
                 mode={
                   ["matrix", "bio", "panel", "inventory"].includes(mode)
                     ? mode
@@ -326,7 +393,7 @@ export function TopologyWorkspace() {
                 inspect={inspect}
                 row={params.get("row") ?? ""}
                 col={params.get("col") ?? ""}
-                axes={params.get("axes") ?? "servers"}
+                axes={params.get("axes") ?? "rackLeaf"}
                 owner={params.get("owner") ?? ""}
                 selected={selected}
               />
@@ -597,6 +664,11 @@ export function TopologyWorkspace() {
             <SheetDescription>{t("topo.mockDetail")}</SheetDescription>
           </SheetHeader>
           <div className="space-y-5 p-6">
+            <RevisionEvidence
+              key={params.get("cmdb_revision") ?? ""}
+              revision={params.get("cmdb_revision") ?? ""}
+              set={set}
+            />
             <p className="text-sm text-muted-foreground">
               {t("topo.readiness")}
             </p>

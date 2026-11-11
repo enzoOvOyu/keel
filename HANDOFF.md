@@ -654,3 +654,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 用户要求补充机柜电力配置：新增型号与供电区域，使用既有 ModelSpecification/InfrastructureProfile 字段展示柜高/安装宽度/承重/型号功率及预期 PDU 相数、电压、插座、VA/W额定参数；不将缺实时监控误当作应隐藏静态配置。当前是 Mock 配置示例，未读取/改写用户 CMDB 型号，实际供电连接/负载/项目预算未知，A/B 命名不证明冗余。
 - 数据要求与后续 CMDB 型号/供电关系消费映射补充至 docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md。生产 PowerConnection 消费 DTO 缺口明确保留。
 - TypeScript/目标 lint、定向浏览器交互通过；修复新增六视图工具栏在390px横向溢出，改为局部滚动。截图 /tmp/keel-topology/rack-refined-*.png。未修改 API/schema、生命周期或实际工程事实。现有5174热更新生效，保留用户设计文件改动。
+
+## 2026-11-11 — Topology GPU 实施信息展示收口，进入固定 Revision 读取
+
+- 用户强调 RoCE/万级端接只是举例。本轮按五种工程任务优化，不增加样例数量、不把 Topology 做成 Fabric 配置或 Acceptance。
+- Global：设备目录 12 项/页可完整翻页；精确名称/身份定位，模糊多结果不自动选第一条。Fabric：显式过滤，A/B 存储顺序不影响聚合，零连接不造边，跨 Fabric/事实层/介质不混束；网络/追踪页区分物理端接与未接入的 QoS/队列、Rail/故障域、Provision 硬件证据。
+- Cabling：默认 Rack×Leaf，可切 Server×Leaf/Leaf×Spine；矩阵成员索引+24行/16列窗口独立翻页，选格→精确成员；各页可进入缺端清单。分开 Connection/Cable/被引用 Port 计数。端接表同时保留事实/验证状态和双端机柜/U。
+- Trace：明确同设备独立端接不是后续路径/备路，显示实际介质字段，支路区域局部滚动。Rack：补本柜端接清单和远端位置，预期 GPU 未知不当零；保留原型号额定配电/实际观测分离与本地草稿边界。
+- 下一步已开始：新增 RevisionEvidence，在“数据依据”中使用既有生成客户端读取当前工程范围的固定 Revision manifest、资产、端口、端接（25条/页）。缓存绑定用户/租户/项目/部署/上下文版本/Revision/hash/section/cursor，支持取消；显示 valid_at/known_at/hash，不 fallback latest/Mock。**这是工程准备读取，不是 published Release 消费，也未把真实数据混入样例画布。**
+- 无 API、schema、数据库或业务规则变更；`contracts/openapi/topology.yaml` 仍 paths:{}。尚需正式五类服务端聚合/查询 DTO、真实画布 Adapter、Release/Receipt、现场观测对照和规模 SLO。不要将当前演示或小范围读取标为生产 Topology 完成。
+- 定向验证：3项领域测试通过（身份/缺端、U区间、A/B反转和机柜聚合精确成员）；TS+Vite build 通过（Topology chunk ~251.54kB/gzip77.76kB）；目标 lint 无错误，既有 TanStack Compiler warning/main chunk size warning仍在。
+- 真实浏览器五视图：默认机柜矩阵下钻、缺端清单、证据边界、目录翻页、追踪独立连接语义、机柜远端和390px无整页溢出通过。新增真实读取另用临时空库+当前 Go 服务验证 manifest hash、assets/ports/connections 空页、版本404无latest/Mock回退；隔离服务/库/临时状态文件已清理。只验证了当前入口，未宣称非空大规模分页/后端投影性能通过。两次临时脚本断言使用了错误文案，纠正为现有中文标签后通过，并非产品回归。
+- 数据框架与后续缺口继续记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`，包括 NVIDIA 官方 QoS资料依据、端口/队列/观测权威边界。不修改用户原有未提交 spec/上传文件。

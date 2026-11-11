@@ -4,6 +4,8 @@ import {
   occupiedU,
   members,
   endpoint,
+  connectionMatrix,
+  between,
 } from "../apps/web/src/features/topology/model";
 test("topology fixture keeps exact cross-view identity and incomplete evidence", () => {
   const s = fixture();
@@ -42,4 +44,35 @@ test("rack capacity uses interval union, retains half U and ignores invalid rang
       { ...d, placement: { u_start: 52, u_height: 2, mounting_face: "front" } },
     ]),
   ).toBe(0.5);
+});
+
+test("matrix preserves exact members across A/B reversal, rack aggregation and exclusions", () => {
+  const s = fixture();
+  const reversed = s.cables.map((c) => (c.b ? { ...c, a: c.b, b: c.a } : c));
+  const matrix = connectionMatrix(s, s.cables, "rackLeaf");
+  const reverseMatrix = connectionMatrix(s, reversed, "rackLeaf");
+  expect(matrix.included).toBe(64);
+  expect(matrix.left).toHaveLength(8);
+  expect(reverseMatrix.left).toEqual(matrix.left);
+  for (const a of matrix.left)
+    for (const b of matrix.right) {
+      expect(
+        reverseMatrix.members(a.id, b.id).map((c) => c.connection_id),
+      ).toEqual(matrix.members(a.id, b.id).map((c) => c.connection_id));
+    }
+  expect(connectionMatrix(s, s.cables, "spines").included).toBe(16);
+  const cable = s.cables[0],
+    a = endpoint(s, cable.a).device!,
+    b = endpoint(s, cable.b).device!;
+  expect(
+    between(
+      s,
+      { ...cable, a: cable.b!, b: cable.a },
+      (d) => d.asset_id === a.asset_id,
+      (d) => d.asset_id === b.asset_id,
+    ),
+  ).toBe(true);
+  expect(
+    matrix.included + connectionMatrix(s, s.cables, "spines").included,
+  ).toBe(s.cables.length - 1);
 });

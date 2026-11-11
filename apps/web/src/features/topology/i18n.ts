@@ -1,5 +1,99 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  revisionEvidence: ["固定版本 CMDB 事实", "Pinned CMDB facts"],
+  revisionEvidenceHint: [
+    "按需读取已有 Revision 的真实事实，用于工程准备；不会替换样例画布，也不表示 Kickoff 已发布或实施已完成。",
+    "Read existing revision facts on demand for engineering preparation. This does not replace the sample canvas or establish a published Kickoff Release or completed implementation.",
+  ],
+  selectProjectFirst: [
+    "先在顶部选择项目，再读取该项目的固定版本。",
+    "Select a project in the top bar before reading its pinned revision.",
+  ],
+  readRevision: ["读取版本", "Read revision"],
+  revisionScopeMismatch: [
+    "该版本不属于当前项目或部署范围。",
+    "This revision is outside the selected project or deployment.",
+  ],
+  endpointLabelMissing: ["端点名称未捕获", "Endpoint label not captured"],
+  validAt: ["事实有效时间", "Valid at"],
+  knownAt: ["记录时间截面", "Known at"],
+  revisionSection: ["事实类别", "Fact section"],
+  section_assets: ["资产", "Assets"],
+  section_ports: ["端口", "Ports"],
+  section_connections: ["端接关系", "Connections"],
+  object: ["工程对象", "Engineering object"],
+  revisionEmpty: [
+    "该固定版本在此类别没有记录，不代表现场不存在。",
+    "No records in this revision section; this does not prove absence in the field.",
+  ],
+  loadedPage: ["本页 {{count}} 条", "{{count}} records on this page"],
+  firstPage: ["首页", "First page"],
+  expected: ["预期", "Expected"],
+  observed: ["已观测", "Observed"],
+  verified: ["已验证", "Verified"],
+
+  allFabrics: ["全部 Fabric", "All fabrics"],
+  rackLeaf: ["机柜 × Leaf", "Rack × Leaf"],
+  matrixWindow: [
+    "显示 {{rows}} / {{totalRows}} 行 · {{columns}} / {{totalColumns}} 列",
+    "Showing {{rows}} / {{totalRows}} rows · {{columns}} / {{totalColumns}} columns",
+  ],
+  previousRows: ["上组行", "Previous rows"],
+  nextRows: ["下组行", "Next rows"],
+  previousColumns: ["上组列", "Previous columns"],
+  nextColumns: ["下组列", "Next columns"],
+  engineeringEvidence: ["工程证据边界", "Engineering evidence boundary"],
+  physicalEvidence: ["物理端接", "Physical endpoints"],
+  mappingEvidence: [
+    "端点映射完整 {{complete}} / {{total}} · 尚未现场验证",
+    "Resolved endpoints {{complete}} / {{total}} · not field verified",
+  ],
+  qosEvidence: ["RoCE / QoS", "RoCE / QoS"],
+  qosMissing: [
+    "未接入 Fabric 配置证据",
+    "Fabric configuration evidence unavailable",
+  ],
+  qosDetail: [
+    "需按端口核对 Trust、DSCP/PCP → Priority → TC/Queue、PFC、ECN/CNP、ETS 与缓冲区；不能由线缆或型号推断。",
+    "Per-port trust, DSCP/PCP → priority → TC/queue, PFC, ECN/CNP, ETS and buffers require configuration evidence; cables or model names cannot prove them.",
+  ],
+  hardwareEvidence: ["主机与加速器", "Hosts & accelerators"],
+  hardwareMissing: ["等待 Provision 实际发现", "Awaiting Provision discovery"],
+  hardwareDetail: [
+    "预期 GPU 数量不代表已安装。NIC/HCA、GPU、PCIe/NUMA 与软件版本须有实际身份和来源。",
+    "Expected GPU count is not installed inventory. NIC/HCA, GPU, PCIe/NUMA and software require discovered identities and provenance.",
+  ],
+  redundancyEvidence: ["Rail / 故障域", "Rail / failure domains"],
+  redundancyMissing: [
+    "未提供已审核的归属证据",
+    "Reviewed membership unavailable",
+  ],
+  redundancyDetail: [
+    "多根线不代表冗余、带宽或可用性；仅展示显式的 Fabric、Rail 与故障域关系。",
+    "Multiple cables do not prove redundancy, bandwidth or availability. Fabric, rail and failure domains require explicit relationships.",
+  ],
+  rackConnections: ["机柜端接与远端定位", "Rack connections & peer location"],
+  rackConnectionsHint: [
+    "仅展示选中机柜的记录；点击线缆查看双端并进入追踪。",
+    "Records touching this rack only; select a cable to inspect endpoints and trace.",
+  ],
+  showIncomplete: [
+    "查看缺失端点（{{count}}）",
+    "Missing endpoints ({{count}})",
+  ],
+  scopeEvidence: [
+    "当前范围 · {{connections}} 条连接 / {{cables}} 根线缆 / {{ports}} 个已引用端口",
+    "Scope · {{connections}} connections / {{cables}} cables / {{ports}} referenced ports",
+  ],
+  independentOnly: [
+    "同设备的独立端接，不表示下一跳、备用路径或故障影响。",
+    "Independent connections on the device, not next hops, backup paths or failure impact.",
+  ],
+  telemetryMissing: [
+    "观测与队列计数尚未接入；不判定健康、拥塞或丢包。",
+    "Observations and queue counters unavailable; health, congestion and packet loss are undetermined.",
+  ],
+
   lifecyclePlanning: [
     "Kickoff 规划交付 · 样例",
     "Kickoff planning delivery · sample",

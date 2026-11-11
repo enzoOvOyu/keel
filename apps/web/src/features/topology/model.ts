@@ -86,6 +86,58 @@ export function endpoint(s: Snapshot, id: string | null) {
     device: s.devices.find((d) => d.asset_id === port?.owner_asset_id),
   };
 }
+// A/B is storage order, never engineering direction. Used by every aggregate.
+export function between(
+  s: Snapshot,
+  c: Cable,
+  left: (d: Device) => boolean,
+  right: (d: Device) => boolean,
+) {
+  const a = endpoint(s, c.a).device,
+    b = endpoint(s, c.b).device;
+  return !!a && !!b && ((left(a) && right(b)) || (left(b) && right(a)));
+}
+export function connectionMatrix(s: Snapshot, rows: Cable[], axes: string) {
+  const devices = new Map(s.devices.map((d) => [d.asset_id, d]));
+  const ports = new Map(s.ports.map((p) => [p.port_id, p]));
+  const racks = new Map(s.racks.map((r) => [r.rack_id, r]));
+  const cells = new Map<string, Cable[]>();
+  const left = new Map<string, string>(),
+    right = new Map<string, string>();
+  let included = 0;
+  for (const c of rows) {
+    let a = devices.get(ports.get(c.a)?.owner_asset_id ?? "");
+    let b = devices.get(ports.get(c.b ?? "")?.owner_asset_id ?? "");
+    const lr = axes === "spines" ? "leaf" : "compute";
+    const rr = axes === "spines" ? "spine" : "leaf";
+    if (a?.device_role === rr && b?.device_role === lr) [a, b] = [b, a];
+    if (!a || !b || a.device_role !== lr || b.device_role !== rr) continue;
+    const rack = axes === "rackLeaf" ? racks.get(a.rack_id) : undefined;
+    if (axes === "rackLeaf" && !rack) continue;
+    const id = rack?.rack_id ?? a.asset_id;
+    left.set(id, rack?.name ?? a.display_name);
+    right.set(b.asset_id, b.display_name);
+    const key = id + ":" + b.asset_id;
+    const cell = cells.get(key);
+    if (cell) cell.push(c);
+    else cells.set(key, [c]);
+    included++;
+  }
+  const sorted = (m: Map<string, string>) =>
+    [...m]
+      .map(([id, label]) => ({ id, label }))
+      .sort(
+        (a, b) =>
+          a.label.localeCompare(b.label, undefined, { numeric: true }) ||
+          a.id.localeCompare(b.id),
+      );
+  return {
+    left: sorted(left),
+    right: sorted(right),
+    included,
+    members: (a: string, b: string) => cells.get(a + ":" + b) ?? [],
+  };
+}
 export function members(s: Snapshot, a: string, b?: string) {
   return s.cables.filter((c) => {
     const x = endpoint(s, c.a).device,

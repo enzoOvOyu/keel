@@ -13,8 +13,15 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { Snapshot, Device } from "./model";
-import { occupiedU } from "./model";
-import { Heading, Modes, Choice, Empty, type SetView } from "./shared";
+import { occupiedU, endpoint } from "./model";
+import {
+  Heading,
+  Modes,
+  Choice,
+  Empty,
+  CableTable,
+  type SetView,
+} from "./shared";
 import { Elevation } from "./RackElevation";
 export function Racks({
   s,
@@ -168,11 +175,17 @@ export function Racks({
                                   {overlay === "capacity"
                                     ? `${occ} / ${r.height_u} U`
                                     : overlay === "compute"
-                                      ? ds.reduce(
-                                          (n, d) =>
-                                            n + (d.expected_gpu_count ?? 0),
-                                          0,
+                                      ? ds.some(
+                                          (d) =>
+                                            d.asset_type === "server" &&
+                                            d.expected_gpu_count === null,
                                         )
+                                        ? "—"
+                                        : ds.reduce(
+                                            (n, d) =>
+                                              n + (d.expected_gpu_count ?? 0),
+                                            0,
+                                          )
                                       : ds.length}
                                 </span>
                               </span>
@@ -429,7 +442,27 @@ export function Racks({
           </div>
         </div>
       )}
-      {mode !== "gallery" && <RackConfiguration rack={rack} />}
+      {mode !== "gallery" && (
+        <>
+          <RackConfiguration rack={rack} />
+          <div className="topo-surface">
+            <Heading
+              title={t("topo.rackConnections")}
+              detail={t("topo.rackConnectionsHint")}
+            />
+            <CableTable
+              s={s}
+              rows={s.cables.filter((c) =>
+                [endpoint(s, c.a).device, endpoint(s, c.b).device].some(
+                  (d) => d?.rack_id === rack.rack_id,
+                ),
+              )}
+              onSelect={inspect}
+              selected={selected}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

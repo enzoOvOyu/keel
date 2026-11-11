@@ -87,7 +87,7 @@ export function Trace({
                     sub:
                       cable.length_mm === null
                         ? "—"
-                        : `${cable.length_mm / 1000} m · ${t("topo.fiber")}`,
+                        : `${cable.length_mm / 1000} m · ${cable.media_type}`,
                     Icon: CableIcon,
                   },
                   {
@@ -141,7 +141,10 @@ export function Trace({
           <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
             <div className="topo-surface">
               <Heading title={t("topo.branches")} />
-              <div className="space-y-1 p-3">
+              <p className="px-4 pt-3 text-xs text-muted-foreground">
+                {t("topo.independentOnly")}
+              </p>
+              <div className="max-h-80 space-y-1 overflow-y-auto p-3">
                 {a?.device &&
                   members(s, a.device.asset_id).map((c) => (
                     <Button

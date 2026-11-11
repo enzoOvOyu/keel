@@ -95,6 +95,12 @@ export function EndpointName({ s, id }: { s: Snapshot; id: string | null }) {
       </span>
       <span className="block font-mono text-xs text-muted-foreground">
         {port?.name ?? "—"}
+        {device?.rack_id && (
+          <span className="ml-2">
+            {s.racks.find((r) => r.rack_id === device.rack_id)?.name ?? "—"} · U
+            {device.placement?.u_start ?? "—"}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -156,7 +162,10 @@ export function CableTable({
               row.original.b ? "text-muted-foreground" : "text-warning"
             }
           >
-            {t("topo." + (row.original.b ? "planned" : "missing"))}
+            {t("topo." + row.original.fact_state)}
+            <span className="block text-xs">
+              {t("topo." + (row.original.b ? "unverified" : "missing"))}
+            </span>
           </span>
         ),
       },

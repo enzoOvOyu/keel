@@ -14,7 +14,7 @@ import "@xyflow/react/dist/style.css";
 import { Server, Network, Layers, ArrowUpRight } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import type { Snapshot, Device, Cable } from "./model";
-import { endpoint, members } from "./model";
+import { between, members } from "./model";
 import {
   CableTable,
   Empty,
@@ -101,12 +101,14 @@ function Block({ data }: NodeProps<Node<BlockData>>) {
               <div className="contents" key={r.rack_id}>
                 <span className="self-center font-mono text-xs">{r.name}</span>
                 {leaves.map((l) => {
-                  const cs = s.cables.filter(
-                    (c) =>
-                      c.b &&
-                      endpoint(s, c.a).device?.rack_id === r.rack_id &&
-                      endpoint(s, c.a).device?.device_role === "compute" &&
-                      endpoint(s, c.b).device?.asset_id === l.asset_id,
+                  const cs = s.cables.filter((c) =>
+                    between(
+                      s,
+                      c,
+                      (d) =>
+                        d.rack_id === r.rack_id && d.device_role === "compute",
+                      (d) => d.asset_id === l.asset_id,
+                    ),
                   );
                   return (
                     <Button
@@ -266,21 +268,22 @@ export function GraphView({
             for (const l of ds.filter((d) => d.device_role === "leaf"))
               bundles[`rack:${r.rack_id}:${l.asset_id}`] = s.cables.filter(
                 (c) =>
-                  c.b &&
-                  endpoint(s, c.a).device?.rack_id === r.rack_id &&
-                  endpoint(s, c.a).device?.device_role === "compute" &&
-                  endpoint(s, c.b).device?.asset_id === l.asset_id,
+                  between(
+                    s,
+                    c,
+                    (d) =>
+                      d.rack_id === r.rack_id && d.device_role === "compute",
+                    (d) => d.asset_id === l.asset_id,
+                  ),
               );
-          const cs = s.cables.filter((c) => {
-            const a = endpoint(s, c.a).device,
-              b = endpoint(s, c.b).device;
-            return (
-              c.b &&
-              a?.pod_id === p &&
-              a.device_role === "leaf" &&
-              b?.device_role === "spine"
-            );
-          });
+          const cs = s.cables.filter((c) =>
+            between(
+              s,
+              c,
+              (d) => d.pod_id === p && d.device_role === "leaf",
+              (d) => d.device_role === "spine",
+            ),
+          );
           bundles[p] = cs;
           edges.push({
             id: p,
@@ -369,13 +372,13 @@ export function GraphView({
             selected: bundle === id,
           });
         });
-        const cs = s.cables.filter(
-            (c) =>
-              c.b &&
-              servers.some(
-                (d) => endpoint(s, c.a).device?.asset_id === d.asset_id,
-              ) &&
-              endpoint(s, c.b).device?.asset_id === leaf.asset_id,
+        const cs = s.cables.filter((c) =>
+            between(
+              s,
+              c,
+              (d) => servers.some((server) => server.asset_id === d.asset_id),
+              (d) => d.asset_id === leaf.asset_id,
+            ),
           ),
           id = r.rack_id;
         bundles[id] = cs;
@@ -389,6 +392,29 @@ export function GraphView({
         });
       });
     }
+    // Only compatible facts form a bundle; line width never represents throughput.
+    for (const edge of [...edges]) {
+      const groups = new Map<string, Cable[]>();
+      for (const c of bundles[edge.id] ?? []) {
+        const key = [c.fabric_id, c.fact_state, c.media_type].join(" · ");
+        groups.set(key, [...(groups.get(key) ?? []), c]);
+      }
+      if (groups.size > 1) {
+        edges.splice(edges.indexOf(edge), 1);
+        for (const [category, cs] of groups) {
+          const id = edge.id + ":" + category;
+          bundles[id] = cs;
+          edges.push({
+            ...edge,
+            id,
+            label: `${cs.length} · ${category}`,
+            selected: bundle === id,
+          });
+        }
+      }
+    }
+    for (let i = edges.length - 1; i >= 0; i--)
+      if (!bundles[edges[i].id]?.length) edges.splice(i, 1);
     const edge = edges.find((e) => e.id === bundle);
     if (edge)
       for (const node of nodes)
@@ -456,17 +482,45 @@ export function Directory({
   inspect: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const [page, setPage] = useState(0);
+  const current = Math.min(
+    page,
+    Math.max(0, Math.ceil(devices.length / 12) - 1),
+  );
   return (
     <div className="topo-surface">
       <Heading
         title={t("topo.directory")}
         detail={`${devices.length} ${t("topo.devices")}`}
+        action={
+          <div className="flex items-center gap-2 text-xs">
+            <span>
+              {current + 1} / {Math.max(1, Math.ceil(devices.length / 12))}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!current}
+              onClick={() => setPage(current - 1)}
+            >
+              {t("topo.previous")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={(current + 1) * 12 >= devices.length}
+              onClick={() => setPage(current + 1)}
+            >
+              {t("topo.next")}
+            </Button>
+          </div>
+        }
       />
       {!devices.length ? (
         <Empty />
       ) : (
         <div className="grid divide-y md:grid-cols-2 xl:grid-cols-3">
-          {devices.slice(0, 48).map((d) => (
+          {devices.slice(current * 12, current * 12 + 12).map((d) => (
             <Button
               variant="ghost"
               key={d.asset_id}

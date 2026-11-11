@@ -74,3 +74,25 @@
 - 当前整页仍是 Mock，新增 52U/19in 和两组预期 PDU 配置也是明确标注的合成示例，不代表读取了用户实际 CMDB 型号，也不声明某个真实机柜具备这些参数。无项目机柜预算、实际供电连接、实时负载时显示未知，不用型号参数代替项目配置或观测。不因无监控而隐藏静态额定配置。
 - 后续接入：机柜资产→已绑定型号 Revision→静态规格；预期 PDU→对应已发布型号；实际 PDU/电源模块→CMDB 组件/关系→供电连接；实时负载另接带时间/单位/范围的合格观测。当前生成契约未提供完整 PowerConnection 消费 DTO，生产接入时补齐该明确缺口，不在前端猜接线、回路或 A/B 冗余。
 - TS 检查及目标 lint；机柜定向浏览器验证聚焦、分解、隐藏侧板、背视端口到证据、供电配置和 390px 无整页横向溢出。未重新扫描或回归其他工作区，未改 API/数据库。
+
+### 2026-11-11：GPU 实施信息展示收口与真实读取起步
+
+本轮只优化信息表达/检索/聚合，保留 42 设备、81 连接的原样例规模；没有以扩大 Mock 数量代替规模验收。
+
+| 工程任务 | 当前界面行为 | 后续真实数据边界 |
+| --- | --- | --- |
+| 从项目定位 Pod/机柜/设备 | 全局保持位置层级；目录每页 12 项，全部可翻页；支持精确身份检索，歧义搜索不自动选第一个 | 位置与 Fabric 归属分开；未上架不猜 Pod；后端授权范围分页 |
+| 理解网络结构和失效隔离 | Fabric 过滤；A/B 对调不改变聚合成员；零记录不画假边；跨 Fabric/事实层/介质分开边束 | Rail、Plane、故障域来自明确事实，多线不等于冗余；边粗不等于带宽 |
+| 万级端接中定位施工对象 | 默认 Rack × Leaf，下钻精确线缆；Server × Leaf、Leaf × Spine 可切换；矩阵每窗口最多 24 行 × 16 列，行列独立翻页；索引一次建立，避免逐格扫描全部连接 | 正式查询需服务端聚合+游标；当前本地窗口仅对 Mock，不宣称生产规模达标 |
+| 管理缺端和计数口径 | 所有视图保留缺端入口；分别统计 unique Connection、Cable 和被引用 Port；端接表分开展示事实状态与验证状态 | Breakout/LAG/连接/线缆不可互换计数；无记录不表示空闲；后续部分结果须带 coverage |
+| 现场追线与定位机柜 | 端接双端附机柜/U；机柜有自身端接清单；物理追踪明确独立支路不是下一跳，介质使用记录值 | 显式 patch-through 才可延伸；逻辑转发仍需 FIB；不能用邻接图推导影响范围 |
+| 检查空间、预期硬件和配电 | 型号额定值、规划 U 占用、实际观测分开；预期 GPU 数量缺失时显示未知；本地草稿不写事实 | 空余 U 不保证深度/承重/供电/散热满足；PDU/UPS/PowerConnection 真实契约与额定参数分开 |
+| 检查 RoCE 工程证据 | 网络/追踪页可展开证据边界；明确未接入的 QoS、Rail、Provision 证据，不显示虚假健康度 | Fabric 的端口 Trust、DSCP/PCP→Priority→TC/Queue、PFC、ECN/CNP、ETS/Buffer 配置与实际观测分层；Provision 的 NIC/HCA/GPU/PCIe/NUMA/软件版本按身份追溯；时序指标不存为 CMDB 静态事实 |
+
+RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/)。其配置区分 trust/mapping、TC、PFC、ECN 与调度/缓冲区，且硬件和配置模式有差异。因此这里不硬编码某个优先级/队列为所有项目的“无损标准”，不由连线完整推导 RoCE 就绪，也不提前开发 Fabric 配置功能。
+
+下一步已开始：数据依据面板可在当前工程上下文中读取已有固定 CMDB Revision，复用已生成客户端和既有 GET revision / assets / engineering 契约；资产、端口、端接按需每页 25 条，显示 valid_at、known_at、snapshot_hash。查询缓存包含用户、租户、项目、部署、上下文版本、Revision、section、cursor；请求支持取消，不自动遍历全量、不回退 latest。错误保持真实错误，空类别不推断现场不存在。该入口是**工程准备读取**，不是 Release 执行消费；真实事实与样例画布不混合。
+
+尚未完成：五类 Topology 服务端投影 DTO/分页聚合、生产画布 Adapter、Release/ConsumerReceipt、后续实际观测对照和规模 SLO；`contracts/openapi/topology.yaml` 仍是空路径预留。本轮没有修改 API/schema 或 CMDB事实规则，不能据此宣称正式 Topology 后端已完成。正式消费者接入依次推进这些已记录事项，不再反复重审 GPU 身份模型。
+
+本轮验证：3项领域用例及五视图定向浏览器交互通过；TS/Vite build通过，Topology lazy chunk约251.54kB/gzip77.76kB。固定版本入口在独立临时数据库/当前Go服务上验证了manifest/hash、资产/端口/端接空页和404不回退；没有以空页读取冒充非空生产投影/规模性能验收。临时库、服务、测试登录状态均已清理。保留既有TanStack Compiler warning和主chunk体积提示。

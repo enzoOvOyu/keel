@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@keel/ui/components/button";
 import { Cable as CableIcon, ArrowRight, AlertTriangle } from "lucide-react";
 import type { Snapshot, Cable } from "./model";
-import { endpoint } from "./model";
+import { connectionMatrix, endpoint } from "./model";
 import {
   CableTable,
   Choice,
@@ -23,6 +23,8 @@ export function Cabling({
   axes,
   owner,
   selected,
+  rowPage,
+  colPage,
 }: {
   s: Snapshot;
   rows: Cable[];
@@ -34,6 +36,8 @@ export function Cabling({
   axes: string;
   owner: string;
   selected: string;
+  rowPage: number;
+  colPage: number;
 }) {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
@@ -44,38 +48,10 @@ export function Cabling({
       endpoint(s, c.b).device?.asset_id,
     ]),
   );
-  const left = s.devices.filter(
-    (d) =>
-      deviceIds.has(d.asset_id) &&
-      d.device_role === (axes === "spines" ? "leaf" : "compute"),
-  );
-  const matrixRows = complete.filter((c) => {
-    const a = endpoint(s, c.a).device,
-      b = endpoint(s, c.b).device;
-    const lr = axes === "spines" ? "leaf" : "compute",
-      rr = axes === "spines" ? "spine" : "leaf";
-    return (
-      (a?.device_role === lr && b?.device_role === rr) ||
-      (b?.device_role === lr && a?.device_role === rr)
-    );
-  });
-  const rightIds = new Set(
-    matrixRows.flatMap((c) => [
-      endpoint(s, c.a).device?.asset_id,
-      endpoint(s, c.b).device?.asset_id,
-    ]),
-  );
-  const right = s.devices.filter(
-    (d) =>
-      rightIds.has(d.asset_id) &&
-      d.device_role === (axes === "spines" ? "spine" : "leaf"),
-  );
-  const cellMembers = (a: string, b: string) =>
-    complete.filter((c) => {
-      const x = endpoint(s, c.a).device?.asset_id,
-        y = endpoint(s, c.b).device?.asset_id;
-      return (x === a && y === b) || (x === b && y === a);
-    });
+  const matrix = connectionMatrix(s, rows, axes);
+  const cellMembers = matrix.members;
+  const left = matrix.left.slice(rowPage * 24, rowPage * 24 + 24);
+  const right = matrix.right.slice(colPage * 16, colPage * 16 + 16);
   const chosen = row && col ? cellMembers(row, col) : rows;
   const device =
     s.devices.find((d) => d.asset_id === owner) ??
@@ -98,11 +74,19 @@ export function Cabling({
           <Choice
             label={t("topo.matrix")}
             value={axes}
-            options={["servers", "spines"].map((id) => ({
+            options={["rackLeaf", "servers", "spines"].map((id) => ({
               id,
               label: t("topo." + id),
             }))}
-            onChange={(v) => set({ axes: v, row: null, col: null })}
+            onChange={(v) =>
+              set({
+                axes: v,
+                row: null,
+                col: null,
+                matrix_row_page: null,
+                matrix_col_page: null,
+              })
+            }
           />
         )}
       </div>
@@ -112,10 +96,10 @@ export function Cabling({
           detail={t("topo.noRecord")}
           action={
             <span className="text-xs text-muted-foreground">
-              {mode === "matrix" ? matrixRows.length : complete.length} /{" "}
+              {mode === "matrix" ? matrix.included : complete.length} /{" "}
               {rows.length} {t("topo.connections")} · {t("topo.excludedTotal")}{" "}
               {rows.length -
-                (mode === "matrix" ? matrixRows.length : complete.length)}
+                (mode === "matrix" ? matrix.included : complete.length)}
             </span>
           }
         />
@@ -129,13 +113,13 @@ export function Cabling({
                     <ArrowRight className="ml-3 inline size-3" />
                   </th>
                   {right.map((d) => (
-                    <th key={d.asset_id}>
+                    <th key={d.id}>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => inspect(d.asset_id)}
+                        onClick={() => inspect(d.id)}
                       >
-                        {d.display_name}
+                        {d.label}
                       </Button>
                     </th>
                   ))}
@@ -143,36 +127,43 @@ export function Cabling({
               </thead>
               <tbody>
                 {left.map((a, i) => (
-                  <tr key={a.asset_id}>
+                  <tr key={a.id}>
                     <th>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => inspect(a.asset_id)}
+                        onClick={() =>
+                          axes === "rackLeaf"
+                            ? set({
+                                view: "racks",
+                                mode: "spatial",
+                                rack: a.id,
+                                selected: null,
+                              })
+                            : inspect(a.id)
+                        }
                       >
                         <span className="mr-3 font-mono text-xs text-muted-foreground">
-                          {String(i + 1).padStart(2, "0")}
+                          {String(rowPage * 24 + i + 1).padStart(2, "0")}
                         </span>
-                        {a.display_name}
+                        {a.label}
                       </Button>
                     </th>
                     {right.map((b) => {
-                      const cs = cellMembers(a.asset_id, b.asset_id);
+                      const cs = cellMembers(a.id, b.id);
                       return (
-                        <td key={b.asset_id}>
+                        <td key={b.id}>
                           <Button
-                            aria-label={`${a.display_name} × ${b.display_name}: ${cs.length}`}
+                            aria-label={`${a.label} × ${b.label}: ${cs.length}`}
                             variant="ghost"
                             className={
                               "topo-cell " +
                               (cs.length ? "has-members " : "") +
-                              (row === a.asset_id && col === b.asset_id
+                              (row === a.id && col === b.id
                                 ? "is-selected"
                                 : "")
                             }
-                            onClick={() =>
-                              set({ row: a.asset_id, col: b.asset_id })
-                            }
+                            onClick={() => set({ row: a.id, col: b.id })}
                           >
                             {cs.length || "·"}
                           </Button>
@@ -184,6 +175,50 @@ export function Cabling({
               </tbody>
             </table>
             {!left.length && <Empty />}
+          </div>
+        )}
+        {mode === "matrix" && (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t p-3 text-xs text-muted-foreground">
+            <span>
+              {t("topo.matrixWindow", {
+                rows: left.length,
+                columns: right.length,
+                totalRows: matrix.left.length,
+                totalColumns: matrix.right.length,
+              })}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!rowPage}
+              onClick={() => set({ matrix_row_page: String(rowPage - 1) })}
+            >
+              {t("topo.previousRows")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={(rowPage + 1) * 24 >= matrix.left.length}
+              onClick={() => set({ matrix_row_page: String(rowPage + 1) })}
+            >
+              {t("topo.nextRows")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!colPage}
+              onClick={() => set({ matrix_col_page: String(colPage - 1) })}
+            >
+              {t("topo.previousColumns")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={(colPage + 1) * 16 >= matrix.right.length}
+              onClick={() => set({ matrix_col_page: String(colPage + 1) })}
+            >
+              {t("topo.nextColumns")}
+            </Button>
           </div>
         )}
         {mode === "bio" && (
@@ -359,7 +394,7 @@ export function Cabling({
       {mode === "matrix" && row && col && (
         <div className="topo-surface">
           <Heading
-            title={`${s.devices.find((d) => d.asset_id === row)?.display_name} → ${s.devices.find((d) => d.asset_id === col)?.display_name}`}
+            title={`${matrix.left.find((d) => d.id === row)?.label} → ${matrix.right.find((d) => d.id === col)?.label}`}
             detail={`${chosen.length} ${t("topo.members")}`}
             action={
               <Button
