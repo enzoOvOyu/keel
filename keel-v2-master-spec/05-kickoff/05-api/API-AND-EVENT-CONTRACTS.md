@@ -226,3 +226,8 @@ Acquisition inventory: `docs/knowledge/nvidia-source-manifest.json`; operator wo
 只刷新尚未决定的工程候选及其型号/身份/关系计划，复用 CMDB Domain Service；不重新解析文件、不调用 AI、不创建 CMDB 事实、不自动批准。已批准、已驳回、已延期、已提交候选保持不变；物料参考不作为待入库资产重新解析。候选与导入审核版本随计划更新，旧选择不能绕过版本门禁。既有正式提交完成后的下游 resolveImport 链路保持复用。
 
 型号配置选择直接查询现有 CMDB Models/Variants/Published Revisions；不再局限于识别时的 choices 快照。明确选择 exact published revision，后端仍校验目录可见范围及设备类型；不存在已发布版本时提示先审核发布，不能自行发布或回退到候选版本。
+
+### 2026-11-11：Topology 补录上下文
+
+RuleResult.preparation_context 提供可读对象、需求条目、影响视图、input_state、精确型号Revision/高度/预期端口数、建议值、冲突字段、来源候选版本/证据及recognized_ports。Readiness.gap_summary区分missing/source_available/template_available/conflict/contract_unavailable。Scenario.input_summary显示项目待采用设备与端接，不代表正式CMDB事实。
+上下文随检查冻结。名称和显式别名必须唯一，才从来源端接保留端口名。根模板精确匹配可复用规格，其余未知不猜。工作台采用已有CMDB命令逐项保存并保留失败；角色等无写入契约时显示能力边界。无新CMDB模型或迁移，不把准备结果等同于Release或五视图全部发布通过。

@@ -1,4 +1,4 @@
-import { ModelBinding } from "../cmdb/ModelBinding";
+import { TopologyGapTask } from "./TopologyGapTask";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -31,7 +31,8 @@ export function TopologyPreparation() {
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
   const cache = useQueryClient();
-  const [binding, setBinding] = useState<S["CmdbAsset"][]>();
+  const [task, setTask] = useState<S["KickoffRuleResult"][]>();
+  const [changed, setChanged] = useState(false);
   const project = scope.data?.project_id;
   const deployment = scope.data?.deployment_id || undefined;
   const key = [
@@ -206,13 +207,11 @@ export function TopologyPreparation() {
         }),
       );
     },
+    onSuccess: () => setChanged(false),
     onSettled: () => {
       void cache.invalidateQueries({ queryKey: key });
     },
   });
-  const assetMap = new Map(
-    assets.data?.pages.flatMap((p) => p.items).map((a) => [a.asset_id, a]),
-  );
   const names = new Map(
     assets.data?.pages
       .flatMap((p) => p.items)
@@ -245,16 +244,20 @@ export function TopologyPreparation() {
     );
   return (
     <div className="space-y-6">
-      {binding?.length && (
-        <ModelBinding
-          asset={binding[0]}
-          assets={binding}
-          onClose={() => {
-            setBinding(undefined);
+      {task && (
+        <TopologyGapTask
+          revisionId={readiness.data!.cmdb_revision_id}
+          items={task}
+          assets={assets.data?.pages.flatMap((p) => p.items) || []}
+          close={() => setTask(undefined)}
+          updated={() => {
+            setChanged(true);
+            void cache.invalidateQueries({ queryKey: ["cmdb"] });
             void cache.invalidateQueries({ queryKey: [...key, "assets"] });
           }}
         />
       )}
+
       <nav className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link to="/kickoff">{w("工程开局", "Kickoff")}</Link>
         <span>/</span>
@@ -295,6 +298,54 @@ export function TopologyPreparation() {
           prepare.error
         }
       />
+      {!!(
+        (scenario.data?.input_summary?.pending_devices || 0) +
+        (scenario.data?.input_summary?.pending_connections || 0)
+      ) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div>
+            <p className="text-sm font-medium">
+              {w(
+                "已识别的资料，继续采用即可",
+                "Recognized information is ready to adopt",
+              )}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {scenario.data?.input_summary?.pending_devices || 0}{" "}
+              {w("台设备", "devices")} ·{" "}
+              {scenario.data?.input_summary?.pending_connections || 0}{" "}
+              {w(
+                "条端接候选，已保留来源，不需要重新补填。",
+                "connection candidates with source evidence; do not re-enter them.",
+              )}
+            </p>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/kickoff/results">
+              {w("采用识别结果", "Adopt recognized results")}
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      )}
+      {changed && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm"
+        >
+          {w(
+            "工程信息已更新，重新计算后会从清单中移除已补齐项。",
+            "Engineering information changed. Recalculate to remove resolved inputs.",
+          )}
+          <Button
+            size="sm"
+            onClick={() => prepare.mutate()}
+            disabled={prepare.isPending}
+          >
+            {w("更新补录清单", "Refresh remaining inputs")}
+          </Button>
+        </div>
+      )}
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-sm font-semibold">
           {w("本次准备哪些视图", "Views to prepare")}
@@ -379,11 +430,26 @@ export function TopologyPreparation() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-sm font-semibold">
-              {w("需要补充的内容", "Remaining inputs")}
+              {w("工程准备任务", "Engineering preparation tasks")}
             </h2>
             <Badge variant="secondary">
-              {readiness.data.blocking_count} {w("项缺口", "gaps")}
+              {readiness.data.gap_summary
+                ? (readiness.data.gap_summary.missing || 0) +
+                  (readiness.data.gap_summary.conflict || 0)
+                : readiness.data.blocking_count}{" "}
+              {w("项需补充或判断", "inputs or decisions")}
             </Badge>
+            <Badge variant="outline">
+              {(readiness.data.gap_summary?.source_available || 0) +
+                (readiness.data.gap_summary?.template_available || 0)}{" "}
+              {w("项已有资料可采用", "inputs available to adopt")}
+            </Badge>
+            {!!readiness.data.gap_summary?.contract_unavailable && (
+              <Badge variant="outline">
+                {readiness.data.gap_summary.contract_unavailable}{" "}
+                {w("项能力边界", "capability boundaries")}
+              </Badge>
+            )}
             <span className="text-xs text-muted-foreground">
               {new Date(readiness.data.calculated_at).toLocaleString()}
             </span>
@@ -391,7 +457,14 @@ export function TopologyPreparation() {
           {[...groups].map(([code, items]) => (
             <details key={code} className="rounded-xl border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">
-                {label(code)}
+                {label(code)}{" "}
+                {items.every(
+                  (i) => i.severity === "warning" || i.severity === "info",
+                ) && (
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {w("建议完善", "Recommended")}
+                  </span>
+                )}
                 <Badge className="ml-3" variant="outline">
                   {items.length}
                 </Badge>
@@ -402,43 +475,6 @@ export function TopologyPreparation() {
                   "Affected objects and check details. Complete the input in the existing engineering page, then recalculate gaps.",
                 )}
               </p>
-              {code === "MODEL_REQUIRED" &&
-                [
-                  ...new Set(
-                    items
-                      .map((i) => assetMap.get(i.entity_ref)?.asset_type)
-                      .filter(Boolean),
-                  ),
-                ].map((type) => (
-                  <Button
-                    key={type}
-                    className="mt-3 mr-2"
-                    size="sm"
-                    variant="outline"
-                    disabled={
-                      !scope.data?.permissions.includes("cmdb.assets.update")
-                    }
-                    onClick={() =>
-                      setBinding(
-                        items
-                          .map((i) => assetMap.get(i.entity_ref))
-                          .filter(
-                            (a): a is S["CmdbAsset"] =>
-                              !!a && a.asset_type === type,
-                          )
-                          .slice(0, 200),
-                      )
-                    }
-                  >
-                    {w("批量关联型号", "Associate models in bulk")} · {type} ·{" "}
-                    {Math.min(
-                      200,
-                      items.filter(
-                        (i) => assetMap.get(i.entity_ref)?.asset_type === type,
-                      ).length,
-                    )}
-                  </Button>
-                ))}
               <div className="mt-3 divide-y">
                 {items.map((item) => (
                   <div
@@ -447,26 +483,47 @@ export function TopologyPreparation() {
                   >
                     <div>
                       <p className="text-sm">
-                        {names.get(item.entity_ref) ||
+                        {item.preparation_context?.display_name ||
+                          names.get(item.entity_ref) ||
                           w("范围内对象", "Scoped object")}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {label(item.rule_id)}
+                        {item.preparation_context?.input_state ===
+                        "source_available"
+                          ? w(
+                              "资料已识别，可直接采用",
+                              "Source values available to adopt",
+                            )
+                          : item.preparation_context?.input_state ===
+                              "template_available"
+                            ? w(
+                                "型号模板已有结构，无需重新填写规格",
+                                "Model templates already supply specifications",
+                              )
+                            : item.preparation_context?.input_state ===
+                                "contract_unavailable"
+                              ? w(
+                                  "当前写入能力未开放，保留未知状态",
+                                  "Write capability unavailable; retained as unknown",
+                                )
+                              : item.preparation_context?.input_state ===
+                                  "conflict"
+                                ? w(
+                                    "来源值不一致，需要确认",
+                                    "Conflicting source values need a decision",
+                                  )
+                                : label(item.rule_id)}
                       </p>
                     </div>
-                    <Button size="sm" variant="outline" asChild>
-                      <Link
-                        to={
-                          code === "RACK_GEOMETRY_REQUIRED"
-                            ? "/cmdb/models"
-                            : code === "PLACEMENT_REQUIRED"
-                              ? "/cmdb/relationships?view=placements"
-                              : `/cmdb/assets/${item.entity_ref}`
-                        }
-                      >
-                        {w("补充此项", "Complete input")}
-                        <ArrowRight />
-                      </Link>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setTask(items.filter((x) => x.rule_id === item.rule_id))
+                      }
+                    >
+                      {w("在此处理", "Resolve here")}
+                      <ArrowRight />
                     </Button>
                   </div>
                 ))}
@@ -495,7 +552,7 @@ export function TopologyPreparation() {
           )}
           <Button variant="outline" asChild>
             <Link
-              to={`/topology?cmdb_revision_id=${readiness.data.cmdb_revision_id}`}
+              to={`/topology?cmdb_revision=${readiness.data.cmdb_revision_id}`}
             >
               {w(
                 "在五个工作区查看固定版本",

@@ -386,15 +386,23 @@ export function Placements({
     </section>
   );
 }
-function PlacementForm({
+export function PlacementForm({
   assetId,
   rack,
+  initial,
   item,
   end,
   done,
 }: {
   assetId: string;
   rack: boolean;
+  initial?: {
+    rack_id?: string;
+    u_start?: number;
+    u_height?: number;
+    mounting_face?: string;
+    evidence_ref?: string;
+  };
   item?: Placement;
   end?: boolean;
   done: () => Promise<void>;
@@ -402,15 +410,15 @@ function PlacementForm({
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const headers = useCommandHeaders();
-  const [peer, setPeer] = useState("");
+  const [peer, setPeer] = useState(initial?.rack_id || "");
   const form = useForm({
     defaultValues: {
-      u_start: item?.u_start || 1,
-      u_height: item?.u_height ?? "",
-      face: item?.mounting_face || "",
+      u_start: item?.u_start ?? initial?.u_start ?? (initial ? "" : 1),
+      u_height: item?.u_height ?? initial?.u_height ?? "",
+      face: item?.mounting_face || initial?.mounting_face || "",
       state: (item?.fact_state || "planned") as "planned" | "observed",
       at: localNow(),
-      evidence: "",
+      evidence: initial?.evidence_ref || "",
       exception: item?.height_exception_reason || "",
     },
   });
@@ -428,7 +436,7 @@ function PlacementForm({
   });
   const mutation = useMutation({
     mutationFn: async (v: {
-      u_start: number;
+      u_start: number | string;
       u_height: number | string;
       face: string;
       state: "planned" | "observed";

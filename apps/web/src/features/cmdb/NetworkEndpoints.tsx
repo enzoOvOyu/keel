@@ -47,7 +47,19 @@ function localTime(value = new Date()) {
 }
 const speed = (value: number | null | undefined) =>
   value == null ? null : `${(value / 1e9).toLocaleString()} Gbit/s`;
-export function NetworkEndpoints({ assetId }: { assetId: string }) {
+export function NetworkEndpoints({
+  assetId,
+  planning = false,
+  templates = [],
+  templateEvidence,
+  onSaved,
+}: {
+  assetId: string;
+  planning?: boolean;
+  templates?: components["schemas"]["CmdbPortTemplate"][];
+  templateEvidence?: string;
+  onSaved?: () => void;
+}) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
   const engineering = useEngineering();
@@ -110,6 +122,7 @@ export function NetworkEndpoints({ assetId }: { assetId: string }) {
     });
   const done = async () => {
     setEdit(undefined);
+    onSaved?.();
     await cache.invalidateQueries({ queryKey: ["cmdb"] });
   };
   return (
@@ -361,6 +374,9 @@ export function NetworkEndpoints({ assetId }: { assetId: string }) {
               <EndpointForm
                 key={edit.item?.ci_id || edit.kind}
                 assetId={assetId}
+                planning={planning}
+                templates={templates}
+                templateEvidence={templateEvidence}
                 kind={edit.kind}
                 item={edit.item}
                 done={done}
@@ -374,16 +390,22 @@ export function NetworkEndpoints({ assetId }: { assetId: string }) {
 }
 function EndpointForm({
   assetId,
+  planning = false,
+  templates = [],
+  templateEvidence,
   kind,
   item,
   done,
 }: {
   assetId: string;
+  planning?: boolean;
+  templates?: components["schemas"]["CmdbPortTemplate"][];
+  templateEvidence?: string;
   kind: "port" | "interface";
   item?: Endpoint;
   done: () => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scope = useCatalogScope();
   const headers = useCommandHeaders();
   const asset = useAsset(assetId);
@@ -397,9 +419,12 @@ function EndpointForm({
           ? item.port_kind
           : item.interface_kind
         : kind === "port"
-          ? "ethernet"
+          ? planning
+            ? ""
+            : "ethernet"
           : "physical",
-      state: (item?.fact_state || "observed") as "planned" | "observed",
+      state: (item?.fact_state || (planning ? "planned" : "observed")) as
+        "planned" | "observed",
       valid: at,
       evidence: "",
       guid: item && "ib_port_guid" in item ? item.ib_port_guid || "" : "",
@@ -539,6 +564,52 @@ function EndpointForm({
       onSubmit={form.handleSubmit((v) => mutation.mutate(v))}
     >
       <ErrorNotice error={asset.error} retry={() => void asset.refetch()} />
+      {planning && !item && kind === "port" && templates.length > 0 && (
+        <Field
+          label={
+            i18n.language.startsWith("zh")
+              ? "采用型号端口模板"
+              : "Adopt a model port template"
+          }
+        >
+          <Select
+            onValueChange={(path) => {
+              const port = templates.find((p) => p.template_path === path);
+              if (!port) return;
+              form.setValue("name", port.name);
+              form.setValue("kind", port.port_kind);
+              form.setValue("speeds", port.supported_speed_bps.join(", "));
+              form.setValue("state", "planned");
+              if (templateEvidence) form.setValue("evidence", templateEvidence);
+            }}
+          >
+            <SelectTrigger
+              aria-label={
+                i18n.language.startsWith("zh")
+                  ? "型号端口模板"
+                  : "Model port template"
+              }
+            >
+              <SelectValue
+                placeholder={
+                  i18n.language.startsWith("zh")
+                    ? "选择预期端口，带入规格"
+                    : "Choose an expected port to reuse its specifications"
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {templates
+                .filter((p) => !p.component_template_ref)
+                .map((p) => (
+                  <SelectItem key={p.template_path} value={p.template_path}>
+                    {p.name} · {p.port_kind}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
       <Field label={t("ep.name")} error={!!form.formState.errors.name}>
         <Input
           {...form.register("name", {
@@ -582,7 +653,9 @@ function EndpointForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="observed">{t("ep.observed")}</SelectItem>
+              {!planning && (
+                <SelectItem value="observed">{t("ep.observed")}</SelectItem>
+              )}
               <SelectItem value="planned">{t("ep.planned")}</SelectItem>
             </SelectContent>
           </Select>

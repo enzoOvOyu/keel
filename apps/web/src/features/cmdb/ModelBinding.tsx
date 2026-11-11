@@ -34,11 +34,13 @@ import type { Asset } from "./api";
 export function ModelBinding({
   asset,
   onClose,
+  onUpdated,
   assets,
 }: {
   assets?: Asset[];
   asset: Asset;
   onClose: () => void;
+  onUpdated?: () => void;
 }) {
   const { t } = useTranslation();
   const cache = useQueryClient();
@@ -110,6 +112,7 @@ export function ModelBinding({
       );
     },
     onSuccess: async (result) => {
+      if (!("items" in result) || result.succeeded_count > 0) onUpdated?.();
       await cache.invalidateQueries({ queryKey: ["cmdb"] });
       if ("items" in result) {
         setOutcome(result);

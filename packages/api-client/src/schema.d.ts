@@ -5145,6 +5145,11 @@ export interface components {
         /** @enum {string} */
         KickoffScenarioState: "not_started" | "in_progress" | "needs_review" | "blocked" | "ready" | "published" | "stale";
         KickoffScenario: {
+            input_summary?: {
+                pending_devices?: number;
+                pending_connections?: number;
+                conflicts?: number;
+            };
             scope: components["schemas"]["KickoffScope"];
             scenario_key: components["schemas"]["KickoffScenarioKey"];
             /** Format: uuid */
@@ -5413,7 +5418,43 @@ export interface components {
             unresolved_fields: string[];
             warnings: string[];
         };
+        KickoffTopologyGapContext: {
+            display_name: string;
+            asset_type: string;
+            requirement_ids: string[];
+            affected_views: string[];
+            /** @enum {string} */
+            input_state: "missing" | "source_available" | "template_available" | "conflict" | "contract_unavailable";
+            /** Format: uuid */
+            model_revision_id?: string | null;
+            model_u_height?: number | null;
+            expected_port_count?: number;
+            conflicting_fields?: string[];
+            suggested_values?: {
+                model_name?: string;
+                rack_name?: string;
+                u_start?: number;
+                u_height?: number;
+                mounting_face?: string;
+                device_role?: string;
+            };
+            /** @description Names from source connections associated only through unambiguous explicit names or aliases of resolved inventory. Not registered ports until adopted through CMDB. */
+            recognized_ports?: {
+                name: string;
+                evidence_refs: string[];
+            }[];
+            source_candidates: {
+                /** Format: uuid */
+                candidate_id: string;
+                /** Format: uuid */
+                import_id: string;
+                /** Format: int64 */
+                revision: number;
+                evidence_refs: string[];
+            }[];
+        };
         KickoffRuleResult: {
+            preparation_context?: components["schemas"]["KickoffTopologyGapContext"];
             /** Format: uuid */
             result_id: string;
             rule_id: string;
@@ -5686,6 +5727,13 @@ export interface components {
             cmdb_revision_id: string;
         };
         KickoffReadiness: {
+            gap_summary?: {
+                missing?: number;
+                source_available?: number;
+                template_available?: number;
+                conflict?: number;
+                contract_unavailable?: number;
+            };
             /** Format: uuid */
             readiness_id: string;
             scope: components["schemas"]["KickoffScope"];

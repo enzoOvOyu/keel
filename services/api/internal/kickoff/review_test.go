@@ -81,6 +81,10 @@ func TestReviewCommitTransaction(t *testing.T) {
 	exec(`INSERT INTO kickoff.import_file(import_id,source_document_id,tenant_id,project_id,state) VALUES($1,$2,$3,$4,'succeeded')`, importID, source, tenant, projectID)
 	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,1)`, chunk, importID, source)
 	normalized := normalize(ingestion.Row{Headers: []string{"name", "asset_type"}, Cells: []ingestion.Cell{{Raw: "gpu-node-01", Locator: map[string]any{"kind": "csv", "row": 2}}, {Raw: "server", Locator: map[string]any{"kind": "csv", "row": 2}}}}, candidate, nil, "asset_inventory")
+	normalized.Content["attributes"].(map[string]any)["rack_name"] = "source-rack-01"
+	normalized.Content["attributes"].(map[string]any)["u_start"] = float64(12)
+	normalized.Content["attributes"].(map[string]any)["u_height"] = float64(2)
+
 	for _, ev := range normalized.Evidence {
 		exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision) VALUES($1,$2,$3,$4,$5,$6,'kickoff-normalize-v1')`, ev.ID, importID, source, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized))
 	}
@@ -176,6 +180,19 @@ func TestReviewCommitTransaction(t *testing.T) {
 	retry := request(job)
 	call("POST", base+"/commit", retry, "commit-retry", 202)
 	job = wait("completed")
+	// A retained connection candidate supplies port names without creating facts.
+	sourcePortProof, sourceLink, sourceLinkChunk := uuid.New(), uuid.New(), uuid.New()
+	exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision) VALUES($1,$2,$3,'{"kind":"csv","row":3,"column":"B"}','"eth0"','"eth0"','fixture-port')`, sourcePortProof, importID, source)
+	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',2,1)`, sourceLinkChunk, importID, source)
+	linkContent := map[string]any{}
+	for key, value := range normalized.Content {
+		linkContent[key] = value
+	}
+	linkContent["candidate_id"] = sourceLink
+	linkContent["entity_type"] = "physical_connection"
+	linkContent["attributes"] = map[string]any{"endpoint_a_device": "gpu-node-01", "endpoint_a_port": "eth0", "endpoint_b_device": "peer-device", "endpoint_b_port": "p1"}
+	linkContent["field_evidence"] = []map[string]any{{"field_path": "endpoint_a_port", "project_evidence_ref": sourcePortProof, "source_kind": "project_file", "raw_value": "eth0", "normalized_value": "eth0", "resolved_locator": map[string]any{"kind": "csv", "row": 3, "column": "B"}, "resolution_rule_ref": "fixture-port"}}
+	exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) VALUES($1,$2,$3,$4,'needs_input',$5,'CONNECTION_ENDPOINTS_REQUIRED')`, sourceLink, importID, source, sourceLinkChunk, marsh(linkContent))
 	// P5 reuses the real committed asset, exact capture and domain checks.
 	committedCandidate := call("GET", cpath, nil, "", 200)
 	p5Asset := committedCandidate["result_ci_id"]
@@ -195,7 +212,25 @@ func TestReviewCommitTransaction(t *testing.T) {
 	if checked["state"] != "blocked" || checked["blocking_count"].(float64) < 2 {
 		t.Fatal("missing model/placement/ports were not reported", checked)
 	}
+	summary := checked["gap_summary"].(map[string]any)
+	if summary["source_available"].(float64) != 2 || summary["missing"].(float64) < 1 {
+		t.Fatal("P5 source and missing values were mixed", checked)
+	}
 	results := call("GET", "/kickoff/scenarios/topology/readiness/results?project_id="+projectID.String()+"&readiness_id="+checked["readiness_id"].(string), nil, "", 200)
+	foundSourcePort := false
+	for _, raw := range results["items"].([]any) {
+		result := raw.(map[string]any)
+		if result["rule_id"] == "PORTS_REQUIRED" {
+			context := result["preparation_context"].(map[string]any)
+			ports := context["recognized_ports"].([]any)
+			if len(ports) == 1 && ports[0].(map[string]any)["name"] == "eth0" {
+				foundSourcePort = true
+			}
+		}
+	}
+	if !foundSourcePort {
+		t.Fatal("source port was incorrectly requested as missing", results)
+	}
 	if len(results["items"].([]any)) < 2 {
 		t.Fatal("missing actual preparation issues", results)
 	}

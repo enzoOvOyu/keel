@@ -4564,6 +4564,33 @@ func (e KickoffStageRunState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffTopologyGapContextInputState.
+const (
+	GapConflict            KickoffTopologyGapContextInputState = "conflict"
+	GapContractUnavailable KickoffTopologyGapContextInputState = "contract_unavailable"
+	GapMissing             KickoffTopologyGapContextInputState = "missing"
+	GapSourceAvailable     KickoffTopologyGapContextInputState = "source_available"
+	GapTemplateAvailable   KickoffTopologyGapContextInputState = "template_available"
+)
+
+// Valid indicates whether the value is a known member of the KickoffTopologyGapContextInputState enum.
+func (e KickoffTopologyGapContextInputState) Valid() bool {
+	switch e {
+	case GapConflict:
+		return true
+	case GapContractUnavailable:
+		return true
+	case GapMissing:
+		return true
+	case GapSourceAvailable:
+		return true
+	case GapTemplateAvailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffTopologyPreparationScenarioKey.
 const (
 	KickoffTopologyPreparationScenarioKeyTopology KickoffTopologyPreparationScenarioKey = "topology"
@@ -10131,15 +10158,22 @@ type KickoffReadiness struct {
 	CalculatedAt         time.Time            `json:"calculated_at"`
 	CmdbRevisionId       openapi_types.UUID   `json:"cmdb_revision_id"`
 	DependencyReleaseIds []openapi_types.UUID `json:"dependency_release_ids"`
-	ReadinessId          openapi_types.UUID   `json:"readiness_id"`
-	RuleRevision         string               `json:"rule_revision"`
-	ScenarioKey          KickoffScenarioKey   `json:"scenario_key"`
-	ScenarioRevisionId   openapi_types.UUID   `json:"scenario_revision_id"`
-	Scope                KickoffScope         `json:"scope"`
-	SourceRevisionIds    []string             `json:"source_revision_ids"`
-	State                KickoffScenarioState `json:"state"`
-	UnknownCount         int                  `json:"unknown_count"`
-	WarningCount         int                  `json:"warning_count"`
+	GapSummary           *struct {
+		Conflict            *int `json:"conflict,omitempty"`
+		ContractUnavailable *int `json:"contract_unavailable,omitempty"`
+		Missing             *int `json:"missing,omitempty"`
+		SourceAvailable     *int `json:"source_available,omitempty"`
+		TemplateAvailable   *int `json:"template_available,omitempty"`
+	} `json:"gap_summary,omitempty"`
+	ReadinessId        openapi_types.UUID   `json:"readiness_id"`
+	RuleRevision       string               `json:"rule_revision"`
+	ScenarioKey        KickoffScenarioKey   `json:"scenario_key"`
+	ScenarioRevisionId openapi_types.UUID   `json:"scenario_revision_id"`
+	Scope              KickoffScope         `json:"scope"`
+	SourceRevisionIds  []string             `json:"source_revision_ids"`
+	State              KickoffScenarioState `json:"state"`
+	UnknownCount       int                  `json:"unknown_count"`
+	WarningCount       int                  `json:"warning_count"`
 }
 
 // KickoffReceiptPage defines model for KickoffReceiptPage.
@@ -10286,17 +10320,18 @@ type KickoffRulePage struct {
 
 // KickoffRuleResult defines model for KickoffRuleResult.
 type KickoffRuleResult struct {
-	BlocksScenarios []KickoffScenarioKey      `json:"blocks_scenarios"`
-	ConflictRefs    []openapi_types.UUID      `json:"conflict_refs"`
-	EntityRef       string                    `json:"entity_ref"`
-	EvidenceRefs    []openapi_types.UUID      `json:"evidence_refs"`
-	FieldPath       string                    `json:"field_path"`
-	Message         string                    `json:"message"`
-	ResultId        openapi_types.UUID        `json:"result_id"`
-	RuleId          string                    `json:"rule_id"`
-	RuleRevision    string                    `json:"rule_revision"`
-	Severity        KickoffRuleResultSeverity `json:"severity"`
-	Status          KickoffRuleResultStatus   `json:"status"`
+	BlocksScenarios    []KickoffScenarioKey       `json:"blocks_scenarios"`
+	ConflictRefs       []openapi_types.UUID       `json:"conflict_refs"`
+	EntityRef          string                     `json:"entity_ref"`
+	EvidenceRefs       []openapi_types.UUID       `json:"evidence_refs"`
+	FieldPath          string                     `json:"field_path"`
+	Message            string                     `json:"message"`
+	PreparationContext *KickoffTopologyGapContext `json:"preparation_context,omitempty"`
+	ResultId           openapi_types.UUID         `json:"result_id"`
+	RuleId             string                     `json:"rule_id"`
+	RuleRevision       string                     `json:"rule_revision"`
+	Severity           KickoffRuleResultSeverity  `json:"severity"`
+	Status             KickoffRuleResultStatus    `json:"status"`
 }
 
 // KickoffRuleResultSeverity defines model for KickoffRuleResult.Severity.
@@ -10307,8 +10342,13 @@ type KickoffRuleResultStatus string
 
 // KickoffScenario defines model for KickoffScenario.
 type KickoffScenario struct {
-	CmdbRevisionId     *openapi_types.UUID             `json:"cmdb_revision_id"`
-	CurrentReleaseId   *openapi_types.UUID             `json:"current_release_id"`
+	CmdbRevisionId   *openapi_types.UUID `json:"cmdb_revision_id"`
+	CurrentReleaseId *openapi_types.UUID `json:"current_release_id"`
+	InputSummary     *struct {
+		Conflicts          *int `json:"conflicts,omitempty"`
+		PendingConnections *int `json:"pending_connections,omitempty"`
+		PendingDevices     *int `json:"pending_devices,omitempty"`
+	} `json:"input_summary,omitempty"`
 	IpPlanRevisionId   *openapi_types.UUID             `json:"ip_plan_revision_id"`
 	PublicationState   KickoffScenarioPublicationState `json:"publication_state"`
 	ReadinessId        *openapi_types.UUID             `json:"readiness_id"`
@@ -10424,6 +10464,42 @@ type KickoffStageRun struct {
 
 // KickoffStageRunState defines model for KickoffStageRun.State.
 type KickoffStageRunState string
+
+// KickoffTopologyGapContext defines model for KickoffTopologyGapContext.
+type KickoffTopologyGapContext struct {
+	AffectedViews     []string                            `json:"affected_views"`
+	AssetType         string                              `json:"asset_type"`
+	ConflictingFields *[]string                           `json:"conflicting_fields,omitempty"`
+	DisplayName       string                              `json:"display_name"`
+	ExpectedPortCount *int                                `json:"expected_port_count,omitempty"`
+	InputState        KickoffTopologyGapContextInputState `json:"input_state"`
+	ModelRevisionId   *openapi_types.UUID                 `json:"model_revision_id,omitempty"`
+	ModelUHeight      *float32                            `json:"model_u_height,omitempty"`
+
+	// RecognizedPorts Names from source connections associated only through unambiguous explicit names or aliases of resolved inventory. Not registered ports until adopted through CMDB.
+	RecognizedPorts *[]struct {
+		EvidenceRefs []openapi_types.UUID `json:"evidence_refs"`
+		Name         string               `json:"name"`
+	} `json:"recognized_ports,omitempty"`
+	RequirementIds   []string `json:"requirement_ids"`
+	SourceCandidates []struct {
+		CandidateId  openapi_types.UUID   `json:"candidate_id"`
+		EvidenceRefs []openapi_types.UUID `json:"evidence_refs"`
+		ImportId     openapi_types.UUID   `json:"import_id"`
+		Revision     int64                `json:"revision"`
+	} `json:"source_candidates"`
+	SuggestedValues *struct {
+		DeviceRole   *string  `json:"device_role,omitempty"`
+		ModelName    *string  `json:"model_name,omitempty"`
+		MountingFace *string  `json:"mounting_face,omitempty"`
+		RackName     *string  `json:"rack_name,omitempty"`
+		UHeight      *float32 `json:"u_height,omitempty"`
+		UStart       *float32 `json:"u_start,omitempty"`
+	} `json:"suggested_values,omitempty"`
+}
+
+// KickoffTopologyGapContextInputState defines model for KickoffTopologyGapContext.InputState.
+type KickoffTopologyGapContextInputState string
 
 // KickoffTopologyPreparation defines model for KickoffTopologyPreparation.
 type KickoffTopologyPreparation struct {

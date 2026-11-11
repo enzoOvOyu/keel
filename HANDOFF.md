@@ -776,3 +776,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 隔离数据库+真实CMDB服务验证：已审核资产提交→场景草稿→固定Revision→型号/落位/端口缺口；过期版本409、幂等重放、准备分页通过。浏览器实际点击计算并展示3组缺口，390px无溢出、无页面异常。测试库清理。Go针对性测试、TypeScript、目标lint通过。5174热更新，后端重启加载00037。
 - P5尚未完成：当前是准备检查，不能当完整发布门禁。导入暂存/型号继承与五视图需求全面差额归并、内嵌批量补录、不可变Release/stale/Receipt及test.xlsx最终消费仍待完成。无缺项不代表全Topology已就绪。继续同一P5主线，不增加前置阶段。
 - 用户原ports、旧readiness和00033 pending草稿保持独立，未覆盖或提交。
+
+### 2026-11-11 — P5 差额计算与内嵌补录工作台
+
+- 固定版本缺项对照当前项目已明确绑定CI的识别资料和型号模板，保存source/template/missing/conflict/contract_unavailable状态、需求条目/影响视图、来源候选版本及证据。Scenario显示待采用设备与端接数量，不把识别候选当正式事实。
+- 新增TopologyPreparationContexts、topology_gap_context/source_ports：只从唯一显式名称/别名保留端口名，不猜类型、支持速率、组件和分拆模式。规则v2，不重新解析文件或调用AI。
+- TopologyGapTask内嵌复用型号、落位和端口组件，带入来源U位及型号高度。整组采用已知落位，仅补未明确的安装面；整组端口采用名称，精确根模板复用规格，未知类型显式选择、支持速率缺失保持未知。复用现有CMDB命令，逐项幂等，保留成功与失败，不宣称跨HTTP整体原子。
+- 共享组件仅新增可选props，原CMDB页面默认行为保留。冲突值不自动采用，规划端口不升级observed，型号按同来源/类型处理。修正固定版本进入Topology的URL参数。
+- 只扩展Kickoff可选上下文/统计契约，Go/TS/bundle生成，无新迁移或冻结CMDB模型变化；用户原ports/readiness/pending草稿保留。
+- 验证：Go；隔离PostgreSQL+真实CMDB的提交至P5检查，确认已有落位/端口不被列为重填、eth0证据、幂等与过期版本；浏览器验证U12/2U/source-rack-01预填、eth0采用清单，390px无溢出或页面错误。测试库清理。TypeScript/lint/build通过。未在用户项目执行整组写入，未宣称test.xlsx全部正式入库。
+- Release/Receipt与正式全项目五视图交付另行收口；角色写入等未开放能力明确显示，不通过自由JSON绕过契约。准备规则不能当完整发布门禁。

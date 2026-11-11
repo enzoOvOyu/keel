@@ -25732,6 +25732,21 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "input_summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pending_devices": {
+                "type": "integer"
+              },
+              "pending_connections": {
+                "type": "integer"
+              },
+              "conflicts": {
+                "type": "integer"
+              }
+            }
+          },
           "scope": {
             "$ref": "#/components/schemas/KickoffScope"
           },
@@ -26944,10 +26959,167 @@
           }
         }
       },
+      "KickoffTopologyGapContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "asset_type",
+          "requirement_ids",
+          "affected_views",
+          "input_state",
+          "source_candidates"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "requirement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affected_views": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "input_state": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "source_available",
+              "template_available",
+              "conflict",
+              "contract_unavailable"
+            ],
+            "x-enum-varnames": [
+              "GapMissing",
+              "GapSourceAvailable",
+              "GapTemplateAvailable",
+              "GapConflict",
+              "GapContractUnavailable"
+            ]
+          },
+          "model_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "model_u_height": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "expected_port_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conflicting_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggested_values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "model_name": {
+                "type": "string"
+              },
+              "rack_name": {
+                "type": "string"
+              },
+              "u_start": {
+                "type": "number"
+              },
+              "u_height": {
+                "type": "number"
+              },
+              "mounting_face": {
+                "type": "string"
+              },
+              "device_role": {
+                "type": "string"
+              }
+            }
+          },
+          "recognized_ports": {
+            "type": "array",
+            "description": "Names from source connections associated only through unambiguous explicit names or aliases of resolved inventory. Not registered ports until adopted through CMDB.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "evidence_refs"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          },
+          "source_candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "candidate_id",
+                "import_id",
+                "revision",
+                "evidence_refs"
+              ],
+              "properties": {
+                "candidate_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "import_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "KickoffRuleResult": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "preparation_context": {
+            "$ref": "#/components/schemas/KickoffTopologyGapContext"
+          },
           "result_id": {
             "type": "string",
             "format": "uuid"
@@ -28330,6 +28502,32 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "gap_summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "missing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source_available": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "template_available": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "conflict": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "contract_unavailable": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
           "readiness_id": {
             "type": "string",
             "format": "uuid"

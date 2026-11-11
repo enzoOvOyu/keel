@@ -25,7 +25,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			severity = "error"
 			blocks = append(blocks, "topology")
 		}
-		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v1", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
+		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v2", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
 	}
 	if len(targets) == 0 {
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
@@ -51,9 +51,9 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		}
 		seen[id] = true
 		if model == nil {
-			add(id, "model_revision_id", "MODEL_REQUIRED", "Associate a reviewed model configuration; reuse its expected structure", true)
+			add(id, "model_revision_id", "MODEL_REQUIRED", "Associate a reviewed model configuration; reuse its expected structure", wanted["rack_detail"] || wanted["physical_cabling"] || wanted["link_tracing"])
 		}
-		if wanted["rack_detail"] && kind != "rack" && placement == nil {
+		if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
 			add(id, "placement", "PLACEMENT_REQUIRED", "Rack and U position are not recorded", true)
 		}
 		if wanted["rack_detail"] && kind == "rack" && (geometry == nil || !*geometry) {

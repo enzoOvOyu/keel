@@ -1,0 +1,197 @@
+package kickoff
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	"keel/services/api/internal/iam"
+	k "keel/services/api/internal/kickoffclient"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+type topologyContextReader interface {
+	TopologyPreparationContexts(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]map[string]any, error)
+}
+
+func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, issues []k.KickoffRuleResult) ([]map[string]any, error) {
+	adapter, ok := s.CMDB.(topologyContextReader)
+	if !ok {
+		return nil, iam.Unavailable
+	}
+	contexts, e := adapter.TopologyPreparationContexts(r.Context(), *iam.Current(r), revision, targets)
+	if e != nil {
+		return nil, e
+	}
+	// Only stable, already resolved candidate-to-CI associations can prefill a gap.
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT coalesce(c.result_ci_id,c.target_ci_id),c.candidate_id,c.import_id,c.revision,c.content FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[]) AND c.review_state NOT IN('rejected','superseded') AND c.content->>'entity_type'='device' ORDER BY c.candidate_id`, iam.Current(r).TenantID, p, d, targets)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	type source struct {
+		ref   map[string]any
+		attrs map[string]any
+	}
+	sources := map[uuid.UUID][]source{}
+	for rows.Next() {
+		var id, candidate, importID uuid.UUID
+		var rev int64
+		var content map[string]any
+		if e = rows.Scan(&id, &candidate, &importID, &rev, &content); e != nil {
+			return nil, e
+		}
+		attrs, _ := content["attributes"].(map[string]any)
+		refs := candidateEvidence(reviewCandidate{Content: content})
+		sources[id] = append(sources[id], source{map[string]any{"candidate_id": candidate, "import_id": importID, "revision": rev, "evidence_refs": refs}, attrs})
+	}
+	if e = rows.Err(); e != nil {
+		return nil, e
+	}
+	aliases := map[string][]uuid.UUID{}
+	addAlias := func(name string, id uuid.UUID) {
+		key := strings.ToLower(strings.TrimSpace(name))
+		if key == "" {
+			return
+		}
+		for _, old := range aliases[key] {
+			if old == id {
+				return
+			}
+		}
+		aliases[key] = append(aliases[key], id)
+	}
+	for id, c := range contexts {
+		if name, ok := c["display_name"].(string); ok {
+			addAlias(name, id)
+		}
+	}
+	for id, all := range sources {
+		for _, src := range all {
+			if name, ok := src.attrs["display_name"].(string); ok {
+				addAlias(name, id)
+			}
+			if engineering, ok := src.attrs["engineering"].(map[string]any); ok {
+				for _, field := range []string{"device.alias", "location.original_label"} {
+					if value, ok := engineering[field].(string); ok {
+						addAlias(value, id)
+					}
+				}
+			}
+		}
+	}
+	recognizedPorts, err := s.topologySourcePorts(r, p, d, aliases)
+	if err != nil {
+		return nil, err
+	}
+	out := []map[string]any{}
+	for _, issue := range issues {
+		id, _ := uuid.Parse(issue.EntityRef)
+		base := contexts[id]
+		c := map[string]any{}
+		for key, v := range base {
+			c[key] = v
+		}
+		if c["display_name"] == nil {
+			c["display_name"] = ""
+			c["asset_type"] = ""
+		}
+		requirement, views := []string{}, []string{}
+		switch issue.RuleId {
+		case "MODEL_REQUIRED":
+			requirement = []string{"G03", "C07", "R01"}
+			views = []string{"global", "physical_cabling", "rack_detail"}
+		case "PLACEMENT_REQUIRED":
+			requirement = []string{"G02", "R02"}
+			views = []string{"global", "rack_detail"}
+		case "RACK_GEOMETRY_REQUIRED":
+			requirement = []string{"R01"}
+			views = []string{"rack_detail"}
+		case "PORTS_REQUIRED":
+			requirement = []string{"C01", "C02", "C07", "L01"}
+			views = []string{"physical_cabling", "link_tracing"}
+		case "NETWORK_ROLE_UNKNOWN":
+			requirement = []string{"N01"}
+			views = []string{"network_architecture"}
+		}
+		c["requirement_ids"] = requirement
+		c["affected_views"] = views
+		c["input_state"] = "missing"
+		c["source_candidates"] = []map[string]any{}
+		c["recognized_ports"] = recognizedPorts[id]
+		if c["recognized_ports"] == nil {
+			c["recognized_ports"] = []map[string]any{}
+		}
+		values := map[string]any{}
+		if v, ok := c["model_u_height"].(float64); ok {
+			values["u_height"] = v
+		}
+		refs := []map[string]any{}
+		conflicting := map[string]bool{}
+		for _, src := range sources[id] {
+			refs = append(refs, src.ref)
+			for _, key := range []string{"model_name", "rack_name", "u_start", "u_height", "mounting_face", "device_role"} {
+				if value, ok := src.attrs[key]; ok && value != nil && fmt.Sprint(value) != "" {
+					if key == "u_start" || key == "u_height" {
+						number, err := strconv.ParseFloat(strings.TrimSpace(fmt.Sprint(value)), 64)
+						if err != nil {
+							continue
+						}
+						value = number
+					} else {
+						if _, ok := value.(string); !ok {
+							continue
+						}
+					}
+					if old, exists := values[key]; exists && fmt.Sprint(old) != fmt.Sprint(value) {
+						conflicting[key] = true
+						values[key] = value
+					} else {
+						values[key] = value
+					}
+				}
+			}
+		}
+		fields := []string{}
+		for key := range conflicting {
+			if issue.RuleId == "PLACEMENT_REQUIRED" && key != "model_name" && key != "device_role" || (issue.RuleId == "MODEL_REQUIRED" || issue.RuleId == "RACK_GEOMETRY_REQUIRED") && key == "model_name" || issue.RuleId == "NETWORK_ROLE_UNKNOWN" && key == "device_role" {
+				fields = append(fields, key)
+			}
+		}
+		sort.Strings(fields)
+		c["conflicting_fields"] = fields
+		c["source_candidates"] = refs
+		c["suggested_values"] = values
+		if issue.RuleId == "MODEL_REQUIRED" && values["model_name"] != nil {
+			c["input_state"] = "source_available"
+		}
+		if issue.RuleId == "PLACEMENT_REQUIRED" && values["rack_name"] != nil && values["u_start"] != nil {
+			c["input_state"] = "source_available"
+		}
+		if issue.RuleId == "PORTS_REQUIRED" {
+			if len(recognizedPorts[id]) > 0 {
+				c["input_state"] = "source_available"
+			}
+			if n, ok := c["expected_port_count"].(float64); ok && n > 0 {
+				if len(recognizedPorts[id]) == 0 {
+					c["input_state"] = "template_available"
+				}
+			}
+		}
+		if issue.RuleId == "NETWORK_ROLE_UNKNOWN" {
+			c["input_state"] = "contract_unavailable"
+		}
+		if len(fields) > 0 {
+			c["input_state"] = "conflict"
+		}
+		raw := marsh(issue)
+		payload := map[string]any{}
+		_ = json.Unmarshal(raw, &payload)
+		payload["preparation_context"] = c
+		out = append(out, payload)
+	}
+	return out, nil
+}

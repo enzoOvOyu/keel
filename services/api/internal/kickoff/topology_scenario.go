@@ -135,7 +135,14 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 		}
 		return s.one(w, r, `SELECT payload FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND scenario_revision_id=$2 ORDER BY created_at DESC LIMIT 1`, v.ID, version)
 	}
-	iam.JSON(w, 200, draftJSON(v, p, d))
+	result := draftJSON(v, p, d)
+	var summary map[string]any
+	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('pending_devices',count(*) FILTER(WHERE c.content->>'entity_type'='device' AND c.committed_at IS NULL),'pending_connections',count(*) FILTER(WHERE c.content->>'entity_type'='physical_connection' AND c.committed_at IS NULL),'conflicts',count(*) FILTER(WHERE c.change_kind='conflict')) FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND c.review_state NOT IN('superseded','rejected')`, iam.Current(r).TenantID, p, d).Scan(&summary)
+	if e != nil {
+		return e
+	}
+	result["input_summary"] = summary
+	iam.JSON(w, 200, result)
 	return nil
 }
 func (s *Service) patchTopology(w http.ResponseWriter, r *http.Request, p uuid.UUID, d *uuid.UUID) error {
@@ -290,13 +297,23 @@ func (s *Service) validateTopology(w http.ResponseWriter, r *http.Request, p uui
 		} else if warnings > 0 {
 			state = "needs_review"
 		}
-		payload := map[string]any{"readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v1", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, issues)
+		if err != nil {
+			return id, nil, err
+		}
+		summary := map[string]int{"missing": 0, "source_available": 0, "template_available": 0, "conflict": 0, "contract_unavailable": 0}
+		for _, entry := range contexts {
+			c := entry["preparation_context"].(map[string]any)
+			summary[c["input_state"].(string)]++
+		}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v2", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e
 		}
-		for _, issue := range issues {
-			if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_issue(readiness_id,result_id,payload) VALUES($1,$2,$3)`, id, issue.ResultId, marsh(issue)); e != nil {
+
+		for index, issue := range issues {
+			if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_issue(readiness_id,result_id,payload) VALUES($1,$2,$3)`, id, issue.ResultId, marsh(contexts[index])); e != nil {
 				return id, nil, e
 			}
 		}
