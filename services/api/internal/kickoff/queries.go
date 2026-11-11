@@ -11,6 +11,10 @@ import (
 
 const candidateJSON = `jsonb_build_object('review_lane',` + reviewLaneSQL + `,'candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'revision',c.revision,'review_state',c.review_state,'change_kind',c.change_kind,'content',c.content,'chunk_id',c.chunk_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_revision_id',c.model_revision_id,'diff',c.diff,'choices',c.choices,'result_ci_id',c.result_ci_id,'committed_at',c.committed_at,'semantic_suggestion',c.semantic_suggestion,'risk',c.risk,'rule_results',c.rule_results)`
 
+// Selection and detail pages share predicates; selection never downloads evidence payloads.
+const candidateSelectionJSON = `jsonb_build_object('candidate_id',c.candidate_id,'revision',c.revision,'review_state',c.review_state,'review_lane',` + reviewLaneSQL + `,'change_kind',c.change_kind,'display_name',coalesce(nullif(c.content->'attributes'->>'display_name',''),nullif(c.content->'attributes'->>'serial_number',''),nullif(concat_ws(' ↔ ',c.content->'attributes'->>'endpoint_a',c.content->'attributes'->>'endpoint_b'),''),c.content->'attributes'->'engineering'->>'material.model','—'),'entity_type',coalesce(c.content->>'entity_type',''),'asset_type',coalesce(c.content->'attributes'->>'asset_type',''),'model_name',coalesce(c.content->'attributes'->>'model_name',''),'issue_type',c.issue_type,'committed',c.committed_at IS NOT NULL)`
+const candidateFilterSQL = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3) AND ($4='' OR (` + reviewLaneSQL + `)=$4) AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
+
 func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
 	if e != nil {
@@ -24,7 +28,11 @@ func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error
 	case strings.HasSuffix(r.URL.Path, "/sections"):
 		return s.page(w, r, `SELECT to_jsonb(s),s.section_id::text FROM kickoff.section s WHERE import_id=$1 AND ($2='' OR section_id::text>$2) ORDER BY section_id LIMIT $3`, id)
 	default:
-		return s.page(w, r, `SELECT `+candidateJSON+`,c.candidate_id::text FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (`+reviewGroupSQL+`)=$3) AND ($4='' OR (`+reviewLaneSQL+`)=$4) AND ($5='' OR candidate_id::text>$5) ORDER BY candidate_id LIMIT $6`, id, r.URL.Query().Get("review_state"), r.URL.Query().Get("issue_group_id"), r.URL.Query().Get("review_lane"))
+		projection := candidateJSON
+		if strings.HasSuffix(r.URL.Path, "/candidate-selection") {
+			projection = candidateSelectionJSON
+		}
+		return s.page(w, r, `SELECT `+projection+`,c.candidate_id::text`+candidateFilterSQL, id, r.URL.Query().Get("review_state"), r.URL.Query().Get("issue_group_id"), r.URL.Query().Get("review_lane"))
 	}
 }
 func (s *Service) childScope(r *http.Request, table, col, path string) (uuid.UUID, error) {

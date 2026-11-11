@@ -69,6 +69,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1chunks
   /kickoff/imports/{importId}/candidates:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1candidates
+  /kickoff/imports/{importId}/candidate-selection:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1candidate-selection
   /kickoff/imports/{importId}/start:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1start
   /kickoff/imports/{importId}/reconcile:

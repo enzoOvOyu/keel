@@ -36,15 +36,16 @@ export function ModelGroupBinding({
   const attempt = useRef(crypto.randomUUID());
   const records = useQuery({
     queryKey: ["kickoff", "model-group", group.group_id],
-    queryFn: async () => {
-      const all: S["KickoffCandidate"][] = [];
+    queryFn: async ({ signal }) => {
+      const all: S["KickoffCandidateSelection"][] = [];
       let cursor: string | undefined;
       do {
         const page = unwrap(
-          await api.GET("/kickoff/imports/{importId}/candidates", {
+          await api.GET("/kickoff/imports/{importId}/candidate-selection", {
+            signal,
             params: {
               path: { importId: group.import_id },
-              query: { issue_group_id: group.group_id, limit: 200, cursor },
+              query: { issue_group_id: group.group_id, limit: 1000, cursor },
             },
           }),
         );
@@ -55,8 +56,8 @@ export function ModelGroupBinding({
     },
   });
   const first = records.data?.[0];
-  const type = String(first?.content.attributes.asset_type || "");
-  const name = String(first?.content.attributes.model_name || "");
+  const type = String(first?.asset_type || "");
+  const name = String(first?.model_name || "");
   const apply = useMutation({
     mutationFn: async () => {
       const items = records.data || [];
@@ -116,7 +117,7 @@ export function ModelGroupBinding({
               {w("来源样例：", "Source examples: ")}
               {records.data
                 ?.slice(0, 3)
-                .map((c) => String(c.content.attributes.display_name))
+                .map((c) => c.display_name)
                 .join(" · ")}
             </p>
             <fieldset disabled={apply.isPending || done > 0}>

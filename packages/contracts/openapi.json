@@ -1818,6 +1818,111 @@
         }
       }
     },
+    "/kickoff/imports/{importId}/candidate-selection": {
+      "get": {
+        "operationId": "kickoffListCandidateSelection",
+        "summary": "kickoffListCandidateSelection / 查询",
+        "description": "Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "importId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "review_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/KickoffReviewState"
+            }
+          },
+          {
+            "name": "review_lane",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/KickoffReviewLane"
+            }
+          },
+          {
+            "name": "issue_group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffCandidateSelectionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/imports/{importId}/start": {
       "post": {
         "operationId": "kickoffStartImport",
@@ -27426,6 +27531,98 @@
           "next_cursor",
           "has_more"
         ]
+      },
+      "KickoffCandidateSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidate_id",
+          "revision",
+          "review_state",
+          "review_lane",
+          "change_kind",
+          "display_name",
+          "entity_type",
+          "asset_type",
+          "model_name",
+          "issue_type",
+          "committed"
+        ],
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/KickoffReviewState"
+          },
+          "review_lane": {
+            "$ref": "#/components/schemas/KickoffReviewLane"
+          },
+          "change_kind": {
+            "type": "string",
+            "enum": [
+              "create",
+              "bind",
+              "enrich",
+              "update",
+              "relationship_add",
+              "relationship_remove",
+              "conflict",
+              "duplicate",
+              "unresolved",
+              "no_change"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "issue_type": {
+            "type": "string"
+          },
+          "committed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KickoffCandidateSelectionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffCandidateSelection"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
       },
       "KickoffRevisionCommand": {
         "type": "object",

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"testing"
 	"time"
@@ -108,6 +109,36 @@ func TestReviewCommitTransaction(t *testing.T) {
 	if resolved["review_state"] != "suggested" || resolved["change_kind"] != "create" {
 		t.Fatal(resolved)
 	}
+
+	t.Run("lightweight selection shares filters and cursor scope", func(t *testing.T) {
+		extra := uuid.New()
+		exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) SELECT $1,import_id,source_document_id,chunk_id,'needs_input',content,'MODEL_REVISION_REQUIRED' FROM kickoff.candidate WHERE candidate_id=$2`, extra, candidate)
+		defer exec(`DELETE FROM kickoff.candidate WHERE candidate_id=$1`, extra)
+		first := call("GET", base+"/candidate-selection?limit=1", nil, "", 200)
+		items := first["items"].([]any)
+		if len(items) != 1 || first["has_more"] != true {
+			t.Fatal("selection pagination", first)
+		}
+		row := items[0].(map[string]any)
+		if _, exists := row["content"]; exists {
+			t.Fatal("selection leaked full payload")
+		}
+		next := url.QueryEscape(first["next_cursor"].(string))
+		second := call("GET", base+"/candidate-selection?limit=1&cursor="+next, nil, "", 200)
+		if second["has_more"] != false || second["items"].([]any)[0].(map[string]any)["candidate_id"] == row["candidate_id"] {
+			t.Fatal("cursor repeated rows", second)
+		}
+		selection := call("GET", base+"/candidate-selection?review_lane=dependency&issue_group_id=MODEL_REVISION_REQUIRED", nil, "", 200)
+		details := call("GET", base+"/candidates?review_lane=dependency&issue_group_id=MODEL_REVISION_REQUIRED", nil, "", 200)
+		a, b := selection["items"].([]any), details["items"].([]any)
+		if len(a) != 1 || len(b) != 1 || a[0].(map[string]any)["candidate_id"] != b[0].(map[string]any)["candidate_id"] {
+			t.Fatal("filter mismatch", selection, details)
+		}
+		empty := call("GET", base+"/candidate-selection?review_lane=dependency&review_state=suggested", nil, "", 200)
+		if len(empty["items"].([]any)) != 0 {
+			t.Fatal("filters are not AND-combined", empty)
+		}
+	})
 	if fixture := os.Getenv("KICKOFF_P4_UI_FIXTURE"); fixture != "" {
 		listener, e := net.Listen("tcp", "127.0.0.1:18082")
 		if e != nil {

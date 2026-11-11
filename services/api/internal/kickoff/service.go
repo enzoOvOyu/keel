@@ -103,7 +103,8 @@ func (s *Service) Register(m *http.ServeMux) {
 		"POST /kickoff/files":                                    s.upload, "GET /kickoff/files/{fileId}": s.getFile,
 		"GET /kickoff/imports": s.listImports, "POST /kickoff/imports": s.createImport,
 		"GET /kickoff/imports/{importId}": s.getImport, "POST /kickoff/imports/{importId}/start": s.command, "POST /kickoff/imports/{importId}/retry": s.command, "POST /kickoff/imports/{importId}/cancel": s.command,
-		"GET /kickoff/imports/{importId}/files": s.importCollection, "GET /kickoff/imports/{importId}/chunks": s.importCollection, "GET /kickoff/imports/{importId}/candidates": s.importCollection, "GET /kickoff/imports/{importId}/sections": s.importCollection,
+		"GET /kickoff/imports/{importId}/candidate-selection": s.importCollection,
+		"GET /kickoff/imports/{importId}/files":               s.importCollection, "GET /kickoff/imports/{importId}/chunks": s.importCollection, "GET /kickoff/imports/{importId}/candidates": s.importCollection, "GET /kickoff/imports/{importId}/sections": s.importCollection,
 		"GET /kickoff/candidates/{candidateId}": s.candidate, "GET /kickoff/evidence/{evidenceId}": s.evidence,
 		"GET /kickoff/review-queues":    s.reviewQueues,
 		"GET /kickoff/mapping-profiles": s.mappings, "POST /kickoff/mapping-profiles": s.saveMapping,
@@ -262,9 +263,13 @@ func pageCursor(r *http.Request) (string, int, string, error) {
 	q := r.URL.Query()
 	q.Del("cursor")
 	n := 50
+	maxLimit := 200
+	if strings.HasSuffix(r.URL.Path, "/candidate-selection") {
+		maxLimit = 1000
+	}
 	if raw := q.Get("limit"); raw != "" {
 		v, e := strconv.Atoi(raw)
-		if e != nil || v < 1 || v > 200 {
+		if e != nil || v < 1 || v > maxLimit {
 			return "", 0, "", iam.Invalid
 		}
 		n = v

@@ -121,6 +121,48 @@ func (e KickoffCandidateSemanticSuggestionState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffCandidateSelectionChangeKind.
+const (
+	Bind               KickoffCandidateSelectionChangeKind = "bind"
+	Conflict           KickoffCandidateSelectionChangeKind = "conflict"
+	Create             KickoffCandidateSelectionChangeKind = "create"
+	Duplicate          KickoffCandidateSelectionChangeKind = "duplicate"
+	Enrich             KickoffCandidateSelectionChangeKind = "enrich"
+	NoChange           KickoffCandidateSelectionChangeKind = "no_change"
+	RelationshipAdd    KickoffCandidateSelectionChangeKind = "relationship_add"
+	RelationshipRemove KickoffCandidateSelectionChangeKind = "relationship_remove"
+	Unresolved         KickoffCandidateSelectionChangeKind = "unresolved"
+	Update             KickoffCandidateSelectionChangeKind = "update"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateSelectionChangeKind enum.
+func (e KickoffCandidateSelectionChangeKind) Valid() bool {
+	switch e {
+	case Bind:
+		return true
+	case Conflict:
+		return true
+	case Create:
+		return true
+	case Duplicate:
+		return true
+	case Enrich:
+		return true
+	case NoChange:
+		return true
+	case RelationshipAdd:
+		return true
+	case RelationshipRemove:
+		return true
+	case Unresolved:
+		return true
+	case Update:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffChunkCommitState.
 const (
 	Failed    KickoffChunkCommitState = "failed"
@@ -1337,6 +1379,33 @@ type KickoffCandidatePage struct {
 	NextCursor *string            `json:"next_cursor"`
 }
 
+// KickoffCandidateSelection defines model for KickoffCandidateSelection.
+type KickoffCandidateSelection struct {
+	AssetType   string                              `json:"asset_type"`
+	CandidateId openapi_types.UUID                  `json:"candidate_id"`
+	ChangeKind  KickoffCandidateSelectionChangeKind `json:"change_kind"`
+	Committed   bool                                `json:"committed"`
+	DisplayName string                              `json:"display_name"`
+	EntityType  string                              `json:"entity_type"`
+	IssueType   string                              `json:"issue_type"`
+	ModelName   string                              `json:"model_name"`
+
+	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+	ReviewLane  KickoffReviewLane  `json:"review_lane"`
+	ReviewState KickoffReviewState `json:"review_state"`
+	Revision    int                `json:"revision"`
+}
+
+// KickoffCandidateSelectionChangeKind defines model for KickoffCandidateSelection.ChangeKind.
+type KickoffCandidateSelectionChangeKind string
+
+// KickoffCandidateSelectionPage defines model for KickoffCandidateSelectionPage.
+type KickoffCandidateSelectionPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []KickoffCandidateSelection `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
 // KickoffChunk defines model for KickoffChunk.
 type KickoffChunk struct {
 	Attempt            int                      `json:"attempt"`
@@ -2489,6 +2558,15 @@ type KickoffCancelImportParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffListCandidateSelectionParams defines parameters for KickoffListCandidateSelection.
+type KickoffListCandidateSelectionParams struct {
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
+	ReviewLane   *KickoffReviewLane  `form:"review_lane,omitempty" json:"review_lane,omitempty"`
+	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
+}
+
 // KickoffListImportCandidatesParams defines parameters for KickoffListImportCandidates.
 type KickoffListImportCandidatesParams struct {
 	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -3419,6 +3497,13 @@ type ClientInterface interface {
 	// Corresponds with POST /kickoff/imports/{importId}/cancel (the `KickoffCancelImport` operationId).
 	KickoffCancelImport(ctx context.Context, importId openapi_types.UUID, params *KickoffCancelImportParams, body KickoffCancelImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffListCandidateSelection kickoffListCandidateSelection / 查询
+	//
+	// Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/candidate-selection (the `KickoffListCandidateSelection` operationId).
+	KickoffListCandidateSelection(ctx context.Context, importId openapi_types.UUID, params *KickoffListCandidateSelectionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffListImportCandidates kickoffListImportCandidates / 查询
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -4337,6 +4422,23 @@ func (c *Client) KickoffCancelImportWithBody(ctx context.Context, importId opena
 // Corresponds with POST /kickoff/imports/{importId}/cancel (the `KickoffCancelImport` operationId).
 func (c *Client) KickoffCancelImport(ctx context.Context, importId openapi_types.UUID, params *KickoffCancelImportParams, body KickoffCancelImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffCancelImportRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffListCandidateSelection kickoffListCandidateSelection / 查询
+//
+// Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.
+//
+// Corresponds with GET /kickoff/imports/{importId}/candidate-selection (the `KickoffListCandidateSelection` operationId).
+func (c *Client) KickoffListCandidateSelection(ctx context.Context, importId openapi_types.UUID, params *KickoffListCandidateSelectionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListCandidateSelectionRequest(c.Server, importId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6381,6 +6483,115 @@ func NewKickoffCancelImportRequestWithBody(server string, importId openapi_types
 
 		req.Header.Set("Idempotency-Key", headerParam1)
 
+	}
+
+	return req, nil
+}
+
+// NewKickoffListCandidateSelectionRequest constructs an http.Request for the KickoffListCandidateSelection method
+func NewKickoffListCandidateSelectionRequest(server string, importId openapi_types.UUID, params *KickoffListCandidateSelectionParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/candidate-selection", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReviewState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review_state", *params.ReviewState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReviewLane != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review_lane", *params.ReviewLane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IssueGroupId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "issue_group_id", *params.IssueGroupId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -8987,6 +9198,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /kickoff/imports/{importId}/cancel (the `KickoffCancelImport` operationId).
 	KickoffCancelImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffCancelImportParams, body KickoffCancelImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCancelImportResponse, error)
 
+	// KickoffListCandidateSelectionWithResponse kickoffListCandidateSelection / 查询
+	//
+	// Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/candidate-selection (the `KickoffListCandidateSelection` operationId).
+	KickoffListCandidateSelectionWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListCandidateSelectionParams, reqEditors ...RequestEditorFn) (*KickoffListCandidateSelectionResponse, error)
+
 	// KickoffListImportCandidatesWithResponse kickoffListImportCandidates / 查询
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -11358,6 +11578,96 @@ func (r KickoffCancelImportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffCancelImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffListCandidateSelectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffCandidateSelectionPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON200() *KickoffCandidateSelectionPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffListCandidateSelectionResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListCandidateSelectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListCandidateSelectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListCandidateSelectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListCandidateSelectionResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14612,6 +14922,21 @@ func (c *ClientWithResponses) KickoffCancelImportWithResponse(ctx context.Contex
 	return ParseKickoffCancelImportResponse(rsp)
 }
 
+// KickoffListCandidateSelectionWithResponse kickoffListCandidateSelection / 查询
+//
+// Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/imports/{importId}/candidate-selection (the `KickoffListCandidateSelection` operationId).
+func (c *ClientWithResponses) KickoffListCandidateSelectionWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListCandidateSelectionParams, reqEditors ...RequestEditorFn) (*KickoffListCandidateSelectionResponse, error) {
+	rsp, err := c.KickoffListCandidateSelection(ctx, importId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListCandidateSelectionResponse(rsp)
+}
+
 // KickoffListImportCandidatesWithResponse kickoffListImportCandidates / 查询
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -16867,6 +17192,81 @@ func ParseKickoffCancelImportResponse(rsp *http.Response) (*KickoffCancelImportR
 			return nil, err
 		}
 		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffListCandidateSelectionResponse parses an HTTP response from a KickoffListCandidateSelectionWithResponse call
+func ParseKickoffListCandidateSelectionResponse(rsp *http.Response) (*KickoffListCandidateSelectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListCandidateSelectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffCandidateSelectionPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error

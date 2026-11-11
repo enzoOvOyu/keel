@@ -1533,22 +1533,22 @@ func (e CmdbModelExtensionSchemaCreateCatalogScope) Valid() bool {
 
 // Defines values for CmdbModelPreviewItemAction.
 const (
-	Create CmdbModelPreviewItemAction = "create"
-	Remove CmdbModelPreviewItemAction = "remove"
-	Retain CmdbModelPreviewItemAction = "retain"
-	Update CmdbModelPreviewItemAction = "update"
+	CmdbModelPreviewItemActionCreate CmdbModelPreviewItemAction = "create"
+	CmdbModelPreviewItemActionRemove CmdbModelPreviewItemAction = "remove"
+	CmdbModelPreviewItemActionRetain CmdbModelPreviewItemAction = "retain"
+	CmdbModelPreviewItemActionUpdate CmdbModelPreviewItemAction = "update"
 )
 
 // Valid indicates whether the value is a known member of the CmdbModelPreviewItemAction enum.
 func (e CmdbModelPreviewItemAction) Valid() bool {
 	switch e {
-	case Create:
+	case CmdbModelPreviewItemActionCreate:
 		return true
-	case Remove:
+	case CmdbModelPreviewItemActionRemove:
 		return true
-	case Retain:
+	case CmdbModelPreviewItemActionRetain:
 		return true
-	case Update:
+	case CmdbModelPreviewItemActionUpdate:
 		return true
 	default:
 		return false
@@ -3742,6 +3742,48 @@ func (e KickoffCandidateSemanticSuggestionState) Valid() bool {
 	case SemanticDisabled:
 		return true
 	case SemanticUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffCandidateSelectionChangeKind.
+const (
+	KickoffCandidateSelectionChangeKindBind               KickoffCandidateSelectionChangeKind = "bind"
+	KickoffCandidateSelectionChangeKindConflict           KickoffCandidateSelectionChangeKind = "conflict"
+	KickoffCandidateSelectionChangeKindCreate             KickoffCandidateSelectionChangeKind = "create"
+	KickoffCandidateSelectionChangeKindDuplicate          KickoffCandidateSelectionChangeKind = "duplicate"
+	KickoffCandidateSelectionChangeKindEnrich             KickoffCandidateSelectionChangeKind = "enrich"
+	KickoffCandidateSelectionChangeKindNoChange           KickoffCandidateSelectionChangeKind = "no_change"
+	KickoffCandidateSelectionChangeKindRelationshipAdd    KickoffCandidateSelectionChangeKind = "relationship_add"
+	KickoffCandidateSelectionChangeKindRelationshipRemove KickoffCandidateSelectionChangeKind = "relationship_remove"
+	KickoffCandidateSelectionChangeKindUnresolved         KickoffCandidateSelectionChangeKind = "unresolved"
+	KickoffCandidateSelectionChangeKindUpdate             KickoffCandidateSelectionChangeKind = "update"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateSelectionChangeKind enum.
+func (e KickoffCandidateSelectionChangeKind) Valid() bool {
+	switch e {
+	case KickoffCandidateSelectionChangeKindBind:
+		return true
+	case KickoffCandidateSelectionChangeKindConflict:
+		return true
+	case KickoffCandidateSelectionChangeKindCreate:
+		return true
+	case KickoffCandidateSelectionChangeKindDuplicate:
+		return true
+	case KickoffCandidateSelectionChangeKindEnrich:
+		return true
+	case KickoffCandidateSelectionChangeKindNoChange:
+		return true
+	case KickoffCandidateSelectionChangeKindRelationshipAdd:
+		return true
+	case KickoffCandidateSelectionChangeKindRelationshipRemove:
+		return true
+	case KickoffCandidateSelectionChangeKindUnresolved:
+		return true
+	case KickoffCandidateSelectionChangeKindUpdate:
 		return true
 	default:
 		return false
@@ -9652,6 +9694,33 @@ type KickoffCandidatePage struct {
 	NextCursor *string            `json:"next_cursor"`
 }
 
+// KickoffCandidateSelection defines model for KickoffCandidateSelection.
+type KickoffCandidateSelection struct {
+	AssetType   string                              `json:"asset_type"`
+	CandidateId openapi_types.UUID                  `json:"candidate_id"`
+	ChangeKind  KickoffCandidateSelectionChangeKind `json:"change_kind"`
+	Committed   bool                                `json:"committed"`
+	DisplayName string                              `json:"display_name"`
+	EntityType  string                              `json:"entity_type"`
+	IssueType   string                              `json:"issue_type"`
+	ModelName   string                              `json:"model_name"`
+
+	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+	ReviewLane  KickoffReviewLane  `json:"review_lane"`
+	ReviewState KickoffReviewState `json:"review_state"`
+	Revision    int                `json:"revision"`
+}
+
+// KickoffCandidateSelectionChangeKind defines model for KickoffCandidateSelection.ChangeKind.
+type KickoffCandidateSelectionChangeKind string
+
+// KickoffCandidateSelectionPage defines model for KickoffCandidateSelectionPage.
+type KickoffCandidateSelectionPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []KickoffCandidateSelection `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
 // KickoffChunk defines model for KickoffChunk.
 type KickoffChunk struct {
 	Attempt            int                      `json:"attempt"`
@@ -12911,6 +12980,15 @@ type KickoffCreateImportParams struct {
 type KickoffCancelImportParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
 	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffListCandidateSelectionParams defines parameters for KickoffListCandidateSelection.
+type KickoffListCandidateSelectionParams struct {
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
+	ReviewLane   *KickoffReviewLane  `form:"review_lane,omitempty" json:"review_lane,omitempty"`
+	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
 }
 
 // KickoffListImportCandidatesParams defines parameters for KickoffListImportCandidates.
@@ -16529,6 +16607,9 @@ type ServerInterface interface {
 	// KickoffCancelImport kickoffCancelImport / 命令
 	// (POST /kickoff/imports/{importId}/cancel)
 	KickoffCancelImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffCancelImportParams)
+	// KickoffListCandidateSelection kickoffListCandidateSelection / 查询
+	// (GET /kickoff/imports/{importId}/candidate-selection)
+	KickoffListCandidateSelection(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListCandidateSelectionParams)
 	// KickoffListImportCandidates kickoffListImportCandidates / 查询
 	// (GET /kickoff/imports/{importId}/candidates)
 	KickoffListImportCandidates(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListImportCandidatesParams)
@@ -31646,6 +31727,100 @@ func (siw *ServerInterfaceWrapper) KickoffCancelImport(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListCandidateSelection operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListCandidateSelection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListCandidateSelectionParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "review_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "review_state", r.URL.Query(), &params.ReviewState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "review_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "review_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "review_lane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "review_lane", r.URL.Query(), &params.ReviewLane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "review_lane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "review_lane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "issue_group_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "issue_group_id", r.URL.Query(), &params.IssueGroupId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "issue_group_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "issue_group_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListCandidateSelection(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffListImportCandidates operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListImportCandidates(w http.ResponseWriter, r *http.Request) {
 
@@ -36888,6 +37063,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports", wrapper.KickoffCreateImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}", wrapper.KickoffGetImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/cancel", wrapper.KickoffCancelImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/candidate-selection", wrapper.KickoffListCandidateSelection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/candidates", wrapper.KickoffListImportCandidates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/chunks", wrapper.KickoffListImportChunks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/commit", wrapper.KickoffCommitImport)

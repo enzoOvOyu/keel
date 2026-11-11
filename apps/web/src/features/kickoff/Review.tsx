@@ -1,5 +1,5 @@
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -49,6 +49,23 @@ import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 
 type Candidate = components["schemas"]["KickoffCandidate"];
+type Selection = components["schemas"]["KickoffCandidateSelection"];
+const selectable = (c: Selection) =>
+  !c.committed &&
+  !["accepted", "rejected", "superseded"].includes(c.review_state);
+const selectionItem = (c: Candidate): Selection => ({
+  candidate_id: c.candidate_id,
+  revision: c.revision,
+  review_state: c.review_state,
+  review_lane: c.review_lane || "attention",
+  change_kind: c.change_kind,
+  display_name: display(c),
+  entity_type: c.content.entity_type,
+  asset_type: String(c.content.attributes.asset_type || ""),
+  model_name: String(c.content.attributes.model_name || ""),
+  issue_type: c.rule_results[0]?.rule_id || "",
+  committed: !!c.committed_at,
+});
 type Import = components["schemas"]["KickoffImport"];
 const headers = (key: string) => ({ ...csrfHeaders(), "Idempotency-Key": key });
 function useWords() {
@@ -80,8 +97,10 @@ export function ReviewRows({
   job,
   queryKey,
   filters,
+  dependencies,
 }: {
   items: Candidate[];
+  dependencies: () => void;
   filters: {
     review_lane?: components["schemas"]["KickoffReviewLane"];
     review_state?: components["schemas"]["KickoffReviewState"];
@@ -99,7 +118,11 @@ export function ReviewRows({
     ["awaiting_review", "partially_committed", "cancelled", "failed"].includes(
       job.state,
     );
-  const [allItems, setAllItems] = useState<Candidate[]>();
+  const [allItems, setAllItems] = useState<Selection[]>();
+  const [actionItems, setActionItems] = useState<Selection[]>([]);
+  const selectionRequest = useRef<AbortController | null>(null);
+  const [selectionProgress, setSelectionProgress] = useState(0);
+  useEffect(() => () => selectionRequest.current?.abort(), []);
   const [processed, setProcessed] = useState(0);
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [action, setAction] = useState<"accept" | "reject" | "model">();
@@ -122,7 +145,7 @@ export function ReviewRows({
               unresolved: w("待识别", "Unresolved"),
               superseded: w("已替代", "Superseded"),
             }[c.review_state] || c.review_state;
-  const kindName = (c: Candidate) =>
+  const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
       create: w("创建规划资产", "Create planned asset"),
       bind: w("关联已有资产", "Bind existing asset"),
@@ -145,7 +168,7 @@ export function ReviewRows({
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
           }
-          disabled={!can}
+          disabled={!can || selectAll.isPending}
           onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
         />
       ),
@@ -153,7 +176,7 @@ export function ReviewRows({
         <Checkbox
           aria-label={w("选择 ", "Select ") + display(row.original)}
           checked={row.getIsSelected()}
-          disabled={!row.getCanSelect()}
+          disabled={!row.getCanSelect() || selectAll.isPending}
           onCheckedChange={(v) => row.toggleSelected(!!v)}
         />
       ),
@@ -262,59 +285,81 @@ export function ReviewRows({
     getRowId: (r) => r.candidate_id,
     state: { rowSelection: selection },
     onRowSelectionChange: setSelection,
-    enableRowSelection: (r) =>
-      can &&
-      !r.original.committed_at &&
-      !["rejected", "superseded"].includes(r.original.review_state),
+    enableRowSelection: (r) => can && selectable(selectionItem(r.original)),
   });
   const selected = allItems
     ? allItems.filter((c) => selection[c.candidate_id])
-    : table.getSelectedRowModel().rows.map((r) => r.original);
+    : table.getSelectedRowModel().rows.map((r) => selectionItem(r.original));
   const selectAll = useMutation({
     mutationFn: async () => {
-      const result: Candidate[] = [];
+      const controller = new AbortController();
+      selectionRequest.current = controller;
+      setSelectionProgress(0);
+      const result: Selection[] = [];
       let cursor: string | undefined;
-      do {
-        const page = unwrap(
-          await api.GET("/kickoff/imports/{importId}/candidates", {
-            params: {
-              path: { importId: job.import_id },
-              query: { ...filters, limit: 200, cursor },
-            },
-          }),
-        );
-        result.push(...page.items);
-        cursor = page.next_cursor || undefined;
-      } while (cursor);
-      return result;
+      try {
+        do {
+          const page = unwrap(
+            await api.GET("/kickoff/imports/{importId}/candidate-selection", {
+              signal: controller.signal,
+              params: {
+                path: { importId: job.import_id },
+                query: { ...filters, limit: 1000, cursor },
+              },
+            }),
+          );
+          result.push(...page.items);
+          setSelectionProgress(result.length);
+          cursor = page.next_cursor || undefined;
+        } while (cursor);
+        return result.filter(selectable);
+      } catch (error) {
+        if (controller.signal.aborted) return null;
+        throw error;
+      }
     },
     onSuccess: (result) => {
-      const eligible = result.filter(
-        (c) =>
-          !c.committed_at &&
-          !["rejected", "superseded"].includes(c.review_state),
-      );
-      setAllItems(eligible);
+      if (!result) return;
+      setAllItems(result);
       setSelection(
-        Object.fromEntries(eligible.map((c) => [c.candidate_id, true])),
+        Object.fromEntries(result.map((c) => [c.candidate_id, true])),
       );
     },
   });
-
-  const modelType = String(selected[0]?.content.attributes.asset_type || "");
+  const modelType = String(
+    (action ? actionItems : selected)[0]?.asset_type || "",
+  );
   const canSelectModel =
     !!modelType &&
     selected.every(
-      (c) =>
-        c.content.entity_type === "device" &&
-        c.content.attributes.asset_type === modelType,
+      (c) => c.entity_type === "device" && c.asset_type === modelType,
     );
+  const actionable =
+    action === "accept"
+      ? actionItems.filter((c) => c.review_state === "suggested")
+      : actionItems;
+  const begin = (next: "accept" | "reject" | "model") => {
+    setActionItems(selected);
+    setProcessed(0);
+    setAction(next);
+    setBatchModel("");
+    setReason(
+      next === "accept"
+        ? w(
+            "依据来源证据及工程校验，确认所选就绪候选",
+            "Approve ready candidates based on source evidence and engineering validation",
+          )
+        : "",
+    );
+    setKey(crypto.randomUUID());
+    mutation.reset();
+  };
   const mutation = useMutation({
     mutationFn: async () => {
-      for (let offset = processed; offset < selected.length; offset += 200) {
+      for (let offset = processed; offset < actionable.length; offset += 200) {
         const body = {
           import_id: job.import_id,
-          items: selected.slice(offset, offset + 200).map((c) => ({
+          items: actionable.slice(offset, offset + 200).map((c) => ({
             candidate_id: c.candidate_id,
             expected_revision: c.revision,
           })),
@@ -339,8 +384,12 @@ export function ReviewRows({
     },
     onSuccess: () => {
       setAction(undefined);
-      setSelection({});
-      setAllItems(undefined);
+      const completed = new Set(actionable.map((c) => c.candidate_id));
+      setSelection((old) =>
+        Object.fromEntries(
+          Object.entries(old).filter(([id]) => !completed.has(id)),
+        ),
+      );
       setProcessed(0);
       void cache.invalidateQueries({ queryKey });
     },
@@ -348,7 +397,7 @@ export function ReviewRows({
   const leaveAction = () => {
     if (processed > 0) {
       const completed = new Set(
-        selected.slice(0, processed).map((c) => c.candidate_id),
+        actionable.slice(0, processed).map((c) => c.candidate_id),
       );
       setSelection((old) =>
         Object.fromEntries(
@@ -373,7 +422,10 @@ export function ReviewRows({
           variant="outline"
           size="sm"
           disabled={!can || selectAll.isPending}
-          onClick={() => table.toggleAllRowsSelected(true)}
+          onClick={() => {
+            setAllItems(undefined);
+            table.toggleAllRowsSelected(true);
+          }}
         >
           {w("全选已加载", "Select loaded")}
         </Button>
@@ -384,18 +436,23 @@ export function ReviewRows({
           onClick={() => selectAll.mutate()}
         >
           {selectAll.isPending ? <Loader2 className="animate-spin" /> : null}
-          {w("全选当前筛选结果", "Select all matching results")}
+          {selectAll.isPending
+            ? `${w("已读取", "Read")} ${selectionProgress}`
+            : w("全选当前筛选结果", "Select all matching results")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
-          disabled={!selected.length || selectAll.isPending}
+          disabled={!selected.length && !selectAll.isPending}
           onClick={() => {
+            selectionRequest.current?.abort();
             setSelection({});
             setAllItems(undefined);
           }}
         >
-          {w("取消选择", "Clear selection")}
+          {selectAll.isPending
+            ? w("取消读取", "Cancel loading")
+            : w("取消选择", "Clear selection")}
         </Button>
       </div>
       <ErrorNotice error={selectAll.error} />
@@ -410,13 +467,8 @@ export function ReviewRows({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => {
-                setProcessed(0);
-                setAction("model");
-                setBatchModel("");
-                setReason("");
-                setKey(crypto.randomUUID());
-              }}
+              disabled={selectAll.isPending}
+              onClick={() => begin("model")}
             >
               {w("统一型号配置", "Set shared configuration")}
             </Button>
@@ -424,24 +476,15 @@ export function ReviewRows({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => {
-              setProcessed(0);
-              setAction("reject");
-              setReason("");
-              setKey(crypto.randomUUID());
-            }}
+            disabled={selectAll.isPending}
+            onClick={() => begin("reject")}
           >
             {w("忽略本次候选", "Reject candidates")}
           </Button>
           <Button
             size="sm"
-            disabled={selected.some((c) => c.review_state !== "suggested")}
-            onClick={() => {
-              setProcessed(0);
-              setAction("accept");
-              setReason("");
-              setKey(crypto.randomUUID());
-            }}
+            disabled={selectAll.isPending}
+            onClick={() => begin("accept")}
           >
             <Check className="size-4" />
             {w("预览并确认", "Preview & approve")}
@@ -481,7 +524,7 @@ export function ReviewRows({
           if (!v && !mutation.isPending) leaveAction();
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {action === "model"
@@ -507,29 +550,61 @@ export function ReviewRows({
                     )}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
-            {selected.slice(0, 30).map((c) => (
-              <div
-                key={c.candidate_id}
-                className="flex justify-between gap-3 text-sm"
-              >
-                <span>{display(c)}</span>
-                <span className="text-muted-foreground">{kindName(c)}</span>
-              </div>
-            ))}
-          </div>
-          {selected.length > 30 && (
-            <p className="text-xs text-muted-foreground">
-              {w(
-                "上方展示30条样例，操作将应用于全部所选记录：",
-                "Showing 30 examples. This applies to all selected records: ",
+          {action === "accept" && (
+            <div className="space-y-3 rounded-lg border p-3 text-sm">
+              <p>
+                {w("已选", "Selected")} {actionItems.length} ·{" "}
+                {w("可确认", "Ready to approve")} {actionable.length} ·{" "}
+                {w("暂未就绪", "Not ready")}{" "}
+                {actionItems.length - actionable.length}
+              </p>
+              {actionItems.length > actionable.length && (
+                <>
+                  <p className="text-muted-foreground">
+                    {w(
+                      "待关联记录已保留，但尚不能成为工程事实。设备需匹配已发布型号，端接需关联正式设备与端口；来源冲突需先处理。本次只确认就绪记录，不忽略或驳回其余记录。",
+                      "Pending associations remain retained. Devices require published models, connections require canonical endpoints, and source conflicts require resolution. Only ready records will be approved; the others stay unchanged.",
+                    )}
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      leaveAction();
+                      dependencies();
+                    }}
+                  >
+                    {w(
+                      "处理型号与关联依赖",
+                      "Resolve model and association dependencies",
+                    )}
+                  </Button>
+                </>
               )}
-              {selected.length}
-            </p>
+            </div>
           )}
+          <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
+            {(actionable.length ? actionable : actionItems)
+              .slice(0, 30)
+              .map((c) => (
+                <div
+                  key={c.candidate_id}
+                  className="flex justify-between gap-3 text-sm"
+                >
+                  <span>{c.display_name}</span>
+                  <span className="text-muted-foreground">{kindName(c)}</span>
+                </div>
+              ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {w(
+              "展示最多30条样例，本次操作数量：",
+              "Showing up to 30 examples. Action count: ",
+            )}
+            {actionable.length}
+          </p>
           {processed > 0 && (
             <p role="status" className="text-xs text-muted-foreground">
-              {w("已处理", "Processed")} {processed}/{selected.length}
+              {w("已处理", "Processed")} {processed}/{actionable.length}
             </p>
           )}
           {action === "model" && (
@@ -569,6 +644,7 @@ export function ReviewRows({
             <Button
               disabled={
                 !reason.trim() ||
+                actionable.length === 0 ||
                 mutation.isPending ||
                 (action === "model" && !batchModel)
               }
@@ -606,7 +682,7 @@ export function CommitPanel({
         await api.GET("/kickoff/imports/{importId}/chunks", {
           params: {
             path: { importId: job.import_id },
-            query: { limit: 200, cursor: pageParam },
+            query: { limit: 1000, cursor: pageParam },
           },
         }),
       ),

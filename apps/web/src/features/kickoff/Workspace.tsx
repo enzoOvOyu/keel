@@ -1386,6 +1386,7 @@ function ImportDetail({
               </div>
             ) : (
               <ReviewRows
+                dependencies={() => setPanel("outcome")}
                 key={`${id}:${lane}:${view}:${group}`}
                 filters={{
                   review_lane: lane === "all" ? undefined : lane,

@@ -308,6 +308,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/imports/{importId}/candidate-selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kickoffListCandidateSelection / 查询
+         * @description Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.
+         */
+        get: operations["kickoffListCandidateSelection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/imports/{importId}/start": {
         parameters: {
             query?: never;
@@ -5520,6 +5540,26 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
+        KickoffCandidateSelection: {
+            /** Format: uuid */
+            candidate_id: string;
+            revision: number;
+            review_state: components["schemas"]["KickoffReviewState"];
+            review_lane: components["schemas"]["KickoffReviewLane"];
+            /** @enum {string} */
+            change_kind: "create" | "bind" | "enrich" | "update" | "relationship_add" | "relationship_remove" | "conflict" | "duplicate" | "unresolved" | "no_change";
+            display_name: string;
+            entity_type: string;
+            asset_type: string;
+            model_name: string;
+            issue_type: string;
+            committed: boolean;
+        };
+        KickoffCandidateSelectionPage: {
+            items: components["schemas"]["KickoffCandidateSelection"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
         KickoffRevisionCommand: {
             /** Format: int64 */
             expected_revision: number;
@@ -10235,6 +10275,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KickoffCandidatePage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListCandidateSelection: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                review_state?: components["schemas"]["KickoffReviewState"];
+                review_lane?: components["schemas"]["KickoffReviewLane"];
+                issue_group_id?: string;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffCandidateSelectionPage"];
                 };
             };
             400: components["responses"]["Error"];

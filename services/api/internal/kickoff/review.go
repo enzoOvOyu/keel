@@ -75,27 +75,55 @@ func (s *Service) reviewBatch(w http.ResponseWriter, r *http.Request) error {
 			return id, nil, e
 		}
 		out := c.KickoffBatchResult{CommandId: id, Status: "succeeded", Items: []c.KickoffItemResult{}}
-		// The batch decision is atomic: a stale row never causes a partially approved selection.
+
+		ids := make([]uuid.UUID, 0, len(in.Items))
+		expected := map[uuid.UUID]int64{}
 		for _, item := range in.Items {
-			v, e := scanReview(tx.QueryRow(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE candidate_id=$1 AND import_id=$2 FOR UPDATE`, item.CandidateId, in.ImportId))
-			if e != nil {
-				return id, nil, iam.Missing
+			ids = append(ids, item.CandidateId)
+			expected[item.CandidateId] = item.ExpectedRevision
+		}
+		rows, e := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id=ANY($2::uuid[]) ORDER BY candidate_id FOR UPDATE`, in.ImportId, ids)
+		if e != nil {
+			return id, nil, e
+		}
+		vs := []reviewCandidate{}
+		for rows.Next() {
+			v, err := scanReview(rows)
+			if err != nil {
+				rows.Close()
+				return id, nil, err
 			}
-			if v.Revision != item.ExpectedRevision || v.Committed || v.State == "superseded" {
+			vs = append(vs, v)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return id, nil, e
+		}
+		if len(vs) != len(ids) {
+			return id, nil, iam.Missing
+		}
+		for _, v := range vs {
+			if v.Revision != expected[v.ID] || v.Committed || v.State == "superseded" {
 				return id, nil, iam.Conflict
 			}
-			if action == "accept" {
-				if v.State != "suggested" {
-					return id, nil, failure("RESOLUTION_REQUIRED")
-				}
-				check := []reviewCandidate{v}
-				if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, check); e != nil {
-					return id, nil, e
-				}
-				if check[0].State != "suggested" || !samePreview(v, check[0]) {
+			if action == "accept" && v.State != "suggested" {
+				return id, nil, failure("RESOLUTION_REQUIRED")
+			}
+		}
+		// Preserve the atomic preview gate while resolving the entire batch once.
+		if action == "accept" {
+			check := append([]reviewCandidate(nil), vs...)
+			if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, check); e != nil {
+				return id, nil, e
+			}
+			for i, v := range vs {
+				if check[i].State != "suggested" || !samePreview(v, check[i]) {
 					return id, nil, failure("PREVIEW_CHANGED")
 				}
 			}
+		}
+		for _, v := range vs {
 			decision, e := recordDecision(r, tx, v, action, in.Reason)
 			if e != nil {
 				return id, nil, e
