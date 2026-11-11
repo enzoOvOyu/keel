@@ -708,3 +708,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：Runner schema/evidence/secret/disabled/repair边界、映射候选及paired-endpoint测试通过；XLSX/CSV source locator测试通过；隔离PostgreSQL+实际MinIO+ClamAV的TestIngestionLifecycle通过（测试替身只替代模型，包含对象切片→映射建议→人工确认API→重解析、历史、2001行checkpoint恢复）；测试对象和隔离库已清理。Go server build、前端TypeScript通过。没有外部模型调用，没有上传test.xlsx，没有全CMDB一致性回归。
 - 限制必须保留：XLSX解析器当前仍以每Sheet首个非空行作为初始表头；任意多区域/多层表头结构识别和跨文件歧义任务的专用调用适配尚未闭环，不能称为所有复杂工程资料已可自动识别。这里交付的是重写后的文档映射核心，不是完整Kickoff P1–P5或全部Skill任务验收。后续继续在Skill内补结构识别/任务适配，再用获授权的真实模型做识别验证；不要跳回P5或扩张消费者。
 - 外部AI运行开关和Tenant AI Policy未擅自打开。用户此前“开发完Skill再验证”的要求仍适用：未实现能力不以更多测试代替；真实Provider识别准确率没有验收结论。
+
+## 2026-11-11 — Skill v2.1：区域解释与歧义审核接入
+
+- 按用户“直接完成Skill”继续，未推进P5/Release/Topology。补齐上一记录所列的结构解释执行路径：source_region冻结源文件、Sheet、表头行区间、数据行区间和列区间；支持多层表头、上下分区与横向并列表。模型提出区域候选，用户可在原映射Sheet确认/修正；Go按坐标重解析，表头不产生资产，区域外资料仍保留后续解释。没有把首个非空行继续当作唯一不可修改的表头。
+- 原映射页直接带出模型建议、normalizer/unit/enum、区域和警告；保留人工路径与明确忽略列。仍是原导入流程，不增加Agent聊天页。模型只产生候选，确认映射不等于确认资产或提交CMDB。
+- 在确定性Resolver之后按16条有歧义候选组成受限上下文，跨源证据必须来自当前Import且经过服务端授权；推荐只允许既有授权候选ID。型号变体任务要求固定批准Knowledge Pack并做适用范围检索；缺包/无证据继续人工审核。明确规则失败不自动调用模型。建议单独存储并在原审核详情展示，不修改target/model绑定、规则结果、审核状态或CMDB；人工修正后清除过期建议。
+- 已完成代际检查，等待下一组AI解释时不反复重跑全量身份/关系Resolver。区域按连续批次输出，避免横向表交错造成逐行数据库事务；继续200行COPY/checkpoint。源产物、证据、候选、正式事实保持分层。
+- 契约：新增KickoffSourceRegion及mapping create/revision/read/suggestion中的可选source_region；Candidate可空semantic_suggestion；生成Go/TS/root+Kickoff契约。迁移00034增加mapping_revision.source_region、candidate.semantic_suggestion、import_job.resolved_generation；未修改CMDB冻结模型。
+- 验证完成：区域多表头/横向双表/重复范围、Runner来源边界、映射候选与端接测试；隔离PostgreSQL/真实MinIO/ClamAV导入测试；Go编译与TS检查；实际浏览器经原页面确认CSV区域→保存映射→重解析，两设备正确、表头排除。临时测试库、S3对象、临时服务和测试工具清理。截图/tmp/keel-skill2-region.png。浏览器夹具曾缺本机对象存储信任配置与正确代理Host，修正夹具后通过，没有放宽产品规则。
+- 当前完成的是XLSX/CSV领域Skill执行与人工确认闭环，不宣称“任何未知文件100%自动识别”。歧义/未知单位/缺知识仍按设计留待人工；现场能力与兼容性不靠模型常识补齐。真实Provider识别准确率尚未验收，没有向外部Provider发送test.xlsx，没有擅自打开Tenant AI Policy。下一步为获授权后的真实文件识别效果验收，不重新设计Skill或提前扩展P5。

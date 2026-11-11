@@ -3727,6 +3727,27 @@ func (e KickoffCandidateRisk) Valid() bool {
 	}
 }
 
+// Defines values for KickoffCandidateSemanticSuggestionState.
+const (
+	SemanticAwaitingReview KickoffCandidateSemanticSuggestionState = "awaiting_review"
+	SemanticDisabled       KickoffCandidateSemanticSuggestionState = "disabled"
+	SemanticUnavailable    KickoffCandidateSemanticSuggestionState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateSemanticSuggestionState enum.
+func (e KickoffCandidateSemanticSuggestionState) Valid() bool {
+	switch e {
+	case SemanticAwaitingReview:
+		return true
+	case SemanticDisabled:
+		return true
+	case SemanticUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffChunkCommitState.
 const (
 	KickoffChunkCommitStateFailed    KickoffChunkCommitState = "failed"
@@ -9500,23 +9521,32 @@ type KickoffBatchResultStatus string
 
 // KickoffCandidate defines model for KickoffCandidate.
 type KickoffCandidate struct {
-	CandidateId      openapi_types.UUID         `json:"candidate_id"`
-	ChangeKind       KickoffCandidateChangeKind `json:"change_kind"`
-	Choices          *[]KickoffResolutionChoice `json:"choices,omitempty"`
-	ChunkId          *openapi_types.UUID        `json:"chunk_id,omitempty"`
-	CommittedAt      *time.Time                 `json:"committed_at,omitempty"`
-	Content          PersistedCandidate         `json:"content"`
-	Diff             *[]KickoffFieldDiff        `json:"diff,omitempty"`
-	ImportId         openapi_types.UUID         `json:"import_id"`
-	ModelRevisionId  *openapi_types.UUID        `json:"model_revision_id,omitempty"`
-	ResultCiId       *openapi_types.UUID        `json:"result_ci_id,omitempty"`
-	ReviewState      KickoffReviewState         `json:"review_state"`
-	Revision         int64                      `json:"revision"`
-	Risk             KickoffCandidateRisk       `json:"risk"`
-	RuleResults      []KickoffRuleResult        `json:"rule_results"`
-	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
-	TargetCiId       *openapi_types.UUID        `json:"target_ci_id"`
-	TargetRevision   *int64                     `json:"target_revision,omitempty"`
+	CandidateId        openapi_types.UUID         `json:"candidate_id"`
+	ChangeKind         KickoffCandidateChangeKind `json:"change_kind"`
+	Choices            *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId            *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt        *time.Time                 `json:"committed_at,omitempty"`
+	Content            PersistedCandidate         `json:"content"`
+	Diff               *[]KickoffFieldDiff        `json:"diff,omitempty"`
+	ImportId           openapi_types.UUID         `json:"import_id"`
+	ModelRevisionId    *openapi_types.UUID        `json:"model_revision_id,omitempty"`
+	ResultCiId         *openapi_types.UUID        `json:"result_ci_id,omitempty"`
+	ReviewState        KickoffReviewState         `json:"review_state"`
+	Revision           int64                      `json:"revision"`
+	Risk               KickoffCandidateRisk       `json:"risk"`
+	RuleResults        []KickoffRuleResult        `json:"rule_results"`
+	SemanticSuggestion *struct {
+		EvidenceRefs        []openapi_types.UUID                    `json:"evidence_refs"`
+		Message             string                                  `json:"message"`
+		ModelId             *openapi_types.UUID                     `json:"model_id,omitempty"`
+		ProviderId          *openapi_types.UUID                     `json:"provider_id,omitempty"`
+		RecommendedChoiceId *openapi_types.UUID                     `json:"recommended_choice_id,omitempty"`
+		SkillVersion        string                                  `json:"skill_version"`
+		State               KickoffCandidateSemanticSuggestionState `json:"state"`
+	} `json:"semantic_suggestion,omitempty"`
+	SourceDocumentId openapi_types.UUID  `json:"source_document_id"`
+	TargetCiId       *openapi_types.UUID `json:"target_ci_id"`
+	TargetRevision   *int64              `json:"target_revision,omitempty"`
 }
 
 // KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
@@ -9524,6 +9554,9 @@ type KickoffCandidateChangeKind string
 
 // KickoffCandidateRisk defines model for KickoffCandidate.Risk.
 type KickoffCandidateRisk string
+
+// KickoffCandidateSemanticSuggestionState defines model for KickoffCandidate.SemanticSuggestion.State.
+type KickoffCandidateSemanticSuggestionState string
 
 // KickoffCandidatePage defines model for KickoffCandidatePage.
 type KickoffCandidatePage struct {
@@ -9859,6 +9892,9 @@ type KickoffMappingCreate struct {
 	Fields      []KickoffMappingField `json:"fields"`
 	Intent      KickoffIntent         `json:"intent"`
 	ProjectId   openapi_types.UUID    `json:"project_id"`
+
+	// SourceRegion Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.
+	SourceRegion *KickoffSourceRegion `json:"source_region,omitempty"`
 }
 
 // KickoffMappingField defines model for KickoffMappingField.
@@ -9893,6 +9929,9 @@ type KickoffMappingProfile struct {
 	ProfileId         openapi_types.UUID    `json:"profile_id"`
 	ProjectId         openapi_types.UUID    `json:"project_id"`
 	Revision          int64                 `json:"revision"`
+
+	// SourceRegion Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.
+	SourceRegion *KickoffSourceRegion `json:"source_region,omitempty"`
 }
 
 // KickoffMappingRevisionCreate defines model for KickoffMappingRevisionCreate.
@@ -9901,6 +9940,9 @@ type KickoffMappingRevisionCreate struct {
 	Fields           []KickoffMappingField `json:"fields"`
 	Intent           KickoffIntent         `json:"intent"`
 	Reason           string                `json:"reason"`
+
+	// SourceRegion Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.
+	SourceRegion *KickoffSourceRegion `json:"source_region,omitempty"`
 }
 
 // KickoffMappingSuggestion Candidate table mapping. Human confirmation creates an immutable project mapping; never a CMDB fact.
@@ -9909,7 +9951,10 @@ type KickoffMappingSuggestion struct {
 	Fields       []KickoffMappingField `json:"fields"`
 	Intent       KickoffIntent         `json:"intent"`
 	SkillVersion string                `json:"skill_version"`
-	Warnings     []string              `json:"warnings"`
+
+	// SourceRegion Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.
+	SourceRegion *KickoffSourceRegion `json:"source_region,omitempty"`
+	Warnings     []string             `json:"warnings"`
 }
 
 // KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
@@ -10220,6 +10265,18 @@ type KickoffSourceFileParseState string
 
 // KickoffSourceFileScanState defines model for KickoffSourceFile.ScanState.
 type KickoffSourceFileScanState string
+
+// KickoffSourceRegion Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.
+type KickoffSourceRegion struct {
+	ColumnEnd        int                `json:"column_end"`
+	ColumnStart      int                `json:"column_start"`
+	DataEnd          int                `json:"data_end"`
+	DataStart        int                `json:"data_start"`
+	HeaderEnd        int                `json:"header_end"`
+	HeaderStart      int                `json:"header_start"`
+	Sheet            string             `json:"sheet"`
+	SourceDocumentId openapi_types.UUID `json:"source_document_id"`
+}
 
 // KickoffStageRun defines model for KickoffStageRun.
 type KickoffStageRun struct {

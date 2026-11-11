@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-const Version = "engineering-skill-v2"
-const PromptVersion = "engineering-evidence-v2"
+const Version = "engineering-skill-v2.1"
+const PromptVersion = "engineering-evidence-v2.1"
 
 //go:embed definition.md
 var Prompt string
@@ -39,6 +39,7 @@ type Evidence struct {
 	Kind                                            string
 	Text                                            string
 	Column                                          string
+	ColumnIndex                                     int
 	Raw                                             any
 	Locator                                         map[string]any
 	Approved                                        bool
@@ -48,8 +49,9 @@ type Input struct {
 	PackRevision                                     *uuid.UUID
 	Task                                             string
 	// Exact applicability is supplied by an authorized task adapter, never an LLM URL.
-	KnowledgeQuery  string
-	KnowledgeFilter knowledge.Filter
+	AuthorizedSources []uuid.UUID
+	KnowledgeQuery    string
+	KnowledgeFilter   knowledge.Filter
 
 	// These are backend policy decisions, never browser/model inputs.
 	Authorized, AIAllowed, RequiresKnowledge bool
@@ -124,7 +126,7 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 			return result, ErrEvidence
 		}
 		if ev.Kind == "project_file" {
-			if ev.ImportID != in.ImportID || ev.ProjectID != in.ProjectID || ev.SourceID != in.SourceID {
+			if ev.ImportID != in.ImportID || ev.ProjectID != in.ProjectID || !sourceAllowed(in, ev.SourceID) {
 				return result, ErrEvidence
 			}
 		} else if ev.Kind == "knowledge_pack" {
@@ -333,4 +335,16 @@ func redactContext(v any) any {
 	default:
 		return v
 	}
+}
+
+func sourceAllowed(in Input, id uuid.UUID) bool {
+	if id == in.SourceID {
+		return true
+	}
+	for _, source := range in.AuthorizedSources {
+		if source == id {
+			return true
+		}
+	}
+	return false
 }

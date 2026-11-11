@@ -1359,9 +1359,31 @@ function Mapping({
 }) {
   const w = useWords();
   const [name, setName] = useState(section.name);
-  const [intent, setIntent] =
-    useState<Schemas["KickoffIntent"]>("asset_inventory");
-  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [intent, setIntent] = useState<Schemas["KickoffIntent"]>(
+    section.mapping_suggestion?.intent ?? "asset_inventory",
+  );
+  const [mapping, setMapping] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (section.mapping_suggestion?.fields ?? []).map((f) => [
+        f.source_column,
+        f.target_field_path,
+      ]),
+    ),
+  );
+  const [region, setRegion] = useState<
+    Schemas["KickoffSourceRegion"] | undefined
+  >(section.mapping_suggestion?.source_region);
+  const columns = region
+    ? Array.from(
+        {
+          length: Math.max(
+            0,
+            Math.min(200, region.column_end - region.column_start + 1),
+          ),
+        },
+        (_, i) => `column_${region.column_start + i}`,
+      )
+    : [...new Set([...section.headers, ...Object.keys(mapping)])];
   const [profile, setProfile] = useState("new");
   const profiles = useQuery({
     queryKey: ["kickoff", project, "mappings"],
@@ -1383,12 +1405,19 @@ function Mapping({
                   project_id: project,
                   display_name: name,
                   intent,
+                  source_region: region,
                   fields: Object.entries(mapping)
-                    .filter(([, v]) => v !== "none")
+                    .filter(
+                      ([column, v]) => v !== "none" && columns.includes(column),
+                    )
                     .map(([source_column, target_field_path]) => ({
+                      ...(section.mapping_suggestion?.fields.find(
+                        (f) =>
+                          f.source_column === source_column &&
+                          f.target_field_path === target_field_path,
+                      ) ?? { normalizer: "trim" as const }),
                       source_column,
                       target_field_path,
-                      normalizer: "trim" as const,
                     })),
                 },
               }),
@@ -1427,6 +1456,30 @@ function Mapping({
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-5 pb-6">
+          {section.mapping_suggestion && (
+            <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <p>
+                {w(
+                  "已识别映射建议，确认后应用到整个数据区域。",
+                  "Suggested mapping — confirm to apply to the full data region.",
+                )}
+              </p>
+              {section.mapping_suggestion.source_region && (
+                <p className="mt-1 font-mono text-muted-foreground">
+                  {section.mapping_suggestion.source_region.sheet} · R
+                  {section.mapping_suggestion.source_region.data_start}:R
+                  {section.mapping_suggestion.source_region.data_end} · C
+                  {section.mapping_suggestion.source_region.column_start}:C
+                  {section.mapping_suggestion.source_region.column_end}
+                </p>
+              )}
+              {section.mapping_suggestion.warnings.map((warning, i) => (
+                <p key={i} className="mt-1 text-muted-foreground">
+                  {warning}
+                </p>
+              ))}
+            </div>
+          )}
           <Label>{w("映射规则", "Mapping profile")}</Label>
           <Select value={profile} onValueChange={setProfile}>
             <SelectTrigger aria-label={w("映射规则", "Mapping profile")}>
@@ -1494,8 +1547,87 @@ function Mapping({
                   </SelectContent>
                 </Select>
               </div>
+              <details className="rounded-md border p-3" open={!!region}>
+                <summary className="cursor-pointer text-sm font-medium">
+                  {w(
+                    "多表头 / 独立数据区域",
+                    "Multiple headers / separate table region",
+                  )}
+                </summary>
+                <div className="mt-3 space-y-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setRegion(
+                        region
+                          ? undefined
+                          : {
+                              source_document_id: section.source_document_id,
+                              sheet: section.name,
+                              header_start: 1,
+                              header_end: 1,
+                              data_start: 2,
+                              data_end: Math.max(2, section.row_count + 1),
+                              column_start: 1,
+                              column_end: Math.max(1, section.headers.length),
+                            },
+                      )
+                    }
+                  >
+                    {region
+                      ? w("恢复默认解析", "Use default interpretation")
+                      : w("指定数据区域", "Specify a table region")}
+                  </Button>
+                  {region && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="col-span-2 space-y-1">
+                        <Label htmlFor="region-sheet">
+                          {w(
+                            "Sheet（CSV 填 CSV）",
+                            "Sheet (CSV for CSV files)",
+                          )}
+                        </Label>
+                        <Input
+                          id="region-sheet"
+                          value={region.sheet}
+                          onChange={(e) =>
+                            setRegion({ ...region, sheet: e.target.value })
+                          }
+                        />
+                      </div>
+                      {(
+                        [
+                          ["header_start", w("表头起始行", "First header row")],
+                          ["header_end", w("表头结束行", "Last header row")],
+                          ["data_start", w("数据起始行", "First data row")],
+                          ["data_end", w("数据结束行", "Last data row")],
+                          ["column_start", w("起始列", "First column")],
+                          ["column_end", w("结束列", "Last column")],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <div className="space-y-1" key={key}>
+                          <Label htmlFor={`region-${key}`}>{label}</Label>
+                          <Input
+                            id={`region-${key}`}
+                            type="number"
+                            min={1}
+                            value={region[key]}
+                            onChange={(e) =>
+                              setRegion({
+                                ...region,
+                                [key]: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </details>
               <div className="space-y-3">
-                {section.headers.map((h, i) => (
+                {columns.map((h, i) => (
                   <div
                     key={i}
                     className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3"
@@ -1509,6 +1641,12 @@ function Mapping({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="_ignore">
+                          {w(
+                            "仅保留证据，不提取事实",
+                            "Evidence only, no fact",
+                          )}
+                        </SelectItem>
                         <SelectItem value="none">
                           {w(
                             "保留原值 / 自动识别",

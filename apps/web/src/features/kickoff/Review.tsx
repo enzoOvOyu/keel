@@ -812,6 +812,29 @@ export function CandidateReview({
           </div>
         ))}
       </div>
+      {candidate.semantic_suggestion?.state === "awaiting_review" && (
+        <div className="rounded-md border bg-muted/30 p-3 text-sm">
+          <p className="font-medium">
+            {w("识别建议 · 待确认", "Interpretation · confirmation required")}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {candidate.semantic_suggestion.message}
+          </p>
+          {candidate.semantic_suggestion.recommended_choice_id && (
+            <p className="mt-2">
+              {w("建议候选：", "Suggested option: ")}
+              {candidate.choices?.find(
+                (c) =>
+                  c.id === candidate.semantic_suggestion?.recommended_choice_id,
+              )?.display_name ??
+                w(
+                  "当前候选已变化，请重新核查",
+                  "The available choices changed; review again",
+                )}
+            </p>
+          )}
+        </div>
+      )}
       {candidate.rule_results.map((rule) => (
         <p key={rule.result_id} className="text-sm text-warning">
           {rule.message}

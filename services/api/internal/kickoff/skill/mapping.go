@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 
@@ -17,7 +18,7 @@ func (r Runner) SuggestMapping(ctx context.Context, in Input, columns, targets [
 	in.Task = "document_semantics"
 	in.RequiresKnowledge = false
 	in.EntityTypes = []string{"field_mapping"}
-	in.MaxCandidates = len(columns)
+	in.MaxCandidates = min(len(columns), 200)
 	in.Attributes = map[string]any{
 		"source_column":     map[string]any{"type": "string", "enum": columns},
 		"target_field_path": map[string]any{"type": "string", "enum": targets},
@@ -27,6 +28,12 @@ func (r Runner) SuggestMapping(ctx context.Context, in Input, columns, targets [
 		"target_unit":       map[string]any{"type": "string"},
 		"enum_map":          map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
 	}
+	regionProperties := map[string]any{"sheet": map[string]any{"type": "string"}}
+	for _, key := range []string{"header_start", "header_end", "data_start", "data_end", "column_start", "column_end"} {
+		regionProperties[key] = map[string]any{"type": "integer", "minimum": 1, "maximum": 100001}
+	}
+	in.Attributes["source_region"] = map[string]any{"type": "object", "additionalProperties": false, "properties": regionProperties, "required": []string{"sheet", "header_start", "header_end", "data_start", "data_end", "column_start", "column_end"}}
+
 	result, err := r.Run(ctx, in)
 	if err != nil {
 		return result, nil, err
@@ -35,7 +42,8 @@ func (r Runner) SuggestMapping(ctx context.Context, in Input, columns, targets [
 		Candidates []struct {
 			Attributes struct {
 				c.KickoffMappingField
-				Intent c.KickoffIntent `json:"intent"`
+				Intent       c.KickoffIntent        `json:"intent"`
+				SourceRegion *c.KickoffSourceRegion `json:"source_region"`
 			} `json:"attributes"`
 			Evidence []struct {
 				Ref *uuid.UUID `json:"project_evidence_ref"`
@@ -52,13 +60,26 @@ func (r Runner) SuggestMapping(ctx context.Context, in Input, columns, targets [
 	seen := map[string]bool{}
 	refs := map[uuid.UUID]bool{}
 	evidenceColumns := map[uuid.UUID]string{}
+	evidencePositions := map[uuid.UUID]int{}
 	for _, ev := range in.Evidence {
 		if ev.Kind == "project_file" {
 			evidenceColumns[ev.ID] = ev.Column
+			evidencePositions[ev.ID] = ev.ColumnIndex
 		}
 	}
 	for _, candidate := range envelope.Candidates {
 		f := candidate.Attributes.KickoffMappingField
+		region := candidate.Attributes.SourceRegion
+		if region != nil {
+			region.SourceDocumentId = in.SourceID
+			if region.HeaderEnd < region.HeaderStart || region.DataStart <= region.HeaderEnd || region.DataEnd < region.DataStart || region.ColumnEnd < region.ColumnStart || region.ColumnEnd > 200 {
+				return result, nil, ErrInvalid
+			}
+			if suggestion.SourceRegion != nil && string(marshal(suggestion.SourceRegion)) != string(marshal(region)) {
+				return result, nil, errors.New("MIXED_REGION_REQUIRES_REVIEW")
+			}
+			suggestion.SourceRegion = region
+		}
 		if f.SourceColumn == "" || f.TargetFieldPath == "" || !f.Normalizer.Valid() || !candidate.Attributes.Intent.Valid() || seen[f.SourceColumn] {
 			return result, nil, ErrInvalid
 		}
@@ -73,7 +94,7 @@ func (r Runner) SuggestMapping(ctx context.Context, in Input, columns, targets [
 		}
 		matchingSource := false
 		for _, ev := range candidate.Evidence {
-			if ev.Ref != nil && evidenceColumns[*ev.Ref] == f.SourceColumn {
+			if ev.Ref != nil && (evidenceColumns[*ev.Ref] == f.SourceColumn || (evidencePositions[*ev.Ref] > 0 && fmt.Sprintf("column_%d", evidencePositions[*ev.Ref]) == f.SourceColumn)) {
 				matchingSource = true
 			}
 		}

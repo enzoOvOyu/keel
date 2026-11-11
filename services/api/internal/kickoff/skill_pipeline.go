@@ -59,7 +59,25 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if allowed {
 		input.Evidence, contextErr = s.sectionEvidence(ctx, id, j.ProjectID, source, section)
 	}
-	input.Context = map[string]any{"source_columns": headers, "scope": "one source region; representative rows, not the whole document", "canonical_schema_version": "1.0.0"}
+	originalHeaders := append([]string(nil), headers...)
+	for _, ev := range input.Evidence {
+		if ev.ColumnIndex > 0 {
+			key := fmt.Sprintf("column_%d", ev.ColumnIndex)
+			found := false
+			for _, h := range headers {
+				found = found || h == key
+			}
+			if !found {
+				headers = append(headers, key)
+			}
+		}
+	}
+	var metadata map[string]any
+	var rowCount int
+	if e = s.IAM.Pool.QueryRow(ctx, `SELECT metadata,row_count FROM kickoff.section WHERE section_id=$1`, section).Scan(&metadata, &rowCount); e != nil {
+		return e
+	}
+	input.Context = map[string]any{"inspection": metadata, "original_headers": originalHeaders, "parsed_row_count": rowCount, "source_columns": headers, "scope": "one source region; representative rows, not the whole document", "canonical_schema_version": "1.0.0"}
 	targets := []string{"_ignore"}
 	seen := map[string]bool{}
 	for _, target := range aliases {
@@ -200,7 +218,7 @@ func (s *Service) sectionEvidence(ctx context.Context, importID, projectID, sour
 				}
 				value := string(marsh(map[string]any{"source_column": column, "value": cell.Raw, "formula": cell.Formula, "hidden": cell.Hidden, "row": row.Number}))
 				rowSize += len(value)
-				batch = append(batch, skill.Evidence{ID: eid, ImportID: importID, ProjectID: projectID, SourceID: sourceID, Kind: "project_file", Text: value, Column: column, Raw: rawValue, Locator: cell.Locator})
+				batch = append(batch, skill.Evidence{ID: eid, ImportID: importID, ProjectID: projectID, SourceID: sourceID, Kind: "project_file", Text: value, Column: column, ColumnIndex: i + 1, Raw: rawValue, Locator: cell.Locator})
 			}
 			if size+rowSize > 48000 || len(evidence)+len(batch) > 600 {
 				continue

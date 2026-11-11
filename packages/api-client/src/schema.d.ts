@@ -5393,6 +5393,19 @@ export interface components {
             conflict_refs: string[];
         };
         KickoffCandidate: {
+            semantic_suggestion?: {
+                /** @enum {string} */
+                state: "awaiting_review" | "unavailable" | "disabled";
+                message: string;
+                evidence_refs: string[];
+                /** Format: uuid */
+                recommended_choice_id?: string;
+                skill_version: string;
+                /** Format: uuid */
+                provider_id?: string;
+                /** Format: uuid */
+                model_id?: string;
+            } | null;
             choices?: components["schemas"]["KickoffResolutionChoice"][];
             /** Format: uuid */
             chunk_id?: string;
@@ -5541,6 +5554,18 @@ export interface components {
             corrections?: components["schemas"]["KickoffFieldCorrection"][];
             reason: string;
         } & (unknown & unknown & unknown);
+        /** @description Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records. */
+        KickoffSourceRegion: {
+            /** Format: uuid */
+            source_document_id: string;
+            sheet: string;
+            header_start: number;
+            header_end: number;
+            data_start: number;
+            data_end: number;
+            column_start: number;
+            column_end: number;
+        };
         KickoffMappingField: {
             source_column: string;
             /** @description Canonical import field; _ignore explicitly preserves source evidence without proposing a fact. endpoint_a_device/endpoint_a_port and endpoint_b_device/endpoint_b_port compose deterministic endpoint references. */
@@ -5554,6 +5579,7 @@ export interface components {
             };
         };
         KickoffMappingProfile: {
+            source_region?: components["schemas"]["KickoffSourceRegion"];
             /** Format: uuid */
             profile_id: string;
             /** Format: uuid */
@@ -5574,6 +5600,7 @@ export interface components {
             has_more: boolean;
         };
         KickoffMappingCreate: {
+            source_region?: components["schemas"]["KickoffSourceRegion"];
             /** Format: uuid */
             project_id: string;
             display_name: string;
@@ -5581,6 +5608,7 @@ export interface components {
             fields: components["schemas"]["KickoffMappingField"][];
         };
         KickoffMappingRevisionCreate: {
+            source_region?: components["schemas"]["KickoffSourceRegion"];
             /** Format: int64 */
             expected_revision: number;
             intent: components["schemas"]["KickoffIntent"];
@@ -9346,6 +9374,7 @@ export interface components {
         };
         /** @description Candidate table mapping. Human confirmation creates an immutable project mapping; never a CMDB fact. */
         KickoffMappingSuggestion: {
+            source_region?: components["schemas"]["KickoffSourceRegion"];
             intent: components["schemas"]["KickoffIntent"];
             fields: components["schemas"]["KickoffMappingField"][];
             evidence_refs: string[];

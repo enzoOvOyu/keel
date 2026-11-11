@@ -209,7 +209,13 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 		}
 		return nil
 	}
-	e = ingestion.Parse(ctx, temp.Name(), name, func(row ingestion.Row) error {
+	regions := []c.KickoffSourceRegion{}
+	for _, profile := range maps {
+		if profile.SourceRegion != nil && profile.SourceRegion.SourceDocumentId == file {
+			regions = append(regions, *profile.SourceRegion)
+		}
+	}
+	e = ingestion.ParseRegions(ctx, temp.Name(), name, regions, func(row ingestion.Row) error {
 		if len(batch) > 0 && (batch[0].Section != row.Section || !reflect.DeepEqual(batch[0].Headers, row.Headers)) {
 			if e := flush(); e != nil {
 				return e
@@ -304,6 +310,12 @@ func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uui
 	fields := []c.KickoffMappingField{}
 	intent := ""
 	for _, m := range mappings {
+		if m.SourceRegion != nil {
+			actual, ok := rows[0].Metadata["source_region"]
+			if !ok || string(marsh(actual)) != string(marsh(m.SourceRegion)) {
+				continue
+			}
+		}
 		match := true
 		for _, f := range m.Fields {
 			found := false
@@ -419,7 +431,30 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e := s.prepareCommitGroups(ctx, j, id); e != nil {
 		return e
 	}
-	if e := s.resolveImport(ctx, j, id); e != nil {
+	var needsResolve bool
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT resolved_generation<>normalization_generation FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&needsResolve); e != nil {
+		return e
+	}
+	if needsResolve {
+		if e := s.resolveImport(ctx, j, id); e != nil {
+			return e
+		}
+		tx, e := s.IAM.Pool.Begin(ctx)
+		if e != nil {
+			return e
+		}
+		if e = fence(ctx, tx, j); e == nil {
+			_, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=normalization_generation WHERE import_id=$1`, id)
+		}
+		if e != nil {
+			tx.Rollback(ctx)
+			return e
+		}
+		if e = tx.Commit(ctx); e != nil {
+			return e
+		}
+	}
+	if e := s.explainAmbiguities(ctx, j, id); e != nil {
 		return e
 	}
 	tx, e := s.IAM.Pool.Begin(ctx)

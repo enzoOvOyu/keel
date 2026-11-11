@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const candidateJSON = `jsonb_build_object('candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'revision',c.revision,'review_state',c.review_state,'change_kind',c.change_kind,'content',c.content,'chunk_id',c.chunk_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_revision_id',c.model_revision_id,'diff',c.diff,'choices',c.choices,'result_ci_id',c.result_ci_id,'committed_at',c.committed_at,'risk',c.risk,'rule_results',c.rule_results)`
+const candidateJSON = `jsonb_build_object('candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'revision',c.revision,'review_state',c.review_state,'change_kind',c.change_kind,'content',c.content,'chunk_id',c.chunk_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_revision_id',c.model_revision_id,'diff',c.diff,'choices',c.choices,'result_ci_id',c.result_ci_id,'committed_at',c.committed_at,'semantic_suggestion',c.semantic_suggestion,'risk',c.risk,'rule_results',c.rule_results)`
 
 func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -82,7 +82,7 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
 
 }
 
-const mappingJSON = `jsonb_build_object('profile_id',p.profile_id,'project_id',p.project_id,'display_name',p.display_name,'revision',m.revision,'mapping_revision_id',m.mapping_revision_id,'intent',m.intent,'fields',m.fields,'created_at',m.created_at)`
+const mappingJSON = `jsonb_strip_nulls(jsonb_build_object('profile_id',p.profile_id,'project_id',p.project_id,'display_name',p.display_name,'revision',m.revision,'mapping_revision_id',m.mapping_revision_id,'intent',m.intent,'fields',m.fields,'source_region',m.source_region,'created_at',m.created_at))`
 
 func (s *Service) checkMappings(r *http.Request, tx pgx.Tx, p uuid.UUID, ids []uuid.UUID) error {
 	for _, id := range ids {
@@ -156,6 +156,7 @@ func (s *Service) saveMapping(w http.ResponseWriter, r *http.Request) error {
 			return e
 		}
 		in.Fields = v.Fields
+		in.SourceRegion = v.SourceRegion
 		in.Intent = v.Intent
 		expected = v.ExpectedRevision
 		reason = v.Reason
@@ -172,6 +173,16 @@ func (s *Service) saveMapping(w http.ResponseWriter, r *http.Request) error {
 	}
 	if len(in.Fields) == 0 || len(in.Fields) > 200 || !in.Intent.Valid() {
 		return iam.Invalid
+	}
+	if in.SourceRegion != nil {
+		region := in.SourceRegion
+		if region.HeaderStart < 1 || region.HeaderEnd < region.HeaderStart || region.DataStart <= region.HeaderEnd || region.DataEnd < region.DataStart || region.DataEnd > 100001 || region.ColumnStart < 1 || region.ColumnEnd < region.ColumnStart || region.ColumnEnd > 200 {
+			return iam.Invalid
+		}
+		var sourceProject uuid.UUID
+		if e := s.IAM.Pool.QueryRow(r.Context(), `SELECT project_id FROM kickoff.source_document WHERE source_document_id=$1 AND tenant_id=$2`, region.SourceDocumentId, iam.Current(r).TenantID).Scan(&sourceProject); e != nil || sourceProject != in.ProjectId {
+			return iam.Missing
+		}
 	}
 	seen := map[string]bool{}
 	for _, f := range in.Fields {
@@ -206,7 +217,7 @@ func (s *Service) saveMapping(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		id := uuid.New()
-		_, e := tx.Exec(r.Context(), `INSERT INTO kickoff.mapping_revision(mapping_revision_id,profile_id,revision,intent,fields,reason) VALUES($1,$2,$3,$4,$5,$6)`, id, pid, rev, in.Intent, marsh(in.Fields), reason)
+		_, e := tx.Exec(r.Context(), `INSERT INTO kickoff.mapping_revision(mapping_revision_id,profile_id,revision,intent,fields,reason,source_region) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, pid, rev, in.Intent, marsh(in.Fields), reason, in.SourceRegion)
 		return id, e
 	})
 	if e != nil {

@@ -234,7 +234,7 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		if e = saveResolution(r.Context(), tx, v); e != nil {
 			return id, nil, e
 		}
-		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET content=$2,resolution=$3,decision_id=$4,revision=revision+1 WHERE candidate_id=$1`, id, marsh(v.Content), marsh(v.Resolution), decision); e != nil {
+		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET content=$2,resolution=$3,decision_id=$4,semantic_suggestion=NULL,revision=revision+1 WHERE candidate_id=$1`, id, marsh(v.Content), marsh(v.Resolution), decision); e != nil {
 			return id, nil, e
 		}
 		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now() WHERE import_id=$1`, importID); e != nil {
@@ -330,7 +330,7 @@ func (s *Service) resolveModelBatch(w http.ResponseWriter, r *http.Request) erro
 			if e = saveResolution(r.Context(), tx, v); e != nil {
 				return command, nil, e
 			}
-			if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET resolution=$2,decision_id=$3,revision=revision+1 WHERE candidate_id=$1`, v.ID, marsh(v.Resolution), decision); e != nil {
+			if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET resolution=$2,decision_id=$3,semantic_suggestion=NULL,revision=revision+1 WHERE candidate_id=$1`, v.ID, marsh(v.Resolution), decision); e != nil {
 				return command, nil, e
 			}
 			revision := int(v.Revision + 1)

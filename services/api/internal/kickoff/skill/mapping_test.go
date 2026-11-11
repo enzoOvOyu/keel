@@ -39,3 +39,20 @@ func TestDocumentMappingIsCandidateOnly(t *testing.T) {
 		t.Fatal("vendor task bypassed knowledge gate")
 	}
 }
+
+func TestCrossFileEvidenceScope(t *testing.T) {
+	imp, project, first, second, ref := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	in := Input{ImportID: imp, ProjectID: project, SourceID: first, AuthorizedSources: []uuid.UUID{second}, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"resolution_advice"}, Attributes: map[string]any{"message": map[string]any{"type": "string"}}, Evidence: []Evidence{{ID: ref, ImportID: imp, ProjectID: project, SourceID: second, Kind: "project_file", Text: "project alias", Locator: map[string]any{"row": 2}}}}
+	calls := 0
+	runner := Runner{Gateway: gatewayFunc(func(context.Context, Request) (Response, error) {
+		calls++
+		return Response{JSON: marshal(map[string]any{"candidates": []any{map[string]any{"entity_type": "resolution_advice", "attributes": map[string]any{"message": "Alias requires human confirmation"}, "field_evidence": []any{map[string]any{"field_path": "message", "source_kind": "project_file", "project_evidence_ref": ref}}, "warnings": []string{}, "unresolved_fields": []string{}}}, "warnings": []string{}})}, nil
+	})}
+	if _, err := runner.Run(context.Background(), in); err != nil {
+		t.Fatal(err)
+	}
+	in.AuthorizedSources = nil
+	if _, err := runner.Run(context.Background(), in); err == nil || calls != 1 {
+		t.Fatal("unapproved source sent to model")
+	}
+}

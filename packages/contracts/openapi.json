@@ -26889,6 +26889,59 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "semantic_suggestion": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "message",
+              "evidence_refs",
+              "skill_version"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "awaiting_review",
+                  "unavailable",
+                  "disabled"
+                ],
+                "x-enum-varnames": [
+                  "SemanticAwaitingReview",
+                  "SemanticUnavailable",
+                  "SemanticDisabled"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "recommended_choice_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "skill_version": {
+                "type": "string"
+              },
+              "provider_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "model_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
           "choices": {
             "type": "array",
             "items": {
@@ -27755,6 +27808,54 @@
           }
         ]
       },
+      "KickoffSourceRegion": {
+        "description": "Explicit source-local table interpretation, confirmed with its mapping. Coordinates are one-based; header rows never become asset records.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_document_id",
+          "sheet",
+          "header_start",
+          "header_end",
+          "data_start",
+          "data_end",
+          "column_start",
+          "column_end"
+        ],
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "header_start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "header_end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "data_start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "data_end": {
+            "type": "integer",
+            "maximum": 100001
+          },
+          "column_start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column_end": {
+            "type": "integer",
+            "maximum": 200
+          }
+        }
+      },
       "KickoffMappingField": {
         "type": "object",
         "additionalProperties": false,
@@ -27810,6 +27911,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "source_region": {
+            "$ref": "#/components/schemas/KickoffSourceRegion"
+          },
           "profile_id": {
             "type": "string",
             "format": "uuid"
@@ -27886,6 +27990,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "source_region": {
+            "$ref": "#/components/schemas/KickoffSourceRegion"
+          },
           "project_id": {
             "type": "string",
             "format": "uuid"
@@ -27917,6 +28024,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "source_region": {
+            "$ref": "#/components/schemas/KickoffSourceRegion"
+          },
           "expected_revision": {
             "type": "integer",
             "format": "int64",
@@ -45178,6 +45288,9 @@
           "skill_version"
         ],
         "properties": {
+          "source_region": {
+            "$ref": "#/components/schemas/KickoffSourceRegion"
+          },
           "intent": {
             "$ref": "#/components/schemas/KickoffIntent"
           },
