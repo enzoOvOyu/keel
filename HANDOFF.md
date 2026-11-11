@@ -674,3 +674,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 明确复用机柜/交换机/GPU型号Revision、额定配电、模板、typed TP、时态、GPU/MIG作用域与Realization。未知/0U/full-depth/半端记录等呈现需求不得放宽正式Placement、Connection、身份或字段权威。QoS/MTU等已有CmdbSourceBackedNetworkFact类别应复用，不误判为完全缺字段；详细结构/来源/投影缺口单独登记。
 - 此前未提交 topology.yaml、根OpenAPI引用和生成文件仅为未完成草稿，本轮不改、不提交、不视为冻结成果。后续继续开发以用户指令及本文v1.0为依据，不能直接把草稿当完成契约。
 - 本轮只核对文档中canonical schema名称、稳定需求编号、来源链接及diff whitespace；未查询项目数据，未报告虚构覆盖率，也未重新验证CMDB。后续先按GAP落实消费者及最小发布读取链，再集中验证Topology；之后才处理test.xlsx和Kickoff通用识别/差额补录。
+
+
+## 2026-11-11 — Topology 固定 Revision 查询基础（非五视图完整交付）
+
+- 按用户“按现在规划推进”实施 Topology 真实消费查询，未扩展 Kickoff 通用识别/补录页面，未改冻结 CMDB 模型、约束或迁移。
+- 新增五个 `/api/v1/topology` operation 与 CMDB 所有者内的只读实现：固定资产/绑定型号节点，非零连接矩阵，精确成员，物理邻接追踪，机柜型号/落位/U占用。复用现有权限/游标/Revision 成员；模型模板仅在分页后展开，避免全项目型号 JSON 先展开再分页。
+- 支持项目/部署范围、planned/observed事实读取、历史名称和provenance；可空Cable不造线缆。未知角色不猜，无法分类的矩阵连接有排除计数。逻辑追踪明确422，缺正式Release读取服务明确503。生成Go/TS/root bundle已更新，原健康检查枚举保持兼容。
+- **没有完成最小 Release 链**：只建立所有者回调校验边界（未装配）及可复用的固定Revision读取入口；正式发布/readiness/ReadPublished/ConsumerReceipt仍待实现。不得把此接口基础当作正式Planning可用。
+- **没有完成全部 Q1–Q5 或五视图真实接入**：Q1当前只有节点页、Q2没有独立轴窗口/无连接轴，完整层级/聚合、角色来源、供电依赖、画布Adapter及性能验收仍开放。前端仍为原明确标识Mock及独立RevisionEvidence。数据依据§12已按operation记录实现/限制，GAP01/02未关闭。
+- 定向集成验证只运行 `TestCMDBPendingAssignmentAndIdentityConstraints/(PinnedEngineering|RackPlacementLifecycle)`，随机隔离库迁移/清理；矩阵精确成员/反向追踪/历史不变/权限/过滤绑定/分页/52U型号与全柜U占用通过。Go命令入口和httpapi编译、前端TypeScript检查通过；OpenAPI lint零错误（引用原CMDB条件schema的14个warning未修改）。未运行全库一致性验证，也未宣称浏览器或大规模SLO通过。
+- 下一步：按数据依据完成最小正式Release读取与查询剩余投影，再贯通五工作区；P5只处理消费者实际缺数和经过登记的最小领域补充，不重做识别。

@@ -1,8 +1,10 @@
 package cmdb
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	c "keel/services/api/internal/cmdbclient"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,12 +19,18 @@ import (
 )
 
 type Service struct {
-	IAM      *iam.Service
-	Projects *project.Service
+	TopologyRelease func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) error
+	IAM             *iam.Service
+	Projects        *project.Service
 }
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /topology/subgraph":                                                     s.topologySubgraph,
+		"GET /topology/matrix":                                                       s.topologyMatrix,
+		"GET /topology/connections":                                                  s.topologyConnections,
+		"POST /topology/trace":                                                       s.topologyTrace,
+		"GET /topology/racks/{rack_id}/detail":                                       s.topologyRack,
 		"GET /cmdb/revisions/{revisionId}/engineering":                               s.revisionEngineering,
 		"POST /cmdb/assets/bulk-create":                                              s.planningBatch,
 		"POST /cmdb/assets/validate":                                                 s.planningBatch,

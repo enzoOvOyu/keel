@@ -1,12 +1,945 @@
 openapi: 3.1.0
 info:
-  title: Keel topology API
-  version: 0.1.0
-  description: 模块契约预留，业务接口尚未实现 / Reserved; no business endpoints in Phase 0.
+  title: Keel Topology API
+  version: 1.0.0
+  description: Read-side projections; CMDB remains canonical.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
-  - url: /api/v1
-security: []
-paths: {}
+- url: /api/v1
+security:
+- sessionCookie: []
+tags:
+- name: Topology
+  description: Pinned engineering views
+paths:
+  /topology/subgraph:
+    get:
+      operationId: topologyGetSubgraph
+      tags:
+      - Topology
+      summary: topologyGetSubgraph
+      description: Read-only projection of exact captured CMDB members. Requires topology.read
+        and current CMDB visibility. Explicit project/deployment scope. No latest
+        fallback. Cursor binds actor, tenant, filters, revision and limit. Current
+        authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Bounded pinned asset nodes
+        with placement and model evidence. Hierarchy clustering and bundle edges are
+        not yet provided by this response.
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cmdb_revision_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - project
+          - deployment
+      - name: deployment_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: release_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - planned
+          - observed
+          default: planned
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: root_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: asset_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: unplaced
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologySubgraph'
+        '400':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        '401':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        '403':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        '404':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        '409':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        '422':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        '500':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        '503':
+          description: Required published Release service is unavailable; no fallback
+            to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+  /topology/matrix:
+    get:
+      operationId: topologyGetMatrix
+      tags:
+      - Topology
+      summary: topologyGetMatrix
+      description: Read-only projection of exact captured CMDB members. Requires topology.read
+        and current CMDB visibility. Explicit project/deployment scope. No latest
+        fallback. Cursor binds actor, tenant, filters, revision and limit. Current
+        authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Bounded nonzero connection
+        cells with exact member selectors. Coverage reports excluded links. This version
+        does not enumerate disconnected axes or implement independent row/column windows.
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cmdb_revision_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - project
+          - deployment
+      - name: deployment_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: release_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - planned
+          - observed
+          default: planned
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: root_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: axes
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - server_switch
+          - leaf_spine
+          - rack_leaf
+          - port_pair
+          default: rack_leaf
+      responses:
+        '200':
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyMatrix'
+        '400':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        '401':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        '403':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        '404':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        '409':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        '422':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        '500':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        '503':
+          description: Required published Release service is unavailable; no fallback
+            to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+  /topology/connections:
+    get:
+      operationId: topologyGetConnections
+      tags:
+      - Topology
+      summary: topologyGetConnections
+      description: Read-only projection of exact captured CMDB members. Requires topology.read
+        and current CMDB visibility. Explicit project/deployment scope. No latest
+        fallback. Cursor binds actor, tenant, filters, revision and limit. Current
+        authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Exact captured connection members;
+        cable may be null. Endpoint termination-point IDs remain distinct from resolved
+        physical-port IDs.
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cmdb_revision_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - project
+          - deployment
+      - name: deployment_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: release_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - planned
+          - observed
+          default: planned
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: root_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: asset_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: port_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: member_query_ref
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - incomplete
+          default: all
+      responses:
+        '200':
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyConnections'
+        '400':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        '401':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        '403':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        '404':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        '409':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        '422':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        '500':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        '503':
+          description: Required published Release service is unavailable; no fallback
+            to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+  /topology/racks/{rack_id}/detail:
+    get:
+      operationId: topologyGetRackDetail
+      tags:
+      - Topology
+      summary: topologyGetRackDetail
+      description: Read-only projection of exact captured CMDB members. Requires topology.read
+        and current CMDB visibility. Explicit project/deployment scope. No latest
+        fallback. Cursor binds actor, tenant, filters, revision and limit. Current
+        authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Pinned rack model, bounded
+        placed devices and full-revision occupied-U union. Unknown geometry is not
+        defaulted. Power connection observations are unavailable; model ratings remain
+        in the model specification.
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cmdb_revision_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - project
+          - deployment
+      - name: deployment_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: release_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - planned
+          - observed
+          default: planned
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: rack_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyRack'
+        '400':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        '401':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        '403':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        '404':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        '409':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        '422':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        '500':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        '503':
+          description: Required published Release service is unavailable; no fallback
+            to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+  /topology/trace:
+    post:
+      operationId: topologyTrace
+      tags:
+      - Topology
+      summary: topologyTrace
+      description: 'Read-only projection of exact captured CMDB members. Requires
+        topology.read and current CMDB visibility. Explicit project/deployment scope.
+        No latest fallback. Cursor binds actor, tenant, filters, revision and limit.
+        Current authorization is checked on every request. Release is validated by
+        its owning module; absent Release means preparation only. Physical adjacency
+        only: terminal boundary or explicit candidate selection. No implicit switch
+        forwarding or patch-through. Logical tracing without forwarding evidence returns
+        UNSUPPORTED.'
+      parameters:
+      - name: project_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cmdb_revision_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope_type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - project
+          - deployment
+      - name: deployment_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: release_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fact_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - planned
+          - observed
+          default: planned
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyTrace'
+        '400':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        '401':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        '403':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        '404':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        '409':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        '422':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        '500':
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        '503':
+          description: Required published Release service is unavailable; no fallback
+            to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - from_port_id
+              - mode
+              properties:
+                from_port_id:
+                  type: string
+                  format: uuid
+                candidate_connection_id:
+                  type: string
+                  format: uuid
+                mode:
+                  type: string
+                  enum:
+                  - physical
+                  - logical
+                  default: physical
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: keel_session
+  schemas:
+    TopologyContext:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - project_id
+      - deployment_id
+      - valid_at
+      - known_at
+      - release_id
+      - delivery_state
+      - network_implementation
+      - installed
+      properties:
+        cmdb_revision:
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbRevisionRef
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        valid_at:
+          type: string
+          format: date-time
+        known_at:
+          type: string
+          format: date-time
+        release_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        delivery_state:
+          type: string
+          enum:
+          - preparation
+          - planning
+          x-enum-varnames:
+          - TopologyContextDeliveryStatePreparation
+          - TopologyContextDeliveryStatePlanning
+        network_implementation:
+          type: string
+          enum:
+          - unavailable
+          x-enum-varnames:
+          - TopologyContextNetworkImplementationUnavailable
+        installed:
+          type: string
+          enum:
+          - unavailable
+          x-enum-varnames:
+          - TopologyContextInstalledUnavailable
+    TopologyNode:
+      type: object
+      additionalProperties: false
+      required:
+      - asset
+      - placement
+      - model
+      - expected_gpu_count
+      properties:
+        asset:
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+        placement:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPlacement
+          - type: 'null'
+        model:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPinnedModelRevision
+          - type: 'null'
+        expected_gpu_count:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    TopologyConnectionMember:
+      type: object
+      additionalProperties: false
+      required:
+      - connection
+      - cable
+      - endpoint_a
+      - endpoint_b
+      - asset_a
+      - asset_b
+      - integrity
+      properties:
+        connection:
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbConnection
+        cable:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbCable
+          - type: 'null'
+        endpoint_a:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+          - type: 'null'
+        endpoint_b:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+          - type: 'null'
+        asset_a:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+          - type: 'null'
+        asset_b:
+          anyOf:
+          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+          - type: 'null'
+        integrity:
+          type: string
+          enum:
+          - complete
+          - incomplete
+          x-enum-varnames:
+          - TopologyConnectionMemberIntegrityComplete
+          - TopologyConnectionMemberIntegrityIncomplete
+    TopologyCoverage:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - included
+      - excluded
+      - partial
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        included:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        partial:
+          type: boolean
+    TopologySubgraph:
+      type: object
+      additionalProperties: false
+      required:
+      - context
+      - coverage
+      - has_more
+      - next_cursor
+      - nodes
+      properties:
+        context:
+          $ref: '#/components/schemas/TopologyContext'
+        coverage:
+          $ref: '#/components/schemas/TopologyCoverage'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopologyNode'
+    TopologyConnections:
+      type: object
+      additionalProperties: false
+      required:
+      - context
+      - coverage
+      - has_more
+      - next_cursor
+      - items
+      properties:
+        context:
+          $ref: '#/components/schemas/TopologyContext'
+        coverage:
+          $ref: '#/components/schemas/TopologyCoverage'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopologyConnectionMember'
+    TopologyMatrixCell:
+      type: object
+      additionalProperties: false
+      required:
+      - row_id
+      - row_label
+      - column_id
+      - column_label
+      - fact_state
+      - media_type
+      - connection_count
+      - member_query_ref
+      properties:
+        row_id:
+          type: string
+          format: uuid
+        row_label:
+          type: string
+        column_id:
+          type: string
+          format: uuid
+        column_label:
+          type: string
+        fact_state:
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbFactState
+        media_type:
+          type: string
+        connection_count:
+          type: integer
+          minimum: 1
+        member_query_ref:
+          type: string
+    TopologyMatrix:
+      type: object
+      additionalProperties: false
+      required:
+      - context
+      - coverage
+      - has_more
+      - next_cursor
+      - cells
+      properties:
+        context:
+          $ref: '#/components/schemas/TopologyContext'
+        coverage:
+          $ref: '#/components/schemas/TopologyCoverage'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopologyMatrixCell'
+    TopologyTrace:
+      type: object
+      additionalProperties: false
+      required:
+      - context
+      - coverage
+      - has_more
+      - next_cursor
+      - items
+      - reason
+      properties:
+        context:
+          $ref: '#/components/schemas/TopologyContext'
+        coverage:
+          $ref: '#/components/schemas/TopologyCoverage'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopologyConnectionMember'
+        reason:
+          type: string
+          enum:
+          - endpoint_boundary
+          - missing_endpoint
+          - select_connection
+          - no_record
+          - unsupported
+          x-enum-varnames:
+          - TopologyTraceReasonEndpointBoundary
+          - TopologyTraceReasonMissingEndpoint
+          - TopologyTraceReasonSelectConnection
+          - TopologyTraceReasonNoRecord
+          - TopologyTraceReasonUnsupported
+    TopologyRack:
+      type: object
+      additionalProperties: false
+      required:
+      - context
+      - coverage
+      - has_more
+      - next_cursor
+      - rack
+      - devices
+      - occupied_u
+      - power_connection_state
+      properties:
+        context:
+          $ref: '#/components/schemas/TopologyContext'
+        coverage:
+          $ref: '#/components/schemas/TopologyCoverage'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        rack:
+          $ref: '#/components/schemas/TopologyNode'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopologyNode'
+        occupied_u:
+          type:
+          - number
+          - 'null'
+        power_connection_state:
+          type: string
+          enum:
+          - unavailable
+          x-enum-varnames:
+          - TopologyRackPowerConnectionStateUnavailable

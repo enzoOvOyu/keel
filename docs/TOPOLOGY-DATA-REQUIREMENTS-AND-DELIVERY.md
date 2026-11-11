@@ -348,7 +348,21 @@
 
 已交付的是**可用于后续开发的数据需求基准**，不是“完整消费API已实现”。五视图视觉样例、准备Revision读取与此前测试记录见附录；正式投影、交付链、实际来源覆盖仍按GAP台账推进。
 
-上一轮未完成查询草稿已暂存于工作区但未冻结，本轮不生成、不提交其代码。不得把附录历史语句“topology.yaml为空”当当前文件状态；当前准确状态是：**存在未提交草稿，尚未完成正式契约收口与后端实现**。
+2026-11-11 后续实施进展：`contracts/openapi/topology.yaml` 已定义五个只读 operation，Go handler 位于 `services/api/internal/cmdb/topology_query.go`，通过 CMDB 所有者读取其固定成员。已生成根 OpenAPI/TypeScript/Go 类型。**这是一版可调用的准备查询基础，不是本文 Q1–Q5 全部要求已完成，也不将 GAP01/02 关闭。**
+
+| operation | 当前真实实现 | 仍未完成/边界 |
+| --- | --- | --- |
+| `topologyGetSubgraph` | 固定资产版本、所选事实层落位、绑定型号 Revision/规格/模板、预期 GPU 数；有界分页、搜索/类型/未落位筛选 | 层级、跨组束边、工程归属与完整网络角色投影未完成；不能将资产节点页宣称完整子图 |
+| `topologyGetMatrix` | server_switch/leaf_spine/rack_leaf/port_pair 非零单元格，A/B 方向归一、介质分组、精确成员 selector、排除计数 | 独立行列窗口和无连接轴未完成；角色未登记的连接计入排除，不推断 leaf/spine |
+| `topologyGetConnections` | 固定端接及原始 TP/解析物理端口、两端资产、可空 Cable、原始 provenance、成员/设备/端口筛选与游标 | 来源 locator 解析及上游未捕获对象不补造；半端待审核记录仍待独立来源 |
+| `topologyTrace` | 从任一端物理端口读取捕获的连接，候选选择、端点边界、缺端/无记录状态；逻辑模式明确 UNSUPPORTED | 没有 patch-through/转发表依据时不延伸路径 |
+| `topologyGetRack` | 固定机柜型号及规格、设备分页、整个 Revision 落位 U 区间并集；未知几何不默认52U | 预期供电型号依赖展开、实际供电关系和完整五工作区 Adapter 未完成 |
+
+- 版本/权限：每次检查 CMDB 当前可见性与 `topology.read`，拒绝 scope 不匹配；游标绑定主体/租户/版本/过滤条件/limit。无 Release 为 `preparation`；请求 Release 而发布读取服务未装配时明确 503，不回退 latest，也不返回 Planning 成功。
+- **GAP02仍开放**：仅建立 Release 所有者校验接入边界，尚未实现 Kickoff 正式发布/读取和真实 ConsumerReceipt。不得把回调接口当作最小发布链已完成。该链仍是下一步与查询收口同步前置的工作，不延期到所有补录页面完成后。
+- 定向验收：隔离 PostgreSQL 库验证矩阵→成员→反向物理追踪、历史端口名称稳定、跨租户拒绝、成员/分页范围不匹配、缺 Release 服务拒绝、52U型号读取、全柜占用和一项设备分页。测试库执行结束已删除；没有扫描或修改用户项目数据。
+- 尚未验收：生产规模 SLO、完整真实五视图/浏览器、正式 Release。前端当前仍保持明确标识的 Mock 画布和原有准备事实读取，不把本次后端进展冒充页面接入完成。下一步先完成发布读取和所需聚合/轴语义，再接已有专业画布；项目缺数进入 P5 清单。
+- 无 CMDB canonical/schema/migration 改动；只增加消费投影契约与实现。新增测试仅覆盖本次读取路径，不重验 GPU 整体模型。
 
 ## 附录：此前展示实施记录（历史，不替代本文v1.0基准）
 

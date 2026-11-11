@@ -453,8 +453,35 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		endpoint := map[string]any{"name": "Original port", "port_kind": "ethernet", "supported_speed_bps": []int64{100000000000}, "fact_state": "planned", "valid_from": time.Now().UTC(), "evidence_ref": "plan:port"}
 		root := call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
 		port := call(owner, "POST", "/cmdb/assets/"+host+"/ports", endpoint, "pinned-port", root["revision"], 201)["data"].(map[string]any)["ci_id"].(string)
+		root = call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
+		endpoint["name"] = "Peer port"
+		peerPort := call(owner, "POST", "/cmdb/assets/"+host+"/ports", endpoint, "pinned-peer-port", root["revision"], 201)["data"].(map[string]any)["ci_id"].(string)
+		connection := call(owner, "POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": port, "z_termination_point_ci_id": peerPort, "fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "plan:topology"}, "pinned-connection", 0, 201)["data"].(map[string]any)["connection_id"].(string)
 		manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{host}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"engineering-test"}}, "engineering-capture", 0, 201)["data"].(map[string]any)
 		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		query := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid
+		graph := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
+		if len(graph["nodes"].([]any)) != 1 {
+			t.Fatal("missing pinned graph node", graph)
+		}
+		matrix := call(owner, "GET", "/topology/matrix"+query+"&axes=port_pair", nil, "", 0, 200)
+		cells := matrix["cells"].([]any)
+		if len(cells) != 1 || cells[0].(map[string]any)["connection_count"] != float64(1) {
+			t.Fatal("incorrect matrix aggregation", matrix)
+		}
+		memberPath := "/topology/connections" + query + "&member_query_ref=" + url.QueryEscape(cells[0].(map[string]any)["member_query_ref"].(string))
+		members := call(owner, "GET", memberPath, nil, "", 0, 200)
+		if members["items"].([]any)[0].(map[string]any)["connection"].(map[string]any)["connection_id"] != connection {
+			t.Fatal("matrix member identity changed", members)
+		}
+		call(owner, "GET", memberPath+"&fact_state=observed", nil, "", 0, 409)
+		trace := call(owner, "POST", "/topology/trace"+query, map[string]any{"from_port_id": peerPort, "mode": "physical"}, "", 0, 200)
+		if trace["reason"] != "endpoint_boundary" || len(trace["items"].([]any)) != 1 {
+			t.Fatal("physical trace did not resolve reverse endpoint", trace)
+		}
+		call(owner, "POST", "/topology/trace"+query, map[string]any{"from_port_id": port, "mode": "logical"}, "", 0, 422)
+		call(foreign, "GET", "/topology/subgraph"+query, nil, "", 0, 404)
+		call(owner, "GET", "/topology/subgraph"+query+"&release_id="+uuid.NewString(), nil, "", 0, 503)
 		for section := range revisionEngineeringQueries {
 			call(owner, "GET", "/cmdb/revisions/"+rid+"/engineering?section="+section, nil, "", 0, 200)
 		}
@@ -466,6 +493,9 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(owner, "PUT", "/cmdb/assets/"+host+"/ports/"+port, endpoint, "pinned-port-change", root["revision"], 200)
 		if after := call(owner, "GET", portPath, nil, "", 0, 200); !reflect.DeepEqual(portsBefore, after) {
 			t.Fatal("later port period changed captured facts", after)
+		}
+		if after := call(owner, "GET", memberPath, nil, "", 0, 200); !reflect.DeepEqual(members, after) {
+			t.Fatal("later port change leaked into topology", after)
 		}
 		path := "/cmdb/revisions/" + rid + "/engineering?section=components&limit=1"
 		first := call(owner, "GET", path, nil, "", 0, 200)
@@ -1120,6 +1150,30 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				at := time.Now().UTC().Truncate(time.Microsecond)
 				placement := map[string]any{"rack_ci_id": aid, "asset_ci_id": device, "u_start": 1, "u_height": 2, "mounting_face": "front", "fact_state": "planned", "valid_from": at, "evidence_ref": "fixture:rack-plan"}
 				first := call(owner, "POST", "/cmdb/placements", placement, "placement-first", 0, 201)["data"].(map[string]any)
+				for _, assetID := range []string{aid, device} {
+					call(owner, "POST", "/cmdb/ci/"+assetID+"/project-assignments", map[string]any{"project_id": pr, "valid_from": at}, "topology-rack-assign-"+assetID, 0, 201)
+				}
+				manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{aid, device}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"rack-topology-test"}}, "topology-rack-capture", 0, 201)["data"].(map[string]any)
+				rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+				graphPath := "/topology/subgraph?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid + "&limit=1"
+				firstPage := call(owner, "GET", graphPath, nil, "", 0, 200)
+				if firstPage["has_more"] != true || firstPage["coverage"].(map[string]any)["total"] != float64(2) {
+					t.Fatal("bounded node page lost total", firstPage)
+				}
+				cursor := url.QueryEscape(firstPage["next_cursor"].(string))
+				secondPage := call(owner, "GET", graphPath+"&cursor="+cursor, nil, "", 0, 200)
+				if secondPage["has_more"] != false || reflect.DeepEqual(firstPage["nodes"], secondPage["nodes"]) {
+					t.Fatal("node page repeated", secondPage)
+				}
+				call(owner, "GET", graphPath+"&cursor="+cursor+"&q=changed", nil, "", 0, 409)
+				rackView := call(owner, "GET", "/topology/racks/"+aid+"/detail?project_id="+pr.String()+"&scope_type=project&cmdb_revision_id="+rid+"&limit=1", nil, "", 0, 200)
+				if rackView["occupied_u"] != float64(2) || len(rackView["devices"].([]any)) != 1 || rackView["has_more"] != false {
+					t.Fatal("rack page or occupancy incorrect", rackView)
+				}
+				model := rackView["rack"].(map[string]any)["model"].(map[string]any)
+				if model["specification"].(map[string]any)["infrastructure"].(map[string]any)["rack_height_u"] != float64(52) {
+					t.Fatal("pinned rack geometry missing", model)
+				}
 				pid := first["placement_id"].(string)
 				known := first["recorded_from"].(string)
 				if first["dimension_evaluation"] != "not_evaluable" {

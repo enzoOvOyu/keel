@@ -10,6 +10,8 @@ servers:
   - url: /api/v1
 security: []
 tags:
+  - name: Topology
+    description: Pinned engineering views
   - name: kickoff
     description: 工程开局 / Engineering preparation
   - name: platform
@@ -37,6 +39,16 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /topology/subgraph:
+    $ref: ./topology.yaml#/paths/~1topology~1subgraph
+  /topology/matrix:
+    $ref: ./topology.yaml#/paths/~1topology~1matrix
+  /topology/connections:
+    $ref: ./topology.yaml#/paths/~1topology~1connections
+  /topology/racks/{rack_id}/detail:
+    $ref: ./topology.yaml#/paths/~1topology~1racks~1{rack_id}~1detail
+  /topology/trace:
+    $ref: ./topology.yaml#/paths/~1topology~1trace
   /kickoff/scenarios/{scenarioKey}/preparation:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation
   /admin/ai/knowledge-sources/{source_id}/chunks:

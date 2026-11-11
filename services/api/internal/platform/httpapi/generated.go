@@ -4771,6 +4771,114 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for TopologyConnectionMemberIntegrity.
+const (
+	TopologyConnectionMemberIntegrityComplete   TopologyConnectionMemberIntegrity = "complete"
+	TopologyConnectionMemberIntegrityIncomplete TopologyConnectionMemberIntegrity = "incomplete"
+)
+
+// Valid indicates whether the value is a known member of the TopologyConnectionMemberIntegrity enum.
+func (e TopologyConnectionMemberIntegrity) Valid() bool {
+	switch e {
+	case TopologyConnectionMemberIntegrityComplete:
+		return true
+	case TopologyConnectionMemberIntegrityIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyContextDeliveryState.
+const (
+	TopologyContextDeliveryStatePlanning    TopologyContextDeliveryState = "planning"
+	TopologyContextDeliveryStatePreparation TopologyContextDeliveryState = "preparation"
+)
+
+// Valid indicates whether the value is a known member of the TopologyContextDeliveryState enum.
+func (e TopologyContextDeliveryState) Valid() bool {
+	switch e {
+	case TopologyContextDeliveryStatePlanning:
+		return true
+	case TopologyContextDeliveryStatePreparation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyContextInstalled.
+const (
+	TopologyContextInstalledUnavailable TopologyContextInstalled = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the TopologyContextInstalled enum.
+func (e TopologyContextInstalled) Valid() bool {
+	switch e {
+	case TopologyContextInstalledUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyContextNetworkImplementation.
+const (
+	TopologyContextNetworkImplementationUnavailable TopologyContextNetworkImplementation = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the TopologyContextNetworkImplementation enum.
+func (e TopologyContextNetworkImplementation) Valid() bool {
+	switch e {
+	case TopologyContextNetworkImplementationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRackPowerConnectionState.
+const (
+	TopologyRackPowerConnectionStateUnavailable TopologyRackPowerConnectionState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRackPowerConnectionState enum.
+func (e TopologyRackPowerConnectionState) Valid() bool {
+	switch e {
+	case TopologyRackPowerConnectionStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceReason.
+const (
+	TopologyTraceReasonEndpointBoundary TopologyTraceReason = "endpoint_boundary"
+	TopologyTraceReasonMissingEndpoint  TopologyTraceReason = "missing_endpoint"
+	TopologyTraceReasonNoRecord         TopologyTraceReason = "no_record"
+	TopologyTraceReasonSelectConnection TopologyTraceReason = "select_connection"
+	TopologyTraceReasonUnsupported      TopologyTraceReason = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceReason enum.
+func (e TopologyTraceReason) Valid() bool {
+	switch e {
+	case TopologyTraceReasonEndpointBoundary:
+		return true
+	case TopologyTraceReasonMissingEndpoint:
+		return true
+	case TopologyTraceReasonNoRecord:
+		return true
+	case TopologyTraceReasonSelectConnection:
+		return true
+	case TopologyTraceReasonUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConsumerReceiptConsumerModule.
 const (
 	ConsumerReceiptConsumerModuleFabric    ConsumerReceiptConsumerModule = "fabric"
@@ -5457,16 +5565,16 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 
 // Defines values for ListProjectsParamsMembership.
 const (
-	All   ListProjectsParamsMembership = "all"
-	Owner ListProjectsParamsMembership = "owner"
+	ListProjectsParamsMembershipAll   ListProjectsParamsMembership = "all"
+	ListProjectsParamsMembershipOwner ListProjectsParamsMembership = "owner"
 )
 
 // Valid indicates whether the value is a known member of the ListProjectsParamsMembership enum.
 func (e ListProjectsParamsMembership) Valid() bool {
 	switch e {
-	case All:
+	case ListProjectsParamsMembershipAll:
 		return true
-	case Owner:
+	case ListProjectsParamsMembershipOwner:
 		return true
 	default:
 		return false
@@ -5485,6 +5593,246 @@ func (e ListProjectsParamsSort) Valid() bool {
 	case NameAsc:
 		return true
 	case UpdatedDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetConnectionsParamsScopeType.
+const (
+	TopologyGetConnectionsParamsScopeTypeDeployment TopologyGetConnectionsParamsScopeType = "deployment"
+	TopologyGetConnectionsParamsScopeTypeProject    TopologyGetConnectionsParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsScopeType enum.
+func (e TopologyGetConnectionsParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsScopeTypeDeployment:
+		return true
+	case TopologyGetConnectionsParamsScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetConnectionsParamsFactState.
+const (
+	TopologyGetConnectionsParamsFactStateObserved TopologyGetConnectionsParamsFactState = "observed"
+	TopologyGetConnectionsParamsFactStatePlanned  TopologyGetConnectionsParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsFactState enum.
+func (e TopologyGetConnectionsParamsFactState) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsFactStateObserved:
+		return true
+	case TopologyGetConnectionsParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetConnectionsParamsStatus.
+const (
+	TopologyGetConnectionsParamsStatusAll        TopologyGetConnectionsParamsStatus = "all"
+	TopologyGetConnectionsParamsStatusIncomplete TopologyGetConnectionsParamsStatus = "incomplete"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsStatus enum.
+func (e TopologyGetConnectionsParamsStatus) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsStatusAll:
+		return true
+	case TopologyGetConnectionsParamsStatusIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetMatrixParamsScopeType.
+const (
+	TopologyGetMatrixParamsScopeTypeDeployment TopologyGetMatrixParamsScopeType = "deployment"
+	TopologyGetMatrixParamsScopeTypeProject    TopologyGetMatrixParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsScopeType enum.
+func (e TopologyGetMatrixParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyGetMatrixParamsScopeTypeDeployment:
+		return true
+	case TopologyGetMatrixParamsScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetMatrixParamsFactState.
+const (
+	TopologyGetMatrixParamsFactStateObserved TopologyGetMatrixParamsFactState = "observed"
+	TopologyGetMatrixParamsFactStatePlanned  TopologyGetMatrixParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsFactState enum.
+func (e TopologyGetMatrixParamsFactState) Valid() bool {
+	switch e {
+	case TopologyGetMatrixParamsFactStateObserved:
+		return true
+	case TopologyGetMatrixParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetMatrixParamsAxes.
+const (
+	LeafSpine    TopologyGetMatrixParamsAxes = "leaf_spine"
+	PortPair     TopologyGetMatrixParamsAxes = "port_pair"
+	RackLeaf     TopologyGetMatrixParamsAxes = "rack_leaf"
+	ServerSwitch TopologyGetMatrixParamsAxes = "server_switch"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsAxes enum.
+func (e TopologyGetMatrixParamsAxes) Valid() bool {
+	switch e {
+	case LeafSpine:
+		return true
+	case PortPair:
+		return true
+	case RackLeaf:
+		return true
+	case ServerSwitch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetRackDetailParamsScopeType.
+const (
+	TopologyGetRackDetailParamsScopeTypeDeployment TopologyGetRackDetailParamsScopeType = "deployment"
+	TopologyGetRackDetailParamsScopeTypeProject    TopologyGetRackDetailParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetRackDetailParamsScopeType enum.
+func (e TopologyGetRackDetailParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyGetRackDetailParamsScopeTypeDeployment:
+		return true
+	case TopologyGetRackDetailParamsScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetRackDetailParamsFactState.
+const (
+	TopologyGetRackDetailParamsFactStateObserved TopologyGetRackDetailParamsFactState = "observed"
+	TopologyGetRackDetailParamsFactStatePlanned  TopologyGetRackDetailParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetRackDetailParamsFactState enum.
+func (e TopologyGetRackDetailParamsFactState) Valid() bool {
+	switch e {
+	case TopologyGetRackDetailParamsFactStateObserved:
+		return true
+	case TopologyGetRackDetailParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetSubgraphParamsScopeType.
+const (
+	TopologyGetSubgraphParamsScopeTypeDeployment TopologyGetSubgraphParamsScopeType = "deployment"
+	TopologyGetSubgraphParamsScopeTypeProject    TopologyGetSubgraphParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsScopeType enum.
+func (e TopologyGetSubgraphParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyGetSubgraphParamsScopeTypeDeployment:
+		return true
+	case TopologyGetSubgraphParamsScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetSubgraphParamsFactState.
+const (
+	TopologyGetSubgraphParamsFactStateObserved TopologyGetSubgraphParamsFactState = "observed"
+	TopologyGetSubgraphParamsFactStatePlanned  TopologyGetSubgraphParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsFactState enum.
+func (e TopologyGetSubgraphParamsFactState) Valid() bool {
+	switch e {
+	case TopologyGetSubgraphParamsFactStateObserved:
+		return true
+	case TopologyGetSubgraphParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceParamsScopeType.
+const (
+	TopologyTraceParamsScopeTypeDeployment TopologyTraceParamsScopeType = "deployment"
+	TopologyTraceParamsScopeTypeProject    TopologyTraceParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceParamsScopeType enum.
+func (e TopologyTraceParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyTraceParamsScopeTypeDeployment:
+		return true
+	case TopologyTraceParamsScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceParamsFactState.
+const (
+	TopologyTraceParamsFactStateObserved TopologyTraceParamsFactState = "observed"
+	TopologyTraceParamsFactStatePlanned  TopologyTraceParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceParamsFactState enum.
+func (e TopologyTraceParamsFactState) Valid() bool {
+	switch e {
+	case TopologyTraceParamsFactStateObserved:
+		return true
+	case TopologyTraceParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceJSONBodyMode.
+const (
+	Logical  TopologyTraceJSONBodyMode = "logical"
+	Physical TopologyTraceJSONBodyMode = "physical"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceJSONBodyMode enum.
+func (e TopologyTraceJSONBodyMode) Valid() bool {
+	switch e {
+	case Logical:
+		return true
+	case Physical:
 		return true
 	default:
 		return false
@@ -10354,6 +10702,125 @@ type TenantWrite struct {
 	Name        string             `json:"name"`
 }
 
+// TopologyConnectionMember defines model for TopologyConnectionMember.
+type TopologyConnectionMember struct {
+	AssetA     *CmdbAsset                        `json:"asset_a"`
+	AssetB     *CmdbAsset                        `json:"asset_b"`
+	Cable      *CmdbCable                        `json:"cable"`
+	Connection CmdbConnection                    `json:"connection"`
+	EndpointA  *CmdbPort                         `json:"endpoint_a"`
+	EndpointB  *CmdbPort                         `json:"endpoint_b"`
+	Integrity  TopologyConnectionMemberIntegrity `json:"integrity"`
+}
+
+// TopologyConnectionMemberIntegrity defines model for TopologyConnectionMember.Integrity.
+type TopologyConnectionMemberIntegrity string
+
+// TopologyConnections defines model for TopologyConnections.
+type TopologyConnections struct {
+	Context    TopologyContext            `json:"context"`
+	Coverage   TopologyCoverage           `json:"coverage"`
+	HasMore    bool                       `json:"has_more"`
+	Items      []TopologyConnectionMember `json:"items"`
+	NextCursor *string                    `json:"next_cursor"`
+}
+
+// TopologyContext defines model for TopologyContext.
+type TopologyContext struct {
+	CmdbRevision          CmdbRevisionRef                      `json:"cmdb_revision"`
+	DeliveryState         TopologyContextDeliveryState         `json:"delivery_state"`
+	DeploymentId          *openapi_types.UUID                  `json:"deployment_id"`
+	Installed             TopologyContextInstalled             `json:"installed"`
+	KnownAt               time.Time                            `json:"known_at"`
+	NetworkImplementation TopologyContextNetworkImplementation `json:"network_implementation"`
+	ProjectId             openapi_types.UUID                   `json:"project_id"`
+	ReleaseId             *openapi_types.UUID                  `json:"release_id"`
+	ValidAt               time.Time                            `json:"valid_at"`
+}
+
+// TopologyContextDeliveryState defines model for TopologyContext.DeliveryState.
+type TopologyContextDeliveryState string
+
+// TopologyContextInstalled defines model for TopologyContext.Installed.
+type TopologyContextInstalled string
+
+// TopologyContextNetworkImplementation defines model for TopologyContext.NetworkImplementation.
+type TopologyContextNetworkImplementation string
+
+// TopologyCoverage defines model for TopologyCoverage.
+type TopologyCoverage struct {
+	Excluded int  `json:"excluded"`
+	Included int  `json:"included"`
+	Partial  bool `json:"partial"`
+	Total    int  `json:"total"`
+}
+
+// TopologyMatrix defines model for TopologyMatrix.
+type TopologyMatrix struct {
+	Cells      []TopologyMatrixCell `json:"cells"`
+	Context    TopologyContext      `json:"context"`
+	Coverage   TopologyCoverage     `json:"coverage"`
+	HasMore    bool                 `json:"has_more"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// TopologyMatrixCell defines model for TopologyMatrixCell.
+type TopologyMatrixCell struct {
+	ColumnId        openapi_types.UUID `json:"column_id"`
+	ColumnLabel     string             `json:"column_label"`
+	ConnectionCount int                `json:"connection_count"`
+	FactState       CmdbFactState      `json:"fact_state"`
+	MediaType       string             `json:"media_type"`
+	MemberQueryRef  string             `json:"member_query_ref"`
+	RowId           openapi_types.UUID `json:"row_id"`
+	RowLabel        string             `json:"row_label"`
+}
+
+// TopologyNode defines model for TopologyNode.
+type TopologyNode struct {
+	Asset            CmdbAsset                `json:"asset"`
+	ExpectedGpuCount *int                     `json:"expected_gpu_count"`
+	Model            *CmdbPinnedModelRevision `json:"model"`
+	Placement        *CmdbPlacement           `json:"placement"`
+}
+
+// TopologyRack defines model for TopologyRack.
+type TopologyRack struct {
+	Context              TopologyContext                  `json:"context"`
+	Coverage             TopologyCoverage                 `json:"coverage"`
+	Devices              []TopologyNode                   `json:"devices"`
+	HasMore              bool                             `json:"has_more"`
+	NextCursor           *string                          `json:"next_cursor"`
+	OccupiedU            *float32                         `json:"occupied_u"`
+	PowerConnectionState TopologyRackPowerConnectionState `json:"power_connection_state"`
+	Rack                 TopologyNode                     `json:"rack"`
+}
+
+// TopologyRackPowerConnectionState defines model for TopologyRack.PowerConnectionState.
+type TopologyRackPowerConnectionState string
+
+// TopologySubgraph defines model for TopologySubgraph.
+type TopologySubgraph struct {
+	Context    TopologyContext  `json:"context"`
+	Coverage   TopologyCoverage `json:"coverage"`
+	HasMore    bool             `json:"has_more"`
+	NextCursor *string          `json:"next_cursor"`
+	Nodes      []TopologyNode   `json:"nodes"`
+}
+
+// TopologyTrace defines model for TopologyTrace.
+type TopologyTrace struct {
+	Context    TopologyContext            `json:"context"`
+	Coverage   TopologyCoverage           `json:"coverage"`
+	HasMore    bool                       `json:"has_more"`
+	Items      []TopologyConnectionMember `json:"items"`
+	NextCursor *string                    `json:"next_cursor"`
+	Reason     TopologyTraceReason        `json:"reason"`
+}
+
+// TopologyTraceReason defines model for TopologyTrace.Reason.
+type TopologyTraceReason string
+
 // User defines model for User.
 type User struct {
 	CreatedAt          time.Time          `json:"created_at"`
@@ -12524,6 +12991,126 @@ type RevokeTenantRoleParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// TopologyGetConnectionsParams defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParams struct {
+	ProjectId      openapi_types.UUID                     `form:"project_id" json:"project_id"`
+	CmdbRevisionId openapi_types.UUID                     `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType      TopologyGetConnectionsParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId   *openapi_types.UUID                    `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID                    `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState      *TopologyGetConnectionsParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Cursor         *string                                `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                                   `form:"limit,omitempty" json:"limit,omitempty"`
+	RootId         *openapi_types.UUID                    `form:"root_id,omitempty" json:"root_id,omitempty"`
+	Q              *string                                `form:"q,omitempty" json:"q,omitempty"`
+	AssetId        *openapi_types.UUID                    `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+	PortId         *openapi_types.UUID                    `form:"port_id,omitempty" json:"port_id,omitempty"`
+	MemberQueryRef *string                                `form:"member_query_ref,omitempty" json:"member_query_ref,omitempty"`
+	Status         *TopologyGetConnectionsParamsStatus    `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// TopologyGetConnectionsParamsScopeType defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsScopeType string
+
+// TopologyGetConnectionsParamsFactState defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsFactState string
+
+// TopologyGetConnectionsParamsStatus defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsStatus string
+
+// TopologyGetMatrixParams defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParams struct {
+	ProjectId      openapi_types.UUID                `form:"project_id" json:"project_id"`
+	CmdbRevisionId openapi_types.UUID                `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType      TopologyGetMatrixParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId   *openapi_types.UUID               `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID               `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState      *TopologyGetMatrixParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Cursor         *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                              `form:"limit,omitempty" json:"limit,omitempty"`
+	RootId         *openapi_types.UUID               `form:"root_id,omitempty" json:"root_id,omitempty"`
+	Q              *string                           `form:"q,omitempty" json:"q,omitempty"`
+	Axes           *TopologyGetMatrixParamsAxes      `form:"axes,omitempty" json:"axes,omitempty"`
+}
+
+// TopologyGetMatrixParamsScopeType defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsScopeType string
+
+// TopologyGetMatrixParamsFactState defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsFactState string
+
+// TopologyGetMatrixParamsAxes defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsAxes string
+
+// TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParams struct {
+	ProjectId      openapi_types.UUID                    `form:"project_id" json:"project_id"`
+	CmdbRevisionId openapi_types.UUID                    `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType      TopologyGetRackDetailParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId   *openapi_types.UUID                   `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID                   `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState      *TopologyGetRackDetailParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Cursor         *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// TopologyGetRackDetailParamsScopeType defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParamsScopeType string
+
+// TopologyGetRackDetailParamsFactState defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParamsFactState string
+
+// TopologyGetSubgraphParams defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParams struct {
+	ProjectId      openapi_types.UUID                  `form:"project_id" json:"project_id"`
+	CmdbRevisionId openapi_types.UUID                  `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType      TopologyGetSubgraphParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId   *openapi_types.UUID                 `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID                 `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState      *TopologyGetSubgraphParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Cursor         *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                                `form:"limit,omitempty" json:"limit,omitempty"`
+	RootId         *openapi_types.UUID                 `form:"root_id,omitempty" json:"root_id,omitempty"`
+	Q              *string                             `form:"q,omitempty" json:"q,omitempty"`
+	AssetType      *string                             `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	Unplaced       *bool                               `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+}
+
+// TopologyGetSubgraphParamsScopeType defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsScopeType string
+
+// TopologyGetSubgraphParamsFactState defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsFactState string
+
+// TopologyTraceJSONBody defines parameters for TopologyTrace.
+type TopologyTraceJSONBody struct {
+	CandidateConnectionId *openapi_types.UUID       `json:"candidate_connection_id,omitempty"`
+	FromPortId            openapi_types.UUID        `json:"from_port_id"`
+	Mode                  TopologyTraceJSONBodyMode `json:"mode"`
+}
+
+// TopologyTraceParams defines parameters for TopologyTrace.
+type TopologyTraceParams struct {
+	ProjectId      openapi_types.UUID            `form:"project_id" json:"project_id"`
+	CmdbRevisionId openapi_types.UUID            `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType      TopologyTraceParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId   *openapi_types.UUID           `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID           `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState      *TopologyTraceParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	Cursor         *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                          `form:"limit,omitempty" json:"limit,omitempty"`
+	XCSRFToken     string                        `json:"X-CSRF-Token"`
+}
+
+// TopologyTraceParamsScopeType defines parameters for TopologyTrace.
+type TopologyTraceParamsScopeType string
+
+// TopologyTraceParamsFactState defines parameters for TopologyTrace.
+type TopologyTraceParamsFactState string
+
+// TopologyTraceJSONBodyMode defines parameters for TopologyTrace.
+type TopologyTraceJSONBodyMode string
+
 // KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
 type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
 
@@ -12847,6 +13434,9 @@ type UpdateTenantRoleJSONRequestBody = RoleWrite
 
 // GrantTenantRoleJSONRequestBody defines body for GrantTenantRole for application/json ContentType.
 type GrantTenantRoleJSONRequestBody = BindingWrite
+
+// TopologyTraceJSONRequestBody defines body for TopologyTrace for application/json ContentType.
+type TopologyTraceJSONRequestBody TopologyTraceJSONBody
 
 // AsCmdbFabricDevicesPage returns the union data inside the CmdbFabricInputResponse as a CmdbFabricDevicesPage
 func (t CmdbFabricInputResponse) AsCmdbFabricDevicesPage() (CmdbFabricDevicesPage, error) {
@@ -15775,6 +16365,21 @@ type ServerInterface interface {
 	// RevokeTenantRole revokeTenantRole / 身份管理
 	// (DELETE /tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id})
 	RevokeTenantRole(w http.ResponseWriter, r *http.Request, tenantId openapi_types.UUID, roleId openapi_types.UUID, bindingId openapi_types.UUID, params RevokeTenantRoleParams)
+	// TopologyGetConnections topologyGetConnections
+	// (GET /topology/connections)
+	TopologyGetConnections(w http.ResponseWriter, r *http.Request, params TopologyGetConnectionsParams)
+	// TopologyGetMatrix topologyGetMatrix
+	// (GET /topology/matrix)
+	TopologyGetMatrix(w http.ResponseWriter, r *http.Request, params TopologyGetMatrixParams)
+	// TopologyGetRackDetail topologyGetRackDetail
+	// (GET /topology/racks/{rack_id}/detail)
+	TopologyGetRackDetail(w http.ResponseWriter, r *http.Request, rackId openapi_types.UUID, params TopologyGetRackDetailParams)
+	// TopologyGetSubgraph topologyGetSubgraph
+	// (GET /topology/subgraph)
+	TopologyGetSubgraph(w http.ResponseWriter, r *http.Request, params TopologyGetSubgraphParams)
+	// TopologyTrace topologyTrace
+	// (POST /topology/trace)
+	TopologyTrace(w http.ResponseWriter, r *http.Request, params TopologyTraceParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -34688,6 +35293,829 @@ func (siw *ServerInterfaceWrapper) RevokeTenantRole(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// TopologyGetConnections operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetConnectionsParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "port_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "port_id", r.URL.Query(), &params.PortId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "port_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "port_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "member_query_ref" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "member_query_ref", r.URL.Query(), &params.MemberQueryRef, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "member_query_ref"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "member_query_ref", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetConnections(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyGetMatrix operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetMatrixParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "axes" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "axes", r.URL.Query(), &params.Axes, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "axes"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "axes", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetMatrix(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyGetRackDetail operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetRackDetail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rack_id" -------------
+	var rackId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rack_id", r.PathValue("rack_id"), &rackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rack_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetRackDetailParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetRackDetail(w, r, rackId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyGetSubgraph operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetSubgraph(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetSubgraphParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_type", r.URL.Query(), &params.AssetType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unplaced" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unplaced", r.URL.Query(), &params.Unplaced, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unplaced"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unplaced", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetSubgraph(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyTrace operation middleware
+func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyTraceParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyTrace(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -35077,6 +36505,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings", wrapper.ListTenantRoleBindings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings", wrapper.GrantTenantRole)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id}", wrapper.RevokeTenantRole)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/connections", wrapper.TopologyGetConnections)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/matrix", wrapper.TopologyGetMatrix)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/racks/{rack_id}/detail", wrapper.TopologyGetRackDetail)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/subgraph", wrapper.TopologyGetSubgraph)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/topology/trace", wrapper.TopologyTrace)
 
 	return m
 }
