@@ -1,3 +1,9 @@
+import { lazy, Suspense } from "react";
+const TopologyWorkspace = lazy(() =>
+  import("./features/topology/Workspace").then((m) => ({
+    default: m.TopologyWorkspace,
+  })),
+);
 import { KickoffWorkspace } from "./features/kickoff/Workspace";
 import { CMDBOverview } from "./features/cmdb/Overview";
 import { Relationships } from "./features/cmdb/Relationships";
@@ -83,6 +89,22 @@ export function App() {
         <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
         <Route path="/kickoff" element={<KickoffWorkspace />} />
         <Route path="/kickoff/imports" element={<KickoffWorkspace />} />
+        <Route
+          path="/topology"
+          element={
+            <Suspense fallback={<Skeleton className="h-96" />}>
+              <TopologyWorkspace />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/topology/:workspace"
+          element={
+            <Suspense fallback={<Skeleton className="h-96" />}>
+              <TopologyWorkspace />
+            </Suspense>
+          }
+        />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route path="/admin" element={<Navigate to={first} replace />} />

@@ -1,0 +1,68 @@
+# Topology 五工作区：数据需求、生命周期与当前交付
+
+2026-11-11。实施记录，不是第二份全局 UI 规范或新 CMDB 架构。
+
+## 1. 用户最新决定与边界
+
+先实现五个工作区的专业表达和交互，验证 CMDB 数据能力，再接 Kickoff 通用识别及差额补录。允许隔离、明确标注的 Mock 支撑展示设计，禁止将其当作项目事实。当前模块只读；布局、束线、矩阵排序、相机和本地草稿都不能写 CMDB。Topology 提供后续独立 Acceptance 所需证据，不审批或判定工程验收。
+
+权威：10-topology 的 TOPOLOGY-FIVE-WORKSPACES、IMPLEMENTATION-PLAN，以及新提供的 topology.md、rack-visualization.md 中适用的产品交互要求；全局令牌/组件服从 Global Design System 和 Component Stack。历史原型中的旧数据库、旧 API、既有上线声明、旧紫色令牌与历史样本数量不移植。
+
+## 2. 生命周期来自工程交付，不是任意选择的 UI 模式
+
+| 工程交付 | Topology 如何形成/丰富 | 必须固定的来源 | 尚未交付时 |
+|---|---|---|---|
+| Kickoff 已审核、发布基础工程信息 | Planning 基线：planned/expected、审核后的连接；型号预期结构独立于实物 | Kickoff Release、CMDB Revision、asset_set_hash、source_snapshot_hash、schema_version | 不伪造已发布状态；Mock 只称“样例” |
+| Fabric 实施并回写合格观测 | Network Implementation：网络设备、接口、配置引用、现场连接观测；保留原规划 | 原 Kickoff 基线、Fabric 实施 Revision、对应 CMDB Revision、观测时间/证据 | 等待 Fabric 交付；不把规划端接改标 observed |
+| Provision 实施并回写发现结果 | Installed：服务器/Tray、实际组件/NIC/GPU、软件、发现结果；保留网络实施与规划证据 | Provision Revision、关联网络实施来源、CMDB Revision、原 Kickoff 基线 | 等待 Provision 交付；不把预期 GPU 数量当实际 GPU |
+
+生产接入时以服务端验证过的交付来源形成快照，不能让用户通过一个 stage 下拉框生成新阶段。部分设备完成时明确范围和覆盖率，不把整个项目升级成“已完成”。回看历史是选择已有合格版本，不是选择未来生命周期。
+
+同一交互必须绑定 snapshot_id/revision fingerprint；长时间查询、分页、成员、追踪和详情不得混用 latest。关系保留 valid_from/valid_to、recorded_from/recorded_to，观测保留 observed_at/freshness。新观测不能覆写规划或历史关系。过期提示和新快照分开；旧快照可复现，但读取仍重新授权。
+
+## 3. 五工作区的任务—数据—补录对应
+
+| 工作区/用户任务 | CMDB 已定义的来源与字段 | 必需的查询投影 | 缺项后的行为/补录来源 |
+|---|---|---|---|
+| Global：定位 Pod→Rack→设备，展开局部连接 | CmdbRackHierarchyNode(ci_id,parent_ci_id,level,name,fact_state)、CmdbAsset(asset_id,display_name,asset_type,model_revision_id)、CmdbPlacement | 授权层级聚合、稳定排序、可展开有界子图、Rack×Leaf 精确成员、未定位设备集 | 位置不明进入 Unplaced；补 CMDB 层级/落位，不从名称猜 Pod |
+| Network：理解角色和分组互联 | CmdbAsset.device_role；ports/termination_points/connections；源事实中的明确 Fabric/技术/用途关系 | 同 Fabric、事实层、技术/介质、端点分组的 bundles；member_query_ref、exact connection/cable IDs | 角色/Fabric 归属缺失时待确认，不按 leaf/spine 名称猜；需明确消费 DTO 的 Fabric 成员映射，不能沿用 Mock 常量 |
+| Cabling：矩阵、BioFabric、Port Panel、Inventory | CmdbPort(port_id,owner_asset_id,name,port_kind,supported_speed_bps)、CmdbTopologyTerminationPoint(termination_point_ci_id,port_ci_id/interface_ci_id)、CmdbCable、CmdbConnection | 二部矩阵和精确成员分页；included/excluded/total；不完整端接独立投影 | 缺端点保留记录但不画完整边；端口模板提供预期结构，不能提供实际接线；未记录不等于空闲 |
+| Trace：从端口查看证据能证明的路径 | typed TerminationPoint→Connection→peer，Cable ID、来源、verification、valid/recorded times；显式 patch-through 关系 | 物理段、断点、alternatives、停止原因、证据；起始设备其他连接独立展示 | 无内部贯通关系在设备端口停止；无 VRF/地址族/方向/窗口 FIB，逻辑追踪 UNSUPPORTED；不是普通 BFS |
+| Rack：整体范围→空间/双面/剖面→端口与证据 | Rack hierarchy；CmdbPlacement(u_start,u_height,mounting_face)；CmdbRackGeometryResponse(rack_height_u,usable_depth_mm,mounting_width_inches)；CmdbModelSpecification(u_height,width_mm,height_mm,depth_mm)；组件、预期结构及端接 | 同一几何模型派生 Gallery/空间/双面/剖面；U 并集、未知几何、端口映射、柜外端点导航 | 型号已知尺寸直接复用。未知面/深度不补默认值；缺型号面板仅编号示意。供电/遥测无合格数据不展示仪表 |
+
+设备名用于显示/搜索，不能成为身份；资产、型号、端口和线缆最终都使用 CMDB 稳定标识。当前 Mock 的 a/b 是已解析的端口引用，**不是生产 Connection wire DTO**；生产 Adapter 必须通过 typed TerminationPoint 解析 port/interface，不能把 endpoint UUID 一律当 port_id。
+
+## 4. 字段分类和具体契约接入缺口
+
+1. **已有契约直接复用**：资产/型号/规格、机柜 Geometry、空间层级、端口/接口/TP、Placement、Cable/Connection、Expected Component/physical Component/Realization、provenance、关系双时态。前端 model.ts 通过 generated components Pick 复用已有字段。
+2. **已有实体但仍需消费投影**：资产集与层级/几何固定版本读取；跨页精确聚合成员；束的 Fabric/技术/介质/fact 分组；capability/freshness/coverage；部分端接查询。它们属于 Topology 只读查询，不新增资产事实库。
+3. **明确需要核实/补齐的字段契约**：当前 CmdbPlacement.mounting_face 只有 front/rear/both，unknown 不能伪装 front；缺失位置应保留缺口，不能伪造正式 Placement。型号 depth_mm 已有，但 full_depth/安装偏移、精确面板素材及 port anchor、测绘 room XY/坐标系与证据不能用视图默认值补成事实；后续按具体功能必要性补契约。
+4. **正式消费链尚未完成**：当前 topology.yaml 仍没有五类查询操作。发布固定 Revision、receipt、阶段快照和权限绑定必须实现后再接生产，不能把本轮本地数据接口当 HTTP 契约已完成。
+5. **不可用能力有明确原因**：逻辑追踪缺 FIB；跨 patch panel 追踪缺显式贯通证据；实装对照缺配对快照与稳定身份映射；精确 3D/CAD、功率/健康/热力缺几何和实时观测。可选 3D 不能阻塞 2D 交付。
+
+补录计算：所选功能和工程阶段要求 − 同范围同版本的 CMDB 已有事实 − 审核采纳的资料信息 − 已绑定型号 Revision 可提供的预期结构。冲突、歧义与版本不适用不能算已满足。汇总/样例/预期不能升级为 observed/verified。只要求当前功能真正需要的缺项，不对所有项目全局强制 SN/MAC/现场固件。
+
+## 5. 页面实施契约
+
+- 用户：当前登录用户查看明确隔离的展示预览；无项目数据读取、写入或外部 AI 调用。生产必须复用服务端 Tenant/Project/Deployment 授权和 topology 读取权限，Mock 不构成权限验收。
+- 对象/数据：一份稳定 synthetic snapshot，8 柜、42 设备、81 连接（其中 1 条缺端）；同身份跨五视图联动。型号为明确 illustrative 配置，不声明 B300/SN5610 厂商实物规格。
+- 操作：搜索/范围、精确成员下钻、对象证据、端口追踪、机柜定位、分页、URL 恢复、带 Mock 来源的 JSON 导出；机柜半 U 展示草稿保存在独立 localStorage，不提交 CMDB。
+- 状态：正常、无匹配、缺端、未现场核验、未知深度、无转发证据；当前使用本地静态快照，不用假网络等待伪装 loading/error。生产 Adapter 的 loading/403/409/partial/cursor recovery 留在正式接口接入验收。
+- 渲染：XYFlow 仅用于节点/边画布交互；矩阵用可访问表格，Inventory 用 TanStack Table + shadcn；BioFabric/轨迹/机柜是领域 SVG/布局，不另造图引擎。共享 CSS 令牌、Radix/shadcn、Lucide、i18next。
+- 生命周期：公共进度条只说明工程交付来源和等待依赖，没有阶段切换控件；Mock 不构造 Fabric/Provision 已完成的状态。
+
+## 6. 当前交付与后续验收边界
+
+本轮交付五个工作区的隔离 Mock 展示与关键交互、数据需求记录、真实浏览器检查。不是生产 Topology API/权限/Release/性能全量验收，不宣称当前 CMDB 字段已支持所有高级能力。
+
+后续顺序：补齐五类 OpenAPI 查询/生成客户端和固定版本 Adapter → 复用 CMDB 建立实际生产投影、生命周期交付快照/Receipt → 将同一组页面切换为真实数据并集中验收 → 回接 Kickoff 通用识别、型号复用、差额补录 → test.xlsx 真实全流程。不得为每个场景重写识别流程。
+
+待继续实现的设计项：正式后端读取、授权分页/版本恢复、明确 patch-through 分支、生产来源详情链接、完整空间几何/前后端口素材、机柜高级选择性分解与可选 3D、条件实装对照、规模基准。没有借 Mock 宣称这些能力已实现。
+
+## 7. 本轮定向验证
+
+- 两项领域测试通过：42 设备/81 连接的稳定引用、缺端保留、精确成员；U 区间并集、重复占位不重复计数、半 U、越界排除。
+- TypeScript 和 Vite production build 通过；Topology lazy chunk 约 234 kB（gzip 73 kB），原有应用主 chunk 大于 500 kB 提示保留。目标 ESLint 无错误；TanStack Table 的 React Compiler incompatible-library 提示保留，与项目既有表格一致。
+- 已登录真实浏览器对五页及 Matrix→成员→证据→物理追踪、Logical UNSUPPORTED、BioFabric、编号端口、双面选择、半 U 草稿保存/恢复、英文、无匹配、1920/1440/1280/390 布线页面进行检查；无整页横向溢出、无 browser pageerror。浏览器验证使用临时测试用户，完成后清理其 session/role/user，不修改用户业务数据。
+- 当前本地开发环境单次导航加截图耗时约 Global 2.24s / Network 1.37s / Cabling 1.11s / Trace 1.26s / Rack 0.81s；这包含截图开销且只有单次小样本，**不是生产首屏 SLO、P95 或数据库性能基准**。不以 Mock 证明 10k/50k 容量验收。
+- 截图和执行结果保存在本机 `/tmp/keel-topology/`，页面部署在既有 5174 `/topology` 和五个子路由；无新端口、无 API/schema 变更。

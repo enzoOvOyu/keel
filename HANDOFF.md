@@ -636,3 +636,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - “当前主模型”旁增加“取消使用”，使用既有 TaskProfileWrite 将 primary_model_id 设为 null，保留 fallback/预算/数据类别；服务端仍核查权限与 If-Match。该动作只解除当前任务主模型绑定，不删除或停用模型。
 - 基础地址和完整 /chat/completions、/responses、/models 地址统一提取 base 后按所选协议生成请求路径；保存、连接测试和实际推理共用处理，历史完整地址也能直接使用。不改变用户所选协议，不改已有数据/Key。
 - 定向测试覆盖基础地址、完整地址与尾斜杠，以及两种协议和 /models 实际请求路径；前端 TS 检查。无 API/schema 变更，部署现有环境。
+
+### 2026-11-11 — Topology 五工作区 Mock 展示与补录数据框架
+
+- 用户调整顺序：先将 Topology 五工作区的专业表现与数据需求做实，再回接 Kickoff 通用识别、型号复用与差额补录；明确允许 Mock。当前交付是隔离展示预览，不宣称正式后端/Release/时态消费已实现。
+- 路由 `/topology` 及 `/topology/{global,fabric,cabling,trace,racks}` 已接入现有 5174、Sidebar 分组、共享 Shell/tokens/shadcn/TanStack/i18next。XYFlow 12.12.1 按既定选型启用并 lazy-load，未引入其他图引擎或组件库。
+- 一份明确标为 synthetic 的 8 柜/42 设备/81 连接样例（含一条缺端）支撑全部视图：Pod Cluster + Rack×Leaf 矩阵、角色 Flow + 精确束成员/双端对照、Connection Matrix/BioFabric/编号端口/清单、端口→线缆→端口物理追踪、Rack Gallery/空间示意/双面/剖面。来源和 Mock 标识持续可见；使用 illustrative 型号，不伪造 B300/SN5610 厂商参数。
+- 操作包括 URL 范围/选择恢复、搜索、分页、精确对象证据/端口映射、跨视图追踪与机柜定位、Mock JSON 导出，以及独立 localStorage 的半 U 展示草稿/撤销/恢复。全部呈现操作不写 CMDB；缺端保留；无 FIB 明确 UNSUPPORTED；未知深度不伪造尺寸；无监控不显示健康/功耗。
+- **重要用户纠正**：三个生命周期是工程交付驱动，不是 UI 任意切换。Kickoff 发布形成 Planning；Fabric 实施观测形成 Network Implementation；Provision 发现结果形成 Installed。五视图随交付富化，保留 planned/expected 与 observed/verified 及双时态；当前只显示规划样例及等待模块交付，不提供任意 stage 切换。规划/实装对照提供证据，不替代独立 Acceptance。
+- 数据记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` 包含五视图字段/Canonical DTO/查询/补录对应、生命周期版本和双时态约束、现有 Geometry/Placement/TP 复用、明确契约缺口、当前交付与待办。Mock 的端口引用不是正式 typed TP wire DTO。后续先补五类 OpenAPI/固定版本生产 Adapter、授权/Receipt/阶段快照，再接 Kickoff；不得将本轮前端 model.ts 当正式 API 已冻结。
+- 验证：两项领域不变量测试通过（精确成员/缺端/稳定引用；U 并集/半 U/越界）；TS + production build 通过。定向 lint 无错误，既有 TanStack React Compiler 类提示保留。真实浏览器验证五页、成员/双端对照、Escape、端口映射、GPU 预期覆盖、无效 ID、缺端停止、机柜草稿、英文、1920/1440/1280/390 布线无整页溢出；最后检查无 pageerror。截图在 `/tmp/keel-topology/`。早次检查与依赖安装/HMR 并行出现瞬态导入错误，安装稳定后复核通过，不把失败轮次算通过。
+- 性能只记录小规模本地导航观察和 lazy chunk（约234kB/gzip73kB）；未完成生产大规模查询/渲染 SLO。正式查询、真实 Release 消费、来源链接、完整 patch-through、精确素材/高级机柜分解/可选3D、实装比较与规模验收仍待后续。未改变 API/schema、已有业务逻辑或用户工程数据，未对外发送 test.xlsx。

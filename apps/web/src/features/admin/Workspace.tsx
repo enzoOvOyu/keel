@@ -1,3 +1,4 @@
+import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
@@ -123,17 +124,21 @@ function Navigation() {
             {planned.map(([key, path, Icon]) =>
               key === "cmdb" ? (
                 <CMDBNavigation key={path} />
+              ) : key === "topology" ? (
+                <TopologyNavigation key={path} />
               ) : (
                 <SidebarMenuItem key={path}>
                   <SidebarMenuButton
                     asChild
                     isActive={
                       pathname === path ||
-                      (["/projects", "/kickoff"].includes(path) &&
+                      (["/projects", "/kickoff", "/topology"].includes(path) &&
                         pathname.startsWith(path + "/"))
                     }
                     tooltip={{
-                      children: ["/projects", "/kickoff"].includes(path)
+                      children: ["/projects", "/kickoff", "/topology"].includes(
+                        path,
+                      )
                         ? t(key)
                         : t(key) + " · " + t("p1.phaseLater"),
                       hidden: isMobile,
@@ -142,7 +147,9 @@ function Navigation() {
                     <Link to={path} onClick={() => setOpenMobile(false)}>
                       <Icon />
                       <span>{t(key)}</span>
-                      {!["/projects", "/kickoff"].includes(path) && (
+                      {!["/projects", "/kickoff", "/topology"].includes(
+                        path,
+                      ) && (
                         <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
                       )}
                     </Link>

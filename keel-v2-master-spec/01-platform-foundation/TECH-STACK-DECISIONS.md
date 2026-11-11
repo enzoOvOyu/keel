@@ -47,3 +47,9 @@
 - Use only one implementation for each primitive family.
 - Pin exact compatible versions in lockfile and validate React/Tailwind compatibility before initial foundation freeze.
 - Any exception requires a short ADR with unmet requirement, alternatives, license and maintenance status.
+
+## 2026-11-11 — Topology canvas renderer activation
+
+- Activate already-selected `@xyflow/react` at pinned version `12.12.1` (MIT) for bounded Global/Network node-edge canvases, pan/zoom, keyboard selection and controls. Follow the upstream [ReactFlow component](https://reactflow.dev/api-reference/react-flow) and [custom node](https://reactflow.dev/learn/customization/custom-nodes) APIs. Disable connecting, reconnecting, node dragging and delete actions for read-only engineering views.
+- Lazy-load Topology and its renderer; keep connection matrix/TanStack inventory, BioFabric, evidence trace and rack SVG as their distinct domain expressions. No new competing component library, graph database or custom graph interaction engine.
+- Current activation is an explicitly labeled isolated Mock presentation milestone; production query/Release integration remains separate. React/TypeScript build and browser behavior verified in the delivery record.
