@@ -43,6 +43,12 @@ export function Elevation({
   const ds = devices.filter((d) => d.rack_id === rack.rack_id && d.placement);
   const activeId =
     ports.find((p) => p.port_id === selected)?.owner_asset_id ?? selected;
+  if (rack.geometry_known === false)
+    return (
+      <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">
+        {t("topo.geometryMissing")}
+      </div>
+    );
   return (
     <svg
       viewBox={`${spatial && explode ? -70 : 0} 0 ${width + (spatial ? 115 : 0) + (spatial && explode ? 70 : 0)} ${bottom + 42}`}

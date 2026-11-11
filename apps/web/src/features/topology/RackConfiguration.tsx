@@ -20,7 +20,7 @@ export function RackConfiguration({ rack }: { rack: Rack }) {
           <div className="mb-4 flex items-center gap-2">
             <Box className="size-4 text-primary" />
             <h3 className="text-sm font-semibold">{rack.model_name}</h3>
-            <Badge variant="outline">MOCK</Badge>
+            <Badge variant="outline">{rack.live ? "CMDB" : "MOCK"}</Badge>
           </div>
           <dl className="grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
             {[
@@ -46,7 +46,9 @@ export function RackConfiguration({ rack }: { rack: Rack }) {
           <div className="mb-4 flex items-center gap-2">
             <Zap className="size-4 text-primary" />
             <h3 className="text-sm font-semibold">{t("topo.expectedPower")}</h3>
-            <Badge variant="outline">expected · MOCK</Badge>
+            <Badge variant="outline">
+              expected · {rack.live ? "CMDB" : "MOCK"}
+            </Badge>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {rack.expected_power_models.map((m) => (

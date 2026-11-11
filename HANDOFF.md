@@ -685,3 +685,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - **没有完成全部 Q1–Q5 或五视图真实接入**：Q1当前只有节点页、Q2没有独立轴窗口/无连接轴，完整层级/聚合、角色来源、供电依赖、画布Adapter及性能验收仍开放。前端仍为原明确标识Mock及独立RevisionEvidence。数据依据§12已按operation记录实现/限制，GAP01/02未关闭。
 - 定向集成验证只运行 `TestCMDBPendingAssignmentAndIdentityConstraints/(PinnedEngineering|RackPlacementLifecycle)`，随机隔离库迁移/清理；矩阵精确成员/反向追踪/历史不变/权限/过滤绑定/分页/52U型号与全柜U占用通过。Go命令入口和httpapi编译、前端TypeScript检查通过；OpenAPI lint零错误（引用原CMDB条件schema的14个warning未修改）。未运行全库一致性验证，也未宣称浏览器或大规模SLO通过。
 - 下一步：按数据依据完成最小正式Release读取与查询剩余投影，再贯通五工作区；P5只处理消费者实际缺数和经过登记的最小领域补充，不重做识别。
+
+
+## 2026-11-11 — Topology 五工作区真实API接入与P5补录输出
+
+- 用户要求快速完成展示消费，不再反复一致性验证。`/topology`五工作区默认切换到`LiveWorkspace`；通过既有生成客户端查询固定Revision，复用原Graphs/Cabling/Trace/Racks及共享组件，不回退Mock。新增`LiveMatrix`与`live-data`适配器，未改CMDB冻结模型/API/schema/迁移。
+- 全局按真实落位分组，未知层级/角色保留；矩阵使用服务端总量/排除/精确成员，支持局部行列窗口与继续载入；登记端口独立分页；追踪明确选择真实连接；机柜读取型号几何/占用并集与额定配置，未知几何不默认52U。渲染key与Cable CI分离，Connection没有Cable也能下钻。局部机柜草稿按Revision隔离。
+- 版本入口支持明确Revision/Release及有权限用户显式捕获当前CMDB版本；未发布状态始终显示“工程准备”。正式Release所有者读取/发布与Receipt尚未完成，不能宣称正式Planning交付；仍需在P5发布闭环落实。
+- 增加“导出补录需求”：固定版本、项目、partial覆盖、资产/连接稳定身份、型号/落位/角色/几何缺数和来源；供Kickoff P5按真实消费者需要补齐。数据库只读确认：当前开发库资产实例0，项目123关联0；不要拿型号目录或样例冒充项目资产，不擅自导入测试资料。
+- TypeScript、Vite build、目标lint通过（既有TanStack警告与主包size提示保留）。一次集中实际浏览器验收五视图/矩阵成员/物理追踪/未知几何/需求导出/390px；隔离测试库+实际Go API，三QA资产两端口一连接，无Mock响应；库/临时服务已清理。初次夹具过期If-Match 412经修正夹具后通过，未放宽领域规则。不再重复全库/GPU模型验证。
+- 当前5174热更新已生效，`keel-v2-dev-backend`已重启加载此前查询实现，readyz200。截图仅在/tmp/keel-live-*.png；不要求用户审核截图。用户原有spec未提交变更和test.xlsx未覆盖。
+- 仍有边界：完整位置层级及独立矩阵轴服务端投影、完整供电关系、正式Release/Receipt、真实规模SLO和未来Fabric/Provision交付未宣称完成；详见数据依据§12.1。下一步围绕真实test.xlsx开展Kickoff识别→型号复用→P5差额补录→固定事实/正式发布，而非继续扩张通用识别架构。

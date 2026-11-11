@@ -28,6 +28,9 @@ export type Rack = {
   name: string;
   pod_id: string;
   height_u: number;
+  geometry_known?: boolean;
+  occupied_u?: number | null;
+  live?: boolean;
   depth_mm: number | null;
   model_name: string;
   model_revision_id: string;
@@ -40,8 +43,10 @@ export type Rack = {
 };
 export type Cable = Pick<
   Schema["CmdbCable"],
-  "cable_id" | "media_type" | "length_mm" | "fact_state"
+  "media_type" | "length_mm" | "fact_state"
 > & {
+  view_key: string;
+  cable_id: string | null;
   connection_id: string;
   a: string;
   b: string | null;
@@ -52,7 +57,7 @@ export type Cable = Pick<
   verification_state: "unverified";
 };
 export type Snapshot = {
-  mode: "mock";
+  mode: "mock" | "live";
   snapshot_id: string;
   generated_at: string;
   devices: Device[];
@@ -63,6 +68,7 @@ export type Snapshot = {
 export const uid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export function occupiedU(rack: Rack, devices: Device[]) {
+  if (rack.occupied_u != null) return rack.occupied_u;
   const spans = devices
     .filter((d) => d.rack_id === rack.rack_id && d.placement)
     .map((d) => [
@@ -209,6 +215,7 @@ export function fixture(): Snapshot {
     }
     const n = cn++;
     s.cables.push({
+      view_key: uid(n),
       cable_id: uid(n),
       connection_id: uid(n + 10000),
       a: pa.port_id,

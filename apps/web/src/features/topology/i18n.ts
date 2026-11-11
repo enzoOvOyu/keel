@@ -1,5 +1,62 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  morePorts: ["载入更多端口", "Load more ports"],
+  notRegistered: ["未登记", "Not registered"],
+  geometryMissing: [
+    "型号几何未提供，暂不绘制 U 位",
+    "Model geometry missing; elevation unavailable",
+  ],
+  unplacedScope: ["位置层级未登记", "Location hierarchy not recorded"],
+  exportNeeds: ["导出补录需求", "Export data needs"],
+  preparation: ["工程准备 · 固定版本", "Preparation · pinned revision"],
+  waitDeliveries: [
+    "Network Implementation 等待 Fabric · Installed 等待 Provision",
+    "Network Implementation awaits Fabric · Installed awaits Provision",
+  ],
+  chooseSource: ["选择工程事实版本", "Choose engineering revision"],
+  chooseSourceHint: [
+    "读取指定 CMDB Revision；没有正式 Release 时仅用于工程准备，不代表已经发布或完成实施。",
+    "Read an exact CMDB revision. Without a formal Release this is engineering preparation, not a published or implemented delivery.",
+  ],
+  loadedScope: [
+    "已载入 {{assets}} 个对象 / {{connections}} 条端接",
+    "Loaded {{assets}} objects / {{connections}} connections",
+  ],
+  partialScope: ["部分结果 · 可继续载入", "Partial results · load more"],
+  loadedComplete: ["当前查询已载入", "Current query loaded"],
+  selectTrace: [
+    "选择明确端接开始追踪；同设备其他连线不是下一跳。",
+    "Select a connection to trace; other device connections are not next hops.",
+  ],
+  moreDevices: ["载入更多设备", "Load more devices"],
+  moreConnections: ["载入更多端接", "Load more connections"],
+  moreCells: ["载入更多矩阵成员", "Load more matrix cells"],
+  optional: ["可选", "Optional"],
+  captureSource: ["固定当前工程事实", "Capture current engineering facts"],
+  captureHint: [
+    "通过 CMDB 既有接口创建只读版本，不更改资产或连接，也不创建 Kickoff Release。",
+    "Capture a revision through CMDB. Assets and connections are unchanged; this does not publish a Kickoff Release.",
+  ],
+  pinnedEvidence: [
+    "当前固定版本的身份、型号、端接及来源证据",
+    "Identity, model, connection and provenance from the pinned revision",
+  ],
+  axes_server_switch: ["服务器 × 交换机", "Server × Switch"],
+  axes_leaf_spine: ["Leaf × Spine", "Leaf × Spine"],
+  axes_rack_leaf: ["机柜 × Leaf", "Rack × Leaf"],
+  axes_port_pair: ["物理端口对", "Physical port pairs"],
+  matrixEvidenceHint: [
+    "单元格对应精确 Connection 成员；空格表示此查询无记录，不代表已验证断开。",
+    "Cells resolve exact Connection members. Empty cells mean no record in this query, not verified disconnection.",
+  ],
+  matrixCoverage: [
+    "纳入 {{included}} / 共 {{total}} · 未分类 {{excluded}}",
+    "Included {{included}} / {{total}} · Excluded {{excluded}}",
+  ],
+  matrixNoClassified: [
+    "此轴分类没有匹配关系；可切换端口对或查看端接清单。",
+    "No connections match these axes. Select port pairs or open the inventory.",
+  ],
   revisionEvidence: ["固定版本 CMDB 事实", "Pinned CMDB facts"],
   revisionEvidenceHint: [
     "按需读取已有 Revision 的真实事实，用于工程准备；不会替换样例画布，也不表示 Kickoff 已发布或实施已完成。",

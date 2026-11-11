@@ -48,7 +48,9 @@ export function Racks({
   const [drafts, setDrafts] = useState<Record<string, number>>(() => {
     try {
       return JSON.parse(
-        localStorage.getItem("keel.topology.mock.draft.v1") ?? "{}",
+        localStorage.getItem(
+          `keel.topology.${s.mode}.${s.snapshot_id}.draft.v1`,
+        ) ?? "{}",
       );
     } catch {
       return {};
@@ -63,7 +65,7 @@ export function Racks({
     (d) => d.asset_id === selected && d.rack_id === rack?.rack_id,
   );
   const invalid = (d: Device, u: number) => {
-    if (!rack || !d.placement) return true;
+    if (!rack || rack.geometry_known === false || !d.placement) return true;
     const end = u + d.placement.u_height;
     return (
       u < 1 ||
@@ -122,13 +124,15 @@ export function Racks({
         <div className="topo-surface">
           <Heading title={t("topo.gallery")} detail={t("topo.rackLayout")} />
           <div className="grid gap-6 p-6 md:grid-cols-2">
-            {["pod-1", "pod-2"]
+            {Array.from(new Set(racks.map((r) => r.pod_id)))
               .filter((p) => pod === "all" || p === pod)
               .map((p) => (
                 <section key={p}>
                   <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
                     <span className="h-2 w-2 rounded-full bg-primary" />
-                    {p.toUpperCase()}
+                    {p === "unplaced"
+                      ? t("topo.unplacedScope")
+                      : p.toUpperCase()}
                     <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
                       {racks.filter((r) => r.pod_id === p).length}{" "}
                       {t("topo.rack")}
@@ -173,7 +177,9 @@ export function Racks({
                                 <span>{t("topo." + overlay)}</span>
                                 <span className="font-mono text-foreground">
                                   {overlay === "capacity"
-                                    ? `${occ} / ${r.height_u} U`
+                                    ? r.geometry_known === false
+                                      ? "—"
+                                      : `${occ} / ${r.height_u} U`
                                     : overlay === "compute"
                                       ? ds.some(
                                           (d) =>
@@ -193,7 +199,7 @@ export function Racks({
                                 <span
                                   className="block h-full rounded bg-primary/65"
                                   style={{
-                                    width: `${(occ / r.height_u) * 100}%`,
+                                    width: `${r.height_u ? (occ / r.height_u) * 100 : 0}%`,
                                   }}
                                 />
                               </span>
@@ -256,8 +262,12 @@ export function Racks({
               <div className="mt-5 border-t px-2 pt-4 text-xs text-muted-foreground">
                 <p>{t("topo.capacity")}</p>
                 <p className="my-1 font-mono text-xl text-foreground">
-                  {occupiedU(rack, s.devices)}{" "}
-                  <span className="text-xs">/ {rack.height_u} U</span>
+                  {rack.geometry_known === false
+                    ? "—"
+                    : occupiedU(rack, s.devices)}{" "}
+                  <span className="text-xs">
+                    / {rack.geometry_known === false ? "—" : rack.height_u} U
+                  </span>
                 </p>
                 <p>{t("topo.notInstallable")}</p>
               </div>
@@ -412,7 +422,7 @@ export function Racks({
               disabled={!Object.keys(drafts).length}
               onClick={() => {
                 localStorage.setItem(
-                  "keel.topology.mock.draft.v1",
+                  `keel.topology.${s.mode}.${s.snapshot_id}.draft.v1`,
                   JSON.stringify(drafts),
                 );
                 setSaved(true);
@@ -428,7 +438,9 @@ export function Racks({
               onClick={() => {
                 setDrafts({});
                 setHistory([]);
-                localStorage.removeItem("keel.topology.mock.draft.v1");
+                localStorage.removeItem(
+                  `keel.topology.${s.mode}.${s.snapshot_id}.draft.v1`,
+                );
                 setSaved(false);
               }}
             >
