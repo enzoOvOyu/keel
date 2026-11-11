@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"io"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/platform/egress"
 	api "keel/services/api/internal/platform/httpapi"
 	"keel/services/api/internal/platform/secretstore"
@@ -71,8 +72,28 @@ func (a *Admin) Register(m *http.ServeMux) {
 	})
 	s.Route(m, "POST /api/v1/admin/ai/providers", "platform.ai.providers.manage", a.saveProvider)
 	s.Route(m, "PATCH /api/v1/admin/ai/providers/{provider_id}", "platform.ai.providers.manage", a.saveProvider)
+	s.Route(m, "POST /api/v1/admin/ai/providers/{provider_id}/models/test", "platform.ai.providers.manage", func(w http.ResponseWriter, r *http.Request) error {
+		var in api.ModelTest
+		provider, err := iam.ID(r, "provider_id")
+		if err != nil || iam.Decode(r, &in) != nil || in.ModelId == uuid.Nil {
+			return iam.Invalid
+		}
+		var belongs bool
+		if err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM platform.ai_model WHERE model_id=$1 AND provider_id=$2)`, in.ModelId, provider).Scan(&belongs); err != nil {
+			return err
+		}
+		if !belongs {
+			return iam.Missing
+		}
+		gateway := aigateway.Service{IAM: a.IAM, Secrets: a.Secrets, Policy: a.Policy, Enabled: true}
+		if err = gateway.TestModel(r.Context(), iam.Current(r).UserID, in.ModelId); err != nil {
+			return iam.Unavailable
+		}
+		iam.OK(w)
+		return nil
+	})
 	// 用户将模型调用、能力测试和路由细化推迟到 Kickoff；保留契约路径，明确报告尚未开放。
-	for _, action := range []string{"test", "enable", "models/test"} {
+	for _, action := range []string{"test", "enable"} {
 		s.Route(m, "POST /api/v1/admin/ai/providers/{provider_id}/"+action, "platform.ai.providers.manage", func(w http.ResponseWriter, r *http.Request) error {
 			return &iam.Failure{Status: 409, Code: "AI_INTEGRATION_DEFERRED", Message: "Provider credentials can be configured; model integration is deferred to Kickoff Skill"}
 		})
@@ -225,7 +246,7 @@ func (a *Admin) storageProbe(ctx context.Context, write bool) error {
 }
 func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 	var in api.ProviderWrite
-	if iam.Decode(r, &in) != nil || strings.TrimSpace(in.DisplayName) == "" || string(in.Protocol) != "openai_chat_completions" || a.Policy.Validate(in.BaseUrl) != nil {
+	if iam.Decode(r, &in) != nil || strings.TrimSpace(in.DisplayName) == "" || (string(in.Protocol) != "openai_chat_completions" && string(in.Protocol) != "openai_responses") || a.Policy.Validate(in.BaseUrl) != nil {
 		return iam.Invalid
 	}
 	id := uuid.New()
@@ -259,10 +280,10 @@ func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 	iam.Audit(r, nil, map[string]any{"display_name": in.DisplayName, "base_url": in.BaseUrl, "protocol": in.Protocol, "secret_replaced": in.ApiKey != ""})
 	e = a.IAM.Transaction(r, "ai.provider.save", id.String(), func(tx pgx.Tx) error {
 		if r.Method == "POST" {
-			_, e := tx.Exec(r.Context(), `INSERT INTO platform.ai_provider(provider_id,display_name,base_url,secret_ref,secret_owner,region,policy_evidence,retention_terms,training_terms,timeout_seconds,concurrency_limit) VALUES($1,$2,$3,$4,$5,'','','','',30,2)`, id, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner)
+			_, e := tx.Exec(r.Context(), `INSERT INTO platform.ai_provider(provider_id,display_name,base_url,secret_ref,secret_owner,protocol,region,policy_evidence,retention_terms,training_terms,timeout_seconds,concurrency_limit) VALUES($1,$2,$3,$4,$5,$6,'','','','',30,2)`, id, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, in.Protocol)
 			return e
 		}
-		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider SET display_name=$1,base_url=$2,secret_ref=$3,secret_owner=$4,enabled=false,test_status='untested',last_test_at=NULL,revision=revision+1 WHERE provider_id=$5 AND revision=$6`, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, id, rev)
+		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider SET display_name=$1,base_url=$2,secret_ref=$3,secret_owner=$4,enabled=false,test_status='untested',last_test_at=NULL,protocol=$7,revision=revision+1 WHERE provider_id=$5 AND revision=$6`, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, id, rev, in.Protocol)
 		return iam.Changed(tag.RowsAffected(), e)
 	})
 	if e != nil {

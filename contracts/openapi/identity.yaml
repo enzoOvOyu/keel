@@ -4764,6 +4764,7 @@ components:
           type: string
           enum:
             - openai_chat_completions
+            - openai_responses
           default: openai_chat_completions
       required:
         - display_name

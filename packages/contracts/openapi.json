@@ -31170,7 +31170,8 @@
           "protocol": {
             "type": "string",
             "enum": [
-              "openai_chat_completions"
+              "openai_chat_completions",
+              "openai_responses"
             ],
             "default": "openai_chat_completions"
           }

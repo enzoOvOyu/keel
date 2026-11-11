@@ -301,8 +301,8 @@ const words: Record<string, [string, string]> = {
   ],
   protocol: ["协议类型", "Protocol"],
   protocolHelp: [
-    "当前支持 OpenAI-compatible Chat Completions。",
-    "Currently supports OpenAI-compatible Chat Completions.",
+    "支持 OpenAI Chat Completions 和 Responses。",
+    "Supports OpenAI Chat Completions and Responses.",
   ],
   apiKey: ["API Key", "API key"],
   endpointHelp: [

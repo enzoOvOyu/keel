@@ -19,6 +19,11 @@ import (
 )
 
 func TestScopedGateway(t *testing.T) {
+	for _, protocol := range []string{"openai_chat_completions", "openai_responses"} {
+		t.Run(protocol, func(t *testing.T) { testScopedGateway(t, protocol) })
+	}
+}
+func testScopedGateway(t *testing.T, protocol string) {
 	if os.Getenv("INTEGRATION") != "1" {
 		t.Skip("isolated PostgreSQL required")
 	}
@@ -46,7 +51,7 @@ func TestScopedGateway(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	ref, e := secrets.Put(ctx, secretstore.Identity{Purpose: "ai_api_key", Scope: "platform", Owner: "synthetic-gateway"}, []byte("synthetic-test-key"))
+	ref, e := secrets.Put(ctx, secretstore.Identity{Purpose: "ai_api_key", Scope: "platform", Owner: "synthetic-gateway-" + provider.String()}, []byte("synthetic-test-key"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -57,7 +62,7 @@ func TestScopedGateway(t *testing.T) {
 		calls.Add(1)
 		var wire map[string]any
 		json.NewDecoder(r.Body).Decode(&wire)
-		if textOnly.Load() && wire["response_format"] != nil {
+		if textOnly.Load() && (wire["response_format"] != nil || wire["text"] != nil) {
 			http.Error(w, "synthetic JSON mode unsupported", 400)
 			return
 		}
@@ -68,10 +73,18 @@ func TestScopedGateway(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer synthetic-test-key" {
 			t.Error("credential mismatch")
 		}
+		if protocol == "openai_responses" {
+			if r.URL.Path != "/v1/responses" {
+				t.Error(r.URL.Path)
+			}
+			json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": `{"ok":true}`}}}}, "usage": map[string]int{"total_tokens": 21}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]any{"content": `{"ok":true}`}}}, "usage": map[string]int{"total_tokens": 21}})
 	}))
 	defer srv.Close()
-	exec(`INSERT INTO platform.ai_provider(provider_id,display_name,base_url,enabled,secret_ref,secret_owner,allowed_tenants,policy_reviewed,region,policy_evidence,retention_terms,training_terms,test_status,timeout_seconds,concurrency_limit) VALUES($1,'Synthetic local provider',$2,true,$3,'synthetic-gateway',ARRAY[$4::uuid],true,'local','synthetic fixture','no persistence','no training','passed',2,2)`, provider, srv.URL+"/v1", ref, tenant)
+	exec(`INSERT INTO platform.ai_provider(provider_id,display_name,base_url,enabled,secret_ref,secret_owner,allowed_tenants,policy_reviewed,region,policy_evidence,retention_terms,training_terms,test_status,timeout_seconds,concurrency_limit) VALUES($1,'Synthetic local provider',$2,true,$3,'synthetic-gateway-'||$1::uuid::text,ARRAY[$4::uuid],true,'local','synthetic fixture','no persistence','no training','passed',2,2)`, provider, srv.URL+"/v1", ref, tenant)
+	exec(`UPDATE platform.ai_provider SET protocol=$2 WHERE provider_id=$1`, provider, protocol)
 	exec(`INSERT INTO platform.ai_model(model_id,provider_id,provider_model_name,context_limit,output_limit,enabled,test_status,tested_provider_revision) VALUES($1,$2,'synthetic-model',65536,128,true,'passed',1)`, model, provider)
 	exec(`INSERT INTO iam.ai_policy(tenant_id,ai_processing_enabled,allowed_data_classes,per_import_budget) VALUES($1,true,'{project_evidence,canonical_rules}',20000)`, tenant)
 	var previous *uuid.UUID

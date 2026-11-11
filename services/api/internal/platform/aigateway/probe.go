@@ -18,7 +18,7 @@ func (s *Service) TestModel(ctx context.Context, actor, model uuid.UUID) error {
 		return ErrUnavailable
 	}
 	var m route
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,m.provider_model_name,p.revision,m.revision FROM platform.ai_model m JOIN platform.ai_provider p USING(provider_id) WHERE model_id=$1 AND p.protocol='openai_chat_completions'`, model).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Model, &m.ProviderRevision, &m.ModelRevision)
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,p.revision,m.revision FROM platform.ai_model m JOIN platform.ai_provider p USING(provider_id) WHERE model_id=$1 AND p.protocol IN ('openai_chat_completions','openai_responses')`, model).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.ProviderRevision, &m.ModelRevision)
 	if e != nil {
 		return e
 	}

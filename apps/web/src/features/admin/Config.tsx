@@ -15,6 +15,13 @@ import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { PageHeader } from "@keel/ui/app-shell";
 import { Button } from "@keel/ui/components/button";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@keel/ui/components/select";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
@@ -200,6 +207,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
   );
 }
 const providerSchema = z.object({
+  protocol: z.enum(["openai_chat_completions", "openai_responses"]),
   display_name: z.string().min(1).max(120),
   endpoint: z.string().url(),
   key: z.string(),
@@ -260,6 +268,12 @@ function ProviderForm({
           ? current.base_url
           : current.issuer_url
         : "",
+      protocol:
+        current &&
+        "protocol" in current &&
+        current.protocol === "openai_responses"
+          ? ("openai_responses" as const)
+          : ("openai_chat_completions" as const),
       key: "",
       client_id: current && "client_id" in current ? current.client_id : "",
     },
@@ -307,7 +321,7 @@ function ProviderForm({
         display_name: v.display_name,
         base_url: v.endpoint,
         api_key: v.key,
-        protocol: "openai_chat_completions" as const,
+        protocol: v.protocol,
       };
       return current
         ? unwrap(
@@ -374,15 +388,30 @@ function ProviderForm({
                 <Input required {...form.register("display_name")} />
               </Field>
               <Field label={t("p1.protocol")}>
-                <Input
-                  readOnly
-                  value={
-                    oidc
-                      ? "OpenID Connect"
-                      : "OpenAI-compatible Chat Completions"
-                  }
-                  className="bg-muted/40"
-                />
+                {oidc ? (
+                  <Input readOnly value="OpenID Connect" />
+                ) : (
+                  <Select
+                    value={form.watch("protocol")}
+                    onValueChange={(
+                      value: "openai_chat_completions" | "openai_responses",
+                    ) =>
+                      form.setValue("protocol", value, { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="openai_chat_completions">
+                        OpenAI Chat Completions
+                      </SelectItem>
+                      <SelectItem value="openai_responses">
+                        OpenAI Responses
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </Field>
               <Field
                 label={t(oidc ? "p1.issuer" : "p1.endpoint")}

@@ -598,3 +598,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 本步骤不声称完成全规模容量基准：10k/100k 级性能、完整多场景 Release 消费和真实外部 AI 评估仍按原计划步骤 8/对应场景门禁验收。保留已有 TanStack React Compiler 提示和前端大 chunk 构建提示，不借此重构全站。
 - 部署：现有 `keel-v2-dev-backend` 启动迁移至 32；前端继续 5174。用户原有未提交设计文件保持原样。本次只提交 P4 相关代码、契约、迁移、定向测试和交接记录，不 push。
 - 下一步：步骤 5，Topology 准备 + 公共 readiness/不可变 Release/固定 Revision 消费及 receipt；不提前实现 Fabric 分配策略。
+
+### 2026-11-11 — AI Provider 最小 Responses 协议补充
+
+- Provider 新增 `openai_responses`（保留 Chat Completions 默认），共享 Select 可选择、编辑回显；修复保存逻辑遗漏 protocol 的问题。OpenAPI 和 Go/TS 生成文件同步，无数据库 schema 变更。
+- Gateway/合成能力测试按所选协议调用 `/responses`，使用 instructions/input、text.format、max_output_tokens 和 store=false；读取 message/output_text 和 usage，拒绝 incomplete/refusal/tool output，继续复用本地 JSON Schema 校验。协议参考 OpenAI 官方 Responses create 文档：https://developers.openai.com/api/reference/resources/responses/methods/create 。
+- 已有 models/test 契约入口接入 TestModel，仅发送合成 JSON；核查 model/provider 归属及管理权限。provider 的 enable/test 和模型/路由管理仍是原有未开放范围，未伪称已完成。Kickoff 总开关从硬编码 false 改为 `KEEL_AI_ENABLED=true` 显式开启，Compose 默认 false，现有租户授权和 Provider policy 门禁保留。
+- 当前开发库检查：0 个 Provider、0 个模型、0 条租户 AI Policy，5 个 Kickoff task profile 均未绑定模型。因此不能声称真实厂商 API 或实际 Kickoff 文档测试已通过；需提供实际 endpoint/key/model，再配置模型路由/租户授权并明确启用测试。未自动创建凭据或对外发送项目资料。
+- 验证：两协议单元测试、真实隔离 PostgreSQL + SecretStore + 合成 HTTP Gateway 的路由/用量/权限/能力降级测试通过；前端 TS、定向 lint、OpenAPI lint 通过（既有 React Compiler/OIDC redirect 提示保留）。修改部署现有 keel-v2-dev。隔离测试数据库和临时 UI 测试身份清理，不改用户已有设计/上传资料。

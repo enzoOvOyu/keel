@@ -6462,7 +6462,7 @@ export interface components {
              * @default openai_chat_completions
              * @enum {string}
              */
-            protocol: "openai_chat_completions";
+            protocol: "openai_chat_completions" | "openai_responses";
         };
         Model: {
             /** Format: uuid */

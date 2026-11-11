@@ -4621,12 +4621,15 @@ func (e ProjectUpdateStatus) Valid() bool {
 // Defines values for ProviderWriteProtocol.
 const (
 	OpenaiChatCompletions ProviderWriteProtocol = "openai_chat_completions"
+	OpenaiResponses       ProviderWriteProtocol = "openai_responses"
 )
 
 // Valid indicates whether the value is a known member of the ProviderWriteProtocol enum.
 func (e ProviderWriteProtocol) Valid() bool {
 	switch e {
 	case OpenaiChatCompletions:
+		return true
+	case OpenaiResponses:
 		return true
 	default:
 		return false

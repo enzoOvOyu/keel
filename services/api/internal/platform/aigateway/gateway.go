@@ -52,7 +52,7 @@ type Service struct {
 }
 type route struct {
 	ProviderID, ModelID, SecretID                      uuid.UUID
-	Owner, URL, Model, Mode                            string
+	Owner, URL, Model, Mode, Protocol                  string
 	Tokens, Timeout, Concurrency, ContextLimit, Budget int
 	ProviderRevision, ModelRevision, ProfileRevision   int64
 }
@@ -65,6 +65,12 @@ func payload(r Request, m route, jsonMode bool) []byte {
 	body := map[string]any{"model": m.Model, "messages": []map[string]string{{"role": "system", "content": prompt}, {"role": "user", "content": string(r.Context)}}, "max_completion_tokens": m.Tokens, "stream": false}
 	if jsonMode {
 		body["response_format"] = map[string]string{"type": "json_object"}
+	}
+	if m.Protocol == "openai_responses" {
+		body = map[string]any{"model": m.Model, "instructions": prompt, "input": string(r.Context), "max_output_tokens": m.Tokens, "stream": false, "store": false}
+		if jsonMode {
+			body["text"] = map[string]any{"format": map[string]string{"type": "json_object"}}
+		}
 	}
 	b, _ := json.Marshal(body)
 	return b
@@ -81,16 +87,16 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	}
 	// Resolve every attempt afresh, including the fallback. Import scope and policy
 	// are server-owned; provider/model test results must match the current revision.
-	e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,LEAST(t.per_import_budget,ap.per_import_budget),p.revision,m.revision,t.revision
+	e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,LEAST(t.per_import_budget,ap.per_import_budget),p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
  JOIN platform.ai_provider p USING(provider_id) JOIN iam.ai_policy ap ON ap.tenant_id=$1
  JOIN kickoff.import_job i ON i.import_id=$2 AND i.tenant_id=$1 AND i.project_id=$3
- WHERE t.task_profile=$4 AND ap.ai_processing_enabled AND p.enabled AND m.enabled AND p.protocol='openai_chat_completions'
+ WHERE t.task_profile=$4 AND ap.ai_processing_enabled AND p.enabled AND m.enabled AND p.protocol IN ('openai_chat_completions','openai_responses')
  AND p.policy_reviewed AND p.region<>'' AND p.policy_evidence<>'' AND p.retention_terms<>'' AND p.training_terms<>'' AND $1=ANY(p.allowed_tenants)
  AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ ap.allowed_data_classes AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
  AND (NOT t.requires_knowledge_pack OR (i.versions->>'knowledge_pack_revision')::uuid=$6)
- AND (i.versions->>'knowledge_pack_revision')::uuid IS NOT DISTINCT FROM $6::uuid`, r.TenantID, r.ImportID, r.ProjectID, "kickoff."+r.Task, fallback, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
+ AND (i.versions->>'knowledge_pack_revision')::uuid IS NOT DISTINCT FROM $6::uuid`, r.TenantID, r.ImportID, r.ProjectID, "kickoff."+r.Task, fallback, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
 	if e == pgx.ErrNoRows {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
@@ -217,7 +223,11 @@ func (s *Service) GenerateStructured(ctx context.Context, r Request) (Response, 
 }
 func call(ctx context.Context, client *http.Client, m route, r Request, key []byte, jsonMode bool) (Response, error) {
 	out := Response{ProviderID: m.ProviderID, ModelID: m.ModelID}
-	req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(m.URL, "/")+"/chat/completions", bytes.NewReader(payload(r, m, jsonMode)))
+	path := "/chat/completions"
+	if m.Protocol == "openai_responses" {
+		path = "/responses"
+	}
+	req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(m.URL, "/")+path, bytes.NewReader(payload(r, m, jsonMode)))
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -237,6 +247,9 @@ func call(ctx context.Context, client *http.Client, m route, r Request, key []by
 	raw, e := io.ReadAll(io.LimitReader(response.Body, (256<<10)+1))
 	if e != nil || len(raw) > 256<<10 {
 		return out, ErrInvalidOutput
+	}
+	if m.Protocol == "openai_responses" {
+		return decodeResponses(raw, out)
 	}
 	var body struct {
 		Choices []struct {
