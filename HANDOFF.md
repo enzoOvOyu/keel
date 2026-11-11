@@ -626,3 +626,7 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 实现原定 GET/POST/PATCH ai/models、GET/PUT ai/task-profiles；游标分页、If-Match、审计、模型归属约束。模型名/预算变更作废旧测试；启用和任务绑定核查当前 Provider revision 的测试结果。模型测试按已配置输出上限预算（最多 2048 tokens）及 Provider timeout（最多 30 秒），不再固定 64 tokens；HTTP 失败保留脱敏上游错误。
 - Go/TS/OpenAPI 生成与漂移、定向 lint/TS 通过。隔离 PostgreSQL + 真实 SecretStore + 合成 Responses HTTP 测试覆盖原子创建→能力测试→启用→任务绑定、配置失效和过期写入；两协议 Gateway 隔离测试通过。实际浏览器验证创建 Provider+模型、详情回显、编辑、模型测试入口及 390px 无溢出。浏览器只配置合成地址/Key，未向外部服务发送资料；临时配置/身份已清理，审计保持不可改写。
 - 无数据库 schema 变更；部署现有 keel-v2-dev，保留用户原有设计和上传资料。外部 AI 总开关仍默认 false，Provider 数据政策/租户授权门禁保持：模型测试及任务配置完成不等同于项目资料已获外发授权，也未宣称真实厂商模型/真实工程文档效果验收完成。
+
+### 2026-11-11 — Provider 创建表单对齐
+
+- 删除“模型配置”分栏标题，模型字段使用与连接字段相同的无标题容器，消除 240px 左侧偏移；协议选择框改为全宽，与输入框对齐。仅两处 JSX 调整，未改业务/API，未重复运行测试。

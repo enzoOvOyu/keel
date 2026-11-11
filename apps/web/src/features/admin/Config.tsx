@@ -439,7 +439,7 @@ function ProviderForm({
                       connectionTest.reset();
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -529,7 +529,7 @@ function ProviderForm({
               </Section>
             )}
             {!oidc && !current && (
-              <Section title={t("p1.modelConfiguration")}>
+              <Section>
                 <Field label={t("p1.modelName")}>
                   <Input
                     required
