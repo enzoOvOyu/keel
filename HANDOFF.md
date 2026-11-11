@@ -718,3 +718,16 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 契约：新增KickoffSourceRegion及mapping create/revision/read/suggestion中的可选source_region；Candidate可空semantic_suggestion；生成Go/TS/root+Kickoff契约。迁移00034增加mapping_revision.source_region、candidate.semantic_suggestion、import_job.resolved_generation；未修改CMDB冻结模型。
 - 验证完成：区域多表头/横向双表/重复范围、Runner来源边界、映射候选与端接测试；隔离PostgreSQL/真实MinIO/ClamAV导入测试；Go编译与TS检查；实际浏览器经原页面确认CSV区域→保存映射→重解析，两设备正确、表头排除。临时测试库、S3对象、临时服务和测试工具清理。截图/tmp/keel-skill2-region.png。浏览器夹具曾缺本机对象存储信任配置与正确代理Host，修正夹具后通过，没有放宽产品规则。
 - 当前完成的是XLSX/CSV领域Skill执行与人工确认闭环，不宣称“任何未知文件100%自动识别”。歧义/未知单位/缺知识仍按设计留待人工；现场能力与兼容性不靠模型常识补齐。真实Provider识别准确率尚未验收，没有向外部Provider发送test.xlsx，没有擅自打开Tenant AI Policy。下一步为获授权后的真实文件识别效果验收，不重新设计Skill或提前扩展P5。
+
+## 2026-11-11 — Engineering Skill v3：整表语义、批量提取与候选连接图（已实测）
+
+- 用户明确纠正：不能把识别能力限制成固定字段白名单；不得新增 XLSX 解析器。新流程：已有结构/区域产物 → 整体工程语义计划 → 完整字段/关系候选 → Go 批量提取 → 跨表别名、连接邻域和型号匹配 → 真正的歧义/缺口。继续复用 Excelize/CSV、MinIO 解析产物、Go Runner、AI Gateway、现有 Resolver/CMDB Domain Service；没有 Agent 框架、模型工具调用或新消费者模块。
+- `skill/engineering.go`、新版 `definition.md` 与 `skill_pipeline.go` 按区域解释完整表格，模型输出仍使用 extraction-candidate envelope。语义路径不是 CMDB 写入字段白名单；模块/线缆/芯数/标签/施工/位置等信息保存在候选 attributes.engineering 与逐单元格 evidence。未知单位不删除原值，源分组行不创建空连接，左右并列表分别提取；物料数量不生成设备实例。
+- `engineering_extract.go` 从现有对象存储 JSON 产物按批执行计划；`engineering_graph.go` 关联显式别名、构建候选连接邻域、合并同类分析组并提出角色/用途候选。模型可理解 Leaf/Spine/OOB/管理/存储交换及 GPU/管理/存储服务器，不把管理口连到 OOB 等同于服务器主用途。角色为带证据的推断，不能当作 installed/verified、无损配置或兼容性结论。缺失设备类别可由角色建议补为候选，再经过原领域规则。
+- API：新增可选 `KickoffSection.metadata.engineering_plan`（类型 KickoffEngineeringPlan）、`KickoffImport.engineering_summary`，生成 Go/TS/主契约与 Kickoff bundle。候选公开 envelope 保持不变，扩展属性/角色含义回填现有 API/Skill 规范。没有修改冻结 CMDB 模型/API。迁移 00035 保留显式重试历史，00036 保存分阶段工程 checkpoint；派生连接图放对象存储。Gateway 不再把原始 UTF-8 字节数当 token 数，预算为估算并由实际 usage 对账。
+- 前端只补现有审核流程：连接/物料记录有可读标题；工程字段渐进展开；两端角色与用途、理由明确标为候选；识别完成与正式入库待关联分开显示；原文证据不再因 normalized_value 为 null 而错误显示 null。没有新建聊天页/复杂管理产品。
+- **真实验收**：项目 123（74645092-d80c-4715-9f3b-43f10a237019），用户配置的 Provider test，原 docs/test.xlsx。导入 `01a1c997-c15a-7511-9b59-6806bc0b4b6f`，继续保留全部文件/旧失败/映射/候选/证据/模型用量；未新建重复测试导入。V3 共 19 次实际模型调用（8 次整表理解、11 次角色分组），8 个 Sheet、44 个角色组全部成功，Skill 失败项 0。142,684 个工程字段值；7,154 条端接候选、967 条设备候选、32 条物料汇总；34 条分组上下文正确排除；候选图 971 节点/7,154 连接。数据量是本文件验收结果，不是硬编码产品规模/表头/Sheet 流程。
+- 已看到实际角色结果包括 GPU compute server、CPU management/control server、PA/PB spine、CPU/GPU/storage leaf、SSD/HDD/power OOB 管理等。44 组均有结果。**没有正式 CMDB 写入/Release 发布；committed=0。** 当前型号匹配数 0：例如 NVIDIA SN5610 目录 revision 仍为 candidate，不能冒充 published；其他型号/Revision 尚需发布或选择。967 条型号关联、7,154 条正式端点关联、32 条汇总消费者承接属于后续工程准备，不应再解释为表头未识别。
+- 检查：针对性 Go 单元/编译（区域/缺身份仍保留型号/模块标签及未知长度/并列物料、Runner、Gateway）、Go 契约生成编译、TypeScript、目标 ESLint。真实浏览器实际 API 打开导入→候选→工程字段与角色→原始证据（示例 Sheet3!B738 MMS1X00-NS400），无页面错误。未反复全库检查/GPU 关系验证；未模拟数万条数据。当前 5174 热更新，后端 keel-v2-dev 已加载。
+- 测试使用的临时 Provider/路由/租户策略/项目启用状态按原快照恢复；测试记录保留。后续外部调用仍需启用原有 Provider、任务路由与租户策略，不能把一次项目文件授权扩大为全平台永久外发。临时凭证未提交。
+- 下一步：围绕已识别工程候选完成型号发布/复用、对象与端点关联及 Topology 差额补录。不要再把第一步退回四列白名单映射，不要把物料汇总与分组行当资产实例，不要把角色推断自动写为正式事实。用户已有 spec 改动与原 P5 草稿仍独立保留。

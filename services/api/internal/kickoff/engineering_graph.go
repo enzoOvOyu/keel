@@ -1,0 +1,411 @@
+package kickoff
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"io"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+type engineeringNode struct {
+	Name       string         `json:"name"`
+	Model      string         `json:"model,omitempty"`
+	Category   string         `json:"category,omitempty"`
+	Aliases    []string       `json:"aliases,omitempty"`
+	Labels     []string       `json:"labels,omitempty"`
+	Refs       []uuid.UUID    `json:"refs"`
+	Candidates []uuid.UUID    `json:"candidates"`
+	Neighbors  map[string]int `json:"neighbors"`
+	Group      uuid.UUID      `json:"group"`
+}
+type engineeringEdge struct {
+	Candidate uuid.UUID `json:"candidate"`
+	A         string    `json:"a"`
+	B         string    `json:"b"`
+}
+type engineeringGraph struct {
+	Nodes map[string]*engineeringNode `json:"nodes"`
+	Edges []engineeringEdge           `json:"edges"`
+}
+
+var engineeringDigits = regexp.MustCompile(`[0-9]+`)
+
+func engineeringName(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
+func engineeringPattern(name string) string {
+	return engineeringDigits.ReplaceAllString(strings.ReplaceAll(engineeringName(name), "_", "-"), "#")
+}
+
+func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID, generation int64) (engineeringGraph, error) {
+	graph := engineeringGraph{Nodes: map[string]*engineeringNode{}, Edges: []engineeringEdge{}}
+	var saved struct {
+		Key  string `json:"key"`
+		Hash string `json:"hash"`
+	}
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT result FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='graph' AND subject_id=$1`, id, generation, skill.Version).Scan(&saved)
+	if err == nil {
+		store, err := s.Store(ctx)
+		if err != nil {
+			return graph, err
+		}
+		body, err := store.Get(ctx, saved.Key)
+		if err != nil {
+			return graph, err
+		}
+		defer body.Close()
+		raw, err := io.ReadAll(body)
+		if err != nil {
+			return graph, err
+		}
+		if fmt.Sprintf("%x", sha256.Sum256(raw)) != saved.Hash {
+			return graph, fmt.Errorf("ENGINEERING_GRAPH_HASH_MISMATCH")
+		}
+		err = json.Unmarshal(raw, &graph)
+		return graph, err
+	}
+	if err != pgx.ErrNoRows {
+		return graph, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,content->>'entity_type',content->'attributes',jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device")') FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type' IN('device','physical_connection') ORDER BY CASE WHEN content->>'entity_type'='device' THEN 0 ELSE 1 END,candidate_id`, id)
+	if err != nil {
+		return graph, err
+	}
+	aliases := map[string][]string{}
+	get := func(name string) *engineeringNode {
+		key := engineeringName(name)
+		if targets := aliases[key]; len(targets) == 1 {
+			key = targets[0]
+		}
+		if graph.Nodes[key] == nil {
+			graph.Nodes[key] = &engineeringNode{Name: name, Refs: []uuid.UUID{}, Candidates: []uuid.UUID{}, Neighbors: map[string]int{}}
+		}
+		return graph.Nodes[key]
+	}
+	for rows.Next() {
+		var candidate uuid.UUID
+		var kind string
+		var attrs map[string]any
+		var fields []map[string]any
+		if err = rows.Scan(&candidate, &kind, &attrs, &fields); err != nil {
+			rows.Close()
+			return graph, err
+		}
+		refs := map[string]uuid.UUID{}
+		for _, f := range fields {
+			if ref := idField(f, "project_evidence_ref"); ref != nil {
+				refs[textField(f, "field_path")] = *ref
+			}
+		}
+		if kind == "device" {
+			name := textField(attrs, "display_name")
+			if name == "" {
+				continue
+			}
+			node := get(name)
+			node.Model = textField(attrs, "model_name")
+			node.Category = textField(attrs, "asset_type")
+			node.Candidates = append(node.Candidates, candidate)
+			if ref := refs["display_name"]; ref != uuid.Nil {
+				node.Refs = append(node.Refs, ref)
+			}
+			if semantic, ok := attrs["engineering"].(map[string]any); ok {
+				for _, key := range []string{"device.alias", "location.original_label"} {
+					if alias := textField(semantic, key); alias != "" {
+						node.Aliases = append(node.Aliases, alias)
+						key, target := engineeringName(alias), engineeringName(name)
+						seen := false
+						for _, existing := range aliases[key] {
+							if existing == target {
+								seen = true
+								break
+							}
+						}
+						if !seen {
+							aliases[key] = append(aliases[key], target)
+						}
+					}
+				}
+				for _, key := range []string{"device.role", "device.role_code", "device.configuration", "device.customer_configuration"} {
+					if v := textField(semantic, key); v != "" {
+						node.Labels = append(node.Labels, v)
+					}
+				}
+			}
+		} else {
+			a, b := textField(attrs, "endpoint_a_device"), textField(attrs, "endpoint_b_device")
+			if a == "" || b == "" {
+				continue
+			}
+			na, nb := get(a), get(b)
+			na.Neighbors[nb.Name]++
+			nb.Neighbors[na.Name]++
+			for _, side := range []struct {
+				node *engineeringNode
+				path string
+			}{{na, "endpoint_a_device"}, {nb, "endpoint_b_device"}} {
+				if ref := refs[side.path]; ref != uuid.Nil && len(side.node.Refs) < 4 {
+					side.node.Refs = append(side.node.Refs, ref)
+				}
+				if label := textField(attrs, "source_group"); label != "" && len(side.node.Labels) < 4 {
+					side.node.Labels = append(side.node.Labels, label)
+				}
+			}
+			graph.Edges = append(graph.Edges, engineeringEdge{candidate, engineeringName(na.Name), engineeringName(nb.Name)})
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return graph, err
+	}
+	for _, node := range graph.Nodes {
+		node.Group = uuid.NewSHA1(id, []byte("role:"+engineeringPattern(node.Name)+"|"+node.Model+"|"+node.Category))
+	}
+	payload := marsh(graph)
+	hash := sha256.Sum256(payload)
+	key := fmt.Sprintf("kickoff/%s/%s/%s/engineering/%d-%s-graph.json", j.TenantID, j.ProjectID, id, generation, skill.Version)
+	store, err := s.Store(ctx)
+	if err != nil {
+		return graph, err
+	}
+	if err = store.Put(ctx, key, bytes.NewReader(payload), int64(len(payload)), "application/json", base64.StdEncoding.EncodeToString(hash[:])); err != nil {
+		return graph, err
+	}
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return graph, err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return graph, err
+	}
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "graph", id, "succeeded", map[string]any{"key": key, "hash": fmt.Sprintf("%x", hash), "nodes": len(graph.Nodes), "connections": len(graph.Edges)}); err != nil {
+		return graph, err
+	}
+	err = tx.Commit(ctx)
+	return graph, err
+}
+
+func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	allowed, err := s.engineeringAllowed(ctx, j.TenantID)
+	if err != nil || !allowed {
+		return err
+	}
+	generation, _, err := s.engineeringRevision(ctx, id)
+	if err != nil {
+		return err
+	}
+	graph, err := s.engineeringGraph(ctx, j, id, generation)
+	if err != nil {
+		return err
+	}
+	done := map[uuid.UUID]bool{}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT subject_id FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='roles' AND (state='succeeded' OR worker_job_id=$4)`, id, generation, skill.Version, j.ID)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var group uuid.UUID
+		if err = rows.Scan(&group); err != nil {
+			rows.Close()
+			return err
+		}
+		done[group] = true
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	groups := map[uuid.UUID][]*engineeringNode{}
+	for _, node := range graph.Nodes {
+		if !done[node.Group] && len(node.Refs) > 0 {
+			groups[node.Group] = append(groups[node.Group], node)
+		}
+	}
+	ids := []uuid.UUID{}
+	for group := range groups {
+		ids = append(ids, group)
+	}
+	sort.Slice(ids, func(a, b int) bool { return ids[a].String() < ids[b].String() })
+	if len(ids) == 0 {
+		return nil
+	}
+	if len(ids) > 4 {
+		ids = ids[:4]
+	}
+	summaries := []any{}
+	refs := []uuid.UUID{}
+	enum := []string{}
+	for _, group := range ids {
+		members := groups[group]
+		sort.Slice(members, func(a, b int) bool { return members[a].Name < members[b].Name })
+		examples := []any{}
+		neighbors := map[string]int{}
+		minDegree, maxDegree := int(^uint(0)>>1), 0
+		for _, node := range members {
+			degree := len(node.Neighbors)
+			minDegree = min(minDegree, degree)
+			maxDegree = max(maxDegree, degree)
+			for peer, n := range node.Neighbors {
+				neighbors[engineeringPattern(peer)] += n
+			}
+		}
+		for _, node := range members[:min(2, len(members))] {
+			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "labels": node.Labels})
+			refs = append(refs, node.Refs[:min(2, len(node.Refs))]...)
+		}
+		type neighbor struct {
+			Pattern     string `json:"pattern"`
+			Connections int    `json:"connections"`
+		}
+		peers := []neighbor{}
+		for name, n := range neighbors {
+			peers = append(peers, neighbor{name, n})
+		}
+		sort.Slice(peers, func(a, b int) bool { return peers[a].Connections > peers[b].Connections })
+		if len(peers) > 10 {
+			peers = peers[:10]
+		}
+		summaries = append(summaries, map[string]any{"group_ref": group, "members": len(members), "examples": examples, "distinct_neighbors_min": minDegree, "distinct_neighbors_max": maxDegree, "neighbor_groups": peers})
+		enum = append(enum, group.String())
+	}
+	var actor uuid.UUID
+	var pack *uuid.UUID
+	if err = s.IAM.Pool.QueryRow(ctx, `SELECT created_by,(versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3`, id, j.TenantID, j.ProjectID).Scan(&actor, &pack); err != nil {
+		return err
+	}
+	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"engineering_role"}, MaxCandidates: len(ids), Context: map[string]any{"groups": summaries, "graph_nodes": len(graph.Nodes), "graph_connections": len(graph.Edges), "scope": "project candidate connection graph, not installed/verified topology"}}
+	texts := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
+	input.Attributes = map[string]any{"group_ref": map[string]any{"type": "string", "enum": enum}, "device_category": map[string]any{"type": "string"}, "roles": texts, "network_purposes": texts, "rationale": map[string]any{"type": "string"}}
+	rows, err = s.IAM.Pool.Query(ctx, `SELECT evidence_id,source_document_id,raw_value,locator FROM kickoff.evidence WHERE import_id=$1 AND evidence_id=ANY($2)`, id, refs)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var ref, source uuid.UUID
+		var raw any
+		var locator map[string]any
+		if err = rows.Scan(&ref, &source, &raw, &locator); err != nil {
+			rows.Close()
+			return err
+		}
+		if input.SourceID == uuid.Nil {
+			input.SourceID = source
+		}
+		input.AuthorizedSources = append(input.AuthorizedSources, source)
+		input.Evidence = append(input.Evidence, skill.Evidence{ID: ref, ImportID: id, ProjectID: j.ProjectID, SourceID: source, Kind: "project_file", Text: string(marsh(raw)), Raw: raw, Locator: locator})
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	result, runErr := s.Skill.Run(ctx, input)
+	var envelope struct {
+		Candidates []struct {
+			Attributes map[string]any   `json:"attributes"`
+			Evidence   []map[string]any `json:"field_evidence"`
+		} `json:"candidates"`
+	}
+	if runErr == nil {
+		if err = json.Unmarshal(result.Envelope, &envelope); err != nil {
+			return err
+		}
+	}
+	proposals := map[uuid.UUID]map[string]any{}
+	for _, candidate := range envelope.Candidates {
+		if group := idField(candidate.Attributes, "group_ref"); group != nil {
+			candidate.Attributes["basis"] = "inferred_from_project_connectivity"
+			candidate.Attributes["field_evidence"] = candidate.Evidence
+			proposals[*group] = candidate.Attributes
+		}
+	}
+	patches := map[uuid.UUID]map[string]any{}
+	for _, node := range graph.Nodes {
+		proposal := proposals[node.Group]
+		if proposal == nil {
+			continue
+		}
+		for _, candidate := range node.Candidates {
+			patches[candidate] = map[string]any{"engineering_roles": proposal}
+		}
+	}
+	for _, edge := range graph.Edges {
+		patch := map[string]any{}
+		if node := graph.Nodes[edge.A]; node != nil && proposals[node.Group] != nil {
+			patch["endpoint_a_role_candidate"] = proposals[node.Group]
+		}
+		if node := graph.Nodes[edge.B]; node != nil && proposals[node.Group] != nil {
+			patch["endpoint_b_role_candidate"] = proposals[node.Group]
+		}
+		if len(patch) > 0 {
+			patches[edge.Candidate] = patch
+		}
+	}
+	updates := []any{}
+	for candidate, attrs := range patches {
+		updates = append(updates, map[string]any{"candidate_id": candidate, "attributes": attrs})
+	}
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(content,'{attributes}',(content->'attributes')||x.attributes),revision=revision+1 FROM jsonb_to_recordset($2::jsonb) AS x(candidate_id uuid,attributes jsonb) WHERE c.import_id=$1 AND c.candidate_id=x.candidate_id AND c.committed_at IS NULL AND c.decision_id IS NULL`, id, marsh(updates)); err != nil {
+		return err
+	}
+	for _, group := range ids {
+		state, code := "succeeded", ""
+		if runErr != nil {
+			state = "unavailable"
+			code = runErr.Error()
+		}
+		if proposals[group] == nil && runErr == nil {
+			code = "ROLE_REQUIRES_REVIEW"
+		}
+		if err = engineeringCheckpoint(ctx, tx, j, id, generation, "roles", group, state, map[string]any{"proposal": proposals[group], "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID}); err != nil {
+			return err
+		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	return jobs.ErrYield
+}
+
+// A supported role interpretation may fill a missing candidate category. It never
+// replaces an explicit category or commits the inferred result as a formal asset.
+func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',content->'attributes'->'engineering_roles'->'device_category'),'{field_evidence}',(content->'field_evidence')||COALESCE((SELECT jsonb_agg(jsonb_set(jsonb_set(e,'{field_path}','"asset_type"'),'{resolution_rule_ref}','"engineering-role-inference-v3"')) FROM jsonb_array_elements(content->'attributes'->'engineering_roles'->'field_evidence') e WHERE e->>'field_path' IN('device_category','attributes.device_category')),'[]')),revision=revision+1
+ WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type'='device' AND COALESCE(content->'attributes'->>'asset_type','')='' AND COALESCE(content->'attributes'->'engineering_roles'->>'device_category','') NOT IN('','unknown','unresolved') AND committed_at IS NULL AND decision_id IS NULL`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() > 0 {
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}

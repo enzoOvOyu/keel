@@ -5243,6 +5243,10 @@ export interface components {
             failure: components["schemas"]["KickoffFailure"] | null;
         };
         KickoffImport: {
+            /** @description Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result. */
+            engineering_summary?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Format: int64
              * @description Monotonic review baseline; commit must use this exact revision.
@@ -9381,6 +9385,25 @@ export interface components {
             warnings: string[];
             skill_version: string;
         };
+        /** @description Candidate extraction plan applied by Go to persisted source rows. It does not confirm assets, relationships or role inference. */
+        KickoffEngineeringPlan: {
+            regions: {
+                name: string;
+                /** @enum {string} */
+                kind: "device" | "physical_connection" | "rack_placement" | "component" | "material_summary" | "engineering_evidence";
+                start_row: number;
+                end_row: number;
+                required_columns: number[];
+                group_columns: number[];
+                bindings: {
+                    column: number;
+                    /** @description Semantic source path. Unbound information remains in candidate attributes.engineering with evidence; it cannot bypass CMDB domain commands. */
+                    path: string;
+                    unit?: string;
+                }[];
+            }[];
+            warnings: string[];
+        };
         KickoffSection: {
             mapping_suggestion?: components["schemas"]["KickoffMappingSuggestion"] | null;
             /** Format: uuid */
@@ -9392,7 +9415,10 @@ export interface components {
             name: string;
             intent: string | null;
             headers: string[];
+            /** @description Source inspection and candidate-only engineering interpretation. Engineering paths describe source meaning, not writable CMDB fields. */
             metadata: {
+                engineering_plan?: components["schemas"]["KickoffEngineeringPlan"];
+            } & {
                 [key: string]: unknown;
             };
             row_count: number;

@@ -142,3 +142,13 @@ The persisted candidate schema is `05-kickoff/schemas/extraction-candidate.schem
 ## Runtime implementation contract
 
 EngineeringSkillRunner is a normal Go application service, not a separate Agent platform. Do not introduce LangChain/LangGraph/Agents SDK in V1. It resolves task profile, checks tenant AI policy, loads exact schema/rules, retrieves approved knowledge chunks and project evidence, redacts sensitive values, calls AIGateway.GenerateStructured, validates the composed output schema, injects server IDs/version metadata, resolves evidence refs, calls deterministic Resolver/Validator services and persists staging candidates. If provider/policy/required pack is unavailable, skip only the affected semantic task and continue deterministic/manual review.
+
+## 2026-11-11：工程语义识别与正式入库分离
+
+执行顺序：已有解析产物的结构/区域识别 → 全工作簿工程语义 → 完整字段与关系候选 → Go 批量提取 → 跨表关联和型号复用 → 聚合歧义与缺口。复用 Excelize/CSV 和对象存储产物，不重新开发 XLSX 解析器。
+
+`engineering_plan` 是模型输出 envelope 内的候选类型，描述区域、数据行与分组行、物理列及语义路径；它不是脚本，也不是正式 CMDB Schema。OpenAPI `KickoffEngineeringPlan` 定义展示契约。Go 按既有行/单元格产物执行计划，完整保存 `attributes.engineering`、单位和逐字段证据；已支持的 canonical 字段进入现有 Resolver，其他已识别字段保留待消费者承接。未知单位不删除长度值。汇总/物料与设备实例分开，分组行保留为上下文，不生成空连接。
+
+候选连接图结合设备型号、显式别名、角色/分组标签和邻接统计，产生 `engineering_role` 候选，包含设备类别、角色、网络用途与简短理由。Leaf/Spine、OOB、管理/存储交换、GPU/管理/存储服务器属于可识别语义，不因入库字段暂缺而拒绝解释。角色候选保留模型版本和证据，不等同于已验证角色、RoCE 配置或设备运行状态。管理接口接入 OOB 不意味着服务器主用途就是管理。
+
+模型不直接创建稳定 CI 身份、不发起 SQL/工具调用、不发布 Release。身份、关系、权威和权限仍在正式写入时由现有 Domain Service 执行。`engineering_summary` 汇总识别产物、型号匹配和真正的领域缺口，不代替场景 Readiness。

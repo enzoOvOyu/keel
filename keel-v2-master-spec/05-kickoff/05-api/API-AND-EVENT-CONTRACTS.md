@@ -210,3 +210,11 @@ Acquisition inventory: `docs/knowledge/nvidia-source-manifest.json`; operator wo
 - Commit groups follow asset/association/model-generated expected structure, endpoint and relationship dependencies. Each group atomically writes CMDB facts/provenance/events, audit consumption, ChangeSet and worker checkpoint through transaction-participating domain services. Completed groups survive later failure; `failed_chunk_ids` selects only failed commit groups. Cancellation and exhausted workers expose recoverable partial state.
 - Kickoff origin is injected internally. BOM serial identities stay candidate, never verified; expected components/slots derive from approved Model Revision binding. Actual observed components remain subject to the established CMDB authority/reconciliation path. Planned placement moves and exact connection removals retain temporal history; an observed relationship cannot be removed as a planning correction. Rewiring requires explicit old-pair removal and new-pair addition.
 - Project-scoped evidence, duplicate identity resolution, model governance and CMDB domain constraints remain mandatory. Unknown/scenario-only input remains staging; rejection does not imply scenario readiness. The UI uses the existing model catalog for missing templates and keeps corrections/retry in the import workspace. External AI, scenario readiness and publication are not implicitly enabled.
+
+## 工程识别候选契约（Skill v3）
+
+- `KickoffSection.metadata.engineering_plan`：OpenAPI `KickoffEngineeringPlan`，包含区域、数据/上下文行选择和按物理列定位的语义 bindings。描述字段含义，不是可执行脚本或 CMDB 写入命令。
+- `KickoffCandidate.content.attributes.engineering`：语义路径到来源值的映射，例如 `endpoint_a.module.model`、`cable.fiber_core_count`、`location.cage`。对应单位保存在 `engineering_units`；没有单位仍保留值。每个值均有 `field_evidence` 指向当前项目源单元格。未绑定 canonical 字段的已识别信息不得丢弃或冒充正式事实。
+- `attributes.engineering_roles`、`endpoint_a_role_candidate`、`endpoint_b_role_candidate`：连接图推断候选，包含 `device_category`、`roles[]`、`network_purposes[]`、`rationale`、`basis=inferred_from_project_connectivity` 与服务端解析后的 `field_evidence`。`group_ref` 只标识本次候选图中的分析组，不是 CI 身份。
+- `KickoffImport.engineering_summary`：识别时的对象类型计数、保留字段数、上下文行数、角色组数、已匹配型号数、领域问题和 Skill 失败项。它不代表候选已确认、CMDB 已提交或 Release 已就绪。
+- `material_summary` 保留数量及公式证据，不能按数量直接生成设备/线缆实例。跨表明确别名用于候选图关联；正式身份及型号 Revision 仍使用现有受权 Domain Service。不存在或未发布的型号进入同类补齐项，不降低正式目录约束。

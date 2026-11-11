@@ -860,19 +860,31 @@ function ImportDetail({
           sections.error
         }
       />
-      {!running && data.ai_state !== "available" && (
-        <p role="status" className="text-sm leading-6 text-muted-foreground">
-          {data.ai_state === "disabled"
-            ? w(
-                "AI 语义增强未开启；可继续查看原文、调整字段映射和处理候选。",
-                "AI enrichment is disabled. Review source evidence, adjust field mappings and continue with candidates.",
-              )
-            : w(
-                "AI 语义增强未完整完成；确定性结果已保留，请人工核对待处理项。",
-                "AI enrichment is incomplete. Deterministic results are retained; review the outstanding items manually.",
-              )}
-        </p>
-      )}
+      {!running &&
+        Number(data.engineering_summary?.retained_engineering_values || 0) >
+          0 && (
+          <p role="status" className="text-sm leading-6 text-muted-foreground">
+            {w(
+              "工程信息已提取，角色与用途推断已保留为候选。下方区分来源缺项和正式入库前的型号、对象关联问题。",
+              "Engineering information is extracted; role and purpose interpretations remain candidates. Review source gaps separately from catalog and object bindings required for formal commit.",
+            )}
+          </p>
+        )}
+      {!running &&
+        !Number(data.engineering_summary?.retained_engineering_values || 0) &&
+        data.ai_state !== "available" && (
+          <p role="status" className="text-sm leading-6 text-muted-foreground">
+            {data.ai_state === "disabled"
+              ? w(
+                  "AI 语义增强未开启；可继续查看原文、调整字段映射和处理候选。",
+                  "AI enrichment is disabled. Review source evidence, adjust field mappings and continue with candidates.",
+                )
+              : w(
+                  "AI 语义增强未完整完成；确定性结果已保留，请人工核对待处理项。",
+                  "AI enrichment is incomplete. Deterministic results are retained; review the outstanding items manually.",
+                )}
+          </p>
+        )}
       {data.failure && (
         <div
           role="status"
@@ -904,7 +916,7 @@ function ImportDetail({
             {data.counts.unresolved}
           </strong>
           <span className="text-xs text-muted-foreground">
-            {w("待补充记录", "need attention")}
+            {w("待工程核查", "engineering review")}
           </span>
         </div>
         <p className="ml-auto max-w-md text-xs leading-5 text-muted-foreground">
@@ -1214,8 +1226,9 @@ function Evidence({
                   {fieldLabel(field.field_path, w)}
                 </span>
                 <p className="mt-1 break-words text-sm">
-                  {typeof field.normalized_value === "object"
-                    ? JSON.stringify(field.normalized_value)
+                  {typeof (field.normalized_value ?? field.raw_value ?? "—") ===
+                  "object"
+                    ? JSON.stringify(field.normalized_value ?? field.raw_value)
                     : String(field.normalized_value ?? field.raw_value ?? "—")}
                 </p>
               </button>

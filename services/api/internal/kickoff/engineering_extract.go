@@ -1,0 +1,254 @@
+package kickoff
+
+import (
+	"context"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/kickoff/ingestion"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
+	c "keel/services/api/internal/kickoffclient"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+var engineeringTargets = map[string]string{
+	"device.name": "display_name", "device.category": "asset_type", "device.model": "model_name", "device.manufacturer": "manufacturer", "device.serial_number": "serial_number",
+	"location.rack": "rack_name", "location.u_start": "u_start", "location.u_height": "u_height",
+	"endpoint_a.device": "endpoint_a_device", "endpoint_a.port": "endpoint_a_port", "endpoint_b.device": "endpoint_b_device", "endpoint_b.port": "endpoint_b_port",
+	"cable.media": "cable_type", "cable.length": "length_mm",
+}
+var rackPosition = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`)
+
+// A semantic plan compiles into ordinary bulk extraction, not executable model code.
+// Unbound CMDB fields remain in attributes.engineering with source evidence.
+func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string) []normalized {
+	output := []normalized{}
+	for index, region := range plan.Regions {
+		if row.Number < region.Start || row.Number > region.End {
+			continue
+		}
+		value := func(column int) string {
+			if column < 1 || column > len(row.Cells) {
+				return ""
+			}
+			return strings.TrimSpace(row.Cells[column-1].Raw)
+		}
+		present := 0
+		for _, column := range region.Required {
+			if v := value(column); v != "" && v != "-" {
+				present++
+			}
+		}
+		meaningful := false
+		for _, binding := range region.Bindings {
+			if value(binding.Column) != "" && !strings.HasPrefix(binding.Path, "source.") && !strings.HasSuffix(binding.Path, ".dedup_key") && !strings.HasSuffix(binding.Path, ".first_occurrence") {
+				meaningful = true
+				break
+			}
+		}
+		if len(region.Required) > 0 && present == 0 && !meaningful {
+			parts := []string{}
+			for _, column := range region.Groups {
+				if v := value(column); v != "" {
+					parts = append(parts, v)
+				}
+			}
+			if len(parts) > 0 {
+				groups[region.Name] = strings.Join(parts, " ")
+			}
+			continue
+		}
+		candidateID := id
+		if index > 0 {
+			candidateID = uuid.NewSHA1(id, []byte(fmt.Sprintf("engineering-region:%d", index)))
+		}
+		mappings := []c.KickoffMappingField{}
+		semantic := map[string]any{}
+		units := map[string]any{}
+		covered := map[int]bool{}
+		for _, binding := range region.Bindings {
+			if binding.Column < 1 || binding.Column > len(row.Cells) {
+				continue
+			}
+			covered[binding.Column] = true
+			raw := row.Cells[binding.Column-1].Raw
+			if strings.TrimSpace(raw) == "" {
+				continue
+			}
+			if previous, exists := semantic[binding.Path]; exists && previous != raw {
+				semantic[binding.Path+fmt.Sprintf(".column_%d", binding.Column)] = raw
+			} else {
+				semantic[binding.Path] = raw
+			}
+			if binding.Unit != "" {
+				units[binding.Path] = binding.Unit
+			}
+			if target := engineeringTargets[binding.Path]; target != "" {
+				// Length remains recognized even without a unit; conversion is a separate step.
+				if target == "length_mm" && binding.Unit == "" {
+					continue
+				}
+				column := fmt.Sprintf("column_%d", binding.Column)
+				if binding.Column <= len(row.Headers) {
+					column = row.Headers[binding.Column-1]
+				}
+				f := c.KickoffMappingField{SourceColumn: column, TargetFieldPath: target, Normalizer: "trim"}
+				if target == "length_mm" {
+					unit, to := binding.Unit, "mm"
+					f.Normalizer = "unit"
+					f.SourceUnit = &unit
+					f.TargetUnit = &to
+				}
+				mappings = append(mappings, f)
+			}
+		}
+		intent := map[string]string{"device": "asset_inventory", "physical_connection": "physical_connectivity", "rack_placement": "rack_placement", "component": "hardware_inventory"}[region.Kind]
+		n := normalize(row, candidateID, mappings, intent)
+		n.Content["entity_type"] = region.Kind
+		attrs := n.Content["attributes"].(map[string]any)
+		attrs["engineering"] = semantic
+		attrs["engineering_units"] = units
+		attrs["source_region"] = region.Name
+		if group := groups[region.Name]; group != "" {
+			attrs["source_group"] = group
+		}
+		for _, key := range []string{"u_start", "u_height"} {
+			if raw, ok := attrs[key].(string); ok {
+				if m := rackPosition.FindStringSubmatch(raw); len(m) > 1 {
+					attrs[key], _ = strconv.ParseFloat(m[1], 64)
+				}
+			}
+		}
+		if category, ok := attrs["asset_type"].(string); ok {
+			attrs["asset_type"] = strings.ToLower(strings.TrimSpace(category))
+		}
+		fields := n.Content["field_evidence"].([]map[string]any)
+		for _, binding := range region.Bindings {
+			if binding.Column < 1 || binding.Column > len(row.Cells) {
+				continue
+			}
+			cell := row.Cells[binding.Column-1]
+			if cell.Raw == "" && cell.Formula == "" {
+				continue
+			}
+			ref := uuid.NewSHA1(candidateID, []byte("engineering:"+binding.Path+fmt.Sprint(binding.Column)))
+			raw := any(cell.Raw)
+			if cell.Formula != "" {
+				raw = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
+			}
+			n.Evidence = append(n.Evidence, evidenceValue{ref, cell.Locator, raw, cell.Raw})
+			fields = append(fields, map[string]any{"field_path": "engineering." + binding.Path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": cell.Raw, "resolution_rule_ref": skill.Version})
+		}
+		n.Content["field_evidence"] = fields
+		unresolved := []string{}
+		for col, cell := range row.Cells {
+			if !covered[col+1] && strings.TrimSpace(cell.Raw) != "" {
+				unresolved = append(unresolved, fmt.Sprintf("source.column_%d", col+1))
+			}
+		}
+		if region.Kind == "physical_connection" {
+			for _, side := range []string{"endpoint_a", "endpoint_b"} {
+				if attrs[side] == nil {
+					unresolved = append(unresolved, side)
+				}
+			}
+		}
+		n.Content["unresolved_fields"] = unresolved
+		n.State, n.Issue = "suggested", "engineering_extracted"
+		if len(unresolved) > 0 {
+			n.State, n.Issue = "needs_input", "unmapped_fields"
+		}
+		output = append(output, n)
+	}
+	return output
+}
+
+func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	generation, revision, err := s.engineeringRevision(ctx, id)
+	if err != nil {
+		return err
+	}
+	var chunk, section, source uuid.UUID
+	var key, hash, planHash string
+	var plan skill.EngineeringPlan
+	var groups map[string]string
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,sec.metadata->'engineering_plan',COALESCE(sec.metadata->'engineering_groups','{}'),md5((sec.metadata->'engineering_plan')::text)
+ FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact a USING(chunk_id) JOIN kickoff.section sec USING(section_id)
+ JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state='succeeded' AND understood.normalization_generation=$2 AND understood.skill_version=$4
+ WHERE cr.import_id=$1 AND cr.normalization_revision=$3 AND NOT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint done WHERE done.import_id=$1 AND done.normalization_generation=$2 AND done.skill_version=$4 AND done.step='extract' AND done.subject_id=cr.chunk_id AND done.result->>'plan_hash'=md5((sec.metadata->'engineering_plan')::text))
+ ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash)
+	if err == pgx.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	rows, err := s.engineeringRows(ctx, key, hash)
+	if err != nil {
+		return err
+	}
+	candidates := []map[string]any{}
+	evidence := []map[string]any{}
+	contextIDs := []uuid.UUID{}
+	if groups == nil {
+		groups = map[string]string{}
+	}
+	for _, row := range rows {
+		candidate := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
+		results := extractEngineering(row, candidate, plan, groups)
+		if len(results) == 0 {
+			for _, region := range plan.Regions {
+				if row.Number >= region.Start && row.Number <= region.End {
+					contextIDs = append(contextIDs, candidate)
+					break
+				}
+			}
+			continue
+		}
+		for _, n := range results {
+			candidates = append(candidates, map[string]any{"candidate_id": n.Content["candidate_id"], "content": n.Content, "review_state": n.State, "issue_type": n.Issue})
+			for _, ev := range n.Evidence {
+				evidence = append(evidence, map[string]any{"evidence_id": ev.ID, "locator": ev.Locator, "raw_value": ev.Raw, "normalized_value": ev.Normalized})
+			}
+		}
+	}
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision)
+ SELECT evidence_id,$1,$2,locator,raw_value,normalized_value,$4 FROM jsonb_to_recordset($3::jsonb) AS x(evidence_id uuid,locator jsonb,raw_value jsonb,normalized_value jsonb) ON CONFLICT(evidence_id) DO NOTHING`, id, source, marsh(evidence), skill.Version)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,content,review_state,issue_type)
+ SELECT candidate_id,$1,$2,$3,content,review_state,issue_type FROM jsonb_to_recordset($4::jsonb) AS x(candidate_id uuid,content jsonb,review_state text,issue_type text)
+ ON CONFLICT(candidate_id) DO UPDATE SET content=EXCLUDED.content,review_state=EXCLUDED.review_state,issue_type=EXCLUDED.issue_type,revision=kickoff.candidate.revision+1
+ WHERE kickoff.candidate.committed_at IS NULL AND kickoff.candidate.decision_id IS NULL`, id, source, chunk, marsh(candidates))
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state='superseded',issue_type='source_context',revision=revision+1 WHERE candidate_id=ANY($1) AND committed_at IS NULL AND decision_id IS NULL`, contextIDs); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_groups}',$2::jsonb) WHERE section_id=$1`, section, marsh(groups)); err != nil {
+		return err
+	}
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": len(contextIDs)}); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1,active_stage='normalizing' WHERE import_id=$1`, id); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	return jobs.ErrYield
+}

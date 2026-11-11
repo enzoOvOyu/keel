@@ -1,0 +1,41 @@
+package kickoff
+
+import (
+	"context"
+	"github.com/google/uuid"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
+)
+
+func (s *Service) summarizeEngineering(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	generation, _, err := s.engineeringRevision(ctx, id)
+	if err != nil {
+		return err
+	}
+	var summary map[string]any
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_build_object(
+ 'skill_version',$3::text,
+ 'recognized_by_type',COALESCE((SELECT jsonb_object_agg(kind,n) FROM(SELECT content->>'entity_type' kind,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' GROUP BY 1)t),'{}'),
+ 'retained_engineering_values',(SELECT count(*) FROM kickoff.candidate c CROSS JOIN LATERAL jsonb_object_keys(COALESCE(c.content->'attributes'->'engineering','{}')) k WHERE c.import_id=$1 AND c.review_state<>'superseded'),
+ 'model_matches',(SELECT count(*) FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND model_revision_id IS NOT NULL),
+ 'issues',COALESCE((SELECT jsonb_object_agg(issue_type,n) FROM(SELECT issue_type,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state='needs_input' GROUP BY issue_type)t),'{}'),
+ 'role_groups_recognized',(SELECT count(*) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='roles' AND result->'proposal'<>'null'::jsonb),
+ 'skill_issues',COALESCE((SELECT jsonb_agg(jsonb_build_object('step',step,'subject_id',subject_id,'code',result->>'failure_code')) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND COALESCE(result->>'failure_code','')<>''),'[]'),
+ 'source_context_rows',(SELECT COALESCE(sum((result->>'context_rows')::int),0) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='extract'),
+ 'fact_state','candidate','formal_cmdb_write',false)`, id, generation, skill.Version).Scan(&summary)
+	if err != nil {
+		return err
+	}
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "summary", id, "succeeded", summary); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

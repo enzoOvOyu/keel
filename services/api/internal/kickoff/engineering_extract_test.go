@@ -1,0 +1,67 @@
+package kickoff
+
+import (
+	"github.com/google/uuid"
+	"keel/services/api/internal/kickoff/ingestion"
+	"keel/services/api/internal/kickoff/skill"
+	"testing"
+)
+
+func TestEngineeringExtractionRetainsMeaningAndSeparatesGroupRows(t *testing.T) {
+	headers := []string{"Segment", "Local node", "Local port", "Remote node", "Remote port", "Optic", "Length", "Fibers", "A label", "First occurrence"}
+	bindings := []skill.EngineeringBinding{{Column: 1, Path: "source.group"}, {Column: 2, Path: "endpoint_a.device"}, {Column: 3, Path: "endpoint_a.port"}, {Column: 4, Path: "endpoint_b.device"}, {Column: 5, Path: "endpoint_b.port"}, {Column: 6, Path: "endpoint_a.module.model"}, {Column: 7, Path: "cable.length"}, {Column: 8, Path: "cable.fiber_core_count"}, {Column: 9, Path: "endpoint_a.label"}, {Column: 10, Path: "endpoint_a.module.first_occurrence"}}
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "links", Kind: "physical_connection", Start: 2, End: 100, Required: []int{2, 3, 4, 5}, Groups: []int{1}, Bindings: bindings}}}
+	groups := map[string]string{}
+	group := ingestion.Row{Number: 2, Headers: headers, Cells: []ingestion.Cell{{Raw: "Compute fabric"}}}
+	if got := extractEngineering(group, uuid.New(), plan, groups); len(got) != 0 {
+		t.Fatal("group became a connection")
+	}
+	row := ingestion.Row{Number: 3, Headers: headers}
+	for _, value := range []string{"1", "node-a", "p1s0", "node-b", "p2", "optical-module", "25", "12", "printed-label", "0"} {
+		row.Cells = append(row.Cells, ingestion.Cell{Raw: value, Locator: map[string]any{"kind": "xlsx", "sheet": "Links", "row": 3, "column": "A", "cell": "A3"}})
+	}
+	got := extractEngineering(row, uuid.New(), plan, groups)
+	if len(got) != 1 {
+		t.Fatal(got)
+	}
+	a := got[0].Content["attributes"].(map[string]any)
+	sem := a["engineering"].(map[string]any)
+	if a["endpoint_a"] != "node-a/p1s0" || a["source_group"] != "Compute fabric" || sem["cable.length"] != "25" || sem["endpoint_a.module.first_occurrence"] != "0" || sem["endpoint_a.label"] != "printed-label" {
+		t.Fatal(a)
+	}
+	if a["length_mm"] != nil {
+		t.Fatal("invented length unit")
+	}
+	if len(got[0].Content["unresolved_fields"].([]string)) != 0 {
+		t.Fatal("recognized engineering fields rejected by CMDB whitelist")
+	}
+	if len(got[0].Evidence) < len(row.Cells) {
+		t.Fatal("lost cell provenance")
+	}
+}
+
+func TestSideBySideMaterialRegionsAreNotAssets(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Material", "Quantity", "", "Device", "Quantity"}, Cells: []ingestion.Cell{{Raw: "cable"}, {Raw: "100"}, {}, {Raw: "switch"}, {Raw: "20"}}}
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{
+		{Name: "cables", Kind: "material_summary", Start: 2, End: 10, Required: []int{1}, Bindings: []skill.EngineeringBinding{{Column: 1, Path: "material.model"}, {Column: 2, Path: "material.quantity"}}},
+		{Name: "devices", Kind: "material_summary", Start: 2, End: 10, Required: []int{4}, Bindings: []skill.EngineeringBinding{{Column: 4, Path: "material.model"}, {Column: 5, Path: "material.quantity"}}},
+	}}
+	out := extractEngineering(row, uuid.New(), plan, map[string]string{})
+	if len(out) != 2 || out[0].Content["candidate_id"] == out[1].Content["candidate_id"] {
+		t.Fatal("regions collapsed")
+	}
+	for _, n := range out {
+		if n.Content["entity_type"] != "material_summary" {
+			t.Fatal("quantity became device instances")
+		}
+	}
+}
+
+func TestMissingIdentityDoesNotDiscardRecognizedModel(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Name", "Model"}, Cells: []ingestion.Cell{{}, {Raw: "Known family"}}}
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "inventory", Kind: "device", Start: 2, End: 10, Required: []int{1}, Bindings: []skill.EngineeringBinding{{Column: 1, Path: "device.name"}, {Column: 2, Path: "device.model"}}}}}
+	out := extractEngineering(row, uuid.New(), plan, map[string]string{})
+	if len(out) != 1 || out[0].Content["attributes"].(map[string]any)["model_name"] != "Known family" {
+		t.Fatal("missing identity erased recognized engineering data")
+	}
+}

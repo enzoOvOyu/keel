@@ -76,6 +76,21 @@ func payload(r Request, m route, jsonMode bool) []byte {
 	b, _ := json.Marshal(body)
 	return b
 }
+
+// Byte length is not token count: it rejected valid Chinese engineering context
+// before making any request. Keep a conservative estimate for admission; the
+// configured model and provider enforce their actual context window.
+func estimateTokens(text string) int {
+	ascii, other := 0, 0
+	for _, r := range text {
+		if r < 128 {
+			ascii++
+		} else {
+			other++
+		}
+	}
+	return (ascii+2)/3 + other*2
+}
 func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route, uuid.UUID, int, error) {
 	var m route
 	tx, e := s.IAM.Pool.Begin(ctx)
@@ -116,7 +131,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if s.Policy.Validate(m.URL) != nil {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
-	reserve := len(payload(r, m, true)) + m.Tokens + 256 // conservative byte upper bound; not reported as measured usage
+	reserve := estimateTokens(r.Prompt+string(r.Schema)+string(r.Context)) + m.Tokens + 256 // estimate only; provider usage reconciles the reservation
 	if m.Tokens < 1 || m.Timeout < 1 || reserve > m.ContextLimit || reserve > m.Budget {
 		return m, uuid.Nil, 0, ErrBudget
 	}

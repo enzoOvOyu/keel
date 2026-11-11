@@ -58,6 +58,12 @@ const display = (c: Candidate) =>
   String(
     c.content.attributes.display_name ||
       c.content.attributes.serial_number ||
+      (c.content.attributes.endpoint_a && c.content.attributes.endpoint_b
+        ? `${c.content.attributes.endpoint_a} ↔ ${c.content.attributes.endpoint_b}`
+        : (
+            c.content.attributes.engineering as
+              Record<string, unknown> | undefined
+          )?.["material.model"]) ||
       "—",
   );
 function value(v: unknown) {
@@ -812,6 +818,7 @@ export function CandidateReview({
           </div>
         ))}
       </div>
+      <EngineeringInterpretation candidate={candidate} />
       {candidate.semantic_suggestion?.state === "awaiting_review" && (
         <div className="rounded-md border bg-muted/30 p-3 text-sm">
           <p className="font-medium">
@@ -1034,6 +1041,107 @@ export function CandidateReview({
             </Button>
           </div>
         )
+      )}
+    </div>
+  );
+}
+
+// Read-only interpretation in the existing review panel; formal actions stay in CandidateReview.
+function EngineeringInterpretation({ candidate }: { candidate: Candidate }) {
+  const w = useWords();
+  const attrs = candidate.content.attributes;
+  const fields = attrs.engineering as Record<string, unknown> | undefined;
+  const roles = [
+    [w("设备", "Device"), attrs.engineering_roles],
+    [w("本端", "Local endpoint"), attrs.endpoint_a_role_candidate],
+    [w("对端", "Remote endpoint"), attrs.endpoint_b_role_candidate],
+  ].filter(([, proposal]) => proposal) as [string, Record<string, unknown>][];
+  const terms: Record<string, string> = {
+    device: w("设备", "Device"),
+    endpoint_a: w("本端", "Local"),
+    endpoint_b: w("对端", "Remote"),
+    module: w("模块", "Module"),
+    model: w("型号", "Model"),
+    port: w("端口", "Port"),
+    name: w("名称", "Name"),
+    alias: w("别名", "Alias"),
+    category: w("类别", "Category"),
+    manufacturer: w("厂商", "Manufacturer"),
+    location: w("位置", "Location"),
+    site: w("数据中心", "Site"),
+    cage: w("区域", "Cage"),
+    rack: w("机柜", "Rack"),
+    u_start: w("起始 U 位", "Start U"),
+    u_height: w("高度 U", "Height U"),
+    rack_alias: w("机柜别名", "Rack alias"),
+    cable: w("线缆", "Cable"),
+    length: w("长度原值", "Source length"),
+    speed: w("速率", "Speed"),
+    fiber_core_count: w("芯数", "Fiber count"),
+    label: w("标签", "Label"),
+    installation: w("施工", "Installation"),
+    contractor: w("施工方", "Contractor"),
+    time: w("时间", "Time"),
+    material: w("物料", "Material"),
+    quantity: w("数量", "Quantity"),
+    source: w("来源", "Source"),
+    sequence: w("序号", "Sequence"),
+    role: w("角色", "Role"),
+    role_code: w("角色编码", "Role code"),
+    configuration: w("配置", "Configuration"),
+    dedup_key: w("去重标识", "Deduplication key"),
+    first_occurrence: w("首次出现标记", "First occurrence"),
+  };
+  if (!fields && !roles.length) return null;
+  return (
+    <div className="space-y-3">
+      {roles.map(([label, proposal]) => (
+        <div key={label} className="rounded-lg border p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{label}</span>
+            <Badge variant="outline">
+              {w("角色推断 · 候选", "Inferred role · candidate")}
+            </Badge>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {[
+              ...((proposal.roles as string[]) || []),
+              ...((proposal.network_purposes as string[]) || []),
+            ].map((role, index) => (
+              <Badge variant="secondary" key={`${role}-${index}`}>
+                {role}
+              </Badge>
+            ))}
+          </div>
+          <p className="mt-2 text-muted-foreground">
+            {String(proposal.rationale || "")}
+          </p>
+        </div>
+      ))}
+      {fields && (
+        <details className="rounded-lg border">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {w("已识别工程信息", "Recognized engineering information")} ·{" "}
+            {Object.keys(fields).length}
+          </summary>
+          <Table>
+            <TableBody>
+              {Object.entries(fields).map(([path, raw]) => (
+                <TableRow key={path}>
+                  <TableCell className="w-2/5 align-top text-xs text-muted-foreground">
+                    {path
+                      .split(".")
+                      .map((part) => terms[part] || part.replaceAll("_", " "))
+                      .join(" · ")}
+                  </TableCell>
+                  <TableCell className="break-all text-sm">
+                    {value(raw)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </details>
       )}
     </div>
   );

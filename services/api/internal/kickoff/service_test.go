@@ -184,15 +184,16 @@ func TestIngestionLifecycle(t *testing.T) {
 	sections := call("GET", "/kickoff/imports/"+id+"/sections", nil, "", 200)
 	check("KickoffSectionPage", sections)
 	section := sections["items"].([]any)[0].(map[string]any)
-	if section["mapping_suggestion"] == nil {
-		t.Fatal("object-backed semantic mapping missing")
+	metadata := section["metadata"].(map[string]any)
+	if metadata["engineering_plan"] == nil {
+		t.Fatal("object-backed engineering plan missing")
 	}
-	check("KickoffMappingSuggestion", section["mapping_suggestion"])
+	check("KickoffEngineeringPlan", metadata["engineering_plan"])
 	var artifacts int
 	if e = pool.QueryRow(ctx, `SELECT count(*) FROM kickoff.parsed_artifact a JOIN kickoff.chunk_run c USING(chunk_id) WHERE c.import_id=$1`, id).Scan(&artifacts); e != nil || artifacts == 0 {
 		t.Fatal("parsed source artifact missing", e)
 	}
-	result := call("GET", "/kickoff/imports/"+id+"/candidates?review_state=needs_input", nil, "", 200)
+	result := call("GET", "/kickoff/imports/"+id+"/candidates?review_state=suggested", nil, "", 200)
 	check("KickoffCandidatePage", result)
 	if len(result["items"].([]any)) != 2 {
 		t.Fatal("unmapped fields not surfaced")
@@ -310,31 +311,15 @@ type mappingTestGateway struct{}
 func (mappingTestGateway) GenerateStructured(_ context.Context, req skill.Request) (skill.Response, error) {
 	var input struct {
 		Evidence []struct {
-			Ref  uuid.UUID `json:"project_evidence_ref"`
-			Text string    `json:"text"`
+			Ref uuid.UUID `json:"project_evidence_ref"`
 		} `json:"evidence"`
 	}
-	if e := json.Unmarshal(req.Context, &input); e != nil {
-		return skill.Response{}, e
+	if err := json.Unmarshal(req.Context, &input); err != nil {
+		return skill.Response{}, err
 	}
-	var ref uuid.UUID
-	for _, ev := range input.Evidence {
-		var value struct {
-			Column string `json:"source_column"`
-		}
-		json.Unmarshal([]byte(ev.Text), &value)
-		if value.Column == "Device label" {
-			ref = ev.Ref
-			break
-		}
+	if req.Task != "document_semantics" {
+		return skill.Response{JSON: marsh(map[string]any{"candidates": []any{}, "warnings": []string{}})}, nil
 	}
-	if ref == uuid.Nil {
-		return skill.Response{}, skill.ErrInvalid
-	}
-	attrs := map[string]any{"source_column": "Device label", "target_field_path": "display_name", "normalizer": "trim", "intent": "asset_inventory"}
-	evidence := []any{}
-	for field := range attrs {
-		evidence = append(evidence, map[string]any{"field_path": field, "source_kind": "project_file", "project_evidence_ref": ref})
-	}
-	return skill.Response{JSON: marsh(map[string]any{"candidates": []any{map[string]any{"entity_type": "field_mapping", "attributes": attrs, "field_evidence": evidence, "unresolved_fields": []string{}, "warnings": []string{}}}, "warnings": []string{}})}, nil
+	regions := []skill.EngineeringRegion{{Name: "inventory", Kind: "device", Start: 2, End: 3, Required: []int{1}, Groups: []int{}, Bindings: []skill.EngineeringBinding{{Column: 1, Path: "device.name"}, {Column: 2, Path: "location.rack"}, {Column: 3, Path: "device.serial_number"}}}}
+	return skill.Response{JSON: marsh(map[string]any{"candidates": []any{map[string]any{"entity_type": "engineering_plan", "attributes": map[string]any{"regions": regions}, "field_evidence": []any{map[string]any{"field_path": "regions", "source_kind": "project_file", "project_evidence_ref": input.Evidence[0].Ref}}, "unresolved_fields": []string{}, "warnings": []string{}}}, "warnings": []string{}})}, nil
 }

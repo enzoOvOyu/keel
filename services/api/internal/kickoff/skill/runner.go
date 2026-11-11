@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-const Version = "engineering-skill-v2.1"
-const PromptVersion = "engineering-evidence-v2.1"
+const Version = "engineering-skill-v3"
+const PromptVersion = "engineering-evidence-v3"
 
 //go:embed definition.md
 var Prompt string
@@ -172,12 +172,15 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	candidate := defs["model_candidate"].(map[string]any)
 	props := candidate["properties"].(map[string]any)
 	props["attributes"] = map[string]any{"type": "object", "additionalProperties": false, "properties": in.Attributes}
+	if len(in.EntityTypes) == 1 && in.EntityTypes[0] == "field_mapping" {
+		props["attributes"].(map[string]any)["required"] = []string{"source_column", "target_field_path", "intent", "normalizer"}
+	}
 	props["entity_type"] = map[string]any{"type": "string", "enum": in.EntityTypes}
 	// Relationship mutations require a task-specific typed adapter in the resolver stage.
 	props["relationships"] = map[string]any{"type": "array", "maxItems": 0}
 	props["identity_candidates"] = map[string]any{"type": "array", "maxItems": 0}
 	output := defs["model_output"].(map[string]any)
-	output["$defs"] = defs
+	output["$defs"] = map[string]any{"model_candidate": candidate}
 	output["$schema"] = "https://json-schema.org/draft/2020-12/schema"
 	// Copy avoids a cyclic object: model_output in defs must not contain $defs itself.
 	delete(defs, "model_output")
@@ -206,7 +209,7 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req := Request{TenantID: in.TenantID, ProjectID: in.ProjectID, ImportID: in.ImportID, ActorID: in.ActorID, PackRevision: in.PackRevision, Task: in.Task, Prompt: Prompt, PromptVersion: PromptVersion, SkillVersion: Version, SchemaVersion: "1.0.0", Schema: marshal(output), Context: marshal(map[string]any{"evidence": slices, "knowledge_pack_revision": in.PackRevision, "task_context": redactContext(in.Context)})}
+	req := Request{TenantID: in.TenantID, ProjectID: in.ProjectID, ImportID: in.ImportID, ActorID: in.ActorID, PackRevision: in.PackRevision, Task: in.Task, Prompt: engineeringPrompt(in), PromptVersion: PromptVersion, SkillVersion: Version, SchemaVersion: "1.0.0", Schema: marshal(output), Context: marshal(map[string]any{"evidence": slices, "knowledge_pack_revision": in.PackRevision, "task_context": redactContext(in.Context)})}
 	for attempt := 1; attempt <= 2; attempt++ {
 		result.Attempts = attempt
 		response, e := r.Gateway.GenerateStructured(ctx, req)
@@ -232,6 +235,28 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 		for _, raw := range v["candidates"].([]any) {
 			c := raw.(map[string]any)
 			attrs := c["attributes"].(map[string]any)
+			// Mapping attributes describe one column interpretation, so one cited
+			// cell may support that entire proposal. Expand before the usual
+			// per-field provenance checks; this does not accept uncited facts.
+			if c["entity_type"] == "field_mapping" || c["entity_type"] == "engineering_role" {
+				refs := []any{}
+				for _, rawEv := range c["field_evidence"].([]any) {
+					field := rawEv.(map[string]any)
+					if field["field_path"] != "attributes" {
+						refs = append(refs, field)
+						continue
+					}
+					for name := range attrs {
+						copy := map[string]any{}
+						for key, value := range field {
+							copy[key] = value
+						}
+						copy["field_path"] = "attributes." + name
+						refs = append(refs, copy)
+					}
+				}
+				c["field_evidence"] = refs
+			}
 			covered := map[string]bool{}
 			for _, rawEv := range c["field_evidence"].([]any) {
 				field := rawEv.(map[string]any)
@@ -347,4 +372,38 @@ func sourceAllowed(in Input, id uuid.UUID) bool {
 		}
 	}
 	return false
+}
+
+func engineeringPrompt(in Input) string {
+	if len(in.EntityTypes) != 1 {
+		return Prompt
+	}
+	heading := ""
+	switch in.EntityTypes[0] {
+	case "engineering_plan":
+		heading = "## document_semantics / engineering_plan"
+	case "engineering_role":
+		heading = "## cross_file_resolution / engineering_role"
+	default:
+		return Prompt
+	}
+	start := strings.Index(Prompt, heading)
+	if start < 0 {
+		return Prompt
+	}
+	end := strings.Index(Prompt[start+len(heading):], "\n## ")
+	task := Prompt[start:]
+	if end >= 0 {
+		task = Prompt[start : start+len(heading)+end]
+	}
+	common := strings.Index(Prompt, "## Output and provenance")
+	return Prompt[:strings.Index(Prompt, "## ")] + task + "\n" + Prompt[common:]
+}
+
+// Redact sampled cells using their actual source header before assembling row context.
+func RedactSourceValue(column, value string) string {
+	if secretColumn.MatchString(column) {
+		return "[REDACTED SENSITIVE COLUMN]"
+	}
+	return redact(value)
 }

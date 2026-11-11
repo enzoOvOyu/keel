@@ -3802,6 +3802,36 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEngineeringPlanRegionsKind.
+const (
+	EngineeringComponent       KickoffEngineeringPlanRegionsKind = "component"
+	EngineeringConnection      KickoffEngineeringPlanRegionsKind = "physical_connection"
+	EngineeringDevice          KickoffEngineeringPlanRegionsKind = "device"
+	EngineeringEvidence        KickoffEngineeringPlanRegionsKind = "engineering_evidence"
+	EngineeringMaterialSummary KickoffEngineeringPlanRegionsKind = "material_summary"
+	EngineeringPlacement       KickoffEngineeringPlanRegionsKind = "rack_placement"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringPlanRegionsKind enum.
+func (e KickoffEngineeringPlanRegionsKind) Valid() bool {
+	switch e {
+	case EngineeringComponent:
+		return true
+	case EngineeringConnection:
+		return true
+	case EngineeringDevice:
+		return true
+	case EngineeringEvidence:
+		return true
+	case EngineeringMaterialSummary:
+		return true
+	case EngineeringPlacement:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffFabricPreparationScenarioKey.
 const (
 	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
@@ -9621,6 +9651,29 @@ type KickoffCounts struct {
 	Updated     int  `json:"updated"`
 }
 
+// KickoffEngineeringPlan Candidate extraction plan applied by Go to persisted source rows. It does not confirm assets, relationships or role inference.
+type KickoffEngineeringPlan struct {
+	Regions []struct {
+		Bindings []struct {
+			Column int `json:"column"`
+
+			// Path Semantic source path. Unbound information remains in candidate attributes.engineering with evidence; it cannot bypass CMDB domain commands.
+			Path string  `json:"path"`
+			Unit *string `json:"unit,omitempty"`
+		} `json:"bindings"`
+		EndRow          int                               `json:"end_row"`
+		GroupColumns    []int                             `json:"group_columns"`
+		Kind            KickoffEngineeringPlanRegionsKind `json:"kind"`
+		Name            string                            `json:"name"`
+		RequiredColumns []int                             `json:"required_columns"`
+		StartRow        int                               `json:"start_row"`
+	} `json:"regions"`
+	Warnings []string `json:"warnings"`
+}
+
+// KickoffEngineeringPlanRegionsKind defines model for KickoffEngineeringPlan.Regions.Kind.
+type KickoffEngineeringPlanRegionsKind string
+
 // KickoffEvidence defines model for KickoffEvidence.
 type KickoffEvidence struct {
 	EvidenceId                openapi_types.UUID `json:"evidence_id"`
@@ -9696,9 +9749,12 @@ type KickoffImport struct {
 	Counts      KickoffCounts        `json:"counts"`
 	CreatedAt   time.Time            `json:"created_at"`
 	DisplayName string               `json:"display_name"`
-	Failure     *KickoffFailure      `json:"failure"`
-	ImportId    openapi_types.UUID   `json:"import_id"`
-	Mode        KickoffImportMode    `json:"mode"`
+
+	// EngineeringSummary Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result.
+	EngineeringSummary *map[string]interface{} `json:"engineering_summary,omitempty"`
+	Failure            *KickoffFailure         `json:"failure"`
+	ImportId           openapi_types.UUID      `json:"import_id"`
+	Mode               KickoffImportMode       `json:"mode"`
 
 	// ReviewRevision Monotonic review baseline; commit must use this exact revision.
 	ReviewRevision *int64             `json:"review_revision,omitempty"`
@@ -10231,11 +10287,20 @@ type KickoffSection struct {
 	ImportId          openapi_types.UUID        `json:"import_id"`
 	Intent            *string                   `json:"intent"`
 	MappingSuggestion *KickoffMappingSuggestion `json:"mapping_suggestion,omitempty"`
-	Metadata          map[string]interface{}    `json:"metadata"`
-	Name              string                    `json:"name"`
-	RowCount          int                       `json:"row_count"`
-	SectionId         openapi_types.UUID        `json:"section_id"`
-	SourceDocumentId  openapi_types.UUID        `json:"source_document_id"`
+
+	// Metadata Source inspection and candidate-only engineering interpretation. Engineering paths describe source meaning, not writable CMDB fields.
+	Metadata         KickoffSection_Metadata `json:"metadata"`
+	Name             string                  `json:"name"`
+	RowCount         int                     `json:"row_count"`
+	SectionId        openapi_types.UUID      `json:"section_id"`
+	SourceDocumentId openapi_types.UUID      `json:"source_document_id"`
+}
+
+// KickoffSection_Metadata Source inspection and candidate-only engineering interpretation. Engineering paths describe source meaning, not writable CMDB fields.
+type KickoffSection_Metadata struct {
+	// EngineeringPlan Candidate extraction plan applied by Go to persisted source rows. It does not confirm assets, relationships or role inference.
+	EngineeringPlan      *KickoffEngineeringPlan `json:"engineering_plan,omitempty"`
+	AdditionalProperties map[string]interface{}  `json:"-"`
 }
 
 // KickoffSectionPage defines model for KickoffSectionPage.
@@ -13506,6 +13571,74 @@ type GrantTenantRoleJSONRequestBody = BindingWrite
 
 // TopologyTraceJSONRequestBody defines body for TopologyTrace for application/json ContentType.
 type TopologyTraceJSONRequestBody TopologyTraceJSONBody
+
+// Getter for additional properties for KickoffSection_Metadata. Returns the specified
+// element and whether it was found
+func (a KickoffSection_Metadata) Get(fieldName string) (value interface{}, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for KickoffSection_Metadata
+func (a *KickoffSection_Metadata) Set(fieldName string, value interface{}) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]interface{})
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for KickoffSection_Metadata to handle AdditionalProperties
+func (a *KickoffSection_Metadata) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["engineering_plan"]; found {
+		err = json.Unmarshal(raw, &a.EngineeringPlan)
+		if err != nil {
+			return fmt.Errorf("error reading 'engineering_plan': %w", err)
+		}
+		delete(object, "engineering_plan")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]interface{})
+		for fieldName, fieldBuf := range object {
+			var fieldVal interface{}
+			err := json.Unmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for KickoffSection_Metadata to handle AdditionalProperties
+func (a KickoffSection_Metadata) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.EngineeringPlan != nil {
+		object["engineering_plan"], err = json.Marshal(a.EngineeringPlan)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'engineering_plan': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
 
 // AsCmdbFabricDevicesPage returns the union data inside the CmdbFabricInputResponse as a CmdbFabricDevicesPage
 func (t CmdbFabricInputResponse) AsCmdbFabricDevicesPage() (CmdbFabricDevicesPage, error) {

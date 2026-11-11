@@ -26200,6 +26200,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "engineering_summary": {
+            "description": "Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
           "review_revision": {
             "type": "integer",
             "format": "int64",
@@ -45319,6 +45327,109 @@
           }
         }
       },
+      "KickoffEngineeringPlan": {
+        "description": "Candidate extraction plan applied by Go to persisted source rows. It does not confirm assets, relationships or role inference.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "regions",
+          "warnings"
+        ],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "kind",
+                "start_row",
+                "end_row",
+                "required_columns",
+                "group_columns",
+                "bindings"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "device",
+                    "physical_connection",
+                    "rack_placement",
+                    "component",
+                    "material_summary",
+                    "engineering_evidence"
+                  ],
+                  "x-enum-varnames": [
+                    "EngineeringDevice",
+                    "EngineeringConnection",
+                    "EngineeringPlacement",
+                    "EngineeringComponent",
+                    "EngineeringMaterialSummary",
+                    "EngineeringEvidence"
+                  ]
+                },
+                "start_row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "required_columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "group_columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "bindings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "column",
+                      "path"
+                    ],
+                    "properties": {
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": "Semantic source path. Unbound information remains in candidate attributes.engineering with evidence; it cannot bypass CMDB domain commands."
+                      },
+                      "unit": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "KickoffSection": {
         "type": "object",
         "additionalProperties": false,
@@ -45371,8 +45482,14 @@
             }
           },
           "metadata": {
+            "description": "Source inspection and candidate-only engineering interpretation. Engineering paths describe source meaning, not writable CMDB fields.",
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "properties": {
+              "engineering_plan": {
+                "$ref": "#/components/schemas/KickoffEngineeringPlan"
+              }
+            }
           },
           "row_count": {
             "type": "integer",

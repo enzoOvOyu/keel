@@ -13,153 +13,164 @@ import (
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/skill"
-	c "keel/services/api/internal/kickoffclient"
-	"sort"
 )
 
-// enrichImport handles one bounded section per worker turn. Confirmed mappings and
-// deterministic rows do not incur model calls. Failure never discards parser output.
+func (s *Service) engineeringAllowed(ctx context.Context, tenant uuid.UUID) (bool, error) {
+	if s.Skill == nil || !s.SkillEnabled {
+		return false, nil
+	}
+	var allowed bool
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT COALESCE((SELECT ai_processing_enabled AND 'project_evidence'=ANY(allowed_data_classes) FROM iam.ai_policy WHERE tenant_id=$1),false)`, tenant).Scan(&allowed)
+	return allowed, err
+}
+
+// Each worker turn understands one complete region family, not isolated columns.
 func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) error {
-	if s.Skill == nil {
-		return nil
+	allowed, err := s.engineeringAllowed(ctx, j.TenantID)
+	if err != nil || !allowed {
+		return err
 	}
 	var section, source, actor uuid.UUID
 	var generation int64
-	var dep, pack *uuid.UUID
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT sec.section_id,sec.source_document_id,i.created_by,i.normalization_generation,i.deployment_id,(i.versions->>'knowledge_pack_revision')::uuid
+	var pack, dep *uuid.UUID
+	var headers []string
+	var metadata map[string]any
+	var count int
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT sec.section_id,sec.source_document_id,i.created_by,i.normalization_generation,(i.versions->>'knowledge_pack_revision')::uuid,i.deployment_id,sec.headers,sec.metadata,sec.row_count
  FROM kickoff.section sec JOIN kickoff.import_job i USING(import_id)
- WHERE i.import_id=$1 AND i.tenant_id=$2 AND i.project_id=$3
- AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.chunk_run cr USING(chunk_id) WHERE cr.section_id=sec.section_id AND c.review_state='needs_input' AND c.issue_type IN ('unmapped_fields','source_review'))
- AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=i.import_id AND a.section_id=sec.section_id AND a.normalization_generation=i.normalization_generation)
- ORDER BY sec.section_id LIMIT 1`, id, j.TenantID, j.ProjectID).Scan(&section, &source, &actor, &generation, &dep, &pack)
-	if e == pgx.ErrNoRows {
+ WHERE i.import_id=$1 AND i.tenant_id=$2 AND i.project_id=$3 AND NOT EXISTS(
+ SELECT 1 FROM kickoff.engineering_checkpoint c WHERE c.import_id=i.import_id AND c.normalization_generation=i.normalization_generation AND c.skill_version=$4 AND c.step='understand' AND c.subject_id=sec.section_id AND (c.state='succeeded' OR c.worker_job_id=$5)) ORDER BY sec.source_document_id,sec.name LIMIT 1`, id, j.TenantID, j.ProjectID, skill.Version, j.ID).Scan(&section, &source, &actor, &generation, &pack, &dep, &headers, &metadata, &count)
+	if err == pgx.ErrNoRows {
 		return nil
 	}
-	if e != nil {
-		return e
+	if err != nil {
+		return err
 	}
 	principal := &iam.Principal{UserID: actor, TenantID: &j.TenantID}
-	if e = s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, principal, j.ProjectID, dep, "kickoff.import.create", true); e != nil {
-		return e
+	if err = s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, principal, j.ProjectID, dep, "kickoff.import.create", true); err != nil {
+		return err
 	}
-	// External AI stays disabled in the runtime composition until provider routing
-	// and tenant policy acceptance are explicitly enabled. No credentials are read.
-	allowed := false
-	if s.SkillEnabled {
-		if e = s.IAM.Pool.QueryRow(ctx, `SELECT COALESCE((SELECT ai_processing_enabled AND 'project_evidence'=ANY(allowed_data_classes) FROM iam.ai_policy WHERE tenant_id=$1),false)`, j.TenantID).Scan(&allowed); e != nil {
-			return e
+	evidence, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section)
+	if err != nil {
+		return err
+	}
+	// Deduplicate header families in the workbook overview; no row-by-row LLM calls.
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT name,headers,row_count FROM kickoff.section WHERE import_id=$1 ORDER BY source_document_id,name`, id)
+	if err != nil {
+		return err
+	}
+	families := map[string]map[string]any{}
+	for rows.Next() {
+		var name string
+		var h []string
+		var n int
+		if err = rows.Scan(&name, &h, &n); err != nil {
+			rows.Close()
+			return err
 		}
-	}
-	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Task: "document_semantics", Authorized: true, AIAllowed: allowed}
-	var headers []string
-	if e = s.IAM.Pool.QueryRow(ctx, `SELECT headers FROM kickoff.section WHERE section_id=$1`, section).Scan(&headers); e != nil {
-		return e
-	}
-	var contextErr error
-	if allowed {
-		input.Evidence, contextErr = s.sectionEvidence(ctx, id, j.ProjectID, source, section)
-	}
-	originalHeaders := append([]string(nil), headers...)
-	for _, ev := range input.Evidence {
-		if ev.ColumnIndex > 0 {
-			key := fmt.Sprintf("column_%d", ev.ColumnIndex)
-			found := false
-			for _, h := range headers {
-				found = found || h == key
-			}
-			if !found {
-				headers = append(headers, key)
-			}
+		key := string(marsh(h))
+		if families[key] == nil {
+			families[key] = map[string]any{"headers": h, "sections": []any{}}
 		}
+		families[key]["sections"] = append(families[key]["sections"].([]any), map[string]any{"name": name, "rows": n})
 	}
-	var metadata map[string]any
-	var rowCount int
-	if e = s.IAM.Pool.QueryRow(ctx, `SELECT metadata,row_count FROM kickoff.section WHERE section_id=$1`, section).Scan(&metadata, &rowCount); e != nil {
-		return e
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
 	}
-	input.Context = map[string]any{"inspection": metadata, "original_headers": originalHeaders, "parsed_row_count": rowCount, "source_columns": headers, "scope": "one source region; representative rows, not the whole document", "canonical_schema_version": "1.0.0"}
-	targets := []string{"_ignore"}
-	seen := map[string]bool{}
-	for _, target := range aliases {
-		if !seen[target] {
-			targets = append(targets, target)
-			seen[target] = true
-		}
+	manifest := []any{}
+	for _, v := range families {
+		manifest = append(manifest, v)
 	}
-	sort.Strings(targets)
-	var result skill.Result
-	var suggestion any
-	runErr := contextErr
-	if runErr == nil {
-		var proposed *c.KickoffMappingSuggestion
-		result, proposed, runErr = s.Skill.SuggestMapping(ctx, input, headers, targets)
-		if proposed != nil {
-			suggestion = marsh(proposed)
-		}
-	}
-	state, code := "awaiting_review", ""
+	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: true, Evidence: evidence, Context: map[string]any{"workbook": manifest, "headers": headers, "inspection": metadata, "data_rows": count, "column_index_base": 1}}
+	// Previous derived metadata is not evidence for a new interpretation.
+	delete(metadata, "engineering_plan")
+	delete(metadata, "engineering_generation")
+	result, plan, runErr := s.Skill.Understand(ctx, input)
+	state, code := "succeeded", ""
 	if runErr != nil {
 		state = "unavailable"
-		code = "AI_EXTRACTION_FAILED"
-		switch runErr.Error() {
-		case "PARSED_ARTIFACT_REQUIRED", "AI_CONTEXT_LIMIT", "MAPPING_UNRESOLVED", "MIXED_REGION_REQUIRES_REVIEW", "AI_OUTPUT_INVALID", "AI_EVIDENCE_INVALID", "KNOWLEDGE_PACK_REQUIRED":
-			code = runErr.Error()
-		}
-		if errors.Is(runErr, skill.ErrDisabled) {
-			state = "disabled"
-			code = "AI_DISABLED"
-		}
+		code = runErr.Error()
 	}
-	tx, e := s.IAM.Pool.Begin(ctx)
-	if e != nil {
-		return e
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
 	}
 	defer tx.Rollback(ctx)
-	if e = fence(ctx, tx, j); e != nil {
-		return e
+	if err = fence(ctx, tx, j); err != nil {
+		return err
 	}
-	if e = s.Projects.CheckEngineeringScope(ctx, tx, principal, j.ProjectID, dep, "kickoff.import.create", true); e != nil {
-		return e
-	}
-	// Mapping suggestions are not entity candidates and never reach CMDB commit.
-	// Existing confirmed mapping API is the only path to a reusable rule.
-	var envelope any
-	if runErr == nil {
-		envelope = result.Envelope
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.section SET mapping_suggestion=$2 WHERE section_id=$1`, section, suggestion); e != nil {
-			return e
+	if plan != nil {
+		metadata["engineering_plan"] = plan
+		metadata["engineering_generation"] = generation
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=$2 WHERE section_id=$1`, section, marsh(metadata)); err != nil {
+			return err
 		}
 	}
-	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13) ON CONFLICT(import_id,section_id,normalization_generation) DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.PromptVersion, pack, result.ProviderID, result.ModelID, state, code, result.Attempts, envelope); e != nil {
-		return e
+	payload := map[string]any{"plan": plan, "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID}
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, state, payload); err != nil {
+		return err
 	}
-	if e = tx.Commit(ctx); e != nil {
-		return e
+	_, err = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope,worker_job_id) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13,$14) ON CONFLICT DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.PromptVersion, pack, result.ProviderID, result.ModelID, map[bool]string{true: "awaiting_review", false: "unavailable"}[runErr == nil], code, result.Attempts, result.Envelope, j.ID)
+	if err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
 	}
 	return jobs.ErrYield
 }
 
-// Read representative complete rows from persisted parser artifacts. Evidence IDs
-// are identical to deterministic extraction, not minted by the model or inferred
-// from UUID ordering. First/middle/last chunks preserve large-table coverage.
-func (s *Service) sectionEvidence(ctx context.Context, importID, projectID, sourceID, sectionID uuid.UUID) ([]skill.Evidence, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `WITH chunks AS (
- SELECT cr.chunk_id,a.object_key,a.sha256,row_number() OVER(ORDER BY cr.row_start) n,count(*) OVER() total
- FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact a USING(chunk_id)
- WHERE cr.import_id=$1 AND cr.section_id=$2 AND cr.stage='normalize'
- AND EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=cr.chunk_id AND c.review_state<>'superseded')
- ) SELECT chunk_id,object_key,sha256 FROM chunks WHERE n=1 OR n=(total+1)/2 OR n=total ORDER BY n`, importID, sectionID)
+func engineeringCheckpoint(ctx context.Context, tx pgx.Tx, j jobs.Job, id uuid.UUID, generation int64, step string, subject uuid.UUID, state string, result any) error {
+	_, err := tx.Exec(ctx, `INSERT INTO kickoff.engineering_checkpoint(import_id,normalization_generation,skill_version,step,subject_id,worker_job_id,state,result) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(import_id,normalization_generation,skill_version,step,subject_id) DO UPDATE SET state=EXCLUDED.state,result=EXCLUDED.result,worker_job_id=EXCLUDED.worker_job_id,updated_at=now()`, id, generation, skill.Version, step, subject, j.ID, state, marsh(result))
+	return err
+}
+func (s *Service) engineeringRevision(ctx context.Context, id uuid.UUID) (int64, string, error) {
+	var mappings []uuid.UUID
+	var generation int64
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT versions->'mapping_revision_ids',normalization_generation FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&mappings, &generation)
+	return generation, fmt.Sprintf("%x", sha256.Sum256(marsh([]any{mappings, generation}))), err
+}
+func (s *Service) engineeringRows(ctx context.Context, key, hash string) ([]ingestion.Row, error) {
+	store, err := s.Store(ctx)
+	if err != nil {
+		return nil, err
+	}
+	body, err := store.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return nil, err
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(raw)) != hash {
+		return nil, errors.New("PARSED_ARTIFACT_HASH_MISMATCH")
+	}
+	var rows []ingestion.Row
+	err = json.Unmarshal(raw, &rows)
+	return rows, err
+}
+func (s *Service) engineeringSamples(ctx context.Context, id, project, source, section uuid.UUID) ([]skill.Evidence, error) {
+	_, revision, err := s.engineeringRevision(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `WITH a AS(SELECT cr.chunk_id,p.object_key,p.sha256,row_number() OVER(ORDER BY row_start) n,count(*) OVER() total FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact p USING(chunk_id) WHERE cr.import_id=$1 AND cr.section_id=$2 AND cr.normalization_revision=$3) SELECT chunk_id,object_key,sha256,n,total FROM a WHERE n=1 OR n=(total+1)/2 OR n=total ORDER BY n`, id, section, revision)
 	if err != nil {
 		return nil, err
 	}
 	type artifact struct {
 		id        uuid.UUID
 		key, hash string
+		n, total  int
 	}
 	artifacts := []artifact{}
 	for rows.Next() {
 		var a artifact
-		if err = rows.Scan(&a.id, &a.key, &a.hash); err != nil {
+		if err = rows.Scan(&a.id, &a.key, &a.hash, &a.n, &a.total); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -170,65 +181,56 @@ func (s *Service) sectionEvidence(ctx context.Context, importID, projectID, sour
 	if err != nil {
 		return nil, err
 	}
-	if len(artifacts) == 0 {
-		return nil, errors.New("PARSED_ARTIFACT_REQUIRED")
-	}
-	store, err := s.Store(ctx)
-	if err != nil {
-		return nil, err
-	}
 	evidence := []skill.Evidence{}
-	size := 0
 	for _, a := range artifacts {
-		body, err := store.Get(ctx, a.key)
+		parsed, err := s.engineeringRows(ctx, a.key, a.hash)
 		if err != nil {
 			return nil, err
 		}
-		raw, err := io.ReadAll(io.LimitReader(body, 64<<20))
-		body.Close()
-		if err != nil {
-			return nil, err
+		indexes := []int{len(parsed) / 2}
+		if a.n == 1 {
+			indexes = []int{0, min(1, len(parsed)-1)}
+		} else if a.n == a.total {
+			indexes = []int{len(parsed) - 1}
 		}
-		if fmt.Sprintf("%x", sha256.Sum256(raw)) != a.hash {
-			return nil, errors.New("PARSED_ARTIFACT_HASH_MISMATCH")
-		}
-		var parsed []ingestion.Row
-		if err = json.Unmarshal(raw, &parsed); err != nil {
-			return nil, err
-		}
-		selected := map[int]bool{}
-		for _, index := range []int{0, len(parsed) / 2, len(parsed) - 1} {
-			if index < 0 || selected[index] {
+		for _, index := range indexes {
+			if index < 0 {
 				continue
 			}
-			selected[index] = true
 			row := parsed[index]
-			batch := []skill.Evidence{}
-			rowSize := 0
-			candidate := uuid.NewSHA1(a.id, []byte(fmt.Sprint(row.Number)))
-			for i, cell := range row.Cells {
-				column := fmt.Sprintf("column_%d", i+1)
-				if i < len(row.Headers) {
-					column = row.Headers[i]
+			cells := map[string]any{}
+			safeCells := map[string]any{}
+			formulas := map[string]string{}
+			safeFormulas := map[string]string{}
+			for k, cell := range row.Cells {
+				cells[fmt.Sprint(k+1)] = cell.Raw
+				header := ""
+				if k < len(row.Headers) {
+					header = row.Headers[k]
 				}
-				eid := uuid.NewSHA1(candidate, []byte("raw:"+column+fmt.Sprint(i)))
-				rawValue := any(cell.Raw)
+				safeCells[fmt.Sprint(k+1)] = skill.RedactSourceValue(header, cell.Raw)
 				if cell.Formula != "" {
-					rawValue = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
+					formulas[fmt.Sprint(k+1)] = cell.Formula
+					safeFormulas[fmt.Sprint(k+1)] = skill.RedactSourceValue(header, cell.Formula)
 				}
-				value := string(marsh(map[string]any{"source_column": column, "value": cell.Raw, "formula": cell.Formula, "hidden": cell.Hidden, "row": row.Number}))
-				rowSize += len(value)
-				batch = append(batch, skill.Evidence{ID: eid, ImportID: importID, ProjectID: projectID, SourceID: sourceID, Kind: "project_file", Text: value, Column: column, ColumnIndex: i + 1, Raw: rawValue, Locator: cell.Locator})
 			}
-			if size+rowSize > 48000 || len(evidence)+len(batch) > 600 {
-				continue
+			ref := uuid.NewSHA1(a.id, []byte(fmt.Sprintf("engineering-row:%d", row.Number)))
+			locator := map[string]any{}
+			if len(row.Cells) > 0 {
+				for key, value := range row.Cells[0].Locator {
+					locator[key] = value
+				}
 			}
-			evidence = append(evidence, batch...)
-			size += rowSize
+			locator["row"] = row.Number
+			if locator["kind"] == "spreadsheet" && len(row.Cells) > 0 {
+				locator["cell_range"] = fmt.Sprint(row.Cells[0].Locator["cell_range"]) + ":" + fmt.Sprint(row.Cells[len(row.Cells)-1].Locator["cell_range"])
+			}
+			raw := map[string]any{"row": row.Number, "cells": cells, "formulas": formulas}
+			if _, err = s.IAM.Pool.Exec(ctx, `INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalization_rule_revision) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, ref, id, source, marsh(locator), marsh(raw), skill.Version); err != nil {
+				return nil, err
+			}
+			evidence = append(evidence, skill.Evidence{ID: ref, ImportID: id, ProjectID: project, SourceID: source, Kind: "project_file", Text: string(marsh(map[string]any{"row": row.Number, "cells": safeCells, "formulas": safeFormulas})), Raw: raw, Locator: locator})
 		}
-	}
-	if len(evidence) == 0 {
-		return nil, errors.New("AI_CONTEXT_LIMIT")
 	}
 	return evidence, nil
 }

@@ -334,7 +334,12 @@ func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uui
 		}
 	}
 	first := normalize(rows[0], uuid.NewSHA1(chunk, []byte(fmt.Sprint(rows[0].Number))), fields, intent)
-	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=EXCLUDED.headers,intent=EXCLUDED.intent,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(rows[0].Metadata), len(rows))
+	metadata := map[string]any{}
+	for key, value := range rows[0].Metadata {
+		metadata[key] = value
+	}
+	metadata["mapping_applied"] = len(fields) > 0
+	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=EXCLUDED.headers,intent=EXCLUDED.intent,metadata=EXCLUDED.metadata,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(metadata), len(rows))
 	if e != nil {
 		return e
 	}
@@ -428,6 +433,15 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e := s.enrichImport(ctx, j, id); e != nil {
 		return e
 	}
+	if e := s.applyEngineeringPlans(ctx, j, id); e != nil {
+		return e
+	}
+	if e := s.inferEngineeringRoles(ctx, j, id); e != nil {
+		return e
+	}
+	if e := s.applyEngineeringRoleCategories(ctx, j, id); e != nil {
+		return e
+	}
 	if e := s.prepareCommitGroups(ctx, j, id); e != nil {
 		return e
 	}
@@ -453,6 +467,9 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		if e = tx.Commit(ctx); e != nil {
 			return e
 		}
+	}
+	if e := s.summarizeEngineering(ctx, j, id); e != nil {
+		return e
 	}
 	if e := s.explainAmbiguities(ctx, j, id); e != nil {
 		return e
