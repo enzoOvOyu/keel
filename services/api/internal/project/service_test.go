@@ -148,4 +148,14 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	call(owner, "POST", path+"/archive", nil, 200, 0)
 	call(owner, "GET", path, nil, 200, 0)
 	call(owner, "POST", path+"/deployments", map[string]string{"code": "after-archive", "name": "Must fail"}, 409, 0)
+	current = call(owner, "GET", path, nil, 200, 0)
+	update["owner_user_id"] = outsider
+	rev = int64(current["revision"].(float64))
+	restored := call(owner, "PATCH", path, update, 200, rev)
+	if restored["status"] != "active" {
+		t.Fatal("archive restoration failed", restored)
+	}
+	call(owner, "PATCH", path, update, 409, rev)
+	call(owner, "POST", path+"/deployments", map[string]string{"code": "after-restore", "name": "Restored project deployment"}, 200, 0)
+
 }

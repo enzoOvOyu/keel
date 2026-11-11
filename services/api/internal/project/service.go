@@ -62,12 +62,15 @@ func (s *Service) access(r *http.Request, permission string) (record, error) {
 	return p, nil
 }
 func (s *Service) writable(r *http.Request, p *record, tx pgx.Tx) error {
+	return s.writableState(r, p, tx, false)
+}
+func (s *Service) writableState(r *http.Request, p *record, tx pgx.Tx, restore bool) error {
 	var status string
 	var revision int64
 	if e := tx.QueryRow(r.Context(), `SELECT status,revision,owner_user_id FROM project.project WHERE project_id=$1 FOR UPDATE`, p.ID).Scan(&status, &revision, &p.Owner); e != nil {
 		return e
 	}
-	if status == "archived" {
+	if status == "archived" && !restore {
 		return &iam.Failure{Status: 409, Code: "PROJECT_ARCHIVED", Message: "Archived projects are read-only"}
 	}
 	if r.Method == "PATCH" {
@@ -197,7 +200,7 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request) error {
 	iam.Audit(r, nil, map[string]any{"name": in.Name, "owner_user_id": owner, "status": in.Status})
 	e = s.IAM.Transaction(r, "project.save", p.ID.String(), func(tx pgx.Tx) error {
 		if !create {
-			if e := s.writable(r, &p, tx); e != nil {
+			if e := s.writableState(r, &p, tx, in.Status != "archived"); e != nil {
 				return e
 			}
 		}
@@ -211,7 +214,7 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request) error {
 		if create {
 			_, e = tx.Exec(r.Context(), `INSERT INTO project.project(project_id,tenant_id,code,name,description,customer_name,customer_reference,owner_user_id,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.ID, tenant, in.Code, in.Name, in.Description, in.CustomerName, in.CustomerReference, owner, in.Status)
 		} else {
-			_, e = tx.Exec(r.Context(), `UPDATE project.project SET name=$1,description=$2,customer_name=$3,customer_reference=$4,owner_user_id=$5,status=$6,revision=revision+1,updated_at=now() WHERE project_id=$7`, in.Name, in.Description, in.CustomerName, in.CustomerReference, owner, in.Status, p.ID)
+			_, e = tx.Exec(r.Context(), `UPDATE project.project SET name=$1,description=$2,customer_name=$3,customer_reference=$4,owner_user_id=$5,status=$6,archived_at=CASE WHEN $6='archived' THEN coalesce(archived_at,now()) ELSE NULL END,revision=revision+1,updated_at=now() WHERE project_id=$7`, in.Name, in.Description, in.CustomerName, in.CustomerReference, owner, in.Status, p.ID)
 		}
 		if e != nil {
 			return e

@@ -2805,7 +2805,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** updateProject */
+        /**
+         * updateProject
+         * @description Updates project details and lifecycle status. Authorized project.update callers can restore an archived project to a non-archived status using its current If-Match revision; restoration clears archived_at and resumes project engineering writes.
+         */
         patch: operations["updateProject"];
         trace?: never;
     };

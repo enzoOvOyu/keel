@@ -41,14 +41,15 @@ const words: Record<string, [string, string]> = {
     "项目绑定当前租户，编码创建后不可修改。",
     "Projects belong to the current tenant. The code cannot change after creation.",
   ],
+  restore: ["恢复项目", "Restore project"],
   archive: ["归档项目", "Archive project"],
   archiveImpact: [
     "归档后项目及其部署只读，已有成员、历史和审计记录保留。",
     "The project and its deployments become read-only. Membership, history and audit records are preserved.",
   ],
   readOnly: [
-    "项目已归档，历史记录可查看，修改操作已关闭。",
-    "This project is archived. History remains available; edits are disabled.",
+    "项目已归档。具备项目管理权限的用户可点击“恢复项目”，恢复后可继续工程操作。",
+    "This project is archived. Users with project update permission can restore it to resume engineering work.",
   ],
   transfer: ["转移负责人", "Transfer ownership"],
   transferHelp: [

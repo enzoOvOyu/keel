@@ -501,6 +501,25 @@ export function ProjectDetail() {
       ),
     () => setArchive(false),
   );
+  const restoreAction = useProjectSave(async () => {
+    const p = query.data!;
+    return unwrap(
+      await api.PATCH("/projects/{project_id}", {
+        params: {
+          path: { project_id: p.project_id },
+          header: { ...csrfHeaders(), "If-Match": String(p.revision) },
+        },
+        body: {
+          name: p.name,
+          description: p.description,
+          customer_name: p.customer_name,
+          customer_reference: p.customer_reference,
+          owner_user_id: p.owner_user_id,
+          status: "active",
+        },
+      }),
+    );
+  });
   if (query.isPending) return <Skeleton className="h-80" />;
   if (!query.data)
     return (
@@ -527,6 +546,15 @@ export function ProjectDetail() {
         action={
           <div className="flex items-center gap-3">
             <State value={p.status} />
+            {can("project.update") && p.status === "archived" && (
+              <Button
+                variant="outline"
+                disabled={restoreAction.isPending}
+                onClick={() => restoreAction.mutate(undefined)}
+              >
+                {t("p2.restore")}
+              </Button>
+            )}
             {can("project.archive") && p.status !== "archived" && (
               <Button variant="outline" onClick={() => setArchive(true)}>
                 <Archive />
@@ -544,7 +572,7 @@ export function ProjectDetail() {
       <div className="mb-5 xl:hidden">
         <EngineeringSelectors />
       </div>
-      <ErrorNotice error={change.error} />
+      <ErrorNotice error={change.error || restoreAction.error} />
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>
         <TabsList className="mb-6 max-w-full overflow-x-auto">
           <TabsTrigger value="overview">{t("p2.overview")}</TabsTrigger>
