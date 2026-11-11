@@ -731,3 +731,15 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 检查：针对性 Go 单元/编译（区域/缺身份仍保留型号/模块标签及未知长度/并列物料、Runner、Gateway）、Go 契约生成编译、TypeScript、目标 ESLint。真实浏览器实际 API 打开导入→候选→工程字段与角色→原始证据（示例 Sheet3!B738 MMS1X00-NS400），无页面错误。未反复全库检查/GPU 关系验证；未模拟数万条数据。当前 5174 热更新，后端 keel-v2-dev 已加载。
 - 测试使用的临时 Provider/路由/租户策略/项目启用状态按原快照恢复；测试记录保留。后续外部调用仍需启用原有 Provider、任务路由与租户策略，不能把一次项目文件授权扩大为全平台永久外发。临时凭证未提交。
 - 下一步：围绕已识别工程候选完成型号发布/复用、对象与端点关联及 Topology 差额补录。不要再把第一步退回四列白名单映射，不要把物料汇总与分组行当资产实例，不要把角色推断自动写为正式事实。用户已有 spec 改动与原 P5 草稿仍独立保留。
+
+### 2026-11-11 — Kickoff 例外优先的导入体验
+
+- 用户任务：优化已完成 Kickoff 前端，解决全部资料混在导入页、映射/消歧难理解、8,000 多条正常来源被误呈现为逐行核查的问题。
+- 实现文件：Workspace.tsx 拆为摘要/结果/处理来源/入库四个任务 Tab；新增 ImportOutcome.tsx 聚合问题与型号组；Review.tsx 区分依赖、参考、真实例外，保留批量操作，来源改写和逐字段证据按需展开。默认不请求完整候选列表，进入结果再分页读取。映射与全量重新处理移到来源页。
+- 后端 review_triage.go 为当前候选提供统一读取分类，queries.go 与 service.go 返回分类、实时统计、按来源型号归组与服务端筛选。检查全部 rule_results，避免后一个依赖覆盖之前冲突；material_summary 未解释的额外列保留为参考，不要求当资产审核。没有修改 approval/commit 门禁，也没有自动接受或写入候选。
+- 实际根因修正：engineering_extract.go 的并排区域共享已解释列集合，避免邻表字段误报 unmapped；import_relations.go 把身份多义/同端口与正式端点缺失区分为 CONNECTION_ENDPOINT_AMBIGUOUS。冻结 CMDB 模型/数据库结构未修改，无迁移。
+- API：kickoff.yaml 增加可选 review_summary、review_lane、subject_label 和候选 review_lane 查询参数。重新生成并编译 Go、TS 与两个 bundle；旧 issue_type 分组筛选继续兼容。review_summary 实时，engineering_summary 为历史识别快照，不以读取分类宣称 Release ready。
+- 项目 123 原导入 `01a1c997-c15a-7511-9b59-6806bc0b4b6f` 实际呈现：967 设备/13 型号组、7,154 端接关联依赖、32 物料参考；不再全部显示人工工程核查。此结果没有证明尚未建立的正式端点唯一性，也没有宣称已发布型号匹配成功。原候选、证据、review_state 均保留，没有重跑 AI/重新上传/正式提交。
+- 验证：Kickoff/CMDB Go 测试；专门 PostgreSQL 只读样例验证完整端接/缺端/自连/身份冲突/前置来源告警/物料参考与真实来源冲突分类；并排物料区域回归；TypeScript、前端构建、目标 ESLint（仅已有 TanStack 编译器 warning）。实际浏览器访问现有 API：摘要、分组下钻、Sheet3!B738 原文证据、来源映射默认折叠、入库入口、390px 移动端，无页面异常或横向溢出。没有重复全库/GPU 模型验证。
+- 部署：keel-v2-dev-backend 已重启加载，5174 前端热更新。临时只读浏览器会话在验收后删除；Provider、租户 AI 策略、项目归档状态未变动。
+- 边界与下一步：本次完成展示与读取分类闭环，不等于完成型号发布/正式设备端口建立/P5 补录入库。依赖解除后的确定性解析与正式提交应沿已有领域服务推进，不能重新要求逐条抄表、不能用“无单列例外”代替工程 Ready。用户已有设计修改与 P5 草稿继续保留。

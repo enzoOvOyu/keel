@@ -69,6 +69,16 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 		semantic := map[string]any{}
 		units := map[string]any{}
 		covered := map[int]bool{}
+		// A row may contain several independent side-by-side tables. Columns
+		// bound by another active region are not missing fields of this one.
+		for _, other := range plan.Regions {
+			if row.Number < other.Start || (other.End > 0 && row.Number > other.End) {
+				continue
+			}
+			for _, binding := range other.Bindings {
+				covered[binding.Column] = true
+			}
+		}
 		for _, binding := range region.Bindings {
 			if binding.Column < 1 || binding.Column > len(row.Cells) {
 				continue

@@ -444,6 +444,11 @@ paths:
           required: false
           schema:
             $ref: "#/components/schemas/KickoffReviewState"
+        - name: review_lane
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/KickoffReviewLane"
         - name: issue_group_id
           in: query
           required: false
@@ -3199,6 +3204,26 @@ components:
       type: object
       additionalProperties: false
       properties:
+        review_summary:
+          description: Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary.
+          type: object
+          additionalProperties: false
+          properties:
+            attention:
+              type: integer
+              minimum: 0
+            dependency:
+              type: integer
+              minimum: 0
+            reference:
+              type: integer
+              minimum: 0
+            ready:
+              type: integer
+              minimum: 0
+            closed:
+              type: integer
+              minimum: 0
         engineering_summary:
           description: Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result.
           type: [object, "null"]
@@ -3514,6 +3539,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        review_lane:
+          $ref: "#/components/schemas/KickoffReviewLane"
         semantic_suggestion:
           type: [object, "null"]
           additionalProperties: false
@@ -3710,6 +3737,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        subject_label:
+          type: string
+          description: Source model/category label for grouped catalog decisions; never an internal ID.
+        review_lane:
+          $ref: "#/components/schemas/KickoffReviewLane"
         group_id:
           type: string
           minLength: 1
@@ -5521,3 +5553,16 @@ components:
         warnings:
           type: array
           items: { type: string }
+
+    KickoffReviewLane:
+      type: string
+      description: Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+      enum: [attention, dependency, reference, ready, closed]
+      x-enum-varnames:
+        [
+          ReviewAttention,
+          ReviewDependency,
+          ReviewReference,
+          ReviewReady,
+          ReviewClosed,
+        ]

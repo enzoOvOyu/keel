@@ -100,22 +100,26 @@ export function ReviewRows({
   const stateName = (c: Candidate) =>
     c.committed_at
       ? w("已入库", "Committed")
-      : {
-          suggested: w("待确认", "Ready for review"),
-          needs_input: w("待处理", "Needs input"),
-          accepted: w("已确认", "Approved"),
-          rejected: w("已忽略", "Rejected"),
-          blocked: w("已阻断", "Blocked"),
-          unresolved: w("待识别", "Unresolved"),
-          superseded: w("已替代", "Superseded"),
-        }[c.review_state] || c.review_state;
+      : c.review_lane === "dependency"
+        ? w("等待关联", "Awaiting association")
+        : c.review_lane === "reference"
+          ? w("来源资料", "Source reference")
+          : {
+              suggested: w("待确认", "Ready for review"),
+              needs_input: w("待处理", "Needs input"),
+              accepted: w("已确认", "Approved"),
+              rejected: w("已忽略", "Rejected"),
+              blocked: w("已阻断", "Blocked"),
+              unresolved: w("待识别", "Unresolved"),
+              superseded: w("已替代", "Superseded"),
+            }[c.review_state] || c.review_state;
   const kindName = (c: Candidate) =>
     ({
       create: w("创建规划资产", "Create planned asset"),
       bind: w("关联已有资产", "Bind existing asset"),
       conflict: w("身份冲突", "Identity conflict"),
       update: w("变更已有值", "Change existing value"),
-      unresolved: w("待核查", "Unresolved"),
+      unresolved: w("尚未形成入库变更", "No commit change yet"),
       relationship_add: w("新增关系", "Add relationship"),
       no_change: w("无变化", "No change"),
       duplicate: w("重复候选", "Duplicate"),
@@ -169,11 +173,14 @@ export function ReviewRows({
       cell: ({ row }) => (
         <div>
           <span>{kindName(row.original)}</span>
-          {row.original.rule_results[0] && (
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              {row.original.rule_results[0].message}
-            </p>
-          )}
+          {row.original.rule_results[0] &&
+            !["dependency", "reference"].includes(
+              row.original.review_lane || "",
+            ) && (
+              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                {row.original.rule_results[0].message}
+              </p>
+            )}
         </div>
       ),
     },
@@ -184,7 +191,7 @@ export function ReviewRows({
         <Badge
           variant="outline"
           className={
-            row.original.review_state === "needs_input"
+            row.original.review_lane === "attention"
               ? "border-warning/30 text-warning"
               : "font-normal"
           }
@@ -204,9 +211,13 @@ export function ReviewRows({
               : "text-muted-foreground"
           }
         >
-          {row.original.risk === "high"
-            ? w("需显式核查", "Explicit review")
-            : w("规划变更", "Planning change")}
+          {row.original.review_lane === "dependency"
+            ? w("关联后校验", "Validate after binding")
+            : row.original.review_lane === "reference"
+              ? w("保留为参考", "Retained reference")
+              : row.original.risk === "high"
+                ? w("入库前批量审阅", "Batch review before commit")
+                : w("规划变更", "Planning change")}
         </span>
       ),
     },
@@ -764,9 +775,47 @@ export function CandidateReview({
       void cache.invalidateQueries({ queryKey });
     },
   });
+  const dependency = candidate.review_lane === "dependency";
+  const reference = candidate.review_lane === "reference";
+  const hasChoices = !!candidate.choices?.length;
+  const issue = candidate.rule_results.map((r) => r.rule_id);
+  const prompt = reference
+    ? w(
+        "这是一条物料或汇总资料，已保留供场景准备使用，无需逐条批准为资产。",
+        "This material or summary record is retained for scenario preparation. It does not require approval as an asset.",
+      )
+    : dependency && candidate.content.entity_type === "physical_connection"
+      ? w(
+          "来源已给出两端名称。需要先建立或关联对应设备与端口，再由系统解析正式端点；无需在这里重新抄写端接表。",
+          "The source supplies endpoint names. Establish or associate the devices and ports before formal endpoint resolution; do not transcribe the cable sheet again.",
+        )
+      : issue.includes("MODEL_REVISION_REQUIRED")
+        ? w(
+            "设备信息已识别，尚未绑定已发布的型号配置。有可用配置时选择它；没有时先在型号目录发布，再对同组设备批量关联。",
+            "Device information is extracted, but no published model configuration is bound. Choose an available configuration, or publish one in the catalog and apply it to compatible devices in bulk.",
+          )
+        : issue.includes("IDENTITY_REVIEW_REQUIRED")
+          ? w(
+              "请对照原始设备名称、型号与已有资产，选择真实对应的对象。只有存在歧义的身份需要你判断。",
+              "Compare the source name and model with existing assets and choose the matching object. Only ambiguous identities need your decision.",
+            )
+          : w(
+              "查看下面的具体问题与来源，只修改识别有误或缺失的内容。正常字段无需再次填写。",
+              "Inspect the specific issue and evidence below. Correct only missing or misinterpreted information; do not re-enter valid fields.",
+            );
   const touch = () => setKey(crypto.randomUUID());
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border bg-muted/20 p-4">
+        <h3 className="text-sm font-semibold">
+          {reference
+            ? w("已保留的场景资料", "Retained scenario reference")
+            : dependency
+              ? w("等待入库依赖", "Waiting for commit dependencies")
+              : w("当前需要处理什么", "What needs a decision")}
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{prompt}</p>
+      </div>
       <div>
         <h3 className="text-sm font-semibold">
           {w("拟执行变更", "Proposed changes")}
@@ -842,11 +891,13 @@ export function CandidateReview({
           )}
         </div>
       )}
-      {candidate.rule_results.map((rule) => (
-        <p key={rule.result_id} className="text-sm text-warning">
-          {rule.message}
-        </p>
-      ))}
+      {!dependency &&
+        !reference &&
+        candidate.rule_results.map((rule) => (
+          <p key={rule.result_id} className="text-sm text-warning">
+            {rule.message}
+          </p>
+        ))}
       {candidate.rule_results.some((r) =>
         [
           "MODEL_REVISION_REQUIRED",
@@ -878,168 +929,202 @@ export function CandidateReview({
         </Button>
       ) : (
         can && (
-          <div className="space-y-3 rounded-lg bg-muted/30 p-4">
-            <h4 className="text-sm font-medium">
-              {w("补充与消歧", "Resolve this candidate")}
-            </h4>
-            {candidate.content.entity_type === "device" && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="candidate-name">
-                    {w("设备名称", "Device name")}
-                  </Label>
-                  <Input
-                    id="candidate-name"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      touch();
-                    }}
-                  />
+          <details
+            open={(!dependency && !reference) || hasChoices}
+            className="rounded-lg border p-4"
+          >
+            <summary className="cursor-pointer text-sm font-medium">
+              {dependency || reference
+                ? w(
+                    "修正来源或选择关联对象",
+                    "Correct source or choose association",
+                  )
+                : w("处理此问题", "Resolve this issue")}
+            </summary>
+            <div className="mt-4 space-y-3">
+              <details
+                open={
+                  issue.includes("ASSET_FIELDS_REQUIRED") ||
+                  issue.includes("unmapped_fields")
+                }
+              >
+                <summary className="cursor-pointer text-xs text-muted-foreground">
+                  {w(
+                    "修正已识别字段（仅在识别有误时）",
+                    "Correct extracted fields (only if incorrect)",
+                  )}
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {candidate.content.entity_type === "device" && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="candidate-name">
+                          {w("设备名称", "Device name")}
+                        </Label>
+                        <Input
+                          id="candidate-name"
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            touch();
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>{w("设备类型", "Device category")}</Label>
+                        <Select
+                          value={kind}
+                          onValueChange={(v) => {
+                            setKind(v);
+                            touch();
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label={w("设备类型", "Device category")}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">
+                              {w("选择类型", "Select category")}
+                            </SelectItem>
+                            {[
+                              "server",
+                              "switch",
+                              "rack",
+                              "pdu",
+                              "ups",
+                              "storage",
+                            ].map((k) => (
+                              <SelectItem value={k} key={k}>
+                                {
+                                  {
+                                    server: w("服务器", "Server"),
+                                    switch: w("交换机", "Switch"),
+                                    rack: w("机柜", "Rack"),
+                                    pdu: "PDU",
+                                    ups: "UPS",
+                                    storage: w("存储", "Storage"),
+                                  }[k]
+                                }
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  )}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {Object.entries(fields).map(([field, label]) => (
+                      <div key={field} className="space-y-1.5">
+                        <Label htmlFor={`candidate-${field}`}>{label}</Label>
+                        <Input
+                          id={`candidate-${field}`}
+                          value={
+                            edited[field] ??
+                            String(candidate.content.attributes[field] ?? "")
+                          }
+                          onChange={(e) => {
+                            setEdited({ ...edited, [field]: e.target.value });
+                            touch();
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              </details>
+              {!!candidate.choices?.some((c) => c.kind === "asset") && (
                 <div className="space-y-1.5">
-                  <Label>{w("设备类型", "Device category")}</Label>
+                  <Label>{w("复用已有资产", "Reuse existing asset")}</Label>
                   <Select
-                    value={kind}
+                    value={target}
                     onValueChange={(v) => {
-                      setKind(v);
+                      setTarget(v);
                       touch();
                     }}
                   >
-                    <SelectTrigger
-                      aria-label={w("设备类型", "Device category")}
-                    >
+                    <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">
-                        {w("选择类型", "Select category")}
+                        {w("尚未确认关联", "No confirmed association")}
                       </SelectItem>
-                      {[
-                        "server",
-                        "switch",
-                        "rack",
-                        "pdu",
-                        "ups",
-                        "storage",
-                      ].map((k) => (
-                        <SelectItem value={k} key={k}>
-                          {
-                            {
-                              server: w("服务器", "Server"),
-                              switch: w("交换机", "Switch"),
-                              rack: w("机柜", "Rack"),
-                              pdu: "PDU",
-                              ups: "UPS",
-                              storage: w("存储", "Storage"),
-                            }[k]
-                          }
-                        </SelectItem>
-                      ))}
+                      {candidate.choices
+                        .filter((c) => c.kind === "asset")
+                        .map((c) => (
+                          <SelectItem value={c.id} key={c.id}>
+                            {c.display_name} · {c.description}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {Object.entries(fields).map(([field, label]) => (
-                <div key={field} className="space-y-1.5">
-                  <Label htmlFor={`candidate-${field}`}>{label}</Label>
-                  <Input
-                    id={`candidate-${field}`}
-                    value={
-                      edited[field] ??
-                      String(candidate.content.attributes[field] ?? "")
-                    }
-                    onChange={(e) => {
-                      setEdited({ ...edited, [field]: e.target.value });
+              )}
+              {!!candidate.choices?.some(
+                (c) => c.kind === "model_revision",
+              ) && (
+                <div className="space-y-1.5">
+                  <Label>{w("型号配置", "Model configuration")}</Label>
+                  <Select
+                    value={model}
+                    onValueChange={(v) => {
+                      setModel(v);
                       touch();
                     }}
-                  />
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        {w("选择已发布配置", "Choose published configuration")}
+                      </SelectItem>
+                      {candidate.choices
+                        .filter((c) => c.kind === "model_revision")
+                        .map((c) => (
+                          <SelectItem value={c.id} key={c.id}>
+                            {c.display_name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              ))}
-            </div>
-            {!!candidate.choices?.some((c) => c.kind === "asset") && (
-              <div className="space-y-1.5">
-                <Label>{w("复用已有资产", "Reuse existing asset")}</Label>
-                <Select
-                  value={target}
-                  onValueChange={(v) => {
-                    setTarget(v);
-                    touch();
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      {w("尚未确认关联", "No confirmed association")}
-                    </SelectItem>
-                    {candidate.choices
-                      .filter((c) => c.kind === "asset")
-                      .map((c) => (
-                        <SelectItem value={c.id} key={c.id}>
-                          {c.display_name} · {c.description}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {!!candidate.choices?.some((c) => c.kind === "model_revision") && (
-              <div className="space-y-1.5">
-                <Label>{w("型号配置", "Model configuration")}</Label>
-                <Select
-                  value={model}
-                  onValueChange={(v) => {
-                    setModel(v);
-                    touch();
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      {w("选择已发布配置", "Choose published configuration")}
-                    </SelectItem>
-                    {candidate.choices
-                      .filter((c) => c.kind === "model_revision")
-                      .map((c) => (
-                        <SelectItem value={c.id} key={c.id}>
-                          {c.display_name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="resolution-reason">
-                {w("核查说明", "Resolution reason")}
-              </Label>
-              <Input
-                id="resolution-reason"
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                  touch();
-                }}
-              />
-            </div>
-            <ErrorNotice error={mutation.error} />
-            <Button
-              className="w-full"
-              disabled={!reason.trim() || mutation.isPending}
-              onClick={() => mutation.mutate()}
-            >
-              {mutation.isPending && (
-                <Loader2 className="size-4 animate-spin" />
               )}
-              {w("保存并重新核查", "Save & recheck")}
-            </Button>
-          </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="resolution-reason">
+                  {w(
+                    "说明你修改或选择的依据",
+                    "Explain your correction or choice",
+                  )}
+                </Label>
+                <Input
+                  id="resolution-reason"
+                  placeholder={w(
+                    "例如：型号与原表一致，采用已发布的 64 端口配置",
+                    "For example: the source model matches this published 64-port configuration",
+                  )}
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    touch();
+                  }}
+                />
+              </div>
+              <ErrorNotice error={mutation.error} />
+              <Button
+                className="w-full"
+                disabled={!reason.trim() || mutation.isPending}
+                onClick={() => mutation.mutate()}
+              >
+                {mutation.isPending && (
+                  <Loader2 className="size-4 animate-spin" />
+                )}
+                {w("应用此修正", "Apply correction")}
+              </Button>
+            </div>
+          </details>
         )
       )}
     </div>

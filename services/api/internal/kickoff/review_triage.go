@@ -1,0 +1,27 @@
+package kickoff
+
+// Triage is a live read projection. It never approves candidates or relaxes
+// formal identity, relationship or commit rules. All rules are inspected, so a
+// later dependency cannot mask an earlier source/identity conflict.
+const reviewLaneSQL = `CASE
+ WHEN c.committed_at IS NOT NULL OR c.review_state IN ('accepted','rejected','superseded') THEN 'closed'
+ WHEN c.review_state='suggested' THEN 'ready'
+ WHEN c.review_state<>'needs_input' THEN 'attention'
+ WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary'
+  AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id' NOT IN ('SCENARIO_INPUT_REQUIRED','unmapped_fields')) THEN 'reference'
+ WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id' NOT IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED','CONNECTION_ENDPOINTS_REQUIRED','PLACEMENT_IDENTITIES_REQUIRED','SCENARIO_INPUT_REQUIRED')) THEN 'attention'
+ WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary' THEN 'reference'
+ WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN 'dependency'
+ WHEN c.issue_type='CONNECTION_ENDPOINTS_REQUIRED'
+  AND COALESCE(btrim(c.content->'attributes'->>'endpoint_a'),'')<>''
+  AND COALESCE(btrim(c.content->'attributes'->>'endpoint_b'),'')<>''
+  AND c.content->'attributes'->>'endpoint_a'<>c.content->'attributes'->>'endpoint_b'
+  AND jsonb_array_length(c.content->'field_evidence')>0 THEN 'dependency'
+ WHEN c.issue_type='PLACEMENT_IDENTITIES_REQUIRED'
+  AND COALESCE(btrim(c.content->'attributes'->>'display_name'),'')<>''
+  AND COALESCE(btrim(c.content->'attributes'->>'rack_name'),'')<>'' THEN 'dependency'
+ ELSE 'attention' END`
+
+const reviewSubjectSQL = `CASE WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name','')) ELSE '' END`
+const reviewGroupSQL = `c.import_id::text||':'||c.issue_type||':'||(` + reviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `)`
+const reviewSummarySQL = `(SELECT coalesce(jsonb_object_agg(lane,n),'{}'::jsonb) FROM (SELECT ` + reviewLaneSQL + ` lane,count(*) n FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded' GROUP BY 1) triage)`

@@ -51,6 +51,9 @@ func TestSideBySideMaterialRegionsAreNotAssets(t *testing.T) {
 		t.Fatal("regions collapsed")
 	}
 	for _, n := range out {
+		if len(n.Content["unresolved_fields"].([]string)) != 0 {
+			t.Fatal("adjacent table columns became missing fields")
+		}
 		if n.Content["entity_type"] != "material_summary" {
 			t.Fatal("quantity became device instances")
 		}

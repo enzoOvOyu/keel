@@ -664,6 +664,33 @@ func (e KickoffReviewGroupSeverity) Valid() bool {
 	}
 }
 
+// Defines values for KickoffReviewLane.
+const (
+	ReviewAttention  KickoffReviewLane = "attention"
+	ReviewClosed     KickoffReviewLane = "closed"
+	ReviewDependency KickoffReviewLane = "dependency"
+	ReviewReady      KickoffReviewLane = "ready"
+	ReviewReference  KickoffReviewLane = "reference"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewLane enum.
+func (e KickoffReviewLane) Valid() bool {
+	switch e {
+	case ReviewAttention:
+		return true
+	case ReviewClosed:
+		return true
+	case ReviewDependency:
+		return true
+	case ReviewReady:
+		return true
+	case ReviewReference:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffReviewState.
 const (
 	KickoffReviewStateAccepted   KickoffReviewState = "accepted"
@@ -1236,20 +1263,23 @@ type KickoffBatchResultStatus string
 
 // KickoffCandidate defines model for KickoffCandidate.
 type KickoffCandidate struct {
-	CandidateId        openapi_types.UUID         `json:"candidate_id"`
-	ChangeKind         KickoffCandidateChangeKind `json:"change_kind"`
-	Choices            *[]KickoffResolutionChoice `json:"choices,omitempty"`
-	ChunkId            *openapi_types.UUID        `json:"chunk_id,omitempty"`
-	CommittedAt        *time.Time                 `json:"committed_at,omitempty"`
-	Content            PersistedCandidate         `json:"content"`
-	Diff               *[]KickoffFieldDiff        `json:"diff,omitempty"`
-	ImportId           openapi_types.UUID         `json:"import_id"`
-	ModelRevisionId    *openapi_types.UUID        `json:"model_revision_id,omitempty"`
-	ResultCiId         *openapi_types.UUID        `json:"result_ci_id,omitempty"`
-	ReviewState        KickoffReviewState         `json:"review_state"`
-	Revision           int64                      `json:"revision"`
-	Risk               KickoffCandidateRisk       `json:"risk"`
-	RuleResults        []KickoffRuleResult        `json:"rule_results"`
+	CandidateId     openapi_types.UUID         `json:"candidate_id"`
+	ChangeKind      KickoffCandidateChangeKind `json:"change_kind"`
+	Choices         *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId         *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt     *time.Time                 `json:"committed_at,omitempty"`
+	Content         PersistedCandidate         `json:"content"`
+	Diff            *[]KickoffFieldDiff        `json:"diff,omitempty"`
+	ImportId        openapi_types.UUID         `json:"import_id"`
+	ModelRevisionId *openapi_types.UUID        `json:"model_revision_id,omitempty"`
+	ResultCiId      *openapi_types.UUID        `json:"result_ci_id,omitempty"`
+
+	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+	ReviewLane         *KickoffReviewLane   `json:"review_lane,omitempty"`
+	ReviewState        KickoffReviewState   `json:"review_state"`
+	Revision           int64                `json:"revision"`
+	Risk               KickoffCandidateRisk `json:"risk"`
+	RuleResults        []KickoffRuleResult  `json:"rule_results"`
 	SemanticSuggestion *struct {
 		EvidenceRefs        []openapi_types.UUID                    `json:"evidence_refs"`
 		Message             string                                  `json:"message"`
@@ -1442,13 +1472,22 @@ type KickoffImport struct {
 	Mode               KickoffImportMode       `json:"mode"`
 
 	// ReviewRevision Monotonic review baseline; commit must use this exact revision.
-	ReviewRevision *int64             `json:"review_revision,omitempty"`
-	Revision       int64              `json:"revision"`
-	Scope          KickoffScope       `json:"scope"`
-	StageRuns      *[]KickoffStageRun `json:"stage_runs,omitempty"`
-	State          KickoffImportState `json:"state"`
-	UpdatedAt      time.Time          `json:"updated_at"`
-	Versions       KickoffVersions    `json:"versions"`
+	ReviewRevision *int64 `json:"review_revision,omitempty"`
+
+	// ReviewSummary Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary.
+	ReviewSummary *struct {
+		Attention  *int `json:"attention,omitempty"`
+		Closed     *int `json:"closed,omitempty"`
+		Dependency *int `json:"dependency,omitempty"`
+		Ready      *int `json:"ready,omitempty"`
+		Reference  *int `json:"reference,omitempty"`
+	} `json:"review_summary,omitempty"`
+	Revision  int64              `json:"revision"`
+	Scope     KickoffScope       `json:"scope"`
+	StageRuns *[]KickoffStageRun `json:"stage_runs,omitempty"`
+	State     KickoffImportState `json:"state"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	Versions  KickoffVersions    `json:"versions"`
 }
 
 // KickoffImportAiState defines model for KickoffImport.AiState.
@@ -1860,14 +1899,20 @@ type KickoffReviewBatch struct {
 
 // KickoffReviewGroup defines model for KickoffReviewGroup.
 type KickoffReviewGroup struct {
-	AffectedScenarios  []KickoffScenarioKey               `json:"affected_scenarios"`
-	AllowedActions     []KickoffReviewGroupAllowedActions `json:"allowed_actions"`
-	Count              int                                `json:"count"`
-	GroupId            string                             `json:"group_id"`
-	ImportId           openapi_types.UUID                 `json:"import_id"`
-	IssueType          string                             `json:"issue_type"`
-	SampleCandidateIds []openapi_types.UUID               `json:"sample_candidate_ids"`
-	Severity           KickoffReviewGroupSeverity         `json:"severity"`
+	AffectedScenarios []KickoffScenarioKey               `json:"affected_scenarios"`
+	AllowedActions    []KickoffReviewGroupAllowedActions `json:"allowed_actions"`
+	Count             int                                `json:"count"`
+	GroupId           string                             `json:"group_id"`
+	ImportId          openapi_types.UUID                 `json:"import_id"`
+	IssueType         string                             `json:"issue_type"`
+
+	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+	ReviewLane         *KickoffReviewLane         `json:"review_lane,omitempty"`
+	SampleCandidateIds []openapi_types.UUID       `json:"sample_candidate_ids"`
+	Severity           KickoffReviewGroupSeverity `json:"severity"`
+
+	// SubjectLabel Source model/category label for grouped catalog decisions; never an internal ID.
+	SubjectLabel *string `json:"subject_label,omitempty"`
 }
 
 // KickoffReviewGroupAllowedActions defines model for KickoffReviewGroup.AllowedActions.
@@ -1888,6 +1933,9 @@ type KickoffReviewItem struct {
 	CandidateId      openapi_types.UUID `json:"candidate_id"`
 	ExpectedRevision int64              `json:"expected_revision"`
 }
+
+// KickoffReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+type KickoffReviewLane string
 
 // KickoffReviewState defines model for KickoffReviewState.
 type KickoffReviewState string
@@ -2353,6 +2401,7 @@ type KickoffListImportCandidatesParams struct {
 	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
 	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
+	ReviewLane   *KickoffReviewLane  `form:"review_lane,omitempty" json:"review_lane,omitempty"`
 	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
 }
 
@@ -6241,6 +6290,18 @@ func NewKickoffListImportCandidatesRequest(server string, importId openapi_types
 		if params.ReviewState != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review_state", *params.ReviewState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReviewLane != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review_lane", *params.ReviewLane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

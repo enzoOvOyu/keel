@@ -326,6 +326,11 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				break
 			}
 			a, b := endpoints[q.EndpointA], endpoints[q.EndpointB]
+			if len(a) > 1 || len(b) > 1 || (len(a) == 1 && len(b) == 1 && a[0].id == b[0].id) {
+				plan.Issue = "CONNECTION_ENDPOINT_AMBIGUOUS"
+				plan.Summary = "Endpoint identity is ambiguous or both ends refer to the same port; resolve the conflicting identity"
+				break
+			}
 			if len(a) != 1 || len(b) != 1 || a[0].id == b[0].id {
 				plan.Issue = "CONNECTION_ENDPOINTS_REQUIRED"
 				plan.Summary = "Select two unambiguous existing project endpoints (asset/port or canonical ID)"

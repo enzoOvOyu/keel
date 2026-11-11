@@ -1,3 +1,10 @@
+import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
 import { useRef, useState } from "react";
 import { ReviewRows, CommitPanel, CandidateReview } from "./Review";
 import {
@@ -83,7 +90,7 @@ function State({ state }: { state: string }) {
     scanning: w("安全扫描", "Scanning"),
     extracting: w("读取资料", "Extracting"),
     normalizing: w("标准化", "Normalizing"),
-    awaiting_review: w("待审核", "Awaiting review"),
+    awaiting_review: w("识别已完成 · 待入库", "Extracted · not committed"),
     committing: w("正在入库", "Committing"),
     partially_committed: w("部分入库", "Partially committed"),
     cancelled: w("已取消", "Cancelled"),
@@ -612,6 +619,8 @@ function ImportDetail({
   const [view, setView] = useState<
     "all" | "needs_input" | "suggested" | "accepted"
   >("all");
+  const [panel, setPanel] = useState("outcome");
+  const [lane, setLane] = useState<ReviewLane | "all">("all");
   const [group, setGroup] = useState("all");
   const [candidate, setCandidate] = useState<Candidate>();
   const [mapping, setMapping] = useState<Section>();
@@ -699,8 +708,17 @@ function ImportDetail({
       }) as Record<string, string>
     )[code] || code;
   const candidates = useInfiniteQuery({
-    queryKey: [...queryKey, id, "candidates", view, group, job.data?.state],
-    enabled: !!job.data,
+    queryKey: [
+      ...queryKey,
+      id,
+      "candidates",
+      view,
+      lane,
+      group,
+      job.data?.review_revision,
+      job.data?.state,
+    ],
+    enabled: !!job.data && panel === "records",
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -710,6 +728,7 @@ function ImportDetail({
             query: {
               limit: 50,
               cursor: pageParam,
+              review_lane: lane === "all" ? undefined : lane,
               review_state: view === "all" ? undefined : view,
               issue_group_id: group === "all" ? undefined : group,
             },
@@ -781,6 +800,12 @@ function ImportDetail({
   if (!job.data)
     return <ErrorNotice error={job.error} retry={() => void job.refetch()} />;
   const data = job.data;
+  const inspect = (nextLane?: ReviewLane, nextGroup?: string) => {
+    setLane(nextLane || "all");
+    setGroup(nextGroup || "all");
+    setView("all");
+    setPanel("records");
+  };
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -804,7 +829,7 @@ function ImportDetail({
           <State state={data.state} />
           {can("kickoff.import.create") && (
             <>
-              {data.state === "awaiting_review" && (
+              {data.state === "awaiting_review" && panel === "processing" && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -861,16 +886,6 @@ function ImportDetail({
         }
       />
       {!running &&
-        Number(data.engineering_summary?.retained_engineering_values || 0) >
-          0 && (
-          <p role="status" className="text-sm leading-6 text-muted-foreground">
-            {w(
-              "工程信息已提取，角色与用途推断已保留为候选。下方区分来源缺项和正式入库前的型号、对象关联问题。",
-              "Engineering information is extracted; role and purpose interpretations remain candidates. Review source gaps separately from catalog and object bindings required for formal commit.",
-            )}
-          </p>
-        )}
-      {!running &&
         !Number(data.engineering_summary?.retained_engineering_values || 0) &&
         data.ai_state !== "available" && (
           <p role="status" className="text-sm leading-6 text-muted-foreground">
@@ -902,230 +917,376 @@ function ImportDetail({
           </div>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-7 gap-y-3 rounded-lg border bg-card px-5 py-4">
-        <div className="flex items-baseline gap-2">
-          <strong className="text-2xl font-semibold tabular-nums">
-            {data.counts.processed}
-          </strong>
-          <span className="text-xs text-muted-foreground">
-            {w("已解析记录", "extracted records")}
-          </span>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <strong className="text-2xl font-semibold tabular-nums">
-            {data.counts.unresolved}
-          </strong>
-          <span className="text-xs text-muted-foreground">
-            {w("待工程核查", "engineering review")}
-          </span>
-        </div>
-        <p className="ml-auto max-w-md text-xs leading-5 text-muted-foreground">
-          {w(
-            "集中核查不确定信息，确认变更后按依赖入库。保留每条工程事实的来源。",
-            "Review uncertainty, approve changes and commit dependency groups with traceable source evidence.",
-          )}
-        </p>
-      </div>
-      {(data.stage_runs?.length || 0) > 0 && (
-        <div
-          className="flex flex-wrap gap-4 text-xs text-muted-foreground"
-          aria-live="polite"
-        >
-          {data.stage_runs
-            ?.filter((s) => s.state === "running")
-            .map((s) => (
-              <span key={s.stage_run_id} className="flex items-center gap-2">
-                <Loader2 className="size-3 animate-spin" />
-                {s.stage === "scanning"
-                  ? w("安全扫描", "Security scan")
-                  : w("解析与标准化", "Extract & normalize")}
-              </span>
-            ))}
-          {!running && (
-            <span className="flex items-center gap-2">
-              <Check className="size-3" />
-              {w(
-                "处理阶段已记录，可追溯来源与重试历史",
-                "Processing stages and retry history are retained",
-              )}
-            </span>
-          )}
-        </div>
-      )}
-      <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <aside className="space-y-3">
-          <h3 className="px-1 text-xs font-medium text-muted-foreground">
-            {w("项目资料", "Project sources")}
-          </h3>
-          {files.data?.items.map((file) => (
+      <Tabs
+        value={running || data.state === "uploaded" ? "processing" : panel}
+        onValueChange={setPanel}
+      >
+        <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
+          <TabsTrigger
+            value="outcome"
+            disabled={running || data.state === "uploaded"}
+          >
+            {w("识别摘要", "Summary")}
+          </TabsTrigger>
+          <TabsTrigger
+            value="records"
+            disabled={running || data.state === "uploaded"}
+          >
+            {w("识别结果", "Results")}
+          </TabsTrigger>
+          <TabsTrigger value="processing">
+            {w("处理过程与来源", "Processing & sources")}
+          </TabsTrigger>
+          <TabsTrigger
+            value="commit"
+            disabled={running || data.state === "uploaded"}
+          >
+            {w("审阅与入库", "Review & commit")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="outcome">
+          <ErrorNotice
+            error={groups.error}
+            retry={() => void groups.refetch()}
+          />
+          <ImportOutcome
+            job={data}
+            groups={groups.data?.items || []}
+            loading={groups.isLoading}
+            more={!!groups.data?.next_cursor}
+            inspect={inspect}
+            sources={() => setPanel("processing")}
+          />
+        </TabsContent>
+        <TabsContent value="processing" className="space-y-5">
+          <div className="rounded-xl border bg-card p-5">
+            <h3 className="text-sm font-semibold">
+              {running
+                ? w("正在理解工程资料", "Understanding engineering sources")
+                : w("处理记录", "Processing history")}
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {running
+                ? w(
+                    "后台持续处理，可离开页面。已提取内容和证据会自动保存。",
+                    "Processing continues in the background. Extracted information and evidence are saved automatically.",
+                  )
+                : w(
+                    "查看文件与区域来源。仅在识别有误时展开高级映射修正。",
+                    "Inspect file and region sources. Open advanced mapping only to correct an interpretation.",
+                  )}
+            </p>
+          </div>
+          {(data.stage_runs?.length || 0) > 0 && (
             <div
-              key={file.source_document_id}
-              className="rounded-lg border bg-card p-3"
+              className="divide-y rounded-xl border bg-card"
+              aria-live="polite"
             >
-              <div className="flex gap-2">
-                <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <p className="break-words text-sm font-medium">
-                  {file.filename}
-                </p>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <State state={file.scan_state} />
-                <State state={file.parse_state} />
-              </div>
-              {file.failure && (
-                <p className="mt-2 break-words text-xs text-destructive">
-                  {file.failure.message}
-                </p>
-              )}
-              {sections.data?.items
-                .filter((s) => s.source_document_id === file.source_document_id)
-                .map((s) => (
-                  <div key={s.section_id} className="mt-3 border-t pt-3">
-                    <p className="truncate text-xs font-medium">{s.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {s.row_count} {w("行", "rows")} · {s.headers.length}{" "}
-                      {w("列", "columns")}
-                    </p>
-                    {can("kickoff.import.create") && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mt-2 h-7 px-1 text-xs"
-                        disabled={
-                          running ||
-                          !["awaiting_review", "failed"].includes(data.state)
-                        }
-                        onClick={() => setMapping(s)}
-                      >
-                        <SlidersHorizontal className="size-3" />
-                        {w("调整字段映射", "Map columns")}
-                      </Button>
+              {data.stage_runs?.map((stage) => (
+                <div
+                  key={stage.stage_run_id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3"
+                >
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                    {stage.state === "running" ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : stage.state === "succeeded" ? (
+                      <Check className="size-4" />
+                    ) : (
+                      <FileText className="size-4" />
                     )}
                   </div>
-                ))}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">
+                      {stage.stage === "scanning"
+                        ? w("文件安全检查", "File safety check")
+                        : w("提取与标准化", "Extract & normalize")}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {files.data?.items.find(
+                        (f) =>
+                          f.source_document_id === stage.source_document_id,
+                      )?.filename || data.display_name}
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {stage.output_rows ?? 0} {w("行", "rows")}
+                  </span>
+                  <Badge variant="outline">
+                    {stage.state === "succeeded"
+                      ? w("完成", "Completed")
+                      : stage.state === "running"
+                        ? w("处理中", "Processing")
+                        : stage.state === "failed"
+                          ? w("处理失败", "Failed")
+                          : stage.state}
+                  </Badge>
+                </div>
+              ))}
             </div>
-          ))}
-        </aside>
-        <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <div className="flex gap-1">
-              <Button
-                variant={view === "needs_input" ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => setView("needs_input")}
+          )}
+          <div className="space-y-3">
+            <h3 className="px-1 text-xs font-medium text-muted-foreground">
+              {w("项目资料", "Project sources")}
+            </h3>
+            {files.data?.items.map((file) => (
+              <div
+                key={file.source_document_id}
+                className="rounded-lg border bg-card p-4"
               >
-                {w("需要关注", "Needs attention")}
-                <span className="ml-1 text-xs text-muted-foreground">
-                  {data.counts.unresolved}
-                </span>
-              </Button>
-              <Button
-                variant={view === "all" ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => setView("all")}
-              >
-                {w("全部记录", "All records")}
-              </Button>
-            </div>
-            {running && (
-              <Loader2
-                aria-label={w("处理中", "Processing")}
-                className="size-4 animate-spin text-muted-foreground"
-              />
-            )}
+                <div className="flex gap-2">
+                  <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <p className="break-words text-sm font-medium">
+                    {file.filename}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <State state={file.scan_state} />
+                  <State state={file.parse_state} />
+                </div>
+                {file.failure && (
+                  <p className="mt-2 break-words text-xs text-destructive">
+                    {file.failure.message}
+                  </p>
+                )}
+                {sections.data?.items
+                  .filter(
+                    (s) => s.source_document_id === file.source_document_id,
+                  )
+                  .map((s) => (
+                    <div key={s.section_id} className="mt-3 border-t pt-3">
+                      <p className="truncate text-xs font-medium">{s.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {s.row_count} {w("行", "rows")} · {s.headers.length}{" "}
+                        {w("列", "columns")}
+                      </p>
+                      {can("kickoff.import.create") && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs text-muted-foreground">
+                            {w(
+                              "高级：修正识别",
+                              "Advanced: correct interpretation",
+                            )}
+                          </summary>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {w(
+                              "只在字段含义或区域范围识别错误时使用；正常结果无需重新映射。",
+                              "Use only for incorrect field meanings or region boundaries. Normal results need no remapping.",
+                            )}
+                          </p>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="mt-2 h-7 px-1 text-xs"
+                            disabled={
+                              running ||
+                              !["awaiting_review", "failed"].includes(
+                                data.state,
+                              )
+                            }
+                            onClick={() => setMapping(s)}
+                          >
+                            <SlidersHorizontal className="size-3" />
+                            {w("修正此区域映射", "Correct region mapping")}
+                          </Button>
+                        </details>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-            <Select value={group} onValueChange={setGroup}>
+        </TabsContent>
+        <TabsContent value="records">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">
+                {w("已识别的工程信息", "Extracted engineering information")}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {w(
+                  "按需查看证据；依赖记录不要求逐条确认。只有可入库变更进入批量审核。",
+                  "Inspect evidence as needed. Dependencies do not require row-by-row confirmation. Prepared changes can be reviewed in batches.",
+                )}
+              </p>
+            </div>
+            <Select
+              value={lane}
+              onValueChange={(v) => {
+                setLane(v as ReviewLane | "all");
+                setGroup("all");
+                setView("all");
+              }}
+            >
               <SelectTrigger
-                className="w-full sm:w-72"
-                aria-label={w("问题分组", "Issue group")}
+                className="w-48"
+                aria-label={w("结果分类", "Result category")}
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">
-                  {w("全部问题分组", "All issue groups")}
-                </SelectItem>
-                {groups.data?.items.map((g) => (
-                  <SelectItem value={g.group_id} key={g.group_id}>
-                    {groupLabel(g.issue_type)} · {g.count}
+                {[
+                  ["all", w("全部识别结果", "All results")],
+                  ["attention", w("需要你判断", "Your decisions")],
+                  ["dependency", w("入库依赖", "Dependencies")],
+                  ["reference", w("场景参考", "Scenario references")],
+                  ["ready", w("可批量审阅", "Prepared changes")],
+                  ["closed", w("已处理", "Processed")],
+                ].map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <div className="flex items-center justify-between border-b px-4 py-3">
+              <div className="flex gap-1">
+                <Button
+                  variant={lane === "attention" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => inspect("attention")}
+                >
+                  {w("需要你判断", "Your decisions")}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {data.review_summary?.attention ?? 0}
+                  </span>
+                </Button>
+                <Button
+                  variant={view === "all" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => inspect()}
+                >
+                  {w("全部记录", "All records")}
+                </Button>
+              </div>
+              {running && (
+                <Loader2
+                  aria-label={w("处理中", "Processing")}
+                  className="size-4 animate-spin text-muted-foreground"
+                />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+              <Select value={group} onValueChange={setGroup}>
+                <SelectTrigger
+                  className="w-full sm:w-72"
+                  aria-label={w("问题分组", "Issue group")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {w("全部问题分组", "All issue groups")}
+                  </SelectItem>
+                  {groups.data?.items
+                    .filter((g) => lane === "all" || g.review_lane === lane)
+                    .map((g) => (
+                      <SelectItem value={g.group_id} key={g.group_id}>
+                        {g.subject_label || groupLabel(g.issue_type)} ·{" "}
+                        {g.count}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <Button
+                variant={view === "suggested" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => {
+                  inspect("ready");
+                }}
+              >
+                {w("可批量审阅", "Prepared changes")}
+              </Button>
+              <Button
+                variant={view === "accepted" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => {
+                  setLane("all");
+                  setView("accepted");
+                  setGroup("all");
+                }}
+              >
+                {w("已确认", "Approved")}
+              </Button>
+            </div>
+            <ErrorNotice error={groups.error} />
+            {candidates.isLoading ? (
+              <Skeleton className="m-5 h-36" />
+            ) : !candidates.data?.pages[0].items.length ? (
+              <div className="px-5 py-14 text-center">
+                <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-muted">
+                  {running ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <Check className="size-5 text-muted-foreground" />
+                  )}
+                </div>
+                <h3 className="text-sm font-medium">
+                  {running
+                    ? w("正在整理项目资料", "Preparing your sources")
+                    : view === "needs_input"
+                      ? w("当前没有需要补充的字段", "No fields need attention")
+                      : w("还没有解析记录", "No records extracted yet")}
+                </h3>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {running
+                    ? w(
+                        "可离开此页面，处理结果会自动保存。",
+                        "You can leave this page. Progress is saved automatically.",
+                      )
+                    : w(
+                        "标准化记录可在「全部记录」查看；此处不代表已完成工程校验。",
+                        "See All records for extracted data. Extraction is not engineering validation.",
+                      )}
+                </p>
+              </div>
+            ) : (
+              <ReviewRows
+                items={candidates.data.pages.flatMap((p) => p.items)}
+                open={setCandidate}
+                job={data}
+                queryKey={queryKey}
+              />
+            )}
+            {candidates.hasNextPage && (
+              <Button
+                variant="ghost"
+                className="m-3"
+                disabled={candidates.isFetchingNextPage}
+                onClick={() => void candidates.fetchNextPage()}
+              >
+                {w("加载更多", "Load more")}
+              </Button>
+            )}
+          </div>
+        </TabsContent>
+        <TabsContent value="commit">
+          <div className="mb-5 rounded-lg border bg-card p-4">
+            <h3 className="text-sm font-semibold">
+              {w(
+                "把准备好的变更提交到 CMDB",
+                "Commit prepared changes to CMDB",
+              )}
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {w(
+                "先在识别结果中批量审阅可入库变更，再预览提交范围。未解决的型号与对象依赖不会因页面分类而被自动批准。",
+                "Review prepared changes in batches, then preview the commit scope. Classifying a dependency never approves unresolved models or identities.",
+              )}
+            </p>
             <Button
-              variant={view === "suggested" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => {
-                setView("suggested");
-                setGroup("all");
-              }}
+              className="mt-3"
+              variant="outline"
+              onClick={() => inspect("ready")}
             >
-              {w("待确认", "Ready for review")}
-            </Button>
-            <Button
-              variant={view === "accepted" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => {
-                setView("accepted");
-                setGroup("all");
-              }}
-            >
-              {w("已确认", "Approved")}
+              {w("查看可批量审阅的变更", "Review prepared changes")}
             </Button>
           </div>
-          <ErrorNotice error={groups.error} />
-          {candidates.isLoading ? (
-            <Skeleton className="m-5 h-36" />
-          ) : !candidates.data?.pages[0].items.length ? (
-            <div className="px-5 py-14 text-center">
-              <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-muted">
-                {running ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  <Check className="size-5 text-muted-foreground" />
-                )}
-              </div>
-              <h3 className="text-sm font-medium">
-                {running
-                  ? w("正在整理项目资料", "Preparing your sources")
-                  : view === "needs_input"
-                    ? w("当前没有需要补充的字段", "No fields need attention")
-                    : w("还没有解析记录", "No records extracted yet")}
-              </h3>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {running
-                  ? w(
-                      "可离开此页面，处理结果会自动保存。",
-                      "You can leave this page. Progress is saved automatically.",
-                    )
-                  : w(
-                      "标准化记录可在「全部记录」查看；此处不代表已完成工程校验。",
-                      "See All records for extracted data. Extraction is not engineering validation.",
-                    )}
-              </p>
-            </div>
-          ) : (
-            <ReviewRows
-              items={candidates.data.pages.flatMap((p) => p.items)}
-              open={setCandidate}
-              job={data}
-              queryKey={queryKey}
-            />
-          )}
-          {candidates.hasNextPage && (
-            <Button
-              variant="ghost"
-              className="m-3"
-              disabled={candidates.isFetchingNextPage}
-              onClick={() => void candidates.fetchNextPage()}
-            >
-              {w("加载更多", "Load more")}
-            </Button>
-          )}
-        </div>
-      </div>
-      <CommitPanel job={data} queryKey={queryKey} />
+          <CommitPanel job={data} queryKey={queryKey} />
+        </TabsContent>
+      </Tabs>
       <Evidence
         candidate={candidate}
         onChange={setCandidate}
@@ -1210,30 +1371,44 @@ function Evidence({
               {x}
             </p>
           ))}
-          <div className="divide-y rounded-lg border">
-            {candidate?.content.field_evidence.map((field, i) => (
-              <button
-                key={i}
-                className="block w-full px-4 py-3 text-left hover:bg-muted/40"
-                onClick={() => {
-                  setEvidence(field.project_evidence_ref || undefined);
-                  setReference(
-                    field.source_kind === "knowledge_pack" ? field : undefined,
-                  );
-                }}
-              >
-                <span className="text-xs text-muted-foreground">
-                  {fieldLabel(field.field_path, w)}
-                </span>
-                <p className="mt-1 break-words text-sm">
-                  {typeof (field.normalized_value ?? field.raw_value ?? "—") ===
-                  "object"
-                    ? JSON.stringify(field.normalized_value ?? field.raw_value)
-                    : String(field.normalized_value ?? field.raw_value ?? "—")}
-                </p>
-              </button>
-            ))}
-          </div>
+          <details className="rounded-lg border">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+              {w("逐字段来源证据", "Field-level source evidence")}
+            </summary>
+            <div className="divide-y">
+              {candidate?.content.field_evidence.map((field, i) => (
+                <button
+                  key={i}
+                  className="block w-full px-4 py-3 text-left hover:bg-muted/40"
+                  onClick={() => {
+                    setEvidence(field.project_evidence_ref || undefined);
+                    setReference(
+                      field.source_kind === "knowledge_pack"
+                        ? field
+                        : undefined,
+                    );
+                  }}
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {fieldLabel(field.field_path, w)}
+                  </span>
+                  <p className="mt-1 break-words text-sm">
+                    {typeof (
+                      field.normalized_value ??
+                      field.raw_value ??
+                      "—"
+                    ) === "object"
+                      ? JSON.stringify(
+                          field.normalized_value ?? field.raw_value,
+                        )
+                      : String(
+                          field.normalized_value ?? field.raw_value ?? "—",
+                        )}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </details>
           {reference && (
             <div className="space-y-3 rounded-lg bg-muted/40 p-4">
               <h3 className="text-sm font-semibold">

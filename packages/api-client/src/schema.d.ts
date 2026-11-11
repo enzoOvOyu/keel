@@ -5243,6 +5243,14 @@ export interface components {
             failure: components["schemas"]["KickoffFailure"] | null;
         };
         KickoffImport: {
+            /** @description Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary. */
+            review_summary?: {
+                attention?: number;
+                dependency?: number;
+                reference?: number;
+                ready?: number;
+                closed?: number;
+            };
             /** @description Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result. */
             engineering_summary?: {
                 [key: string]: unknown;
@@ -5329,6 +5337,11 @@ export interface components {
         };
         /** @enum {string} */
         KickoffReviewState: "unresolved" | "suggested" | "accepted" | "rejected" | "needs_input" | "blocked" | "superseded";
+        /**
+         * @description Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+         * @enum {string}
+         */
+        KickoffReviewLane: "attention" | "dependency" | "reference" | "ready" | "closed";
         KickoffResolutionChoice: {
             /** Format: uuid */
             id: string;
@@ -5397,6 +5410,7 @@ export interface components {
             conflict_refs: string[];
         };
         KickoffCandidate: {
+            review_lane?: components["schemas"]["KickoffReviewLane"];
             semantic_suggestion?: {
                 /** @enum {string} */
                 state: "awaiting_review" | "unavailable" | "disabled";
@@ -5486,6 +5500,9 @@ export interface components {
             normalization_rule_revision: string | null;
         };
         KickoffReviewGroup: {
+            /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
+            subject_label?: string;
+            review_lane?: components["schemas"]["KickoffReviewLane"];
             group_id: string;
             /** Format: uuid */
             import_id: string;
@@ -10116,6 +10133,7 @@ export interface operations {
                 cursor?: string;
                 limit?: number;
                 review_state?: components["schemas"]["KickoffReviewState"];
+                review_lane?: components["schemas"]["KickoffReviewLane"];
                 issue_group_id?: string;
             };
             header?: never;
