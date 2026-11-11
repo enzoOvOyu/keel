@@ -30,6 +30,22 @@ func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	action := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+	if action == "retry" && in.FailedChunkIds != nil && len(*in.FailedChunkIds) > 0 {
+		var review int64
+		var base *uuid.UUID
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT review_revision,(versions->>'base_cmdb_revision_id')::uuid FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&review, &base); e != nil {
+			return e
+		}
+		var failed int
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FROM kickoff.chunk_run WHERE import_id=$1 AND chunk_id=ANY($2::uuid[]) AND commit_state='failed'`, id, *in.FailedChunkIds).Scan(&failed); e != nil {
+			return e
+		}
+		if failed != len(*in.FailedChunkIds) {
+			return failure("RETRY_FAILED_CHUNKS_ONLY")
+		}
+		return s.commitWithInput(w, r, c.KickoffCommit{ExpectedRevision: in.ExpectedRevision, ReviewRevision: review, BaseCmdbRevisionId: base, ChunkIds: *in.FailedChunkIds})
+	}
+
 	_, e = s.write(r, "import_"+action, map[string]any{"id": id, "command": in}, func(tx pgx.Tx) (uuid.UUID, error) {
 		if e := s.scope(r, tx, p, d, "kickoff.import.create"); e != nil {
 			return id, e
@@ -48,11 +64,17 @@ func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
 			return id, iam.Conflict
 		}
 		if action == "cancel" {
-			if state == "completed" || state == "committing" {
+			if state == "completed" {
 				return id, failure("UNSAFE_CANCEL")
 			}
 			if worker != nil {
 				if _, e := tx.Exec(r.Context(), `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=$1`, worker); e != nil {
+					return id, e
+				}
+			}
+			if state == "committing" {
+				detail := marsh(map[string]any{"code": "COMMIT_CANCELLED", "message": "Commit stopped at a safe dependency boundary", "retryable": true, "stage": "commit", "chunk_id": nil, "evidence_refs": []uuid.UUID{}, "request_id": id})
+				if _, e := tx.Exec(r.Context(), `UPDATE kickoff.chunk_run SET commit_state='failed',commit_failure=$2 WHERE import_id=$1 AND commit_state='queued'`, id, detail); e != nil {
 					return id, e
 				}
 			}
@@ -101,50 +123,62 @@ func (s *Service) applyMapping(w http.ResponseWriter, r *http.Request) error {
 		seen[revision] = true
 	}
 	_, e = s.write(r, "apply_mapping", map[string]any{"id": id, "command": in}, func(tx pgx.Tx) (uuid.UUID, error) {
-		if e := s.scope(r, tx, p, d, "kickoff.import.create"); e != nil {
-			return id, e
-		}
-		if e := s.checkMappings(r, tx, p, in.MappingRevisionIds); e != nil {
-			return id, e
-		}
-		// Lock order matches the worker fence (job, then import), including cancellation.
-		if _, err := tx.Exec(r.Context(), `SELECT w.job_id FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id WHERE i.import_id=$1 FOR UPDATE OF w`, id); err != nil {
-			return id, err
-		}
-		var state string
-		var rev int64
-		var versions map[string]any
-		if e := tx.QueryRow(r.Context(), `SELECT state,revision,versions FROM kickoff.import_job WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &rev, &versions); e != nil {
-			return id, e
-		}
-		if rev != in.ExpectedRevision {
-			return id, iam.Conflict
-		}
-		if state != "awaiting_review" && state != "failed" {
-			return id, failure("MAPPING_REQUIRES_IDLE_IMPORT")
-		}
-		var old []uuid.UUID
-		_ = json.Unmarshal(marsh(versions["mapping_revision_ids"]), &old)
-		if reflect.DeepEqual(old, in.MappingRevisionIds) {
-			return id, failure("MAPPING_UNCHANGED")
-		}
-		versions["mapping_revision_ids"] = in.MappingRevisionIds
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0 WHERE import_id=$1`, id); e != nil {
-			return id, e
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded' WHERE import_id=$1`, id); e != nil {
-			return id, e
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_file SET state='pending',failure=NULL WHERE import_id=$1`, id); e != nil {
-			return id, e
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=$2,normalization_generation=normalization_generation+1 WHERE import_id=$1`, id, json.RawMessage(marsh(versions))); e != nil {
-			return id, e
-		}
-		return id, s.enqueue(r, tx, id, p, rev)
+		return s.applyMappingTx(r, tx, id, p, d, in)
 	})
 	if e != nil {
 		return e
 	}
 	return s.showJob(w, r, id)
+}
+
+func (s *Service) applyMappingTx(r *http.Request, tx pgx.Tx, id, p uuid.UUID, d *uuid.UUID, in c.KickoffApplyMapping) (uuid.UUID, error) {
+
+	if e := s.scope(r, tx, p, d, "kickoff.import.create"); e != nil {
+		return id, e
+	}
+	if e := s.checkMappings(r, tx, p, in.MappingRevisionIds); e != nil {
+		return id, e
+	}
+	// Lock order matches the worker fence (job, then import), including cancellation.
+	if _, err := tx.Exec(r.Context(), `SELECT w.job_id FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id WHERE i.import_id=$1 FOR UPDATE OF w`, id); err != nil {
+		return id, err
+	}
+	var state string
+	var rev int64
+	var versions map[string]any
+	if e := tx.QueryRow(r.Context(), `SELECT state,revision,versions FROM kickoff.import_job WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &rev, &versions); e != nil {
+		return id, e
+	}
+	if rev != in.ExpectedRevision {
+		return id, iam.Conflict
+	}
+	if state != "awaiting_review" && state != "failed" {
+		return id, failure("MAPPING_REQUIRES_IDLE_IMPORT")
+	}
+	var committed bool
+	if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.candidate WHERE import_id=$1 AND committed_at IS NOT NULL)`, id).Scan(&committed); e != nil {
+		return id, e
+	}
+	if committed {
+		return id, failure("MAPPING_ALREADY_COMMITTED")
+	}
+	var old []uuid.UUID
+	_ = json.Unmarshal(marsh(versions["mapping_revision_ids"]), &old)
+	if reflect.DeepEqual(old, in.MappingRevisionIds) {
+		return id, failure("MAPPING_UNCHANGED")
+	}
+	versions["mapping_revision_ids"] = in.MappingRevisionIds
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0 WHERE import_id=$1`, id); e != nil {
+		return id, e
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded' WHERE import_id=$1`, id); e != nil {
+		return id, e
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_file SET state='pending',failure=NULL WHERE import_id=$1`, id); e != nil {
+		return id, e
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=$2,normalization_generation=normalization_generation+1,review_revision=review_revision+1 WHERE import_id=$1`, id, json.RawMessage(marsh(versions))); e != nil {
+		return id, e
+	}
+	return id, s.enqueue(r, tx, id, p, rev)
 }

@@ -73,6 +73,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1review-queues
   /kickoff/reviews/bulk-confirm:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-confirm
+  /kickoff/reviews/bulk-resolve-model:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-resolve-model
   /kickoff/reviews/bulk-reject:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-reject
   /kickoff/candidates/{candidateId}/resolve:

@@ -150,61 +150,7 @@ func (s *Service) createConnection(w http.ResponseWriter, r *http.Request) error
 		return nil
 	}
 	result, e := s.command(r, "PhysicalConnectionRecorded", in, auth, func(tx pgx.Tx) (commandResult, error) {
-		tenant := *iam.Current(r).TenantID
-		var known time.Time
-		if e := tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
-			return commandResult{}, e
-		}
-		valid := in.ValidFrom.Truncate(time.Microsecond)
-		if valid.After(known) {
-			return commandResult{}, failure(422, "CONNECTION_TIME_INVALID", "Connection effective time cannot be in the future")
-		}
-		a, e := s.resolveConnectionEndpoint(r, tx, in.ATerminationPointCiId, valid, known)
-		if e != nil {
-			return commandResult{}, e
-		}
-		b, e := s.resolveConnectionEndpoint(r, tx, in.ZTerminationPointCiId, valid, known)
-		if e != nil {
-			return commandResult{}, e
-		}
-		roots := []uuid.UUID{a.Asset, b.Asset}
-		if in.CableCiId != nil {
-			roots = append(roots, *in.CableCiId)
-		}
-		if e = s.connectionScope(r, tx, roots); e != nil {
-			return commandResult{}, e
-		}
-		// Refresh knowledge after root locks: endpoint mapping corrections use the same root lock.
-		if e = tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
-			return commandResult{}, e
-		}
-		if a, e = s.resolveConnectionEndpoint(r, tx, a.ID, valid, known); e != nil {
-			return commandResult{}, e
-		}
-		if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, valid, known); e != nil {
-			return commandResult{}, e
-		}
-		id, period := uuid.New(), uuid.New()
-		if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) VALUES($1,$2,'connection','Physical connection','inventoried')`, id, tenant); e != nil {
-			return commandResult{}, e
-		}
-		if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,cable_id,connection_kind,technology) VALUES($1,$2,$3,$4,$5,$6,$7,'physical',$8)`, tenant, id, a.ID, b.ID, a.Port, b.Port, in.CableCiId, a.Technology); e != nil {
-			return commandResult{}, connectionError(e)
-		}
-		prov := manualHardwareProvenance(known, in.SourceRef)
-		var evidence []contract.CmdbProvenanceRef
-		_ = json.Unmarshal(prov, &evidence)
-		evidence[0].ObservedAt = valid
-		prov, _ = json.Marshal(evidence)
-		if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10)`, period, tenant, id, in.CableCiId, a.Asset, b.Asset, in.FactState, valid, known, prov); e != nil {
-			return commandResult{}, connectionError(e)
-		}
-		if e = s.componentChange(r, tx, id, 1, "PhysicalConnectionRecorded", []string{"connection"}); e != nil {
-			return commandResult{}, e
-		}
-		var raw []byte
-		e = tx.QueryRow(r.Context(), `SELECT jsonb_build_object('data',`+connectionJSON+`) FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE p.period_id=$1`, period).Scan(&raw)
-		return commandResult{ID: id, Body: raw, Status: 201}, e
+		return s.applyConnection(r, tx, in)
 	})
 	if e != nil {
 		return e
@@ -232,56 +178,7 @@ func (s *Service) closeConnection(w http.ResponseWriter, r *http.Request) error 
 		Revision int64
 		Input    contract.CmdbConnectionClose
 	}{id, revision, in}, auth, func(tx pgx.Tx) (commandResult, error) {
-		if e := auth(tx, id); e != nil {
-			return commandResult{}, e
-		}
-		tenant := *iam.Current(r).TenantID
-		var rootA, rootB uuid.UUID
-		var cable *uuid.UUID
-		if e := tx.QueryRow(r.Context(), `SELECT owner_asset_a_id,owner_asset_b_id,cable_id FROM cmdb.connection_period WHERE tenant_id=$1 AND connection_id=$2 AND recorded_to IS NULL ORDER BY revision DESC LIMIT 1`, tenant, id).Scan(&rootA, &rootB, &cable); e != nil {
-			return commandResult{}, e
-		}
-		roots := []uuid.UUID{rootA, rootB}
-		if cable != nil {
-			roots = append(roots, *cable)
-		}
-		if e := s.connectionScope(r, tx, roots); e != nil {
-			return commandResult{}, e
-		}
-		var period uuid.UUID
-		var start, known time.Time
-		var end *time.Time
-		var current int64
-		if e := tx.QueryRow(r.Context(), `SELECT period_id,valid_from,valid_to,revision,clock_timestamp() FROM cmdb.connection_period WHERE tenant_id=$1 AND connection_id=$2 AND recorded_to IS NULL ORDER BY revision DESC LIMIT 1 FOR UPDATE`, tenant, id).Scan(&period, &start, &end, &current, &known); e != nil {
-			return commandResult{}, e
-		}
-		if current != revision {
-			return commandResult{}, failure(412, "REVISION_MISMATCH", "Refresh the connection before ending it")
-		}
-		if end != nil {
-			return commandResult{}, failure(409, "CONNECTION_ALREADY_ENDED", "Connection has already ended")
-		}
-		to := in.ValidTo.Truncate(time.Microsecond)
-		if !to.After(start) || to.After(known) {
-			return commandResult{}, failure(422, "CONNECTION_TIME_INVALID", "End must follow start and cannot be in the future")
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE cmdb.connection_period SET recorded_to=$3 WHERE tenant_id=$1 AND period_id=$2`, tenant, period, known); e != nil {
-			return commandResult{}, e
-		}
-		next := uuid.New()
-		prov := manualHardwareProvenance(known, in.EvidenceRef)
-		if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
-			return commandResult{}, connectionError(e)
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, known); e != nil {
-			return commandResult{}, e
-		}
-		if e := s.componentChange(r, tx, id, revision+1, "PhysicalConnectionEnded", []string{"connection"}); e != nil {
-			return commandResult{}, e
-		}
-		var raw []byte
-		e := tx.QueryRow(r.Context(), `SELECT jsonb_build_object('data',`+connectionJSON+`) FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE p.period_id=$1`, next).Scan(&raw)
-		return commandResult{ID: id, Body: raw, Status: 200}, e
+		return s.applyConnectionClose(r, tx, id, revision, in)
 	})
 	if e != nil {
 		return e
@@ -304,3 +201,117 @@ func connectionError(e error) error {
 }
 
 const connectionRelationJSON = `jsonb_build_object('relationship_id',link.ci_id,'from_ci_id',link.endpoint_a_id,'to_ci_id',link.endpoint_b_id,'from_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=link.tenant_id AND ci_id=link.endpoint_a_id),'to_display_name',(SELECT display_name FROM cmdb.ci WHERE tenant_id=link.tenant_id AND ci_id=link.endpoint_b_id),'relationship_type','connected_to','direction','bidirectional','attributes',jsonb_build_object('technology',link.technology,'cable_id',link.cable_id,'verification_state','unverified'),'fact_state',p.fact_state,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance)`
+
+func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbConnectionCreate) (commandResult, error) {
+
+	tenant := *iam.Current(r).TenantID
+	var known time.Time
+	if e := tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
+		return commandResult{}, e
+	}
+	valid := in.ValidFrom.Truncate(time.Microsecond)
+	if valid.After(known) {
+		return commandResult{}, failure(422, "CONNECTION_TIME_INVALID", "Connection effective time cannot be in the future")
+	}
+	a, e := s.resolveConnectionEndpoint(r, tx, in.ATerminationPointCiId, valid, known)
+	if e != nil {
+		return commandResult{}, e
+	}
+	b, e := s.resolveConnectionEndpoint(r, tx, in.ZTerminationPointCiId, valid, known)
+	if e != nil {
+		return commandResult{}, e
+	}
+	roots := []uuid.UUID{a.Asset, b.Asset}
+	if in.CableCiId != nil {
+		roots = append(roots, *in.CableCiId)
+	}
+	if e = s.connectionScope(r, tx, roots); e != nil {
+		return commandResult{}, e
+	}
+	// Refresh knowledge after root locks: endpoint mapping corrections use the same root lock.
+	if e = tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
+		return commandResult{}, e
+	}
+	if a, e = s.resolveConnectionEndpoint(r, tx, a.ID, valid, known); e != nil {
+		return commandResult{}, e
+	}
+	if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, valid, known); e != nil {
+		return commandResult{}, e
+	}
+	id, period := uuid.New(), uuid.New()
+	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) VALUES($1,$2,'connection','Physical connection','inventoried')`, id, tenant); e != nil {
+		return commandResult{}, e
+	}
+	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,cable_id,connection_kind,technology) VALUES($1,$2,$3,$4,$5,$6,$7,'physical',$8)`, tenant, id, a.ID, b.ID, a.Port, b.Port, in.CableCiId, a.Technology); e != nil {
+		return commandResult{}, connectionError(e)
+	}
+	prov := domainProvenance(r, known, in.SourceRef)
+	var evidence []contract.CmdbProvenanceRef
+	_ = json.Unmarshal(prov, &evidence)
+	evidence[0].ObservedAt = valid
+	prov, _ = json.Marshal(evidence)
+	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period(period_id,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10)`, period, tenant, id, in.CableCiId, a.Asset, b.Asset, in.FactState, valid, known, prov); e != nil {
+		return commandResult{}, connectionError(e)
+	}
+	if e = s.componentChange(r, tx, id, 1, "PhysicalConnectionRecorded", []string{"connection"}); e != nil {
+		return commandResult{}, e
+	}
+	var raw []byte
+	e = tx.QueryRow(r.Context(), `SELECT jsonb_build_object('data',`+connectionJSON+`) FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE p.period_id=$1`, period).Scan(&raw)
+	return commandResult{ID: id, Body: raw, Status: 201}, e
+}
+
+func (s *Service) applyConnectionClose(r *http.Request, tx pgx.Tx, id uuid.UUID, revision int64, in contract.CmdbConnectionClose) (commandResult, error) {
+	auth := func(tx pgx.Tx, _ uuid.UUID) error { _, e := s.authorize(r, tx, id, "cmdb.assets.update"); return e }
+
+	if e := auth(tx, id); e != nil {
+		return commandResult{}, e
+	}
+	tenant := *iam.Current(r).TenantID
+	var rootA, rootB uuid.UUID
+	var cable *uuid.UUID
+	if e := tx.QueryRow(r.Context(), `SELECT owner_asset_a_id,owner_asset_b_id,cable_id FROM cmdb.connection_period WHERE tenant_id=$1 AND connection_id=$2 AND recorded_to IS NULL ORDER BY revision DESC LIMIT 1`, tenant, id).Scan(&rootA, &rootB, &cable); e != nil {
+		return commandResult{}, e
+	}
+	roots := []uuid.UUID{rootA, rootB}
+	if cable != nil {
+		roots = append(roots, *cable)
+	}
+	if e := s.connectionScope(r, tx, roots); e != nil {
+		return commandResult{}, e
+	}
+	var period uuid.UUID
+	var start, known time.Time
+	var end *time.Time
+	var current int64
+	if e := tx.QueryRow(r.Context(), `SELECT period_id,valid_from,valid_to,revision,clock_timestamp() FROM cmdb.connection_period WHERE tenant_id=$1 AND connection_id=$2 AND recorded_to IS NULL ORDER BY revision DESC LIMIT 1 FOR UPDATE`, tenant, id).Scan(&period, &start, &end, &current, &known); e != nil {
+		return commandResult{}, e
+	}
+	if current != revision {
+		return commandResult{}, failure(412, "REVISION_MISMATCH", "Refresh the connection before ending it")
+	}
+	if end != nil {
+		return commandResult{}, failure(409, "CONNECTION_ALREADY_ENDED", "Connection has already ended")
+	}
+	to := in.ValidTo.Truncate(time.Microsecond)
+	if !to.After(start) || to.After(known) {
+		return commandResult{}, failure(422, "CONNECTION_TIME_INVALID", "End must follow start and cannot be in the future")
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.connection_period SET recorded_to=$3 WHERE tenant_id=$1 AND period_id=$2`, tenant, period, known); e != nil {
+		return commandResult{}, e
+	}
+	next := uuid.New()
+	prov := domainProvenance(r, known, in.EvidenceRef)
+	if _, e := tx.Exec(r.Context(), `INSERT INTO cmdb.connection_period SELECT $3,tenant_id,connection_id,cable_id,owner_asset_a_id,owner_asset_b_id,fact_state,revision+1,valid_from,$4,$5,NULL,provenance||$6::jsonb FROM cmdb.connection_period WHERE tenant_id=$1 AND period_id=$2`, tenant, period, next, to, known, prov); e != nil {
+		return commandResult{}, connectionError(e)
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, known); e != nil {
+		return commandResult{}, e
+	}
+	if e := s.componentChange(r, tx, id, revision+1, "PhysicalConnectionEnded", []string{"connection"}); e != nil {
+		return commandResult{}, e
+	}
+	var raw []byte
+	e := tx.QueryRow(r.Context(), `SELECT jsonb_build_object('data',`+connectionJSON+`) FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE p.period_id=$1`, next).Scan(&raw)
+	return commandResult{ID: id, Body: raw, Status: 200}, e
+}

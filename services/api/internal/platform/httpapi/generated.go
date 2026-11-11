@@ -2154,13 +2154,13 @@ func (e CmdbPlanningRuleResultBlocksScenario) Valid() bool {
 
 // Defines values for CmdbPlanningRuleResultEntityType.
 const (
-	Asset CmdbPlanningRuleResultEntityType = "asset"
+	CmdbPlanningRuleResultEntityTypeAsset CmdbPlanningRuleResultEntityType = "asset"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlanningRuleResultEntityType enum.
 func (e CmdbPlanningRuleResultEntityType) Valid() bool {
 	switch e {
-	case Asset:
+	case CmdbPlanningRuleResultEntityTypeAsset:
 		return true
 	default:
 		return false
@@ -3727,6 +3727,30 @@ func (e KickoffCandidateRisk) Valid() bool {
 	}
 }
 
+// Defines values for KickoffChunkCommitState.
+const (
+	KickoffChunkCommitStateFailed    KickoffChunkCommitState = "failed"
+	KickoffChunkCommitStatePending   KickoffChunkCommitState = "pending"
+	KickoffChunkCommitStateQueued    KickoffChunkCommitState = "queued"
+	KickoffChunkCommitStateSucceeded KickoffChunkCommitState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffChunkCommitState enum.
+func (e KickoffChunkCommitState) Valid() bool {
+	switch e {
+	case KickoffChunkCommitStateFailed:
+		return true
+	case KickoffChunkCommitStatePending:
+		return true
+	case KickoffChunkCommitStateQueued:
+		return true
+	case KickoffChunkCommitStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffChunkState.
 const (
 	KickoffChunkStateCancelled KickoffChunkState = "cancelled"
@@ -3766,6 +3790,30 @@ const (
 func (e KickoffFabricPreparationScenarioKey) Valid() bool {
 	switch e {
 	case KickoffFabricPreparationScenarioKeyFabric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffFieldDiffFactState.
+const (
+	KickoffFieldDiffFactStateExpected KickoffFieldDiffFactState = "expected"
+	KickoffFieldDiffFactStateObserved KickoffFieldDiffFactState = "observed"
+	KickoffFieldDiffFactStatePlanned  KickoffFieldDiffFactState = "planned"
+	KickoffFieldDiffFactStateVerified KickoffFieldDiffFactState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the KickoffFieldDiffFactState enum.
+func (e KickoffFieldDiffFactState) Valid() bool {
+	switch e {
+	case KickoffFieldDiffFactStateExpected:
+		return true
+	case KickoffFieldDiffFactStateObserved:
+		return true
+	case KickoffFieldDiffFactStatePlanned:
+		return true
+	case KickoffFieldDiffFactStateVerified:
 		return true
 	default:
 		return false
@@ -4093,6 +4141,24 @@ func (e KickoffReleaseStatusFreshness) Valid() bool {
 	case KickoffReleaseStatusFreshnessStale:
 		return true
 	case KickoffReleaseStatusFreshnessUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffResolutionChoiceKind.
+const (
+	KickoffResolutionChoiceKindAsset         KickoffResolutionChoiceKind = "asset"
+	KickoffResolutionChoiceKindModelRevision KickoffResolutionChoiceKind = "model_revision"
+)
+
+// Valid indicates whether the value is a known member of the KickoffResolutionChoiceKind enum.
+func (e KickoffResolutionChoiceKind) Valid() bool {
+	switch e {
+	case KickoffResolutionChoiceKindAsset:
+		return true
+	case KickoffResolutionChoiceKindModelRevision:
 		return true
 	default:
 		return false
@@ -9067,14 +9133,21 @@ type KickoffBatchResultStatus string
 type KickoffCandidate struct {
 	CandidateId      openapi_types.UUID         `json:"candidate_id"`
 	ChangeKind       KickoffCandidateChangeKind `json:"change_kind"`
+	Choices          *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId          *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt      *time.Time                 `json:"committed_at,omitempty"`
 	Content          PersistedCandidate         `json:"content"`
+	Diff             *[]KickoffFieldDiff        `json:"diff,omitempty"`
 	ImportId         openapi_types.UUID         `json:"import_id"`
+	ModelRevisionId  *openapi_types.UUID        `json:"model_revision_id,omitempty"`
+	ResultCiId       *openapi_types.UUID        `json:"result_ci_id,omitempty"`
 	ReviewState      KickoffReviewState         `json:"review_state"`
 	Revision         int64                      `json:"revision"`
 	Risk             KickoffCandidateRisk       `json:"risk"`
 	RuleResults      []KickoffRuleResult        `json:"rule_results"`
 	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
 	TargetCiId       *openapi_types.UUID        `json:"target_ci_id"`
+	TargetRevision   *int64                     `json:"target_revision,omitempty"`
 }
 
 // KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
@@ -9092,19 +9165,27 @@ type KickoffCandidatePage struct {
 
 // KickoffChunk defines model for KickoffChunk.
 type KickoffChunk struct {
-	Attempt            int                 `json:"attempt"`
-	ChangeSetId        *openapi_types.UUID `json:"change_set_id"`
-	CheckpointRevision int64               `json:"checkpoint_revision"`
-	ChunkId            openapi_types.UUID  `json:"chunk_id"`
-	Counts             KickoffCounts       `json:"counts"`
-	Failure            *KickoffFailure     `json:"failure"`
-	ImportId           openapi_types.UUID  `json:"import_id"`
-	RowCount           *int                `json:"row_count,omitempty"`
-	RowStart           *int                `json:"row_start,omitempty"`
-	SourceDocumentId   openapi_types.UUID  `json:"source_document_id"`
-	Stage              string              `json:"stage"`
-	State              KickoffChunkState   `json:"state"`
+	Attempt            int                      `json:"attempt"`
+	ChangeSetId        *openapi_types.UUID      `json:"change_set_id"`
+	CheckpointRevision int64                    `json:"checkpoint_revision"`
+	ChunkId            openapi_types.UUID       `json:"chunk_id"`
+	CommitFailure      *KickoffFailure          `json:"commit_failure,omitempty"`
+	CommitState        *KickoffChunkCommitState `json:"commit_state,omitempty"`
+	Counts             KickoffCounts            `json:"counts"`
+	Failure            *KickoffFailure          `json:"failure"`
+	ImportId           openapi_types.UUID       `json:"import_id"`
+
+	// ReadyForCommit Every active candidate in this dependency chunk has a final decision.
+	ReadyForCommit   *bool              `json:"ready_for_commit,omitempty"`
+	RowCount         *int               `json:"row_count,omitempty"`
+	RowStart         *int               `json:"row_start,omitempty"`
+	SourceDocumentId openapi_types.UUID `json:"source_document_id"`
+	Stage            string             `json:"stage"`
+	State            KickoffChunkState  `json:"state"`
 }
+
+// KickoffChunkCommitState defines model for KickoffChunk.CommitState.
+type KickoffChunkCommitState string
 
 // KickoffChunkState defines model for KickoffChunk.State.
 type KickoffChunkState string
@@ -9180,6 +9261,18 @@ type KickoffFieldCorrection struct {
 	Value        interface{}          `json:"value"`
 }
 
+// KickoffFieldDiff defines model for KickoffFieldDiff.
+type KickoffFieldDiff struct {
+	EvidenceRefs  []openapi_types.UUID      `json:"evidence_refs"`
+	FactState     KickoffFieldDiffFactState `json:"fact_state"`
+	FieldPath     string                    `json:"field_path"`
+	OldValue      interface{}               `json:"old_value"`
+	ProposedValue interface{}               `json:"proposed_value"`
+}
+
+// KickoffFieldDiffFactState defines model for KickoffFieldDiff.FactState.
+type KickoffFieldDiffFactState string
+
 // KickoffFilePage defines model for KickoffFilePage.
 type KickoffFilePage struct {
 	HasMore    bool                `json:"has_more"`
@@ -9204,12 +9297,15 @@ type KickoffImport struct {
 	Failure     *KickoffFailure      `json:"failure"`
 	ImportId    openapi_types.UUID   `json:"import_id"`
 	Mode        KickoffImportMode    `json:"mode"`
-	Revision    int64                `json:"revision"`
-	Scope       KickoffScope         `json:"scope"`
-	StageRuns   *[]KickoffStageRun   `json:"stage_runs,omitempty"`
-	State       KickoffImportState   `json:"state"`
-	UpdatedAt   time.Time            `json:"updated_at"`
-	Versions    KickoffVersions      `json:"versions"`
+
+	// ReviewRevision Monotonic review baseline; commit must use this exact revision.
+	ReviewRevision *int64             `json:"review_revision,omitempty"`
+	Revision       int64              `json:"revision"`
+	Scope          KickoffScope       `json:"scope"`
+	StageRuns      *[]KickoffStageRun `json:"stage_runs,omitempty"`
+	State          KickoffImportState `json:"state"`
+	UpdatedAt      time.Time          `json:"updated_at"`
+	Versions       KickoffVersions    `json:"versions"`
 }
 
 // KickoffImportAiState defines model for KickoffImport.AiState.
@@ -9436,6 +9532,14 @@ type KickoffMappingRevisionCreate struct {
 	Reason           string                `json:"reason"`
 }
 
+// KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
+type KickoffModelResolutionBatch struct {
+	ImportId        openapi_types.UUID  `json:"import_id"`
+	Items           []KickoffReviewItem `json:"items"`
+	ModelRevisionId openapi_types.UUID  `json:"model_revision_id"`
+	Reason          string              `json:"reason"`
+}
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -9548,6 +9652,17 @@ type KickoffReleaseStatus struct {
 
 // KickoffReleaseStatusFreshness defines model for KickoffReleaseStatus.Freshness.
 type KickoffReleaseStatusFreshness string
+
+// KickoffResolutionChoice defines model for KickoffResolutionChoice.
+type KickoffResolutionChoice struct {
+	Description string                      `json:"description"`
+	DisplayName string                      `json:"display_name"`
+	Id          openapi_types.UUID          `json:"id"`
+	Kind        KickoffResolutionChoiceKind `json:"kind"`
+}
+
+// KickoffResolutionChoiceKind defines model for KickoffResolutionChoice.Kind.
+type KickoffResolutionChoiceKind string
 
 // KickoffResolve defines model for KickoffResolve.
 type KickoffResolve struct {
@@ -12123,6 +12238,12 @@ type KickoffBulkRejectParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffBulkResolveModelParams defines parameters for KickoffBulkResolveModel.
+type KickoffBulkResolveModelParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -12639,6 +12760,9 @@ type KickoffBulkConfirmJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkRejectJSONRequestBody defines body for KickoffBulkReject for application/json ContentType.
 type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
+
+// KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
+type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -15477,6 +15601,9 @@ type ServerInterface interface {
 	// KickoffBulkReject kickoffBulkReject / 命令
 	// (POST /kickoff/reviews/bulk-reject)
 	KickoffBulkReject(w http.ResponseWriter, r *http.Request, params KickoffBulkRejectParams)
+	// KickoffBulkResolveModel Resolve one published model configuration for a reviewed candidate group
+	// (POST /kickoff/reviews/bulk-resolve-model)
+	KickoffBulkResolveModel(w http.ResponseWriter, r *http.Request, params KickoffBulkResolveModelParams)
 	// KickoffGetScenario kickoffGetScenario / 查询
 	// (GET /kickoff/scenarios/{scenarioKey})
 	KickoffGetScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetScenarioParams)
@@ -31713,6 +31840,74 @@ func (siw *ServerInterfaceWrapper) KickoffBulkReject(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffBulkResolveModel operation middleware
+func (siw *ServerInterfaceWrapper) KickoffBulkResolveModel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffBulkResolveModelParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffBulkResolveModel(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetScenario operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetScenario(w http.ResponseWriter, r *http.Request) {
 
@@ -34733,6 +34928,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/review-queues", wrapper.KickoffListReviewQueues)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-confirm", wrapper.KickoffBulkConfirm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-reject", wrapper.KickoffBulkReject)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-resolve-model", wrapper.KickoffBulkResolveModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)

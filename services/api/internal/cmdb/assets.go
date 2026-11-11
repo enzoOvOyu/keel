@@ -388,6 +388,11 @@ func (s *Service) writeScope(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 }
 
 func validatePlanningAsset(in *contract.CmdbAssetCreate) error {
+	return validatePlanningAssetSource(in, "manual")
+}
+
+// source is selected by the domain adapter, never by the HTTP caller.
+func validatePlanningAssetSource(in *contract.CmdbAssetCreate, source string) error {
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
 	if in.DisplayName == "" || strings.TrimSpace(in.AssetType) == "" || in.FactState != "planned" || len(in.Provenance) == 0 {
 		return iam.Invalid
@@ -402,8 +407,8 @@ func validatePlanningAsset(in *contract.CmdbAssetCreate) error {
 		return failure(422, "MODEL_BINDING_REQUIRED", "Model and serial binding require the catalog and identity workflow")
 	}
 	for _, p := range in.Provenance {
-		if p.SourceSystem != "manual" || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision == uuid.Nil {
-			return failure(422, "PROVENANCE_REQUIRED", "Manual planning requires evidence and the current authority policy")
+		if string(p.SourceSystem) != source || strings.TrimSpace(p.EvidenceRef) == "" || p.SourceRevisionId == "" || p.ObservedAt.IsZero() || p.ReceivedAt.IsZero() || p.AuthorityPolicyRevision == uuid.Nil {
+			return failure(422, "PROVENANCE_REQUIRED", "Planning requires evidence and the current authority policy")
 		}
 	}
 	return nil

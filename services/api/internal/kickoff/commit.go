@@ -1,0 +1,373 @@
+package kickoff
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/ports"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+func (s *Service) commitImport(w http.ResponseWriter, r *http.Request) error {
+	var in c.KickoffCommit
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	return s.commitWithInput(w, r, in)
+}
+func (s *Service) commitWithInput(w http.ResponseWriter, r *http.Request, in c.KickoffCommit) error {
+	id, project, dep, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
+	if e != nil {
+		return e
+	}
+	if in.ExpectedRevision < 1 || in.ReviewRevision < 1 || len(in.ChunkIds) == 0 || len(in.ChunkIds) > 200 {
+		return iam.Invalid
+	}
+	seen := map[uuid.UUID]bool{}
+	for _, chunk := range in.ChunkIds {
+		if chunk == uuid.Nil || seen[chunk] {
+			return iam.Invalid
+		}
+		seen[chunk] = true
+	}
+	if s.CMDB == nil {
+		return iam.Unavailable
+	}
+	_, response, e := s.writeResponse(r, "commit", map[string]any{"id": id, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		if _, _, e := s.lockReview(r, tx, id); e != nil {
+			return id, nil, e
+		}
+		if e := s.scope(r, tx, project, dep, "cmdb.assets.update"); e != nil {
+			return id, nil, e
+		}
+		var rev, review int64
+		var base *uuid.UUID
+		if e := tx.QueryRow(r.Context(), `SELECT revision,review_revision,(versions->>'base_cmdb_revision_id')::uuid FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&rev, &review, &base); e != nil {
+			return id, nil, e
+		}
+		if rev != in.ExpectedRevision || review != in.ReviewRevision || !sameUUID(base, in.BaseCmdbRevisionId) {
+			return id, nil, iam.Conflict
+		}
+		for _, chunk := range in.ChunkIds {
+			var ready bool
+			e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state NOT IN('accepted','rejected','superseded')) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
+			if e != nil || !ready {
+				return id, nil, failure("CHUNK_REVIEW_REQUIRED")
+			}
+		}
+		if base == nil {
+			adapter, ok := s.CMDB.(ports.CMDBImportBaseline)
+			if !ok {
+				return id, nil, iam.Unavailable
+			}
+			captured, err := adapter.CaptureImportBaseline(r.Context(), tx, *iam.Current(r), project, dep)
+			if err != nil {
+				return id, nil, err
+			}
+			base = &captured
+			if _, err = tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=jsonb_set(versions,'{base_cmdb_revision_id}',to_jsonb($2::uuid)) WHERE import_id=$1`, id, captured); err != nil {
+				return id, nil, err
+			}
+		}
+		job := uuid.New()
+		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "commit", "review_revision": review, "base_cmdb_revision_id": base})
+		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "commit:"+id.String()+":"+fmt.Sprint(review)+":"+r.Header.Get("Idempotency-Key"), payload); e != nil {
+			return id, nil, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.chunk_run SET commit_state='queued',commit_failure=NULL WHERE chunk_id=ANY($1::uuid[])`, in.ChunkIds); e != nil {
+			return id, nil, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='committing',active_stage='commit',worker_job_id=$2,failure=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, job); e != nil {
+			return id, nil, e
+		}
+		var raw json.RawMessage
+		e := tx.QueryRow(r.Context(), `SELECT `+jobJSON+` FROM kickoff.import_job j WHERE import_id=$1`, id).Scan(&raw)
+		return id, raw, e
+	})
+	if e != nil {
+		return e
+	}
+	// Replays report current progress, never replay an obsolete completion state.
+	iam.JSON(w, 202, json.RawMessage(response))
+	return nil
+}
+func sameUUID(a, b *uuid.UUID) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
+
+type commitPayload struct {
+	ImportID       uuid.UUID  `json:"import_id"`
+	ActorID        uuid.UUID  `json:"actor_id"`
+	ReviewRevision int64      `json:"review_revision"`
+	Base           *uuid.UUID `json:"base_cmdb_revision_id"`
+}
+
+func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
+	var input commitPayload
+	if e := json.Unmarshal(j.Payload, &input); e != nil {
+		return e
+	}
+	var chunk uuid.UUID
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT chunk_id FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='queued' ORDER BY row_start,chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
+	if e == pgx.ErrNoRows {
+		return s.finishCommit(ctx, j, input.ImportID)
+	}
+	if e != nil {
+		return e
+	}
+	e = s.commitChunk(ctx, j, input, chunk)
+	if e != nil {
+		if errors.Is(e, jobs.ErrLeaseLost) || errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
+			return e
+		}
+		code, message := "COMMIT_FAILED", "The dependency set was rolled back; review the failure before retrying"
+		var f *iam.Failure
+		if errors.As(e, &f) {
+			code = f.Code
+			message = f.Message
+		}
+		tx, err := s.IAM.Pool.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback(ctx)
+		if err = fence(ctx, tx, j); err != nil {
+			return err
+		}
+		detail := marsh(map[string]any{"code": code, "message": message, "retryable": true, "stage": "commit", "chunk_id": chunk, "evidence_refs": []uuid.UUID{}, "request_id": j.ID})
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET commit_state='failed',commit_failure=$2 WHERE chunk_id=$1 AND change_set_id IS NULL`, chunk, detail); err != nil {
+			return err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return err
+		}
+	}
+	return jobs.ErrYield
+}
+func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPayload, chunk uuid.UUID) error {
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	var dep *uuid.UUID
+	var review int64
+	if e = tx.QueryRow(ctx, `SELECT deployment_id,review_revision FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND worker_job_id=$4 AND state='committing' FOR UPDATE`, input.ImportID, j.TenantID, j.ProjectID, j.ID).Scan(&dep, &review); e != nil {
+		return e
+	}
+	if review != input.ReviewRevision {
+		return failure("REVIEW_REVISION_CHANGED")
+	}
+	p := iam.Principal{UserID: input.ActorID, TenantID: &j.TenantID}
+	if e = s.Projects.CheckEngineeringScope(ctx, tx, &p, j.ProjectID, dep, "kickoff.review.approve", true); e != nil {
+		return e
+	}
+	var state string
+	if e = tx.QueryRow(ctx, `SELECT commit_state FROM kickoff.chunk_run WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, input.ImportID).Scan(&state); e != nil {
+		return e
+	}
+	if state == "succeeded" {
+		return nil
+	}
+	if state != "queued" {
+		return failure("CHUNK_NOT_QUEUED")
+	}
+	rows, e := tx.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE chunk_id=$1 AND review_state='accepted' AND committed_at IS NULL ORDER BY candidate_id FOR UPDATE`, chunk)
+	if e != nil {
+		return e
+	}
+	vs := []reviewCandidate{}
+	for rows.Next() {
+		v, e := scanReview(rows)
+		if e != nil {
+			rows.Close()
+			return e
+		}
+		vs = append(vs, v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return e
+	}
+	if len(vs) == 0 {
+		return failure("CHUNK_REVIEW_REQUIRED")
+	}
+	result := []map[string]any{}
+	baseline, advanced := map[string]int64{}, map[string]int64{}
+	advance := func(id string, expected int64) (int64, error) {
+		if old, ok := baseline[id]; ok && old != expected {
+			return 0, failure("DEPENDENCY_BASELINE_CONFLICT")
+		}
+		baseline[id] = expected
+		if current, ok := advanced[id]; ok {
+			return current, nil
+		}
+		return expected, nil
+	}
+	for _, v := range vs {
+		if v.Decision == nil {
+			return failure("DECISION_REQUIRED")
+		}
+		refs := candidateEvidence(v)
+		var count int
+		if e = tx.QueryRow(ctx, `SELECT count(DISTINCT e.evidence_id) FROM kickoff.evidence e JOIN kickoff.source_document d USING(source_document_id) WHERE e.import_id=$1 AND e.evidence_id=ANY($2::uuid[]) AND d.tenant_id=$3 AND d.project_id=$4 AND d.scan_state='scan_passed'`, input.ImportID, refs, j.TenantID, j.ProjectID).Scan(&count); e != nil {
+			return e
+		}
+		if len(refs) == 0 || count != len(refs) {
+			return failure("EVIDENCE_SCOPE_MISMATCH")
+		}
+		var revision int64
+		var checksum string
+		if e = tx.QueryRow(ctx, `SELECT revision,checksum FROM kickoff.source_document WHERE source_document_id=$1 AND tenant_id=$2 AND project_id=$3 AND scan_state='scan_passed'`, v.SourceID, j.TenantID, j.ProjectID).Scan(&revision, &checksum); e != nil {
+			return e
+		}
+		evidence := ports.ImportEvidence{ImportID: input.ImportID, ChunkID: chunk, DecisionID: *v.Decision, SourceRevisionID: uuid.NewSHA1(v.SourceID, []byte(fmt.Sprint(revision)+":"+checksum)), EvidenceIDs: refs, IdempotencyKey: chunk.String() + ":" + v.ID.String()}
+		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: v.Model}
+		if v.TargetRevision != nil && v.Target != nil {
+			change.ExpectedRevision, e = advance(v.Target.String(), *v.TargetRevision)
+			if e != nil {
+				return e
+			}
+		}
+
+		var applied ports.ImportResult
+		if v.Plan != nil {
+			adapter, ok := s.CMDB.(ports.CMDBImportRelations)
+			if !ok {
+				return iam.Unavailable
+			}
+			plan := *v.Plan
+			plan.Revisions = map[string]int64{}
+			for id, revision := range v.Plan.Revisions {
+				current, err := advance(id, revision)
+				if err != nil {
+					return err
+				}
+				plan.Revisions[id] = current
+			}
+			applied, e = adapter.ApplyImportRelation(ctx, tx, p, evidence, j.ProjectID, dep, plan)
+		} else {
+			if v.Kind == "create" {
+				a := attributes(v)
+				change.Asset = &cm.CmdbAssetCreate{DisplayName: textField(a, "display_name"), AssetType: textField(a, "asset_type"), FactState: "planned", PlannedAssetKey: &v.PlanningKey}
+			} else if v.Kind != "bind" && v.Kind != "enrich" && v.Kind != "update" && v.Kind != "no_change" {
+				return failure("DOMAIN_RESOLUTION_REQUIRED")
+			}
+			if v.Kind == "update" {
+				for _, diff := range v.Diff {
+					if diff["field_path"] == "display_name" && diff["old_value"] != diff["proposed_value"] {
+						name := textField(attributes(v), "display_name")
+						change.Patch = &cm.CmdbAssetPatch{DisplayName: &name}
+					}
+				}
+			}
+			applied, e = s.CMDB.ApplyImport(ctx, tx, p, evidence, change)
+		}
+
+		if e != nil {
+			return e
+		}
+		for id, revision := range applied.Revisions {
+			advanced[id] = revision
+		}
+		result = append(result, map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind})
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=now(),result_ci_id=$2,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
+			return e
+		}
+	}
+	set := uuid.New()
+	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.change_set(change_set_id,import_id,chunk_id,actor_id,review_revision,base_cmdb_revision_id,results) VALUES($1,$2,$3,$4,$5,$6,$7)`, set, input.ImportID, chunk, p.UserID, review, input.Base, marsh(result)); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET commit_state='succeeded',change_set_id=$2,commit_failure=NULL,checkpoint_revision=checkpoint_revision+1 WHERE chunk_id=$1`, chunk, set); e != nil {
+		return e
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.job SET checkpoint=$3 WHERE job_id=$1 AND lease_token=$2`, j.ID, j.Token, marsh(map[string]any{"chunk_id": chunk, "change_set_id": set})); e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	if e := s.resolveImport(ctx, j, id); e != nil {
+		return e
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	var remaining, failed int
+	if e = tx.QueryRow(ctx, `SELECT count(*) FILTER(WHERE review_state NOT IN('rejected','superseded') AND committed_at IS NULL),(SELECT count(*) FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='failed') FROM kickoff.candidate WHERE import_id=$1`, id).Scan(&remaining, &failed); e != nil {
+		return e
+	}
+	state := "completed"
+	if remaining > 0 || failed > 0 {
+		state = "partially_committed"
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state=$2,active_stage=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, state); e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+
+// Commit groups follow typed dependencies, independently of parser chunking.
+// A placement row must not prevent its source asset group from being approved.
+func (s *Service) prepareCommitGroups(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	if s.CMDB == nil {
+		return nil
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	rows, e := tx.Query(ctx, `SELECT c.chunk_id,c.source_document_id,c.content->>'entity_type',count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=$1 AND k.stage<>'commit' AND c.review_state<>'superseded' GROUP BY c.chunk_id,c.source_document_id,c.content->>'entity_type'`, id)
+	if e != nil {
+		return e
+	}
+	type group struct {
+		chunk, source uuid.UUID
+		kind          string
+		count         int
+	}
+	groups := []group{}
+	for rows.Next() {
+		var g group
+		if e = rows.Scan(&g.chunk, &g.source, &g.kind, &g.count); e != nil {
+			rows.Close()
+			return e
+		}
+		groups = append(groups, g)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return e
+	}
+	for _, g := range groups {
+		chunk := uuid.NewSHA1(g.chunk, []byte("commit:"+g.kind))
+		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count) SELECT $1,import_id,source_document_id,section_id,'commit','pending','commit:'||$4::uuid::text||':'||$2,row_start,$3 FROM kickoff.chunk_run WHERE chunk_id=$4 ON CONFLICT(chunk_id) DO NOTHING`, chunk, g.kind, g.count, g.chunk); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE chunk_id=$1 AND content->>'entity_type'=$3 AND review_state<>'superseded'`, g.chunk, chunk, g.kind); e != nil {
+			return e
+		}
+	}
+	return tx.Commit(ctx)
+}

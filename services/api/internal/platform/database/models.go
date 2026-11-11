@@ -1019,6 +1019,29 @@ type KickoffCandidate struct {
 	RuleResults      []byte
 	IssueType        string
 	CreatedAt        pgtype.Timestamptz
+	TargetCiID       pgtype.UUID
+	TargetRevision   pgtype.Int8
+	ModelRevisionID  pgtype.UUID
+	PlanningKey      pgtype.Text
+	Resolution       []byte
+	DomainPlan       []byte
+	IdentityPlan     []byte
+	Diff             []byte
+	Choices          []byte
+	DecisionID       pgtype.UUID
+	CommittedAt      pgtype.Timestamptz
+	ResultCiID       pgtype.UUID
+}
+
+type KickoffChangeSet struct {
+	ChangeSetID        uuid.UUID
+	ImportID           uuid.UUID
+	ChunkID            uuid.UUID
+	ActorID            uuid.UUID
+	ReviewRevision     int64
+	BaseCmdbRevisionID pgtype.UUID
+	Results            []byte
+	CreatedAt          pgtype.Timestamptz
 }
 
 type KickoffChunkRun struct {
@@ -1036,6 +1059,9 @@ type KickoffChunkRun struct {
 	Failure               []byte
 	StartedAt             pgtype.Timestamptz
 	FinishedAt            pgtype.Timestamptz
+	CommitState           string
+	ChangeSetID           pgtype.UUID
+	CommitFailure         []byte
 }
 
 type KickoffCommandReceipt struct {
@@ -1046,6 +1072,7 @@ type KickoffCommandReceipt struct {
 	RequestHash    string
 	ResourceID     uuid.UUID
 	CreatedAt      pgtype.Timestamptz
+	Response       []byte
 }
 
 type KickoffEvidence struct {
@@ -1087,6 +1114,7 @@ type KickoffImportJob struct {
 	NormalizationGeneration int64
 	SourceFingerprint       pgtype.Text
 	ReprocessOfImportID     pgtype.UUID
+	ReviewRevision          int64
 }
 
 type KickoffJob struct {
@@ -1125,6 +1153,19 @@ type KickoffMappingRevision struct {
 	Intent            string
 	Fields            []byte
 	Reason            string
+	CreatedAt         pgtype.Timestamptz
+}
+
+type KickoffReviewDecision struct {
+	DecisionID        uuid.UUID
+	ImportID          uuid.UUID
+	CandidateID       uuid.UUID
+	CandidateRevision int64
+	ActorID           uuid.UUID
+	Action            string
+	Reason            string
+	EvidenceRefs      []uuid.UUID
+	Snapshot          []byte
 	CreatedAt         pgtype.Timestamptz
 }
 

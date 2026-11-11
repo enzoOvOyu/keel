@@ -59,3 +59,82 @@ type CMDBRevisions interface {
 	Capture(context.Context, iam.Principal, string, cmdbclient.CmdbRevisionCreate) (cmdbclient.CmdbRevisionResponse, error)
 	Read(context.Context, iam.Principal, uuid.UUID) (cmdbclient.CmdbRevisionResponse, error)
 }
+
+// ImportLookup is a bounded batch query. Display names are suggestions, never CI identity.
+type ImportLookup struct {
+	ItemID          string     `json:"item_id"`
+	AssetID         *uuid.UUID `json:"asset_id"`
+	Name            string     `json:"name"`
+	AssetType       string     `json:"asset_type"`
+	Serial          string     `json:"serial"`
+	Manufacturer    string     `json:"manufacturer"`
+	ModelName       string     `json:"model_name"`
+	ModelRevisionID *uuid.UUID `json:"model_revision_id"`
+	PlanningKey     string     `json:"planning_key"`
+}
+type ImportMatch struct {
+	Assigned       map[uuid.UUID]bool     `json:"assigned"`
+	ManufacturerID *uuid.UUID             `json:"manufacturer_id"`
+	ModelNames     map[string]string      `json:"model_names"`
+	ItemID         string                 `json:"item_id"`
+	Assets         []cmdbclient.CmdbAsset `json:"assets"`
+	Models         []uuid.UUID            `json:"models"`
+}
+type ImportChange struct {
+	Patch            *cmdbclient.CmdbAssetPatch
+	Identity         *cmdbclient.CmdbIdentityKey
+	ProjectID        uuid.UUID
+	DeploymentID     *uuid.UUID
+	Asset            *cmdbclient.CmdbAssetCreate
+	TargetID         *uuid.UUID
+	ExpectedRevision int64
+	ModelRevisionID  *uuid.UUID
+	Assign           bool
+}
+type ImportResult struct {
+	Revisions map[string]int64
+	CIID      uuid.UUID
+	Revision  int64
+}
+type CMDBImports interface {
+	LookupImports(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []ImportLookup) ([]ImportMatch, error)
+	ApplyImport(context.Context, pgx.Tx, iam.Principal, ImportEvidence, ImportChange) (ImportResult, error)
+}
+
+type ImportRelationQuery struct {
+	Action                                                string
+	EndpointName, PortKind, InterfaceKind, NetworkPurpose string
+	SupportedSpeeds                                       []int
+	MAC                                                   *string
+	ItemID                                                string
+	Kind                                                  string
+	AssetName, RackName, EndpointA, EndpointB             string
+	AssetID, RackID                                       *uuid.UUID
+	UStart, UHeight                                       float64
+	MountingFace                                          string
+}
+type ImportRelationPlan struct {
+	Action                string                           `json:"action,omitempty"`
+	Previous              string                           `json:"previous,omitempty"`
+	EndPlacementID        *uuid.UUID                       `json:"end_placement_id,omitempty"`
+	EndPlacementRevision  int64                            `json:"end_placement_revision,omitempty"`
+	EndConnectionID       *uuid.UUID                       `json:"end_connection_id,omitempty"`
+	EndConnectionRevision int64                            `json:"end_connection_revision,omitempty"`
+	NoChangeCIID          *uuid.UUID                       `json:"no_change_ci_id,omitempty"`
+	OwnerID               *uuid.UUID                       `json:"owner_id,omitempty"`
+	Port                  *cmdbclient.CmdbPortRecord       `json:"port,omitempty"`
+	Interface             *cmdbclient.CmdbInterfaceRecord  `json:"interface,omitempty"`
+	Placement             *cmdbclient.CmdbPlacementCreate  `json:"placement,omitempty"`
+	Connection            *cmdbclient.CmdbConnectionCreate `json:"connection,omitempty"`
+	Revisions             map[string]int64                 `json:"revisions"`
+	Issue                 string                           `json:"issue,omitempty"`
+	Summary               string                           `json:"summary"`
+}
+type CMDBImportRelations interface {
+	PlanImportRelations(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []ImportRelationQuery) (map[string]ImportRelationPlan, error)
+	ApplyImportRelation(context.Context, pgx.Tx, iam.Principal, ImportEvidence, uuid.UUID, *uuid.UUID, ImportRelationPlan) (ImportResult, error)
+}
+
+type CMDBImportBaseline interface {
+	CaptureImportBaseline(context.Context, pgx.Tx, iam.Principal, uuid.UUID, *uuid.UUID) (uuid.UUID, error)
+}

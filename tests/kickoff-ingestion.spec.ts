@@ -37,7 +37,7 @@ test("Kickoff source workspace uses real ingestion and evidence on desktop and m
   await expect(
     page.getByRole("button", { name: "返回导入列表" }),
   ).toBeVisible();
-  await expect(page.getByText("解析完成", { exact: true })).toBeVisible({
+  await expect(page.getByText("待审核", { exact: true })).toBeVisible({
     timeout: 30000,
   });
   await expect(
@@ -56,9 +56,9 @@ test("Kickoff source workspace uses real ingestion and evidence on desktop and m
     .getByRole("option", { name: "Rack inventory columns · v1" })
     .click();
   await page.getByRole("button", { name: "保存并重新解析" }).click();
-  await expect(
-    page.getByText("当前没有需要补充的字段", { exact: true }),
-  ).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("button", { name: /leaf-01/ })).toBeVisible({
+    timeout: 30000,
+  });
   await page.getByRole("button", { name: "全部记录", exact: true }).click();
   await expect(page.getByRole("button", { name: /leaf-01/ })).toBeVisible();
   await page.screenshot({
@@ -66,7 +66,7 @@ test("Kickoff source workspace uses real ingestion and evidence on desktop and m
     fullPage: true,
   });
   await page.reload();
-  await expect(page.getByText("解析完成", { exact: true })).toBeVisible();
+  await expect(page.getByText("待审核", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: "/tmp/keel-kickoff-mobile.png",

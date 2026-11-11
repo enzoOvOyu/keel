@@ -34,11 +34,15 @@ func fence(ctx context.Context, tx pgx.Tx, j jobs.Job) error {
 }
 func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(json.RawMessage) error) error {
 	var input struct {
-		ImportID uuid.UUID `json:"import_id"`
-		ActorID  uuid.UUID `json:"actor_id"`
+		ImportID  uuid.UUID `json:"import_id"`
+		ActorID   uuid.UUID `json:"actor_id"`
+		Operation string    `json:"operation"`
 	}
 	if e := json.Unmarshal(j.Payload, &input); e != nil {
 		return e
+	}
+	if input.Operation == "commit" {
+		return s.handleCommit(ctx, j)
 	}
 	var dep *uuid.UUID
 	var versions c.KickoffVersions
@@ -318,6 +322,26 @@ func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uui
 		id := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
 		v := normalize(row, id, fields, intent)
 		candidateRows = append(candidateRows, []any{id, importID, file, chunk, v.State, marsh(v.Content), v.Issue})
+		// A source row can describe both a device and its planned placement/port.
+		// Preserve one evidence set; give each typed assertion a stable candidate ID.
+		if entity, _ := v.Content["entity_type"].(string); entity == "rack_placement" || entity == "port" || entity == "interface" {
+			attrs, _ := v.Content["attributes"].(map[string]any)
+			if textField(attrs, "display_name") != "" && textField(attrs, "asset_type") != "" {
+				var device map[string]any
+				_ = json.Unmarshal(marsh(v.Content), &device)
+				deviceID := uuid.NewSHA1(id, []byte("device"))
+				device["candidate_id"] = deviceID
+				device["entity_type"] = "device"
+				values := map[string]any{}
+				for _, key := range []string{"display_name", "asset_type", "manufacturer", "model_name", "serial_number", "asset_id"} {
+					if val, ok := attrs[key]; ok {
+						values[key] = val
+					}
+				}
+				device["attributes"] = values
+				candidateRows = append(candidateRows, []any{deviceID, importID, file, chunk, v.State, marsh(device), v.Issue})
+			}
+		}
 		for _, ev := range v.Evidence {
 			evidenceRows = append(evidenceRows, []any{ev.ID, importID, file, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized), "kickoff-normalize-v1"})
 		}
@@ -374,6 +398,12 @@ func (s *Service) pipelineFailure(ctx context.Context, j jobs.Job, id, file uuid
 }
 func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) error {
 	if e := s.enrichImport(ctx, j, id); e != nil {
+		return e
+	}
+	if e := s.prepareCommitGroups(ctx, j, id); e != nil {
+		return e
+	}
+	if e := s.resolveImport(ctx, j, id); e != nil {
 		return e
 	}
 	tx, e := s.IAM.Pool.Begin(ctx)

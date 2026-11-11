@@ -1,0 +1,226 @@
+package cmdb
+
+import (
+	"context"
+	"os"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	c "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+	"keel/services/api/internal/project"
+)
+
+func TestImportDomainTransaction(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("isolated PostgreSQL required")
+	}
+	ctx := context.Background()
+	pool, e := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	tenant, user, pr := uuid.New(), uuid.New(), uuid.New()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	exec(`INSERT INTO iam.tenant(tenant_id,name,code) VALUES($1::uuid,'Import domain',$1::text)`, tenant)
+	exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1::uuid,$1::text,'Import tester','')`, user)
+	exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$2)`, tenant, user)
+	exec(`INSERT INTO project.project(project_id,tenant_id,code,name,owner_user_id) VALUES($1,$2,'import-domain','Import domain',$3)`, pr, tenant, user)
+	exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by) VALUES($1,$2,$3,$3)`, uuid.New(), pr, user)
+	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), user, tenant, pr)
+	identity := &iam.Service{Pool: pool}
+	svc := &Service{IAM: identity, Projects: &project.Service{IAM: identity}}
+	p := iam.Principal{UserID: user, TenantID: &tenant}
+	evidence := ports.ImportEvidence{ImportID: uuid.New(), ChunkID: uuid.New(), DecisionID: uuid.New(), SourceRevisionID: uuid.New(), EvidenceIDs: []uuid.UUID{uuid.New()}, IdempotencyKey: "reviewed-chunk"}
+	key := "kickoff:test:server-a"
+	in := ports.ImportChange{ProjectID: pr, Assign: true, Asset: &c.CmdbAssetCreate{DisplayName: "server-a", AssetType: "server", FactState: "planned", PlannedAssetKey: &key}}
+	tx, e := pool.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	first, e := svc.ApplyImport(ctx, tx, p, evidence, in)
+	if e != nil {
+		tx.Rollback(ctx)
+		t.Fatal(e)
+	}
+	// Simulate a later review/checkpoint failure in the caller-owned transaction.
+	if e = tx.Rollback(ctx); e != nil {
+		t.Fatal(e)
+	}
+	var n int
+	for _, table := range []string{"cmdb.ci", "cmdb.pending_asset_access", "cmdb.project_ci_assignment", "cmdb.ci_change_event"} {
+		if e = pool.QueryRow(ctx, "SELECT count(*) FROM "+table+" WHERE tenant_id=$1", tenant).Scan(&n); e != nil || n != 0 {
+			t.Fatal("rollback leaked", table, n, e)
+		}
+	}
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE aggregate_ci_id=$1`, first.CIID).Scan(&n); e != nil || n != 0 {
+		t.Fatal("outbox leaked", n, e)
+	}
+	tx, e = pool.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tx.Rollback(ctx)
+	result, e := svc.ApplyImport(ctx, tx, p, evidence, in)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = tx.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if result.Revision != 2 {
+		t.Fatal("project assignment missing", result)
+	}
+	var source string
+	var consumed bool
+	if e = pool.QueryRow(ctx, `SELECT a.provenance->0->>'source_system',pa.consumed_at IS NOT NULL FROM cmdb.asset a JOIN cmdb.pending_asset_access pa USING(ci_id) WHERE a.ci_id=$1`, result.CIID).Scan(&source, &consumed); e != nil || source != "kickoff" || !consumed {
+		t.Fatal("trusted origin/association lost", source, consumed, e)
+	}
+	found, e := svc.LookupImports(ctx, p, pr, nil, []ports.ImportLookup{{ItemID: "row", Name: "server-a", AssetType: "server", PlanningKey: key}})
+	if e != nil || len(found) != 1 || len(found[0].Assets) != 1 || found[0].Assets[0].CiId != result.CIID {
+		t.Fatal("batch lookup", found, e)
+	}
+	tx, e = pool.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tx.Rollback(ctx)
+	if _, e = svc.ApplyImport(ctx, tx, p, evidence, in); e == nil {
+		t.Fatal("duplicate stable planning key accepted")
+	}
+	tx.Rollback(ctx)
+	tx, e = pool.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tx.Rollback(ctx)
+	stale := ports.ImportChange{ProjectID: pr, TargetID: &result.CIID, ExpectedRevision: 1, Assign: true}
+	if _, e = svc.ApplyImport(ctx, tx, p, evidence, stale); e == nil {
+		t.Fatal("stale asset accepted")
+	}
+	if e = validatePlanningAsset(&c.CmdbAssetCreate{DisplayName: "spoof", AssetType: "server", FactState: "planned", Provenance: []c.CmdbProvenanceRef{{SourceSystem: "kickoff"}}}); e == nil {
+		t.Fatal("HTTP accepted trusted producer")
+	}
+	tx.Rollback(ctx)
+	t.Run("CandidateSerialAndTypedRelations", func(t *testing.T) {
+		manufacturer, model, variant, modelRevision := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,$2,$2)`, manufacturer, "P4-Lab-"+manufacturer.String())
+		tx, e := pool.Begin(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		identity := ports.ImportChange{ProjectID: pr, TargetID: &result.CIID, ExpectedRevision: result.Revision, Assign: true, Identity: &c.CmdbIdentityKey{Provider: "caller-is-ignored", EntityFamily: "server", IdentifierType: "serial_number", IdentifierValue: "LAB-SN-001", ManufacturerId: &manufacturer}}
+		withIdentity, e := svc.ApplyImport(ctx, tx, p, evidence, identity)
+		if e != nil {
+			tx.Rollback(ctx)
+			t.Fatal(e)
+		}
+		if e = tx.Commit(ctx); e != nil {
+			t.Fatal(e)
+		}
+		var verification, provider string
+		if e = pool.QueryRow(ctx, `SELECT verification_state,provider FROM cmdb.external_ref WHERE ci_id=$1 AND identifier_type='serial_number'`, result.CIID).Scan(&verification, &provider); e != nil || verification != "candidate" || provider != "kickoff" {
+			t.Fatal("planning promoted or spoofed identity", verification, provider, e)
+		}
+		tx, e = pool.Begin(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		changed := identity
+		changed.ExpectedRevision = withIdentity.Revision
+		other := *identity.Identity
+		other.IdentifierValue = "DIFFERENT"
+		changed.Identity = &other
+		if _, e = svc.ApplyImport(ctx, tx, p, evidence, changed); e == nil {
+			t.Fatal("serial overwritten")
+		}
+		tx.Rollback(ctx)
+		create := func(name, kind string, model *uuid.UUID) ports.ImportResult {
+			t.Helper()
+			key := "p4:" + name
+			tx, e := pool.Begin(ctx)
+			if e != nil {
+				t.Fatal(e)
+			}
+			v, e := svc.ApplyImport(ctx, tx, p, evidence, ports.ImportChange{ProjectID: pr, Assign: true, ModelRevisionID: model, Asset: &c.CmdbAssetCreate{DisplayName: name, AssetType: kind, FactState: "planned", PlannedAssetKey: &key}})
+			if e != nil {
+				tx.Rollback(ctx)
+				t.Fatal(e)
+			}
+			if e = tx.Commit(ctx); e != nil {
+				t.Fatal(e)
+			}
+			return v
+		}
+		otherAsset := create("server-b", "server", nil)
+		// Controlled test catalog fixture; no claim of a real manufacturer specification.
+		exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'Lab 52U fixture','global','rack')`, model, manufacturer)
+		exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'Lab','rack','global')`, variant, model)
+		exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'fixture-v1','global',$4)`, modelRevision, model, variant, user)
+		exec(`INSERT INTO cmdb.infrastructure_profile(model_revision_id,schema_version,category,rack_height_u) VALUES($1,'cmdb.infrastructure.v1','rack',52)`, modelRevision)
+		exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, modelRevision, user)
+		rack := create("rack-a", "rack", &modelRevision)
+		applyRelation := func(q ports.ImportRelationQuery) ports.ImportResult {
+			t.Helper()
+			plans, e := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{q})
+			if e != nil {
+				t.Fatal(e)
+			}
+			plan := plans[q.ItemID]
+			if plan.Issue != "" {
+				t.Fatal(plan)
+			}
+			tx, e := pool.Begin(ctx)
+			if e != nil {
+				t.Fatal(e)
+			}
+			v, e := svc.ApplyImportRelation(ctx, tx, p, evidence, pr, nil, plan)
+			if e != nil {
+				tx.Rollback(ctx)
+				t.Fatal(e)
+			}
+			if e = tx.Commit(ctx); e != nil {
+				t.Fatal(e)
+			}
+			return v
+		}
+		applyRelation(ports.ImportRelationQuery{ItemID: "port-a", Kind: "port", AssetID: &result.CIID, AssetName: "server-a", EndpointName: "eth1", PortKind: "ethernet", SupportedSpeeds: []int{100000000000}})
+		applyRelation(ports.ImportRelationQuery{ItemID: "port-b", Kind: "port", AssetID: &otherAsset.CIID, AssetName: "server-b", EndpointName: "eth1", PortKind: "ethernet", SupportedSpeeds: []int{100000000000}})
+		link := applyRelation(ports.ImportRelationQuery{ItemID: "link", Kind: "physical_connection", EndpointA: "server-a/eth1", EndpointB: "server-b/eth1"})
+		if e = pool.QueryRow(ctx, `SELECT provenance->0->>'source_system' FROM cmdb.connection_period WHERE connection_id=$1`, link.CIID).Scan(&source); e != nil || source != "kickoff" {
+			t.Fatal("connection origin", source, e)
+		}
+		applyRelation(ports.ImportRelationQuery{ItemID: "placement", Kind: "rack_placement", AssetID: &result.CIID, RackID: &rack.CIID, UStart: 1, UHeight: 2, MountingFace: "front"})
+		if e = pool.QueryRow(ctx, `SELECT provenance->0->>'source_system' FROM cmdb.rack_placement_period WHERE asset_id=$1 AND recorded_to IS NULL`, result.CIID).Scan(&source); e != nil || source != "kickoff" {
+			t.Fatal("placement origin", source, e)
+		}
+		plans, e := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{{ItemID: "overlap", Kind: "rack_placement", AssetID: &otherAsset.CIID, RackID: &rack.CIID, UStart: 1, UHeight: 2, MountingFace: "front"}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		tx, e = pool.Begin(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = svc.ApplyImportRelation(ctx, tx, p, evidence, pr, nil, plans["overlap"]); e == nil {
+			t.Fatal("rack overlap accepted")
+		}
+		tx.Rollback(ctx)
+		applyRelation(ports.ImportRelationQuery{ItemID: "move", Kind: "rack_placement", Action: "replace", AssetID: &result.CIID, RackID: &rack.CIID, UStart: 5, UHeight: 2, MountingFace: "front"})
+		applyRelation(ports.ImportRelationQuery{ItemID: "remove-placement", Kind: "rack_placement", Action: "remove", AssetID: &result.CIID, RackID: &rack.CIID})
+		applyRelation(ports.ImportRelationQuery{ItemID: "remove-link", Kind: "physical_connection", Action: "remove", EndpointA: "server-a/eth1", EndpointB: "server-b/eth1"})
+		var active int
+		if e = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.connection_period WHERE connection_id=$1 AND recorded_to IS NULL AND valid_to IS NULL`, link.CIID).Scan(&active); e != nil || active != 0 {
+			t.Fatal("connection close lost temporal boundary", active, e)
+		}
+	})
+
+}

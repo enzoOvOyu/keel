@@ -159,7 +159,8 @@ func run() error {
 	if scanner == "" {
 		scanner = "127.0.0.1:3310"
 	}
-	kickoffService := &kickoff.Service{IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
+	cmdbService := &cmdb.Service{IAM: identity, Projects: projects}
+	kickoffService := &kickoff.Service{CMDB: cmdbService, IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	kickoffService.Knowledge = knowledgeService
 	kickoffService.Skill = &skill.Runner{Gateway: &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: false}}
@@ -172,7 +173,7 @@ func run() error {
 		oidc.Register(mux)
 		projects.Register(mux)
 		kickoffService.Register(mux)
-		(&cmdb.Service{IAM: identity, Projects: projects}).Register(mux)
+		cmdbService.Register(mux)
 	}
 	app.Register = identity.Register
 	if accessErr == nil && secretErr == nil {

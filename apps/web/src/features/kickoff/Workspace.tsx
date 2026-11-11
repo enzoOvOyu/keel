@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ReviewRows, CommitPanel, CandidateReview } from "./Review";
 import {
   Link,
   useSearchParams,
@@ -22,7 +23,6 @@ import {
   Loader2,
   ArrowLeft,
   SlidersHorizontal,
-  Search,
   CircleAlert,
   Layers3,
   ScanLine,
@@ -70,6 +70,7 @@ const active = (state?: string) =>
     "normalizing",
     "resolving",
     "validating",
+    "committing",
   ].includes(state);
 function useWords() {
   const { i18n } = useTranslation();
@@ -82,7 +83,9 @@ function State({ state }: { state: string }) {
     scanning: w("安全扫描", "Scanning"),
     extracting: w("读取资料", "Extracting"),
     normalizing: w("标准化", "Normalizing"),
-    awaiting_review: w("解析完成", "Extracted"),
+    awaiting_review: w("待审核", "Awaiting review"),
+    committing: w("正在入库", "Committing"),
+    partially_committed: w("部分入库", "Partially committed"),
     cancelled: w("已取消", "Cancelled"),
     failed: w("处理失败", "Failed"),
     completed: w("已完成", "Completed"),
@@ -606,7 +609,10 @@ function ImportDetail({
   const can = (permission: string) =>
     !!engineering.data?.permissions.includes(permission);
   const cache = useQueryClient();
-  const [view, setView] = useState("needs_input");
+  const [view, setView] = useState<
+    "all" | "needs_input" | "suggested" | "accepted"
+  >("all");
+  const [group, setGroup] = useState("all");
   const [candidate, setCandidate] = useState<Candidate>();
   const [mapping, setMapping] = useState<Section>();
   const job = useQuery({
@@ -642,8 +648,58 @@ function ImportDetail({
       ),
     refetchInterval: running ? 2500 : false,
   });
+  const groups = useQuery({
+    queryKey: [...queryKey, id, "review-groups", job.data?.revision],
+    enabled: !!job.data,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/review-queues", {
+          params: {
+            query: {
+              project_id: project,
+              deployment_id: job.data?.scope.deployment_id || undefined,
+              import_id: id,
+              limit: 200,
+            },
+          },
+        }),
+      ),
+  });
+  const groupLabel = (code: string) =>
+    (
+      ({
+        ready_to_create: w("新建规划资产", "New planned assets"),
+        ready_to_bind: w("关联已有资产", "Existing asset associations"),
+        ready_to_enrich: w("补齐已有事实", "Fact enrichment"),
+        ready_to_update: w("变更已有值", "Existing value changes"),
+        ready_to_no_change: w("无变化记录", "Unchanged records"),
+        ready_to_relate: w("工程关系", "Engineering relationships"),
+        unmapped_fields: w("字段映射", "Field mapping"),
+        source_review: w("来源核查", "Source review"),
+        IDENTITY_REVIEW_REQUIRED: w("身份匹配", "Identity matching"),
+        ASSET_FIELDS_REQUIRED: w("资产信息缺失", "Missing asset information"),
+        MODEL_REVISION_REQUIRED: w(
+          "型号配置消歧",
+          "Model configuration selection",
+        ),
+        MANUFACTURER_SCOPE_REQUIRED: w(
+          "SN 制造商作用域",
+          "Serial manufacturer scope",
+        ),
+        PLACEMENT_IDENTITIES_REQUIRED: w(
+          "落位对象待建立",
+          "Placement dependencies",
+        ),
+        CONNECTION_ENDPOINTS_REQUIRED: w(
+          "连接端点待建立",
+          "Connection dependencies",
+        ),
+        MOUNTING_FACE_REQUIRED: w("安装面待确认", "Mounting face confirmation"),
+        DOMAIN_RESOLUTION_REQUIRED: w("领域依赖待确认", "Domain dependencies"),
+      }) as Record<string, string>
+    )[code] || code;
   const candidates = useInfiniteQuery({
-    queryKey: [...queryKey, id, "candidates", view, job.data?.state],
+    queryKey: [...queryKey, id, "candidates", view, group, job.data?.state],
     enabled: !!job.data,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
@@ -654,7 +710,8 @@ function ImportDetail({
             query: {
               limit: 50,
               cursor: pageParam,
-              review_state: view === "all" ? undefined : "needs_input",
+              review_state: view === "all" ? undefined : view,
+              issue_group_id: group === "all" ? undefined : group,
             },
           },
         }),
@@ -852,8 +909,8 @@ function ImportDetail({
         </div>
         <p className="ml-auto max-w-md text-xs leading-5 text-muted-foreground">
           {w(
-            "先处理不确定信息。正式身份匹配、审核和入库在后续步骤开放。",
-            "Resolve uncertainty first. Formal identity resolution, approval and CMDB writes follow in a later step.",
+            "集中核查不确定信息，确认变更后按依赖入库。保留每条工程事实的来源。",
+            "Review uncertainty, approve changes and commit dependency groups with traceable source evidence.",
           )}
         </p>
       </div>
@@ -965,6 +1022,47 @@ function ImportDetail({
               />
             )}
           </div>
+          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+            <Select value={group} onValueChange={setGroup}>
+              <SelectTrigger
+                className="w-full sm:w-72"
+                aria-label={w("问题分组", "Issue group")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {w("全部问题分组", "All issue groups")}
+                </SelectItem>
+                {groups.data?.items.map((g) => (
+                  <SelectItem value={g.group_id} key={g.group_id}>
+                    {groupLabel(g.issue_type)} · {g.count}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant={view === "suggested" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => {
+                setView("suggested");
+                setGroup("all");
+              }}
+            >
+              {w("待确认", "Ready for review")}
+            </Button>
+            <Button
+              variant={view === "accepted" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => {
+                setView("accepted");
+                setGroup("all");
+              }}
+            >
+              {w("已确认", "Approved")}
+            </Button>
+          </div>
+          <ErrorNotice error={groups.error} />
           {candidates.isLoading ? (
             <Skeleton className="m-5 h-36" />
           ) : !candidates.data?.pages[0].items.length ? (
@@ -996,55 +1094,12 @@ function ImportDetail({
               </p>
             </div>
           ) : (
-            <div>
-              {candidates.data.pages
-                .flatMap((p) => p.items)
-                .map((c) => (
-                  <button
-                    key={c.candidate_id}
-                    onClick={() => setCandidate(c)}
-                    className="flex w-full items-start gap-3 border-b px-4 py-4 text-left last:border-0 hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <span
-                      className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ${c.review_state === "needs_input" ? "bg-warning/10 text-warning" : "bg-muted text-muted-foreground"}`}
-                    >
-                      {c.review_state === "needs_input" ? (
-                        <CircleAlert className="size-4" />
-                      ) : (
-                        <FileText className="size-4" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {String(
-                          (c.content.attributes as Record<string, unknown>)
-                            .display_name ||
-                            (c.content.attributes as Record<string, unknown>)
-                              .serial_number ||
-                            w("待识别记录", "Unclassified record"),
-                        )}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">
-                        {Object.entries(c.content.attributes)
-                          .slice(0, 4)
-                          .map(([k, v]) => `${fieldLabel(k, w)}: ${String(v)}`)
-                          .join(" · ") ||
-                          w(
-                            "原始字段尚未映射",
-                            "Source columns are not mapped yet",
-                          )}
-                      </p>
-                      {c.content.unresolved_fields.length > 0 && (
-                        <p className="mt-2 truncate text-xs text-muted-foreground">
-                          {w("待补充：", "Needs input: ")}
-                          {c.content.unresolved_fields.join(", ")}
-                        </p>
-                      )}
-                    </div>
-                    <Search className="mt-1 size-4 shrink-0 text-muted-foreground" />
-                  </button>
-                ))}
-            </div>
+            <ReviewRows
+              items={candidates.data.pages.flatMap((p) => p.items)}
+              open={setCandidate}
+              job={data}
+              queryKey={queryKey}
+            />
           )}
           {candidates.hasNextPage && (
             <Button
@@ -1058,8 +1113,10 @@ function ImportDetail({
           )}
         </div>
       </div>
+      <CommitPanel job={data} queryKey={queryKey} />
       <Evidence
         candidate={candidate}
+        onChange={setCandidate}
         close={() => setCandidate(undefined)}
         queryKey={queryKey}
       />
@@ -1081,10 +1138,12 @@ function ImportDetail({
 }
 function Evidence({
   candidate,
+  onChange,
   close,
   queryKey,
 }: {
   candidate?: Candidate;
+  onChange: (candidate: Candidate) => void;
   close: () => void;
   queryKey: unknown[];
 }) {
@@ -1126,6 +1185,14 @@ function Evidence({
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-5 pb-6">
+          {candidate && (
+            <CandidateReview
+              key={`${candidate.candidate_id}:${candidate.revision}`}
+              candidate={candidate}
+              onChange={onChange}
+              queryKey={queryKey}
+            />
+          )}
           {candidate?.content.warnings.map((x, i) => (
             <p key={i} className="text-sm text-destructive">
               {x}
@@ -1249,6 +1316,14 @@ const fields = [
   "serial_number",
   "asset_id",
   "rack_name",
+  "rack_id",
+  "mounting_face",
+  "relationship_action",
+  "port_name",
+  "port_kind",
+  "supported_speed_bps",
+  "interface_kind",
+  "network_purpose",
   "u_start",
   "u_height",
   "interface_name",

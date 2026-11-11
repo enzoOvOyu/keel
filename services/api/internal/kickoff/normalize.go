@@ -1,6 +1,7 @@
 package kickoff
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -13,10 +14,13 @@ import (
 
 // 别名字典只识别明确字段，不通过名称推断实际硬件、身份或连接事实。
 var aliases = map[string]string{
+	"relationship_action": "relationship_action", "关系操作": "relationship_action",
+	"port_name": "port_name", "port_kind": "port_kind", "supported_speed_bps": "supported_speed_bps", "interface_kind": "interface_kind", "network_purpose": "network_purpose",
 	"name": "display_name", "device_name": "display_name", "display_name": "display_name", "设备名称": "display_name", "设备名": "display_name", "hostname": "display_name",
 	"asset_type": "asset_type", "设备类型": "asset_type", "类型": "asset_type",
 	"model": "model_name", "型号": "model_name", "model_name": "model_name", "manufacturer": "manufacturer", "厂商": "manufacturer",
 	"sn": "serial_number", "serial_number": "serial_number", "序列号": "serial_number", "asset_id": "asset_id",
+	"rack_id": "rack_id", "mounting_face": "mounting_face", "安装面": "mounting_face",
 	"rack": "rack_name", "机柜": "rack_name", "rack_name": "rack_name", "u_start": "u_start", "起始u位": "u_start", "u_height": "u_height", "高度u": "u_height",
 	"interface": "interface_name", "接口": "interface_name", "interface_name": "interface_name", "mac": "mac", "ip": "address", "ip地址": "address", "address": "address", "cidr": "cidr", "network": "network_name",
 	"endpoint_a": "endpoint_a", "endpoint_b": "endpoint_b", "a端": "endpoint_a", "b端": "endpoint_b", "cable_type": "cable_type", "length_mm": "length_mm",
@@ -63,7 +67,7 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 		normalizer := "trim"
 		switch target {
 		case "u_start", "u_height":
-			normalizer = "integer"
+			normalizer = "decimal"
 		case "length_mm", "power_w":
 			normalizer = "decimal"
 		}
@@ -143,6 +147,14 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			unresolved = append(unresolved, source)
 			continue
 		}
+		if target == "supported_speed_bps" {
+			var speeds []int
+			if json.Unmarshal([]byte(fmt.Sprint(value)), &speeds) != nil {
+				unresolved = append(unresolved, target)
+			} else {
+				value = speeds
+			}
+		}
 		attrs[target] = value
 		eid := uuid.NewSHA1(candidate, []byte(source+fmt.Sprint(i)))
 		raw := any(cell.Raw)
@@ -170,6 +182,8 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			out.Intent = "physical_connectivity"
 		case attrs["u_start"] != nil:
 			out.Intent = "rack_placement"
+		case attrs["port_name"] != nil || attrs["interface_name"] != nil:
+			out.Intent = "hardware_inventory"
 		case attrs["component_type"] != nil:
 			out.Intent = "hardware_inventory"
 		case attrs["os_family"] != nil || attrs["image_digest"] != nil:
@@ -184,6 +198,13 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 		ids = append(ids, map[string]any{"identifier_type": "serial_number", "value": fmt.Sprint(sn)})
 	}
 	kind := map[string]string{"asset_inventory": "device", "rack_placement": "rack_placement", "physical_connectivity": "physical_connection", "ip_plan": "ip_assignment", "hardware_inventory": "component", "provisioning_target": "provisioning_target", "power_plan": "power_connection"}[out.Intent]
+	if out.Intent == "hardware_inventory" {
+		if attrs["port_name"] != nil {
+			kind = "port"
+		} else if attrs["interface_name"] != nil {
+			kind = "interface"
+		}
+	}
 	if kind == "" {
 		kind = "unresolved"
 		unresolved = append(unresolved, "document_intent")

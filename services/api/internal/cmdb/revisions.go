@@ -166,98 +166,7 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 		}
 	}
 	result, e := s.commandTransaction(r, iam.Current(r).TenantID, "cmdb.revision.capture", in, func(tx pgx.Tx, id uuid.UUID) error { _, e := s.revisionAccess(r, tx, id, true); return e }, func(tx pgx.Tx) (commandResult, error) {
-		var result commandResult
-		p := iam.Current(r)
-		if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, "cmdb.assets.update", true); e != nil {
-			return result, e
-		}
-		iam.EngineeringAudit(r, &in.ProjectId, in.DeploymentId)
-		var known time.Time
-		if e := tx.QueryRow(r.Context(), `SELECT transaction_timestamp()`).Scan(&known); e != nil {
-			return result, e
-		}
-		id := uuid.New()
-		valid := in.ValidAt.UTC().Truncate(time.Microsecond)
-		// The project membership is evaluated at the requested engineering time; visibility remains current.
-		scope, e := s.scopeWithDB(r, tx, "cmdb.assets.update")
-		if e != nil {
-			return result, e
-		}
-		var requested []uuid.UUID
-		if in.AssetIds != nil {
-			requested = *in.AssetIds
-		}
-		rows, e := tx.Query(r.Context(), `SELECT DISTINCT ON(v.ci_id) v.ci_id,v.ci_id,v.revision,to_jsonb(v) FROM cmdb.asset_version v JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE v.tenant_id=$1 AND `+directVisibleCI+` AND v.updated_at<=$7 AND v.created_at<=$6 AND ($10::uuid[] IS NULL OR v.ci_id=ANY($10)) AND EXISTS(SELECT 1 FROM cmdb.project_ci_assignment a WHERE a.tenant_id=v.tenant_id AND a.ci_id=v.ci_id AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9) AND tstzrange(a.valid_from,a.valid_to,'[)') @> $6::timestamptz AND tstzrange(a.recorded_from,a.recorded_to,'[)') @> $7::timestamptz) ORDER BY v.ci_id,v.revision DESC`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, valid, known, in.ProjectId, in.DeploymentId, requested)
-		if e != nil {
-			return result, e
-		}
-		assets, e := storeRevisionSection(r, tx, *p.TenantID, id, "assets", rows)
-		if e != nil {
-			return result, e
-		}
-		if in.AssetIds != nil && len(assets) != len(*in.AssetIds) {
-			return result, failure(422, "REVISION_ASSET_SCOPE_MISMATCH", "Every selected asset must belong to the requested scope and be authorized")
-		}
-		m := contract.CmdbRevisionManifest{TenantId: *p.TenantID, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, ValidAt: valid, KnownAt: known, SourceRevisionIds: in.SourceRevisionIds, ModelRevisionIds: []uuid.UUID{}, IpPlanRevisionIds: []uuid.UUID{}}
-		add := func(name string, tuples []revisionTuple) {
-			m.Sections = append(m.Sections, struct {
-				Count        int    `json:"count"`
-				Section      string `json:"section"`
-				SnapshotHash string `json:"snapshot_hash"`
-			}{len(tuples), name, revisionHash(tuples)})
-		}
-		assetIDs := []uuid.UUID{}
-		for _, a := range assets {
-			assetIDs = append(assetIDs, a.Object)
-		}
-		m.AssetSetHash = revisionHash(assetIDs)
-		add("assets", assets)
-		sections := append([]revisionSection{}, revisionSections...)
-		for _, kind := range []string{"component", "slot", "interface", "port"} {
-			sections = append(sections, revisionSection{"expected_" + kind + "s", `SELECT p.expectation_id,p.expectation_id,0::bigint,to_jsonb(p) FROM cmdb.expected_` + kind + ` p JOIN cmdb.model_binding_period b ON b.binding_id=p.binding_id WHERE p.tenant_id=$1 AND b.period_id IN(SELECT version_ref FROM cmdb.revision_member WHERE revision_id=$2 AND section='bindings') AND $3::timestamptz IS NOT NULL AND $4::timestamptz IS NOT NULL`})
-		}
-		for _, section := range sections {
-			rows, e := tx.Query(r.Context(), section.query, *p.TenantID, id, valid, known)
-			if e != nil {
-				return result, e
-			}
-			tuples, e := storeRevisionSection(r, tx, *p.TenantID, id, section.name, rows)
-			if e != nil {
-				return result, e
-			}
-			add(section.name, tuples)
-		}
-		rows, e = tx.Query(r.Context(), `WITH RECURSIVE models(id) AS (
- SELECT b.model_revision_id FROM cmdb.model_binding_period b JOIN cmdb.revision_member rm ON rm.bindings_ref=b.period_id WHERE rm.revision_id=$1
- UNION SELECT h.model_revision_id FROM cmdb.hardware_component_period h JOIN cmdb.revision_member rm ON rm.components_ref=h.period_id WHERE rm.revision_id=$1 AND h.model_revision_id IS NOT NULL
- UNION SELECT t.component_model_revision_id FROM cmdb.component_template t JOIN models m ON m.id=t.model_revision_id WHERE t.component_model_revision_id IS NOT NULL)
- SELECT p.model_revision_id,p.model_revision_id,0::bigint,to_jsonb(p)-'state' FROM cmdb.model_revision p WHERE p.model_revision_id IN(SELECT id FROM models)`, id)
-		if e != nil {
-			return result, e
-		}
-		models, e := storeRevisionSection(r, tx, *p.TenantID, id, "models", rows)
-		if e != nil {
-			return result, e
-		}
-		for _, model := range models {
-			m.ModelRevisionIds = append(m.ModelRevisionIds, model.Object)
-		}
-		add("models", models)
-		// Hash the stable manifest content before adding its generated identity/time envelope.
-		snapshotHash := revisionHash(m)
-		m.CmdbRevision = contract.CmdbRevisionRef{RevisionId: id, Revision: 1, SchemaVersion: "cmdb.revision.v1", SnapshotHash: snapshotHash, CreatedAt: known}
-		manifest, e := json.Marshal(m)
-		if e != nil {
-			return result, e
-		}
-		_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.revision(revision_id,tenant_id,project_id,deployment_id,valid_at,known_at,schema_version,snapshot_hash,asset_set_hash,source_revision_ids,manifest,created_by,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$6)`, id, p.TenantID, in.ProjectId, in.DeploymentId, valid, known, m.CmdbRevision.SchemaVersion, snapshotHash, m.AssetSetHash, in.SourceRevisionIds, manifest, p.UserID)
-		if e != nil {
-			return result, e
-		}
-		result.ID = id
-		result.Status = 201
-		result.Body, e = json.Marshal(contract.CmdbRevisionResponse{Data: m})
-		return result, e
+		return s.applyRevisionCapture(r, tx, in)
 	}, true)
 	if e != nil {
 		var pgerr *pgconn.PgError
@@ -273,4 +182,99 @@ func (s *Service) captureCMDBRevision(w http.ResponseWriter, r *http.Request) er
 	w.Header().Set("ETag", `"`+response.Data.CmdbRevision.SnapshotHash+`"`)
 	iam.JSON(w, result.Status, json.RawMessage(result.Body))
 	return nil
+}
+
+func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.CmdbRevisionCreate) (commandResult, error) {
+	var result commandResult
+	p := iam.Current(r)
+	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, p, in.ProjectId, in.DeploymentId, "cmdb.assets.update", true); e != nil {
+		return result, e
+	}
+	iam.EngineeringAudit(r, &in.ProjectId, in.DeploymentId)
+	var known time.Time
+	if e := tx.QueryRow(r.Context(), `SELECT transaction_timestamp()`).Scan(&known); e != nil {
+		return result, e
+	}
+	id := uuid.New()
+	valid := in.ValidAt.UTC().Truncate(time.Microsecond)
+	// The project membership is evaluated at the requested engineering time; visibility remains current.
+	scope, e := s.scopeWithDB(r, tx, "cmdb.assets.update")
+	if e != nil {
+		return result, e
+	}
+	var requested []uuid.UUID
+	if in.AssetIds != nil {
+		requested = *in.AssetIds
+	}
+	rows, e := tx.Query(r.Context(), `SELECT DISTINCT ON(v.ci_id) v.ci_id,v.ci_id,v.revision,to_jsonb(v) FROM cmdb.asset_version v JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE v.tenant_id=$1 AND `+directVisibleCI+` AND v.updated_at<=$7 AND v.created_at<=$6 AND ($10::uuid[] IS NULL OR v.ci_id=ANY($10)) AND EXISTS(SELECT 1 FROM cmdb.project_ci_assignment a WHERE a.tenant_id=v.tenant_id AND a.ci_id=v.ci_id AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9) AND tstzrange(a.valid_from,a.valid_to,'[)') @> $6::timestamptz AND tstzrange(a.recorded_from,a.recorded_to,'[)') @> $7::timestamptz) ORDER BY v.ci_id,v.revision DESC`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, valid, known, in.ProjectId, in.DeploymentId, requested)
+	if e != nil {
+		return result, e
+	}
+	assets, e := storeRevisionSection(r, tx, *p.TenantID, id, "assets", rows)
+	if e != nil {
+		return result, e
+	}
+	if in.AssetIds != nil && len(assets) != len(*in.AssetIds) {
+		return result, failure(422, "REVISION_ASSET_SCOPE_MISMATCH", "Every selected asset must belong to the requested scope and be authorized")
+	}
+	m := contract.CmdbRevisionManifest{TenantId: *p.TenantID, ProjectId: in.ProjectId, DeploymentId: in.DeploymentId, ValidAt: valid, KnownAt: known, SourceRevisionIds: in.SourceRevisionIds, ModelRevisionIds: []uuid.UUID{}, IpPlanRevisionIds: []uuid.UUID{}}
+	add := func(name string, tuples []revisionTuple) {
+		m.Sections = append(m.Sections, struct {
+			Count        int    `json:"count"`
+			Section      string `json:"section"`
+			SnapshotHash string `json:"snapshot_hash"`
+		}{len(tuples), name, revisionHash(tuples)})
+	}
+	assetIDs := []uuid.UUID{}
+	for _, a := range assets {
+		assetIDs = append(assetIDs, a.Object)
+	}
+	m.AssetSetHash = revisionHash(assetIDs)
+	add("assets", assets)
+	sections := append([]revisionSection{}, revisionSections...)
+	for _, kind := range []string{"component", "slot", "interface", "port"} {
+		sections = append(sections, revisionSection{"expected_" + kind + "s", `SELECT p.expectation_id,p.expectation_id,0::bigint,to_jsonb(p) FROM cmdb.expected_` + kind + ` p JOIN cmdb.model_binding_period b ON b.binding_id=p.binding_id WHERE p.tenant_id=$1 AND b.period_id IN(SELECT version_ref FROM cmdb.revision_member WHERE revision_id=$2 AND section='bindings') AND $3::timestamptz IS NOT NULL AND $4::timestamptz IS NOT NULL`})
+	}
+	for _, section := range sections {
+		rows, e := tx.Query(r.Context(), section.query, *p.TenantID, id, valid, known)
+		if e != nil {
+			return result, e
+		}
+		tuples, e := storeRevisionSection(r, tx, *p.TenantID, id, section.name, rows)
+		if e != nil {
+			return result, e
+		}
+		add(section.name, tuples)
+	}
+	rows, e = tx.Query(r.Context(), `WITH RECURSIVE models(id) AS (
+ SELECT b.model_revision_id FROM cmdb.model_binding_period b JOIN cmdb.revision_member rm ON rm.bindings_ref=b.period_id WHERE rm.revision_id=$1
+ UNION SELECT h.model_revision_id FROM cmdb.hardware_component_period h JOIN cmdb.revision_member rm ON rm.components_ref=h.period_id WHERE rm.revision_id=$1 AND h.model_revision_id IS NOT NULL
+ UNION SELECT t.component_model_revision_id FROM cmdb.component_template t JOIN models m ON m.id=t.model_revision_id WHERE t.component_model_revision_id IS NOT NULL)
+ SELECT p.model_revision_id,p.model_revision_id,0::bigint,to_jsonb(p)-'state' FROM cmdb.model_revision p WHERE p.model_revision_id IN(SELECT id FROM models)`, id)
+	if e != nil {
+		return result, e
+	}
+	models, e := storeRevisionSection(r, tx, *p.TenantID, id, "models", rows)
+	if e != nil {
+		return result, e
+	}
+	for _, model := range models {
+		m.ModelRevisionIds = append(m.ModelRevisionIds, model.Object)
+	}
+	add("models", models)
+	// Hash the stable manifest content before adding its generated identity/time envelope.
+	snapshotHash := revisionHash(m)
+	m.CmdbRevision = contract.CmdbRevisionRef{RevisionId: id, Revision: 1, SchemaVersion: "cmdb.revision.v1", SnapshotHash: snapshotHash, CreatedAt: known}
+	manifest, e := json.Marshal(m)
+	if e != nil {
+		return result, e
+	}
+	_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.revision(revision_id,tenant_id,project_id,deployment_id,valid_at,known_at,schema_version,snapshot_hash,asset_set_hash,source_revision_ids,manifest,created_by,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$6)`, id, p.TenantID, in.ProjectId, in.DeploymentId, valid, known, m.CmdbRevision.SchemaVersion, snapshotHash, m.AssetSetHash, in.SourceRevisionIds, manifest, p.UserID)
+	if e != nil {
+		return result, e
+	}
+	result.ID = id
+	result.Status = 201
+	result.Body, e = json.Marshal(contract.CmdbRevisionResponse{Data: m})
+	return result, e
 }

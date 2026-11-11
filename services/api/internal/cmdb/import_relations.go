@@ -1,0 +1,535 @@
+package cmdb
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	c "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+)
+
+type importEvidenceKey struct{}
+
+func domainProvenance(r *http.Request, now time.Time, ref string) []byte {
+	evidence, ok := r.Context().Value(importEvidenceKey{}).(ports.ImportEvidence)
+	if !ok {
+		return manualHardwareProvenance(now, ref)
+	}
+	source := evidence.ImportID.String() + "/" + evidence.ChunkID.String() + "/" + evidence.DecisionID.String()
+	out := []c.CmdbProvenanceRef{}
+	for _, id := range evidence.EvidenceIDs {
+		out = append(out, c.CmdbProvenanceRef{SourceSystem: "kickoff", SourceObjectId: &source, SourceRevisionId: evidence.SourceRevisionID.String(), EvidenceRef: id.String(), ObservedAt: now, ReceivedAt: now, AuthorityPolicyRevision: authorityRevision})
+	}
+	raw, _ := json.Marshal(out)
+	return raw
+}
+
+// Planning only resolves exact names/IDs within this project. Ambiguity stays
+// unresolved; neither a missing endpoint nor a rack geometry is invented.
+func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, inputs []ports.ImportRelationQuery) (map[string]ports.ImportRelationPlan, error) {
+	if len(inputs) == 0 || len(inputs) > 200 {
+		return nil, iam.Invalid
+	}
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, project, dep, "cmdb.assets.read", false); e != nil {
+		return nil, e
+	}
+	names := []string{}
+	ids := []uuid.UUID{}
+	for _, q := range inputs {
+		names = append(names, q.AssetName, q.RackName)
+		if q.AssetID != nil {
+			ids = append(ids, *q.AssetID)
+		}
+		if q.RackID != nil {
+			ids = append(ids, *q.RackID)
+		}
+		for _, ep := range []string{q.EndpointA, q.EndpointB} {
+			if id, e := uuid.Parse(ep); e == nil {
+				ids = append(ids, id)
+			} else if a, _, ok := strings.Cut(ep, "/"); ok {
+				names = append(names, a)
+			}
+		}
+	}
+	type ref struct {
+		id         uuid.UUID
+		name, kind string
+		revision   int64
+	}
+	byName := map[string][]ref{}
+	byID := map[uuid.UUID]ref{}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT c.ci_id,c.display_name,c.ci_type,c.revision FROM cmdb.ci c JOIN cmdb.project_ci_assignment a USING(tenant_id,ci_id) WHERE c.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (c.display_name=ANY($4::text[]) OR c.ci_id=ANY($5::uuid[]))`, p.TenantID, project, dep, names, ids)
+	if e != nil {
+		return nil, e
+	}
+	for rows.Next() {
+		var v ref
+		if e = rows.Scan(&v.id, &v.name, &v.kind, &v.revision); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		byName[v.name] = append(byName[v.name], v)
+		byID[v.id] = v
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+	lookup := func(name string, id *uuid.UUID) (ref, bool) {
+		if id != nil {
+			v, ok := byID[*id]
+			return v, ok
+		}
+		if len(byName[name]) == 1 {
+			return byName[name][0], true
+		}
+		return ref{}, false
+	}
+	// Endpoint references accept canonical UUID or the unambiguous asset/name form.
+	type endpoint struct {
+		id, owner                    uuid.UUID
+		revision, ownerRevision      int64
+		name                         string
+		kind, specification, purpose string
+		speeds                       []int
+		mac                          *string
+	}
+	endpoints := map[string][]endpoint{}
+	eps := []string{}
+	for _, q := range inputs {
+		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
+	}
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+	if e != nil {
+		return nil, e
+	}
+	for rows.Next() {
+		var v endpoint
+		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.speeds, &v.mac); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		endpoints[v.id.String()] = append(endpoints[v.id.String()], v)
+		endpoints[v.name] = append(endpoints[v.name], v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+
+	// Batch-read existing temporal relationships for duplicate detection.
+	allIDs := []uuid.UUID{}
+	for id := range byID {
+		allIDs = append(allIDs, id)
+	}
+	type placement struct {
+		id                     uuid.UUID
+		revision, rackRevision int64
+		state, rackName        string
+		rack                   uuid.UUID
+		start, height          float64
+		face                   string
+	}
+	placements := map[uuid.UUID][]placement{}
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.placement_id,p.revision,p.fact_state,r.revision,r.display_name FROM cmdb.rack_placement_period p JOIN cmdb.ci r ON r.ci_id=p.rack_id WHERE p.tenant_id=$1 AND p.asset_id=ANY($2::uuid[]) AND p.recorded_to IS NULL AND tstzrange(p.valid_from,p.valid_to,'[)') @> now()`, p.TenantID, allIDs)
+	if e != nil {
+		return nil, e
+	}
+	for rows.Next() {
+		var asset uuid.UUID
+		var v placement
+		if e = rows.Scan(&asset, &v.rack, &v.start, &v.height, &v.face, &v.id, &v.revision, &v.state, &v.rackRevision, &v.rackName); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		placements[asset] = append(placements[asset], v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+	endpointIDs := []uuid.UUID{}
+	for _, refs := range endpoints {
+		for _, ref := range refs {
+			endpointIDs = append(endpointIDs, ref.id)
+		}
+	}
+	type connection struct {
+		id       uuid.UUID
+		revision int64
+		state    string
+	}
+	links := map[string]connection{}
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT c.endpoint_a_id,c.endpoint_b_id,c.ci_id,p.revision,p.fact_state FROM cmdb.physical_connection c JOIN cmdb.connection_period p ON p.tenant_id=c.tenant_id AND p.connection_id=c.ci_id WHERE c.tenant_id=$1 AND c.endpoint_a_id=ANY($2::uuid[]) AND c.endpoint_b_id=ANY($2::uuid[]) AND p.recorded_to IS NULL AND tstzrange(p.valid_from,p.valid_to,'[)') @> now()`, p.TenantID, endpointIDs)
+	if e != nil {
+		return nil, e
+	}
+	for rows.Next() {
+		var a, b uuid.UUID
+		var link connection
+		if e = rows.Scan(&a, &b, &link.id, &link.revision, &link.state); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		links[a.String()+b.String()] = link
+		links[b.String()+a.String()] = link
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+	out := map[string]ports.ImportRelationPlan{}
+	for _, q := range inputs {
+		plan := ports.ImportRelationPlan{Revisions: map[string]int64{}, Action: q.Action}
+		if q.Action != "" && q.Action != "add" && q.Action != "replace" && q.Action != "remove" {
+			plan.Issue = "RELATION_ACTION_INVALID"
+			plan.Summary = "Choose add, replace or remove"
+			out[q.ItemID] = plan
+			continue
+		}
+		switch q.Kind {
+		case "port", "interface":
+			owner, ok := lookup(q.AssetName, q.AssetID)
+			if !ok {
+				plan.Issue = "ENDPOINT_OWNER_REQUIRED"
+				plan.Summary = "Resolve one project asset for this endpoint"
+				break
+			}
+			if q.EndpointName == "" {
+				plan.Issue = "ENDPOINT_NAME_REQUIRED"
+				plan.Summary = "An explicit endpoint name is required"
+				break
+			}
+			if existing := endpoints[owner.name+"/"+q.EndpointName]; len(existing) > 0 {
+				if len(existing) == 1 {
+					ep := existing[0]
+					same := ep.kind == q.Kind
+					if q.Kind == "port" {
+						a, b := slices.Clone(ep.speeds), slices.Clone(q.SupportedSpeeds)
+						slices.Sort(a)
+						slices.Sort(b)
+						same = same && ep.specification == q.PortKind && slices.Equal(a, b)
+					} else {
+						same = same && ep.specification == q.InterfaceKind && ep.purpose == q.NetworkPurpose && (q.MAC == nil || ep.mac != nil && strings.EqualFold(*q.MAC, *ep.mac))
+					}
+					if same {
+						plan.NoChangeCIID = &owner.id
+						plan.Revisions[owner.id.String()] = owner.revision
+						plan.Revisions[ep.id.String()] = ep.revision
+						plan.Summary = "Reuse existing endpoint: " + ep.name
+						break
+					}
+				}
+				plan.Issue = "ENDPOINT_SPECIFICATION_CONFLICT"
+				plan.Summary = "Existing endpoint differs from source; correct the source or review it in CMDB"
+				break
+			}
+			plan.OwnerID = &owner.id
+			plan.Revisions[owner.id.String()] = owner.revision
+			plan.Summary = owner.name + "/" + q.EndpointName
+			if q.Kind == "port" {
+				if q.PortKind == "" || q.SupportedSpeeds == nil {
+					plan.Issue = "PORT_SPECIFICATION_REQUIRED"
+					plan.Summary = "Port kind and supported speeds must come from source evidence or a published model"
+					break
+				}
+				plan.Port = &c.CmdbPortRecord{Name: q.EndpointName, PortKind: q.PortKind, SupportedSpeedBps: q.SupportedSpeeds, FactState: "planned", EvidenceRef: "pending-review"}
+			} else {
+				if q.InterfaceKind == "" || q.NetworkPurpose == "" {
+					plan.Issue = "INTERFACE_SPECIFICATION_REQUIRED"
+					plan.Summary = "Interface kind and network purpose must be explicit"
+					break
+				}
+				plan.Interface = &c.CmdbInterfaceRecord{Name: q.EndpointName, InterfaceKind: q.InterfaceKind, NetworkPurpose: q.NetworkPurpose, MacAddress: q.MAC, FactState: "planned", EvidenceRef: "pending-review"}
+			}
+
+		case "rack_placement":
+			asset, ok := lookup(q.AssetName, q.AssetID)
+			rack, rok := lookup(q.RackName, q.RackID)
+			if !ok || !rok || rack.kind != "rack" {
+				plan.Issue = "PLACEMENT_IDENTITIES_REQUIRED"
+				plan.Summary = "Resolve one project asset and one rack before placement"
+				break
+			}
+			plan.OwnerID = &asset.id
+			plan.Revisions[asset.id.String()] = asset.revision
+			plan.Revisions[rack.id.String()] = rack.revision
+			plan.Summary = asset.name + " → " + rack.name
+			old := placements[asset.id]
+			if len(old) > 1 {
+				plan.Issue = "PLACEMENT_AMBIGUOUS"
+				plan.Summary = "Multiple active placements require reconciliation"
+				break
+			}
+			if len(old) == 1 {
+				previous := old[0]
+				plan.Previous = fmt.Sprintf("%s · U %g + %g · %s", previous.rackName, previous.start, previous.height, previous.face)
+				if q.Action == "remove" || q.Action == "replace" {
+					if previous.state != "planned" {
+						plan.Issue = "OBSERVED_RELATION_AUTHORITY_REQUIRED"
+						plan.Summary = "Kickoff cannot replace observed hardware placement"
+						break
+					}
+					if q.Action == "remove" && previous.rack != rack.id {
+						plan.Issue = "PLACEMENT_SCOPE_CONFLICT"
+						plan.Summary = "Removal must reference the current rack"
+						break
+					}
+					plan.EndPlacementID = &previous.id
+					plan.EndPlacementRevision = previous.revision
+					plan.Revisions[previous.rack.String()] = previous.rackRevision
+				} else if previous.rack == rack.id && previous.start == q.UStart && previous.height == q.UHeight && previous.face == q.MountingFace {
+					plan.NoChangeCIID = &asset.id
+					break
+				} else {
+					plan.Issue = "PLACEMENT_CHANGE_REVIEW_REQUIRED"
+					plan.Summary = "Choose replace explicitly to review a planned placement change"
+					break
+				}
+			} else if q.Action == "remove" {
+				plan.NoChangeCIID = &asset.id
+				plan.Summary = "No active placement to remove"
+				break
+			}
+			if q.Action == "remove" {
+				plan.Summary = "Remove planned placement: " + plan.Previous
+				break
+			}
+			if q.UStart < 1 || q.UHeight <= 0 {
+				plan.Issue = "PLACEMENT_GEOMETRY_REQUIRED"
+				plan.Summary = "Source placement requires U position and U height"
+				break
+			}
+			if q.MountingFace != "front" && q.MountingFace != "rear" && q.MountingFace != "both" {
+				plan.Issue = "MOUNTING_FACE_REQUIRED"
+				plan.Summary = "Confirm front, rear or both mounting faces"
+				break
+			}
+			plan.Placement = &c.CmdbPlacementCreate{AssetCiId: asset.id, RackCiId: rack.id, UStart: float32(q.UStart), UHeight: float32(q.UHeight), MountingFace: c.CmdbPlacementCreateMountingFace(q.MountingFace), FactState: "planned", EvidenceRef: "pending-review"}
+			plan.Summary = fmt.Sprintf("%s → %s · U %g + %g · %s", asset.name, rack.name, q.UStart, q.UHeight, q.MountingFace)
+		case "physical_connection":
+			if q.Action == "replace" {
+				plan.Issue = "EXPLICIT_CONNECTION_REMOVAL_REQUIRED"
+				plan.Summary = "Review the old endpoint pair for removal, then add the new pair"
+				break
+			}
+			a, b := endpoints[q.EndpointA], endpoints[q.EndpointB]
+			if len(a) != 1 || len(b) != 1 || a[0].id == b[0].id {
+				plan.Issue = "CONNECTION_ENDPOINTS_REQUIRED"
+				plan.Summary = "Select two unambiguous existing project endpoints (asset/port or canonical ID)"
+				break
+			}
+			plan.Connection = &c.CmdbConnectionCreate{ATerminationPointCiId: a[0].id, ZTerminationPointCiId: b[0].id, ConnectionType: "physical", FactState: "planned", ValidFrom: time.Time{}, SourceRef: "pending-review"}
+			for _, v := range []endpoint{a[0], b[0]} {
+				plan.Revisions[v.id.String()] = v.revision
+				plan.Revisions[v.owner.String()] = v.ownerRevision
+			}
+			plan.Summary = a[0].name + " ↔ " + b[0].name
+			if previous, ok := links[a[0].id.String()+b[0].id.String()]; ok {
+				plan.Revisions[previous.id.String()] = previous.revision
+				if q.Action == "remove" {
+					if previous.state != "planned" {
+						plan.Issue = "OBSERVED_RELATION_AUTHORITY_REQUIRED"
+						plan.Summary = "Kickoff cannot remove an observed connection"
+						break
+					}
+					plan.EndConnectionID = &previous.id
+					plan.EndConnectionRevision = previous.revision
+					plan.OwnerID = &a[0].owner
+					plan.Previous = plan.Summary
+					plan.Summary = "Remove planned connection: " + plan.Summary
+					plan.Connection = nil
+				} else {
+					owner := a[0].owner
+					plan.NoChangeCIID = &owner
+				}
+			} else if q.Action == "remove" {
+				owner := a[0].owner
+				plan.NoChangeCIID = &owner
+				plan.Summary = "No active connection to remove"
+			}
+		default:
+			plan.Issue = "DOMAIN_RESOLUTION_REQUIRED"
+			plan.Summary = "Resolve typed component dependencies before committing"
+		}
+		out[q.ItemID] = plan
+	}
+	return out, nil
+}
+func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Principal, evidence ports.ImportEvidence, project uuid.UUID, dep *uuid.UUID, plan ports.ImportRelationPlan) (ports.ImportResult, error) {
+	out := ports.ImportResult{}
+	if evidence.DecisionID == uuid.Nil || len(evidence.EvidenceIDs) == 0 || plan.Issue != "" {
+		return out, iam.Invalid
+	}
+	if e := s.Projects.CheckEngineeringScope(ctx, tx, &p, project, dep, "cmdb.assets.update", true); e != nil {
+		return out, e
+	}
+	r := importContext(context.WithValue(ctx, importEvidenceKey{}, evidence), &p)
+	ids := []uuid.UUID{}
+	for key := range plan.Revisions {
+		id, e := uuid.Parse(key)
+		if e != nil {
+			return out, e
+		}
+		ids = append(ids, id)
+	}
+	rows, e := tx.Query(ctx, `SELECT ci_id,revision FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=ANY($2::uuid[]) ORDER BY ci_id FOR UPDATE`, p.TenantID, ids)
+	if e != nil {
+		return out, e
+	}
+	count := 0
+	for rows.Next() {
+		var id uuid.UUID
+		var revision int64
+		if e = rows.Scan(&id, &revision); e != nil {
+			rows.Close()
+			return out, e
+		}
+		if plan.Revisions[id.String()] != revision {
+			rows.Close()
+			return out, failure(412, "REVISION_MISMATCH", "Review changed relation dependencies again")
+		}
+		count++
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return out, e
+	}
+	if count != len(ids) {
+		return out, iam.Missing
+	}
+	if plan.NoChangeCIID != nil {
+		out.CIID = *plan.NoChangeCIID
+		out.Revision = plan.Revisions[out.CIID.String()]
+		out.Revisions = plan.Revisions
+		return out, nil
+	}
+	effective := time.Now().UTC()
+	if plan.EndPlacementID != nil {
+		if _, e = s.applyPlacement(r, tx, *plan.EndPlacementID, plan.EndPlacementRevision, c.CmdbPlacementCreate{}, c.CmdbPlacementPatch{}, c.CmdbPlacementClose{ValidTo: effective, EvidenceRef: evidence.EvidenceIDs[0].String()}, true); e != nil {
+			return out, e
+		}
+	}
+	if plan.EndConnectionID != nil {
+		if _, e = s.applyConnectionClose(r, tx, *plan.EndConnectionID, plan.EndConnectionRevision, c.CmdbConnectionClose{ValidTo: effective, EvidenceRef: evidence.EvidenceIDs[0].String()}); e != nil {
+			return out, e
+		}
+	}
+	var result commandResult
+	if plan.Port != nil || plan.Interface != nil {
+		if plan.OwnerID == nil {
+			return out, iam.Invalid
+		}
+		owner := *plan.OwnerID
+		if _, e = s.authorize(r, tx, owner, "cmdb.assets.update"); e != nil {
+			return out, e
+		}
+		if e = s.writeScope(r, tx, owner); e != nil {
+			return out, e
+		}
+		now := time.Now().UTC()
+		var body any
+		if plan.Port != nil {
+			in := *plan.Port
+			in.FactState = "planned"
+			in.ValidFrom = now
+			in.EvidenceRef = evidence.EvidenceIDs[0].String()
+			if strings.TrimSpace(in.Name) == "" || strings.TrimSpace(in.PortKind) == "" || in.SupportedSpeedBps == nil {
+				return out, iam.Invalid
+			}
+			for _, speed := range in.SupportedSpeedBps {
+				if speed < 0 {
+					return out, iam.Invalid
+				}
+			}
+			body, e = s.applyEndpoint(r, tx, *p.TenantID, owner, now, uuid.Nil, "port", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, in.IbPortGuid, nil, in)
+		} else {
+			in := *plan.Interface
+			in.FactState = "planned"
+			in.ValidFrom = now
+			in.EvidenceRef = evidence.EvidenceIDs[0].String()
+			if in.MacAddress != nil {
+				key, err := NormalizeIdentity(c.CmdbIdentityKey{Provider: "kickoff", EntityFamily: "interface", IdentifierType: "mac_address", IdentifierValue: *in.MacAddress})
+				if err != nil {
+					return out, err
+				}
+				in.MacAddress = &key.IdentifierValue
+			}
+			body, e = s.applyEndpoint(r, tx, *p.TenantID, owner, now, uuid.Nil, "interface", in.Name, in.ComponentId, "planned", now, in.EvidenceRef, nil, in.MacAddress, in)
+		}
+		if e != nil {
+			return out, e
+		}
+		_ = body
+		if _, e = tx.Exec(ctx, `UPDATE cmdb.ci SET revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND ci_id=$2`, p.TenantID, owner, now); e != nil {
+			return out, e
+		}
+		if e = s.change(r, tx, owner, plan.Revisions[owner.String()]+1, "NetworkEndpointRecorded", []string{"network_endpoint"}); e != nil {
+			return out, e
+		}
+		out.CIID = owner
+	} else if plan.Placement != nil {
+		in := *plan.Placement
+		in.ValidFrom = effective
+		in.EvidenceRef = evidence.EvidenceIDs[0].String()
+		in.FactState = "planned"
+		result, e = s.applyPlacement(r, tx, uuid.Nil, 0, in, c.CmdbPlacementPatch{}, c.CmdbPlacementClose{}, false)
+		out.CIID = in.AssetCiId
+	} else if plan.Connection != nil {
+		in := *plan.Connection
+		in.ValidFrom = effective
+		in.SourceRef = evidence.EvidenceIDs[0].String()
+		in.FactState = "planned"
+		for _, id := range []uuid.UUID{in.ATerminationPointCiId, in.ZTerminationPointCiId} {
+			if _, e = s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
+				return out, e
+			}
+		}
+		result, e = s.applyConnection(r, tx, in)
+		out.CIID = result.ID
+	} else if plan.Action == "remove" && plan.OwnerID != nil {
+		out.CIID = *plan.OwnerID
+	} else {
+		return out, iam.Invalid
+	}
+	if e != nil {
+		return out, e
+	}
+	if e = tx.QueryRow(ctx, `SELECT revision FROM cmdb.ci WHERE ci_id=$1 AND tenant_id=$2`, out.CIID, p.TenantID).Scan(&out.Revision); e != nil {
+		return out, e
+	}
+
+	out.Revisions = map[string]int64{out.CIID.String(): out.Revision}
+	rows, e = tx.Query(ctx, `SELECT ci_id,revision FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=ANY($2::uuid[])`, p.TenantID, ids)
+	if e != nil {
+		return out, e
+	}
+	for rows.Next() {
+		var id uuid.UUID
+		var revision int64
+		if e = rows.Scan(&id, &revision); e != nil {
+			rows.Close()
+			return out, e
+		}
+		out.Revisions[id.String()] = revision
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return out, e
+	}
+	return out, nil
+}

@@ -100,6 +100,30 @@ func (e KickoffCandidateRisk) Valid() bool {
 	}
 }
 
+// Defines values for KickoffChunkCommitState.
+const (
+	Failed    KickoffChunkCommitState = "failed"
+	Pending   KickoffChunkCommitState = "pending"
+	Queued    KickoffChunkCommitState = "queued"
+	Succeeded KickoffChunkCommitState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffChunkCommitState enum.
+func (e KickoffChunkCommitState) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Pending:
+		return true
+	case Queued:
+		return true
+	case Succeeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffChunkState.
 const (
 	KickoffChunkStateCancelled KickoffChunkState = "cancelled"
@@ -139,6 +163,30 @@ const (
 func (e KickoffFabricPreparationScenarioKey) Valid() bool {
 	switch e {
 	case KickoffFabricPreparationScenarioKeyFabric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffFieldDiffFactState.
+const (
+	Expected KickoffFieldDiffFactState = "expected"
+	Observed KickoffFieldDiffFactState = "observed"
+	Planned  KickoffFieldDiffFactState = "planned"
+	Verified KickoffFieldDiffFactState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the KickoffFieldDiffFactState enum.
+func (e KickoffFieldDiffFactState) Valid() bool {
+	switch e {
+	case Expected:
+		return true
+	case Observed:
+		return true
+	case Planned:
+		return true
+	case Verified:
 		return true
 	default:
 		return false
@@ -466,6 +514,24 @@ func (e KickoffReleaseStatusFreshness) Valid() bool {
 	case KickoffReleaseStatusFreshnessStale:
 		return true
 	case KickoffReleaseStatusFreshnessUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffResolutionChoiceKind.
+const (
+	Asset         KickoffResolutionChoiceKind = "asset"
+	ModelRevision KickoffResolutionChoiceKind = "model_revision"
+)
+
+// Valid indicates whether the value is a known member of the KickoffResolutionChoiceKind enum.
+func (e KickoffResolutionChoiceKind) Valid() bool {
+	switch e {
+	case Asset:
+		return true
+	case ModelRevision:
 		return true
 	default:
 		return false
@@ -1121,14 +1187,21 @@ type KickoffBatchResultStatus string
 type KickoffCandidate struct {
 	CandidateId      openapi_types.UUID         `json:"candidate_id"`
 	ChangeKind       KickoffCandidateChangeKind `json:"change_kind"`
+	Choices          *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId          *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt      *time.Time                 `json:"committed_at,omitempty"`
 	Content          PersistedCandidate         `json:"content"`
+	Diff             *[]KickoffFieldDiff        `json:"diff,omitempty"`
 	ImportId         openapi_types.UUID         `json:"import_id"`
+	ModelRevisionId  *openapi_types.UUID        `json:"model_revision_id,omitempty"`
+	ResultCiId       *openapi_types.UUID        `json:"result_ci_id,omitempty"`
 	ReviewState      KickoffReviewState         `json:"review_state"`
 	Revision         int64                      `json:"revision"`
 	Risk             KickoffCandidateRisk       `json:"risk"`
 	RuleResults      []KickoffRuleResult        `json:"rule_results"`
 	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
 	TargetCiId       *openapi_types.UUID        `json:"target_ci_id"`
+	TargetRevision   *int64                     `json:"target_revision,omitempty"`
 }
 
 // KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
@@ -1146,19 +1219,27 @@ type KickoffCandidatePage struct {
 
 // KickoffChunk defines model for KickoffChunk.
 type KickoffChunk struct {
-	Attempt            int                 `json:"attempt"`
-	ChangeSetId        *openapi_types.UUID `json:"change_set_id"`
-	CheckpointRevision int64               `json:"checkpoint_revision"`
-	ChunkId            openapi_types.UUID  `json:"chunk_id"`
-	Counts             KickoffCounts       `json:"counts"`
-	Failure            *KickoffFailure     `json:"failure"`
-	ImportId           openapi_types.UUID  `json:"import_id"`
-	RowCount           *int                `json:"row_count,omitempty"`
-	RowStart           *int                `json:"row_start,omitempty"`
-	SourceDocumentId   openapi_types.UUID  `json:"source_document_id"`
-	Stage              string              `json:"stage"`
-	State              KickoffChunkState   `json:"state"`
+	Attempt            int                      `json:"attempt"`
+	ChangeSetId        *openapi_types.UUID      `json:"change_set_id"`
+	CheckpointRevision int64                    `json:"checkpoint_revision"`
+	ChunkId            openapi_types.UUID       `json:"chunk_id"`
+	CommitFailure      *KickoffFailure          `json:"commit_failure,omitempty"`
+	CommitState        *KickoffChunkCommitState `json:"commit_state,omitempty"`
+	Counts             KickoffCounts            `json:"counts"`
+	Failure            *KickoffFailure          `json:"failure"`
+	ImportId           openapi_types.UUID       `json:"import_id"`
+
+	// ReadyForCommit Every active candidate in this dependency chunk has a final decision.
+	ReadyForCommit   *bool              `json:"ready_for_commit,omitempty"`
+	RowCount         *int               `json:"row_count,omitempty"`
+	RowStart         *int               `json:"row_start,omitempty"`
+	SourceDocumentId openapi_types.UUID `json:"source_document_id"`
+	Stage            string             `json:"stage"`
+	State            KickoffChunkState  `json:"state"`
 }
+
+// KickoffChunkCommitState defines model for KickoffChunk.CommitState.
+type KickoffChunkCommitState string
 
 // KickoffChunkState defines model for KickoffChunk.State.
 type KickoffChunkState string
@@ -1234,6 +1315,18 @@ type KickoffFieldCorrection struct {
 	Value        interface{}          `json:"value"`
 }
 
+// KickoffFieldDiff defines model for KickoffFieldDiff.
+type KickoffFieldDiff struct {
+	EvidenceRefs  []openapi_types.UUID      `json:"evidence_refs"`
+	FactState     KickoffFieldDiffFactState `json:"fact_state"`
+	FieldPath     string                    `json:"field_path"`
+	OldValue      interface{}               `json:"old_value"`
+	ProposedValue interface{}               `json:"proposed_value"`
+}
+
+// KickoffFieldDiffFactState defines model for KickoffFieldDiff.FactState.
+type KickoffFieldDiffFactState string
+
 // KickoffFilePage defines model for KickoffFilePage.
 type KickoffFilePage struct {
 	HasMore    bool                `json:"has_more"`
@@ -1258,12 +1351,15 @@ type KickoffImport struct {
 	Failure     *KickoffFailure      `json:"failure"`
 	ImportId    openapi_types.UUID   `json:"import_id"`
 	Mode        KickoffImportMode    `json:"mode"`
-	Revision    int64                `json:"revision"`
-	Scope       KickoffScope         `json:"scope"`
-	StageRuns   *[]KickoffStageRun   `json:"stage_runs,omitempty"`
-	State       KickoffImportState   `json:"state"`
-	UpdatedAt   time.Time            `json:"updated_at"`
-	Versions    KickoffVersions      `json:"versions"`
+
+	// ReviewRevision Monotonic review baseline; commit must use this exact revision.
+	ReviewRevision *int64             `json:"review_revision,omitempty"`
+	Revision       int64              `json:"revision"`
+	Scope          KickoffScope       `json:"scope"`
+	StageRuns      *[]KickoffStageRun `json:"stage_runs,omitempty"`
+	State          KickoffImportState `json:"state"`
+	UpdatedAt      time.Time          `json:"updated_at"`
+	Versions       KickoffVersions    `json:"versions"`
 }
 
 // KickoffImportAiState defines model for KickoffImport.AiState.
@@ -1490,6 +1586,14 @@ type KickoffMappingRevisionCreate struct {
 	Reason           string                `json:"reason"`
 }
 
+// KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
+type KickoffModelResolutionBatch struct {
+	ImportId        openapi_types.UUID  `json:"import_id"`
+	Items           []KickoffReviewItem `json:"items"`
+	ModelRevisionId openapi_types.UUID  `json:"model_revision_id"`
+	Reason          string              `json:"reason"`
+}
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -1602,6 +1706,17 @@ type KickoffReleaseStatus struct {
 
 // KickoffReleaseStatusFreshness defines model for KickoffReleaseStatus.Freshness.
 type KickoffReleaseStatusFreshness string
+
+// KickoffResolutionChoice defines model for KickoffResolutionChoice.
+type KickoffResolutionChoice struct {
+	Description string                      `json:"description"`
+	DisplayName string                      `json:"display_name"`
+	Id          openapi_types.UUID          `json:"id"`
+	Kind        KickoffResolutionChoiceKind `json:"kind"`
+}
+
+// KickoffResolutionChoiceKind defines model for KickoffResolutionChoice.Kind.
+type KickoffResolutionChoiceKind string
 
 // KickoffResolve defines model for KickoffResolve.
 type KickoffResolve struct {
@@ -2208,6 +2323,12 @@ type KickoffBulkRejectParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffBulkResolveModelParams defines parameters for KickoffBulkResolveModel.
+type KickoffBulkResolveModelParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -2327,6 +2448,9 @@ type KickoffBulkConfirmJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkRejectJSONRequestBody defines body for KickoffBulkReject for application/json ContentType.
 type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
+
+// KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
+type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -3176,6 +3300,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-reject (the `KickoffBulkReject` operationId).
 	KickoffBulkReject(ctx context.Context, params *KickoffBulkRejectParams, body KickoffBulkRejectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffBulkResolveModelWithBody Resolve one published model configuration for a reviewed candidate group
+	//
+	// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+	KickoffBulkResolveModelWithBody(ctx context.Context, params *KickoffBulkResolveModelParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffBulkResolveModel Resolve one published model configuration for a reviewed candidate group
+	//
+	// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+	KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetScenario kickoffGetScenario / 查询
 	//
@@ -4349,6 +4491,44 @@ func (c *Client) KickoffBulkRejectWithBody(ctx context.Context, params *KickoffB
 // Corresponds with POST /kickoff/reviews/bulk-reject (the `KickoffBulkReject` operationId).
 func (c *Client) KickoffBulkReject(ctx context.Context, params *KickoffBulkRejectParams, body KickoffBulkRejectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffBulkRejectRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffBulkResolveModelWithBody Resolve one published model configuration for a reviewed candidate group
+//
+// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+func (c *Client) KickoffBulkResolveModelWithBody(ctx context.Context, params *KickoffBulkResolveModelParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffBulkResolveModelRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffBulkResolveModel Resolve one published model configuration for a reviewed candidate group
+//
+// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+func (c *Client) KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffBulkResolveModelRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7179,6 +7359,68 @@ func NewKickoffBulkRejectRequestWithBody(server string, params *KickoffBulkRejec
 	return req, nil
 }
 
+// NewKickoffBulkResolveModelRequest calls the generic KickoffBulkResolveModel builder with application/json body
+func NewKickoffBulkResolveModelRequest(server string, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffBulkResolveModelRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffBulkResolveModelRequestWithBody constructs an http.Request for the KickoffBulkResolveModel method, with any body, and a specified content type
+func NewKickoffBulkResolveModelRequestWithBody(server string, params *KickoffBulkResolveModelParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/reviews/bulk-resolve-model")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetScenarioRequest constructs an http.Request for the KickoffGetScenario method
 func NewKickoffGetScenarioRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffGetScenarioParams) (*http.Request, error) {
 	var err error
@@ -8515,6 +8757,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-reject (the `KickoffBulkReject` operationId).
 	KickoffBulkRejectWithResponse(ctx context.Context, params *KickoffBulkRejectParams, body KickoffBulkRejectJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffBulkRejectResponse, error)
+
+	// KickoffBulkResolveModelWithBodyWithResponse Resolve one published model configuration for a reviewed candidate group
+	//
+	// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+	KickoffBulkResolveModelWithBodyWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error)
+
+	// KickoffBulkResolveModelWithResponse Resolve one published model configuration for a reviewed candidate group
+	//
+	// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+	KickoffBulkResolveModelWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error)
 
 	// KickoffGetScenarioWithResponse kickoffGetScenario / 查询
 	//
@@ -12486,6 +12746,96 @@ func (r KickoffBulkRejectResponse) ContentType() string {
 	return ""
 }
 
+type KickoffBulkResolveModelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffBatchResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON200() *KickoffBatchResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffBulkResolveModelResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffBulkResolveModelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffBulkResolveModelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffBulkResolveModelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffBulkResolveModelResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetScenarioResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -14104,6 +14454,36 @@ func (c *ClientWithResponses) KickoffBulkRejectWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseKickoffBulkRejectResponse(rsp)
+}
+
+// KickoffBulkResolveModelWithBodyWithResponse Resolve one published model configuration for a reviewed candidate group
+//
+// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+func (c *ClientWithResponses) KickoffBulkResolveModelWithBodyWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error) {
+	rsp, err := c.KickoffBulkResolveModelWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffBulkResolveModelResponse(rsp)
+}
+
+// KickoffBulkResolveModelWithResponse Resolve one published model configuration for a reviewed candidate group
+//
+// 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
+func (c *ClientWithResponses) KickoffBulkResolveModelWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error) {
+	rsp, err := c.KickoffBulkResolveModel(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffBulkResolveModelResponse(rsp)
 }
 
 // KickoffGetScenarioWithResponse kickoffGetScenario / 查询
@@ -17430,6 +17810,81 @@ func ParseKickoffBulkRejectResponse(rsp *http.Response) (*KickoffBulkRejectRespo
 	}
 
 	response := &KickoffBulkRejectResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffBatchResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffBulkResolveModelResponse parses an HTTP response from a KickoffBulkResolveModelWithResponse call
+func ParseKickoffBulkResolveModelResponse(rsp *http.Response) (*KickoffBulkResolveModelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffBulkResolveModelResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

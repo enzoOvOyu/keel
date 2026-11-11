@@ -21,6 +21,7 @@ import (
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/knowledge"
+	"keel/services/api/internal/kickoff/ports"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/platform/database"
@@ -29,6 +30,7 @@ import (
 )
 
 type Service struct {
+	CMDB         ports.CMDBImports
 	Skill        *skill.Runner
 	SkillEnabled bool
 	Knowledge    *knowledge.Service
@@ -64,7 +66,7 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 }
 
 const fileJSON = `jsonb_build_object('source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
-const jobJSON = `jsonb_build_object('import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='unavailable') THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',0,'enriched',0,'updated',0,'conflicting',0,'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',(SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed'),'skipped',0,'committed',0))`
+const jobJSON = `jsonb_build_object('import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='unavailable') THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='create'),'enriched',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='enrich'),'updated',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='update'),'conflicting',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND change_kind='conflict' AND review_state NOT IN ('rejected','superseded')),'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',((SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')+(SELECT count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=j.import_id AND k.commit_state='failed' AND c.review_state='accepted')),'skipped',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND review_state='rejected'),'committed',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL)))`
 
 func (s *Service) one(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
 	var out json.RawMessage
@@ -86,7 +88,12 @@ func (s *Service) showJob(w http.ResponseWriter, r *http.Request, id uuid.UUID) 
 }
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
-		"POST /kickoff/files": s.upload, "GET /kickoff/files/{fileId}": s.getFile,
+		"POST /kickoff/reviews/bulk-resolve-model":       s.resolveModelBatch,
+		"POST /kickoff/reviews/bulk-confirm":             s.reviewBatch,
+		"POST /kickoff/reviews/bulk-reject":              s.reviewBatch,
+		"POST /kickoff/candidates/{candidateId}/resolve": s.resolveCandidate,
+		"POST /kickoff/imports/{importId}/commit":        s.commitImport,
+		"POST /kickoff/files":                            s.upload, "GET /kickoff/files/{fileId}": s.getFile,
 		"GET /kickoff/imports": s.listImports, "POST /kickoff/imports": s.createImport,
 		"GET /kickoff/imports/{importId}": s.getImport, "POST /kickoff/imports/{importId}/start": s.command, "POST /kickoff/imports/{importId}/retry": s.command, "POST /kickoff/imports/{importId}/cancel": s.command,
 		"GET /kickoff/imports/{importId}/files": s.importCollection, "GET /kickoff/imports/{importId}/chunks": s.importCollection, "GET /kickoff/imports/{importId}/candidates": s.importCollection, "GET /kickoff/imports/{importId}/sections": s.importCollection,
@@ -107,20 +114,25 @@ func (s *Service) Register(m *http.ServeMux) {
 
 // Command 回执与数据同事务。授权在重放前完成；锁的作用域包含 actor，避免键冲突泄露。
 func (s *Service) write(r *http.Request, operation string, input any, fn func(pgx.Tx) (uuid.UUID, error)) (uuid.UUID, error) {
+	id, _, e := s.writeResponse(r, operation, input, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) { id, e := fn(tx); return id, nil, e })
+	return id, e
+}
+func (s *Service) writeResponse(r *http.Request, operation string, input any, fn func(pgx.Tx) (uuid.UUID, json.RawMessage, error)) (uuid.UUID, json.RawMessage, error) {
 	key := r.Header.Get("Idempotency-Key")
 	if key == "" || len(key) > 200 {
-		return uuid.Nil, iam.Invalid
+		return uuid.Nil, nil, iam.Invalid
 	}
 	p := iam.Current(r)
 	sum := sha256.Sum256(marsh(input))
 	hash := hex.EncodeToString(sum[:])
 	var id uuid.UUID
+	var response json.RawMessage
 	e := s.IAM.Transaction(r, "kickoff."+operation, "", func(tx pgx.Tx) error {
 		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.TenantID.String()+p.UserID.String()+operation+key); e != nil {
 			return e
 		}
 		var old string
-		e := tx.QueryRow(r.Context(), `SELECT resource_id,request_hash FROM kickoff.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation=$3 AND idempotency_key=$4`, p.TenantID, p.UserID, operation, key).Scan(&id, &old)
+		e := tx.QueryRow(r.Context(), `SELECT resource_id,request_hash,response FROM kickoff.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation=$3 AND idempotency_key=$4`, p.TenantID, p.UserID, operation, key).Scan(&id, &old, &response)
 		if e == nil {
 			if old != hash {
 				return failure("IDEMPOTENCY_CONFLICT")
@@ -130,14 +142,14 @@ func (s *Service) write(r *http.Request, operation string, input any, fn func(pg
 		if e != pgx.ErrNoRows {
 			return e
 		}
-		id, e = fn(tx)
+		id, response, e = fn(tx)
 		if e != nil {
 			return e
 		}
-		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.command_receipt(tenant_id,actor_id,operation,idempotency_key,request_hash,resource_id) VALUES($1,$2,$3,$4,$5,$6)`, p.TenantID, p.UserID, operation, key, hash, id)
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.command_receipt(tenant_id,actor_id,operation,idempotency_key,request_hash,resource_id,response) VALUES($1,$2,$3,$4,$5,$6,$7)`, p.TenantID, p.UserID, operation, key, hash, id, response)
 		return e
 	})
-	return id, e
+	return id, response, e
 }
 func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {
 	r.Body = http.MaxBytesReader(w, r.Body, 65<<20)

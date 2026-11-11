@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -47,89 +48,7 @@ func (s *Service) planningBatch(w http.ResponseWriter, r *http.Request) error {
 		return s.Projects.CheckEngineeringScope(r.Context(), tx, principal, in.ProjectId, in.DeploymentId, "cmdb.assets.create", true)
 	}
 	evaluate := func(tx pgx.Tx) (contract.CmdbPlanningValidation, []bool, error) {
-		out := contract.CmdbPlanningValidation{RuleRevision: "cmdb-planning-v1", Results: []contract.CmdbPlanningRuleResult{}}
-		ok := make([]bool, len(in.Items))
-		keys := []string{}
-		counts := map[string]int{}
-		for _, v := range in.Items {
-			if v.Asset.PlannedAssetKey != nil {
-				k := strings.TrimSpace(*v.Asset.PlannedAssetKey)
-				keys = append(keys, k)
-				counts[k]++
-			}
-		}
-		// 锁定顺序一致；不同批次重用相同项目规划键也不能重复建 CI。
-		if !strings.HasSuffix(r.URL.Path, "/validate") {
-			if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1||k,0)) FROM (SELECT DISTINCT unnest($2::text[]) k ORDER BY k) q`, principal.TenantID.String()+in.ProjectId.String(), keys); e != nil {
-				return out, nil, e
-			}
-		}
-		rows, e := tx.Query(r.Context(), `SELECT planned_asset_key FROM cmdb.pending_asset_access WHERE tenant_id=$1 AND authorization_project_id=$2 AND planned_asset_key=ANY($3::text[])`, principal.TenantID, in.ProjectId, keys)
-		if e != nil {
-			return out, nil, e
-		}
-		existing := map[string]bool{}
-		for rows.Next() {
-			var k string
-			if e = rows.Scan(&k); e != nil {
-				rows.Close()
-				return out, nil, e
-			}
-			existing[k] = true
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return out, nil, e
-		}
-		for i := range in.Items {
-			v := &in.Items[i]
-			rule, field, message := "PLAN-CREATE-001", "asset", "Planning creation rules passed"
-			e := validatePlanningAsset(&v.Asset)
-			if e != nil {
-				message = e.Error()
-			} else if v.Asset.PlannedAssetKey == nil || strings.TrimSpace(*v.Asset.PlannedAssetKey) == "" {
-				e = iam.Invalid
-				rule = "ASSET-003"
-				field = "asset.planned_asset_key"
-				message = "A stable planning key is required for batch creation"
-			} else {
-				k := strings.TrimSpace(*v.Asset.PlannedAssetKey)
-				v.Asset.PlannedAssetKey = &k
-				if counts[k] > 1 || existing[k] {
-					e = iam.Invalid
-					rule = "ASSET-001"
-					field = "asset.planned_asset_key"
-					message = "Planning key already exists in this project or is repeated in this batch"
-				}
-			}
-			if e == nil {
-				for _, p := range v.Asset.Provenance {
-					if p.AuthorityPolicyRevision != authorityRevision {
-						e = iam.Invalid
-						rule = "AUTHORITY-001"
-						field = "asset.provenance"
-						message = "Refresh the authority policy before committing"
-						break
-					}
-				}
-			}
-			entry := contract.CmdbPlanningRuleResult{ItemId: v.ItemId, RuleId: rule, EntityType: "asset", FieldPath: field, Severity: "info", Status: "pass", Message: message, EvidenceRefs: []string{}, BlocksScenario: []contract.CmdbPlanningRuleResultBlocksScenario{}}
-			for _, p := range v.Asset.Provenance {
-				entry.EvidenceRefs = append(entry.EvidenceRefs, p.EvidenceRef)
-			}
-			if e != nil {
-				entry.Status = "fail"
-				entry.Severity = "error"
-				entry.BlocksScenario = []contract.CmdbPlanningRuleResultBlocksScenario{"topology", "fabric", "provisioning"}
-				out.InvalidCount++
-			} else {
-				ok[i] = true
-				out.ValidCount++
-			}
-			out.Results = append(out.Results, entry)
-		}
-		return out, ok, nil
+		return s.evaluatePlanning(r.Context(), tx, principal, &in, !strings.HasSuffix(r.URL.Path, "/validate"), "manual")
 	}
 	if strings.HasSuffix(r.URL.Path, "/validate") {
 		tx, e := s.IAM.Pool.Begin(r.Context())
@@ -177,47 +96,9 @@ func (s *Service) planningBatch(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return commandResult{}, e
 		}
-		out := contract.CmdbPlanningBatchResult{Validation: validation, Result: contract.CmdbBulkResult{BatchId: uuid.New(), AcceptedCount: len(in.Items), Items: []contract.CmdbBulkItemResult{}}}
-		_, e = tx.Exec(r.Context(), `CREATE TEMP TABLE planning_stage(ci_id uuid,asset_type text,display_name text,device_subtype text,planned_asset_key text,provenance jsonb) ON COMMIT DROP`)
+		out, e := s.applyPlanning(r.Context(), tx, principal, in, validation, ok)
 		if e != nil {
 			return commandResult{}, e
-		}
-		data := [][]any{}
-		for i, v := range in.Items {
-			entry := contract.CmdbBulkItemResult{ItemId: v.ItemId, Status: "failed"}
-			if ok[i] {
-				id := uuid.New()
-				entry.Status = "succeeded"
-				entry.ResultRef = &id
-				out.Result.SucceededCount++
-				prov, _ := json.Marshal(v.Asset.Provenance)
-				data = append(data, []any{id, v.Asset.AssetType, v.Asset.DisplayName, v.Asset.DeviceSubtype, *v.Asset.PlannedAssetKey, prov})
-			} else {
-				out.Result.FailedCount++
-				code := validation.Results[i].RuleId
-				entry.ErrorCode = &code
-				message := validation.Results[i].Message
-				entry.Message = &message
-			}
-			out.Result.Items = append(out.Result.Items, entry)
-		}
-		if len(data) > 0 {
-			if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"planning_stage"}, []string{"ci_id", "asset_type", "display_name", "device_subtype", "planned_asset_key", "provenance"}, pgx.CopyFromRows(data)); e != nil {
-				return commandResult{}, e
-			}
-			queries := []string{
-				`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) SELECT ci_id,$1,asset_type,display_name,'planned' FROM planning_stage`,
-				`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,device_subtype,fact_state,planned_asset_key,provenance) SELECT ci_id,$1,asset_type,device_subtype,'planned',planned_asset_key,provenance FROM planning_stage`,
-				`INSERT INTO cmdb.pending_asset_access(tenant_id,ci_id,creator_id,authorization_project_id,authorization_deployment_id,planned_asset_key) SELECT $1,ci_id,$2,$3,$4,planned_asset_key FROM planning_stage`,
-				`INSERT INTO cmdb.asset_version SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id) JOIN planning_stage p USING(ci_id)`,
-				`WITH events AS(INSERT INTO cmdb.ci_change_event(event_id,tenant_id,ci_id,aggregate_revision,event_type,changed_fields,actor_id) SELECT gen_random_uuid(),$1,ci_id,1,'AssetCreated',ARRAY['display_name','asset_type','fact_state'],$2 FROM planning_stage RETURNING *) INSERT INTO integration.outbox_event(event_id,tenant_id,aggregate_ci_id,aggregate_revision,event_type) SELECT event_id,tenant_id,ci_id,aggregate_revision,event_type FROM events`,
-			}
-			args := [][]any{{principal.TenantID}, {principal.TenantID}, {principal.TenantID, principal.UserID, in.ProjectId, in.DeploymentId}, {}, {principal.TenantID, principal.UserID}}
-			for i, q := range queries {
-				if _, e = tx.Exec(r.Context(), q, args[i]...); e != nil {
-					return commandResult{}, e
-				}
-			}
 		}
 		body, e := json.Marshal(out)
 		return commandResult{ID: out.Result.BatchId, Status: 200, Body: body}, e
@@ -227,4 +108,136 @@ func (s *Service) planningBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	iam.JSON(w, result.Status, json.RawMessage(result.Body))
 	return nil
+}
+
+func (s *Service) evaluatePlanning(ctx context.Context, tx pgx.Tx, principal *iam.Principal, in *contract.CmdbPlanningBatch, lock bool, source string) (contract.CmdbPlanningValidation, []bool, error) {
+	out := contract.CmdbPlanningValidation{RuleRevision: "cmdb-planning-v1", Results: []contract.CmdbPlanningRuleResult{}}
+	ok := make([]bool, len(in.Items))
+	keys := []string{}
+	counts := map[string]int{}
+	for _, v := range in.Items {
+		if v.Asset.PlannedAssetKey != nil {
+			k := strings.TrimSpace(*v.Asset.PlannedAssetKey)
+			keys = append(keys, k)
+			counts[k]++
+		}
+	}
+	// 锁定顺序一致；不同批次重用相同项目规划键也不能重复建 CI。
+	if lock {
+		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1||k,0)) FROM (SELECT DISTINCT unnest($2::text[]) k ORDER BY k) q`, principal.TenantID.String()+in.ProjectId.String(), keys); e != nil {
+			return out, nil, e
+		}
+	}
+	rows, e := tx.Query(ctx, `SELECT planned_asset_key FROM cmdb.pending_asset_access WHERE tenant_id=$1 AND authorization_project_id=$2 AND planned_asset_key=ANY($3::text[])`, principal.TenantID, in.ProjectId, keys)
+	if e != nil {
+		return out, nil, e
+	}
+	existing := map[string]bool{}
+	for rows.Next() {
+		var k string
+		if e = rows.Scan(&k); e != nil {
+			rows.Close()
+			return out, nil, e
+		}
+		existing[k] = true
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return out, nil, e
+	}
+	for i := range in.Items {
+		v := &in.Items[i]
+		rule, field, message := "PLAN-CREATE-001", "asset", "Planning creation rules passed"
+		e := validatePlanningAssetSource(&v.Asset, source)
+		if e != nil {
+			message = e.Error()
+		} else if v.Asset.PlannedAssetKey == nil || strings.TrimSpace(*v.Asset.PlannedAssetKey) == "" {
+			e = iam.Invalid
+			rule = "ASSET-003"
+			field = "asset.planned_asset_key"
+			message = "A stable planning key is required for batch creation"
+		} else {
+			k := strings.TrimSpace(*v.Asset.PlannedAssetKey)
+			v.Asset.PlannedAssetKey = &k
+			if counts[k] > 1 || existing[k] {
+				e = iam.Invalid
+				rule = "ASSET-001"
+				field = "asset.planned_asset_key"
+				message = "Planning key already exists in this project or is repeated in this batch"
+			}
+		}
+		if e == nil {
+			for _, p := range v.Asset.Provenance {
+				if p.AuthorityPolicyRevision != authorityRevision {
+					e = iam.Invalid
+					rule = "AUTHORITY-001"
+					field = "asset.provenance"
+					message = "Refresh the authority policy before committing"
+					break
+				}
+			}
+		}
+		entry := contract.CmdbPlanningRuleResult{ItemId: v.ItemId, RuleId: rule, EntityType: "asset", FieldPath: field, Severity: "info", Status: "pass", Message: message, EvidenceRefs: []string{}, BlocksScenario: []contract.CmdbPlanningRuleResultBlocksScenario{}}
+		for _, p := range v.Asset.Provenance {
+			entry.EvidenceRefs = append(entry.EvidenceRefs, p.EvidenceRef)
+		}
+		if e != nil {
+			entry.Status = "fail"
+			entry.Severity = "error"
+			entry.BlocksScenario = []contract.CmdbPlanningRuleResultBlocksScenario{"topology", "fabric", "provisioning"}
+			out.InvalidCount++
+		} else {
+			ok[i] = true
+			out.ValidCount++
+		}
+		out.Results = append(out.Results, entry)
+	}
+	return out, ok, nil
+}
+
+func (s *Service) applyPlanning(ctx context.Context, tx pgx.Tx, principal *iam.Principal, in contract.CmdbPlanningBatch, validation contract.CmdbPlanningValidation, ok []bool) (contract.CmdbPlanningBatchResult, error) {
+	out := contract.CmdbPlanningBatchResult{Validation: validation, Result: contract.CmdbBulkResult{BatchId: uuid.New(), AcceptedCount: len(in.Items), Items: []contract.CmdbBulkItemResult{}}}
+	_, e := tx.Exec(ctx, `CREATE TEMP TABLE IF NOT EXISTS planning_stage(ci_id uuid,asset_type text,display_name text,device_subtype text,planned_asset_key text,provenance jsonb) ON COMMIT DROP; TRUNCATE planning_stage`)
+	if e != nil {
+		return contract.CmdbPlanningBatchResult{}, e
+	}
+	data := [][]any{}
+	for i, v := range in.Items {
+		entry := contract.CmdbBulkItemResult{ItemId: v.ItemId, Status: "failed"}
+		if ok[i] {
+			id := uuid.New()
+			entry.Status = "succeeded"
+			entry.ResultRef = &id
+			out.Result.SucceededCount++
+			prov, _ := json.Marshal(v.Asset.Provenance)
+			data = append(data, []any{id, v.Asset.AssetType, v.Asset.DisplayName, v.Asset.DeviceSubtype, *v.Asset.PlannedAssetKey, prov})
+		} else {
+			out.Result.FailedCount++
+			code := validation.Results[i].RuleId
+			entry.ErrorCode = &code
+			message := validation.Results[i].Message
+			entry.Message = &message
+		}
+		out.Result.Items = append(out.Result.Items, entry)
+	}
+	if len(data) > 0 {
+		if _, e = tx.CopyFrom(ctx, pgx.Identifier{"planning_stage"}, []string{"ci_id", "asset_type", "display_name", "device_subtype", "planned_asset_key", "provenance"}, pgx.CopyFromRows(data)); e != nil {
+			return contract.CmdbPlanningBatchResult{}, e
+		}
+		queries := []string{
+			`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) SELECT ci_id,$1,asset_type,display_name,'planned' FROM planning_stage`,
+			`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,device_subtype,fact_state,planned_asset_key,provenance) SELECT ci_id,$1,asset_type,device_subtype,'planned',planned_asset_key,provenance FROM planning_stage`,
+			`INSERT INTO cmdb.pending_asset_access(tenant_id,ci_id,creator_id,authorization_project_id,authorization_deployment_id,planned_asset_key) SELECT $1,ci_id,$2,$3,$4,planned_asset_key FROM planning_stage`,
+			`INSERT INTO cmdb.asset_version SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id) JOIN planning_stage p USING(ci_id)`,
+			`WITH events AS(INSERT INTO cmdb.ci_change_event(event_id,tenant_id,ci_id,aggregate_revision,event_type,changed_fields,actor_id) SELECT gen_random_uuid(),$1,ci_id,1,'AssetCreated',ARRAY['display_name','asset_type','fact_state'],$2 FROM planning_stage RETURNING *) INSERT INTO integration.outbox_event(event_id,tenant_id,aggregate_ci_id,aggregate_revision,event_type) SELECT event_id,tenant_id,ci_id,aggregate_revision,event_type FROM events`,
+		}
+		args := [][]any{{principal.TenantID}, {principal.TenantID}, {principal.TenantID, principal.UserID, in.ProjectId, in.DeploymentId}, {}, {principal.TenantID, principal.UserID}}
+		for i, q := range queries {
+			if _, e = tx.Exec(ctx, q, args[i]...); e != nil {
+				return contract.CmdbPlanningBatchResult{}, e
+			}
+		}
+	}
+	return out, nil
 }

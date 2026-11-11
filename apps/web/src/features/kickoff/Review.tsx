@@ -1,0 +1,1017 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import {
+  useMutation,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  useReactTable,
+  getCoreRowModel,
+  flexRender,
+  type ColumnDef,
+  type RowSelectionState,
+} from "@tanstack/react-table";
+import { ArrowRight, Check, Loader2, Search } from "lucide-react";
+import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Button } from "@keel/ui/components/button";
+import { Badge } from "@keel/ui/components/badge";
+import { Checkbox } from "@keel/ui/components/checkbox";
+import { Input } from "@keel/ui/components/input";
+import { Label } from "@keel/ui/components/label";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "@keel/ui/components/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@keel/ui/components/dialog";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@keel/ui/components/select";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
+
+type Candidate = components["schemas"]["KickoffCandidate"];
+type Import = components["schemas"]["KickoffImport"];
+const headers = (key: string) => ({ ...csrfHeaders(), "Idempotency-Key": key });
+function useWords() {
+  const { i18n } = useTranslation();
+  return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
+}
+const display = (c: Candidate) =>
+  String(
+    c.content.attributes.display_name ||
+      c.content.attributes.serial_number ||
+      "—",
+  );
+function value(v: unknown) {
+  return v == null
+    ? "—"
+    : typeof v === "object"
+      ? JSON.stringify(v)
+      : String(v);
+}
+export function ReviewRows({
+  items,
+  open,
+  job,
+  queryKey,
+}: {
+  items: Candidate[];
+  open: (c: Candidate) => void;
+  job: Import;
+  queryKey: unknown[];
+}) {
+  const w = useWords();
+  const cache = useQueryClient();
+  const engineering = useEngineering();
+  const can =
+    !!engineering.data?.permissions.includes("kickoff.review.approve") &&
+    ["awaiting_review", "partially_committed", "cancelled", "failed"].includes(
+      job.state,
+    );
+  const [selection, setSelection] = useState<RowSelectionState>({});
+  const [action, setAction] = useState<"accept" | "reject" | "model">();
+  const [reason, setReason] = useState("");
+  const [batchModel, setBatchModel] = useState("");
+  const [key, setKey] = useState("");
+  const stateName = (c: Candidate) =>
+    c.committed_at
+      ? w("已入库", "Committed")
+      : {
+          suggested: w("待确认", "Ready for review"),
+          needs_input: w("待处理", "Needs input"),
+          accepted: w("已确认", "Approved"),
+          rejected: w("已忽略", "Rejected"),
+          blocked: w("已阻断", "Blocked"),
+          unresolved: w("待识别", "Unresolved"),
+          superseded: w("已替代", "Superseded"),
+        }[c.review_state] || c.review_state;
+  const kindName = (c: Candidate) =>
+    ({
+      create: w("创建规划资产", "Create planned asset"),
+      bind: w("关联已有资产", "Bind existing asset"),
+      conflict: w("身份冲突", "Identity conflict"),
+      update: w("变更已有值", "Change existing value"),
+      unresolved: w("待核查", "Unresolved"),
+      relationship_add: w("新增关系", "Add relationship"),
+      no_change: w("无变化", "No change"),
+      duplicate: w("重复候选", "Duplicate"),
+      enrich: w("补齐事实", "Enrich facts"),
+      relationship_remove: w("结束关系", "End relationship"),
+    })[c.change_kind] || c.change_kind;
+  const columns: ColumnDef<Candidate>[] = [
+    {
+      id: "selection",
+      header: ({ table }) => (
+        <Checkbox
+          aria-label={w("选择当前页", "Select current page")}
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
+          }
+          disabled={!can}
+          onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          aria-label={w("选择 ", "Select ") + display(row.original)}
+          checked={row.getIsSelected()}
+          disabled={!row.getCanSelect()}
+          onCheckedChange={(v) => row.toggleSelected(!!v)}
+        />
+      ),
+    },
+    {
+      id: "record",
+      header: w("工程对象", "Engineering object"),
+      cell: ({ row }) => (
+        <button
+          className="text-left hover:text-primary focus-visible:outline-ring"
+          onClick={() => open(row.original)}
+        >
+          <span className="font-medium">{display(row.original)}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {String(
+              row.original.content.attributes.asset_type ||
+                row.original.content.entity_type,
+            )}
+          </span>
+        </button>
+      ),
+    },
+    {
+      id: "change",
+      header: w("拟执行变更", "Proposed change"),
+      cell: ({ row }) => (
+        <div>
+          <span>{kindName(row.original)}</span>
+          {row.original.rule_results[0] && (
+            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+              {row.original.rule_results[0].message}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "state",
+      header: w("审核状态", "Review"),
+      cell: ({ row }) => (
+        <Badge
+          variant="outline"
+          className={
+            row.original.review_state === "needs_input"
+              ? "border-warning/30 text-warning"
+              : "font-normal"
+          }
+        >
+          {stateName(row.original)}
+        </Badge>
+      ),
+    },
+    {
+      id: "risk",
+      header: w("风险", "Risk"),
+      cell: ({ row }) => (
+        <span
+          className={
+            row.original.risk === "high"
+              ? "text-warning"
+              : "text-muted-foreground"
+          }
+        >
+          {row.original.risk === "high"
+            ? w("需显式核查", "Explicit review")
+            : w("规划变更", "Planning change")}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: () => null,
+      cell: ({ row }) =>
+        row.original.result_ci_id ? (
+          <Button size="sm" variant="ghost" asChild>
+            <Link
+              to={
+                row.original.content.entity_type === "physical_connection"
+                  ? "/cmdb/relationships?view=connections"
+                  : `/cmdb/assets/${row.original.result_ci_id}`
+              }
+            >
+              {w("查看资产", "View asset")}
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" onClick={() => open(row.original)}>
+            <Search className="size-3.5" />
+            {w("证据与差异", "Evidence & diff")}
+          </Button>
+        ),
+    },
+  ];
+  const table = useReactTable({
+    data: items,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (r) => r.candidate_id,
+    state: { rowSelection: selection },
+    onRowSelectionChange: setSelection,
+    enableRowSelection: (r) =>
+      can &&
+      !r.original.committed_at &&
+      !["rejected", "superseded"].includes(r.original.review_state),
+  });
+  const selected = table.getSelectedRowModel().rows.map((r) => r.original);
+  const commonModels = (selected[0]?.choices || []).filter(
+    (choice) =>
+      choice.kind === "model_revision" &&
+      selected.every(
+        (c) =>
+          c.content.entity_type === "device" &&
+          c.choices?.some(
+            (x) => x.id === choice.id && x.kind === "model_revision",
+          ),
+      ),
+  );
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const body = {
+        import_id: job.import_id,
+        items: selected.map((c) => ({
+          candidate_id: c.candidate_id,
+          expected_revision: c.revision,
+        })),
+        reason,
+      };
+      if (action === "model")
+        return unwrap(
+          await api.POST("/kickoff/reviews/bulk-resolve-model", {
+            params: { header: headers(key) },
+            body: { ...body, model_revision_id: batchModel },
+          }),
+        );
+      const options = { params: { header: headers(key) }, body };
+      return action === "accept"
+        ? unwrap(await api.POST("/kickoff/reviews/bulk-confirm", options))
+        : unwrap(await api.POST("/kickoff/reviews/bulk-reject", options));
+    },
+    onSuccess: () => {
+      setAction(undefined);
+      setSelection({});
+      void cache.invalidateQueries({ queryKey });
+    },
+  });
+  return (
+    <>
+      {selected.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3">
+          <span className="mr-auto text-sm">
+            {w("已选择 ", "Selected ")}
+            {selected.length}
+            {w(" 条", " records")}
+          </span>
+          {commonModels.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setAction("model");
+                setBatchModel(commonModels[0].id);
+                setReason("");
+                setKey(crypto.randomUUID());
+              }}
+            >
+              {w("统一型号配置", "Set shared configuration")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setAction("reject");
+              setReason("");
+              setKey(crypto.randomUUID());
+            }}
+          >
+            {w("忽略本次候选", "Reject candidates")}
+          </Button>
+          <Button
+            size="sm"
+            disabled={selected.some((c) => c.review_state !== "suggested")}
+            onClick={() => {
+              setAction("accept");
+              setReason("");
+              setKey(crypto.randomUUID());
+            }}
+          >
+            <Check className="size-4" />
+            {w("预览并确认", "Preview & approve")}
+          </Button>
+        </div>
+      )}
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((g) => (
+            <TableRow key={g.id}>
+              {g.headers.map((h) => (
+                <TableHead key={h.id}>
+                  {flexRender(h.column.columnDef.header, h.getContext())}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((r) => (
+            <TableRow
+              key={r.id}
+              data-state={r.getIsSelected() ? "selected" : undefined}
+            >
+              {r.getVisibleCells().map((c) => (
+                <TableCell key={c.id}>
+                  {flexRender(c.column.columnDef.cell, c.getContext())}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Dialog
+        open={!!action}
+        onOpenChange={(v) => {
+          if (!v && !mutation.isPending) setAction(undefined);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {action === "model"
+                ? w("统一型号配置", "Set shared model configuration")
+                : action === "accept"
+                  ? w("确认工程变更", "Approve engineering changes")
+                  : w("忽略本次候选", "Reject these candidates")}
+            </DialogTitle>
+            <DialogDescription>
+              {action === "model"
+                ? w(
+                    "对所选同类设备应用一个已发布配置，再分别核查影响；不会自动批准入库。",
+                    "Apply one published configuration to the selected compatible devices, then review the impact. This does not approve commit.",
+                  )
+                : action === "accept"
+                  ? w(
+                      "确认只保存审核决定。正式入库将再次核查权限和 CMDB 版本。",
+                      "Approval records your decision. Commit rechecks permissions and CMDB versions.",
+                    )
+                  : w(
+                      "保留原始证据与审核记录，不移除工程阻断问题。",
+                      "Source evidence and review history remain; engineering blockers are not removed.",
+                    )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
+            {selected.map((c) => (
+              <div
+                key={c.candidate_id}
+                className="flex justify-between gap-3 text-sm"
+              >
+                <span>{display(c)}</span>
+                <span className="text-muted-foreground">{kindName(c)}</span>
+              </div>
+            ))}
+          </div>
+          {action === "model" && (
+            <Select
+              value={batchModel}
+              onValueChange={(v) => {
+                setBatchModel(v);
+                setKey(crypto.randomUUID());
+              }}
+            >
+              <SelectTrigger
+                aria-label={w("共享型号配置", "Shared model configuration")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {commonModels.map((m) => (
+                  <SelectItem value={m.id} key={m.id}>
+                    {m.display_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Label htmlFor="review-reason">
+            {w("审核说明", "Review reason")}
+          </Label>
+          <Input
+            id="review-reason"
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setKey(crypto.randomUUID());
+            }}
+            placeholder={w("说明核查依据", "Describe the evidence reviewed")}
+          />
+          <ErrorNotice error={mutation.error} />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={() => setAction(undefined)}
+            >
+              {w("返回", "Back")}
+            </Button>
+            <Button
+              disabled={
+                !reason.trim() ||
+                mutation.isPending ||
+                (action === "model" && !batchModel)
+              }
+              onClick={() => mutation.mutate()}
+            >
+              {mutation.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {w("确认决定", "Confirm decision")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+export function CommitPanel({
+  job,
+  queryKey,
+}: {
+  job: Import;
+  queryKey: unknown[];
+}) {
+  const w = useWords();
+  const cache = useQueryClient();
+  const engineering = useEngineering();
+  const [preview, setPreview] = useState(false);
+  const [key, setKey] = useState("");
+  const chunks = useInfiniteQuery({
+    queryKey: [...queryKey, job.import_id, "commit-chunks", job.revision],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}/chunks", {
+          params: {
+            path: { importId: job.import_id },
+            query: { limit: 200, cursor: pageParam },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const items = chunks.data?.pages.flatMap((p) => p.items) || [];
+  const ready = items.filter((c) => c.ready_for_commit).slice(0, 200);
+  const failed = items.filter((c) => c.commit_state === "failed");
+  const mutation = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/kickoff/imports/{importId}/commit", {
+          params: { path: { importId: job.import_id }, header: headers(key) },
+          body: {
+            expected_revision: job.revision,
+            review_revision: job.review_revision!,
+            base_cmdb_revision_id: job.versions.base_cmdb_revision_id,
+            chunk_ids: ready.map((c) => c.chunk_id),
+          },
+        }),
+      ),
+    onSuccess: () => {
+      setPreview(false);
+      void cache.invalidateQueries({ queryKey });
+    },
+  });
+  return (
+    <div className="space-y-3 rounded-xl border bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold">
+            {w("工程事实入库", "Commit engineering facts")}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {job.counts.committed}
+            {w(" 条已入库 · ", " committed · ")}
+            {ready.length}
+            {w(" 组可提交", " dependency groups ready")}
+            {failed.length > 0 &&
+              ` · ${failed.length} ${w("组失败，已回滚", "groups failed and rolled back")}`}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          disabled={
+            !engineering.data?.permissions.includes("kickoff.review.approve") ||
+            !ready.length ||
+            !job.review_revision ||
+            ![
+              "awaiting_review",
+              "partially_committed",
+              "cancelled",
+              "failed",
+            ].includes(job.state)
+          }
+          onClick={() => {
+            setKey(crypto.randomUUID());
+            setPreview(true);
+          }}
+        >
+          {w("预览入库", "Preview commit")}
+          <ArrowRight className="size-4" />
+        </Button>
+      </div>
+      {failed.map((c) => (
+        <div
+          key={c.chunk_id}
+          className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm"
+        >
+          {c.commit_failure?.message}
+          <span className="ml-2 text-xs text-muted-foreground">
+            {w(
+              "成功组保留，仅重试失败组。",
+              "Successful groups are retained; retry failed groups only.",
+            )}
+          </span>
+        </div>
+      ))}
+      {chunks.hasNextPage && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={chunks.isFetchingNextPage}
+          onClick={() => void chunks.fetchNextPage()}
+        >
+          {w("加载更多提交组", "Load more dependency groups")}
+        </Button>
+      )}
+      <ErrorNotice error={chunks.error} />
+      <Dialog
+        open={preview}
+        onOpenChange={(v) => {
+          if (!mutation.isPending) setPreview(v);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {w("提交已审核的工程事实", "Commit approved engineering facts")}
+            </DialogTitle>
+            <DialogDescription>
+              {w(
+                "创建规划资产并明确关联当前项目；型号结构来自已发布版本。每组内事实、证据、事件和回执一同成功或回滚。",
+                "Create planned assets and explicitly associate them with this project. Expected structures use published models. Facts, evidence, events and receipts commit atomically per group.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg bg-muted/40 p-4 text-sm">
+            {ready.length}
+            {w(
+              " 个已审核依赖组。不会发布 Release，也不会提升为 verified。",
+              " approved dependency groups. This does not publish a Release or promote facts to verified.",
+            )}
+          </div>
+          <ErrorNotice error={mutation.error} />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={() => setPreview(false)}
+            >
+              {w("返回审核", "Back to review")}
+            </Button>
+            <Button
+              disabled={mutation.isPending}
+              onClick={() => mutation.mutate()}
+            >
+              {mutation.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {w("提交入库", "Commit facts")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export function CandidateReview({
+  candidate,
+  onChange,
+  queryKey,
+}: {
+  candidate: Candidate;
+  onChange: (c: Candidate) => void;
+  queryKey: unknown[];
+}) {
+  const w = useWords();
+  const cache = useQueryClient();
+  const engineering = useEngineering();
+  const [target, setTarget] = useState(candidate.target_ci_id || "none");
+  const [model, setModel] = useState(candidate.model_revision_id || "none");
+  const [reason, setReason] = useState("");
+  const [key, setKey] = useState(crypto.randomUUID());
+  const [name, setName] = useState(
+    String(candidate.content.attributes.display_name || ""),
+  );
+  const [kind, setKind] = useState(
+    String(candidate.content.attributes.asset_type || "none"),
+  );
+  const fields: Record<string, string> =
+    candidate.content.entity_type === "rack_placement"
+      ? {
+          display_name: w("设备名称", "Device name"),
+          rack_name: w("机柜名称", "Rack name"),
+          u_start: w("起始 U 位", "U start"),
+          u_height: w("高度（U）", "Height (U)"),
+          relationship_action: w(
+            "关系操作：add / replace / remove",
+            "Action: add / replace / remove",
+          ),
+          mounting_face: w(
+            "安装面：front / rear / both",
+            "Mounting face: front / rear / both",
+          ),
+        }
+      : candidate.content.entity_type === "physical_connection"
+        ? {
+            relationship_action: w(
+              "关系操作：add / remove",
+              "Action: add / remove",
+            ),
+            endpoint_a: w("A 端：设备/端口", "Endpoint A: asset/port"),
+            endpoint_b: w("B 端：设备/端口", "Endpoint B: asset/port"),
+          }
+        : candidate.content.entity_type === "port"
+          ? {
+              display_name: w("设备名称", "Device name"),
+              port_name: w("端口名称", "Port name"),
+              port_kind: w("端口类型", "Port kind"),
+              supported_speed_bps: w(
+                "支持速率（bps，逗号分隔）",
+                "Supported speeds (bps, comma separated)",
+              ),
+            }
+          : candidate.content.entity_type === "interface"
+            ? {
+                display_name: w("设备名称", "Device name"),
+                interface_name: w("接口名称", "Interface name"),
+                interface_kind: w("接口类型", "Interface kind"),
+                network_purpose: w("网络用途", "Network purpose"),
+                mac: w("MAC 地址（可选）", "MAC address (optional)"),
+              }
+            : {
+                manufacturer: w("厂商名称", "Manufacturer"),
+                model_name: w("型号名称", "Model name"),
+              };
+  const [edited, setEdited] = useState<Record<string, string>>({});
+  const can =
+    !!engineering.data?.permissions.includes("kickoff.review.approve") &&
+    !candidate.committed_at;
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const refs = [
+        ...new Set(
+          candidate.content.field_evidence
+            .map((e) => e.project_evidence_ref)
+            .filter((id): id is string => !!id),
+        ),
+      ];
+      const corrections: components["schemas"]["KickoffFieldCorrection"][] = [];
+      if (name !== String(candidate.content.attributes.display_name || ""))
+        corrections.push({
+          field_path: "display_name",
+          value: name,
+          evidence_refs: refs,
+        });
+      if (
+        kind !== "none" &&
+        kind !== String(candidate.content.attributes.asset_type || "none")
+      )
+        corrections.push({
+          field_path: "asset_type",
+          value: kind,
+          evidence_refs: refs,
+        });
+      for (const [field, next] of Object.entries(edited)) {
+        if (next !== String(candidate.content.attributes[field] ?? ""))
+          corrections.push({
+            field_path: field,
+            value: ["u_start", "u_height"].includes(field)
+              ? Number(next)
+              : field === "supported_speed_bps"
+                ? next.split(",").map((value) => Number(value.trim()))
+                : next,
+            evidence_refs: refs,
+          });
+      }
+      return unwrap(
+        await api.POST("/kickoff/candidates/{candidateId}/resolve", {
+          params: {
+            path: { candidateId: candidate.candidate_id },
+            header: headers(key),
+          },
+          body: {
+            expected_revision: candidate.revision,
+            action: corrections.length
+              ? "correct"
+              : target !== "none"
+                ? "select_existing"
+                : "create_planned",
+            target_ci_id: target !== "none" ? target : undefined,
+            model_revision_id: model !== "none" ? model : undefined,
+            corrections: corrections.length ? corrections : undefined,
+            reason,
+          },
+        }),
+      );
+    },
+    onSuccess: (c) => {
+      onChange(c);
+      void cache.invalidateQueries({ queryKey });
+    },
+  });
+  const touch = () => setKey(crypto.randomUUID());
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-sm font-semibold">
+          {w("拟执行变更", "Proposed changes")}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {w(
+            "正式值 → 候选值 · 来源证据在下方",
+            "Current → proposed · Source evidence below",
+          )}
+        </p>
+      </div>
+      <div className="divide-y rounded-lg border">
+        {candidate.diff?.map((d, i) => (
+          <div key={i} className="px-3 py-2">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>
+                {(
+                  {
+                    display_name: w("设备名称", "Device name"),
+                    asset_type: w("设备类型", "Device category"),
+                    model_revision_id: w("型号配置", "Model configuration"),
+                    relationships: w("工程关系", "Engineering relationship"),
+                    "identity.serial_number.candidate": w(
+                      "SN 候选（未核实）",
+                      "Serial candidate (unverified)",
+                    ),
+                  } as Record<string, string>
+                )[d.field_path] || d.field_path}
+              </span>
+              <Badge variant="outline" className="text-[10px]">
+                {d.fact_state}
+              </Badge>
+            </div>
+            <div className="mt-1 flex items-start gap-3 break-all text-sm">
+              <span className="text-muted-foreground">
+                {d.field_path === "model_revision_id" && d.old_value
+                  ? w("当前已绑定配置", "Currently bound configuration")
+                  : value(d.old_value)}
+              </span>
+              <ArrowRight className="mt-1 size-3 shrink-0" />
+              <span>
+                {d.field_path === "model_revision_id"
+                  ? candidate.choices?.find((c) => c.id === d.proposed_value)
+                      ?.display_name ||
+                    w("已发布配置", "Published configuration")
+                  : value(d.proposed_value)}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+      {candidate.rule_results.map((rule) => (
+        <p key={rule.result_id} className="text-sm text-warning">
+          {rule.message}
+        </p>
+      ))}
+      {candidate.rule_results.some((r) =>
+        [
+          "MODEL_REVISION_REQUIRED",
+          "EXPECTED_MODEL_TEMPLATE_REQUIRED",
+        ].includes(r.rule_id),
+      ) && (
+        <Button variant="outline" asChild>
+          <Link to="/cmdb/models" target="_blank" rel="noreferrer">
+            {w(
+              "在型号目录补充并审核配置",
+              "Create and review a catalog configuration",
+            )}
+            <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      )}
+      {candidate.result_ci_id ? (
+        <Button variant="outline" asChild>
+          <Link
+            to={
+              candidate.content.entity_type === "physical_connection"
+                ? "/cmdb/relationships?view=connections"
+                : `/cmdb/assets/${candidate.result_ci_id}`
+            }
+          >
+            {w("查看正式资产", "View CMDB asset")}
+            <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      ) : (
+        can && (
+          <div className="space-y-3 rounded-lg bg-muted/30 p-4">
+            <h4 className="text-sm font-medium">
+              {w("补充与消歧", "Resolve this candidate")}
+            </h4>
+            {candidate.content.entity_type === "device" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="candidate-name">
+                    {w("设备名称", "Device name")}
+                  </Label>
+                  <Input
+                    id="candidate-name"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      touch();
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{w("设备类型", "Device category")}</Label>
+                  <Select
+                    value={kind}
+                    onValueChange={(v) => {
+                      setKind(v);
+                      touch();
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label={w("设备类型", "Device category")}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        {w("选择类型", "Select category")}
+                      </SelectItem>
+                      {[
+                        "server",
+                        "switch",
+                        "rack",
+                        "pdu",
+                        "ups",
+                        "storage",
+                      ].map((k) => (
+                        <SelectItem value={k} key={k}>
+                          {
+                            {
+                              server: w("服务器", "Server"),
+                              switch: w("交换机", "Switch"),
+                              rack: w("机柜", "Rack"),
+                              pdu: "PDU",
+                              ups: "UPS",
+                              storage: w("存储", "Storage"),
+                            }[k]
+                          }
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {Object.entries(fields).map(([field, label]) => (
+                <div key={field} className="space-y-1.5">
+                  <Label htmlFor={`candidate-${field}`}>{label}</Label>
+                  <Input
+                    id={`candidate-${field}`}
+                    value={
+                      edited[field] ??
+                      String(candidate.content.attributes[field] ?? "")
+                    }
+                    onChange={(e) => {
+                      setEdited({ ...edited, [field]: e.target.value });
+                      touch();
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            {!!candidate.choices?.some((c) => c.kind === "asset") && (
+              <div className="space-y-1.5">
+                <Label>{w("复用已有资产", "Reuse existing asset")}</Label>
+                <Select
+                  value={target}
+                  onValueChange={(v) => {
+                    setTarget(v);
+                    touch();
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      {w("尚未确认关联", "No confirmed association")}
+                    </SelectItem>
+                    {candidate.choices
+                      .filter((c) => c.kind === "asset")
+                      .map((c) => (
+                        <SelectItem value={c.id} key={c.id}>
+                          {c.display_name} · {c.description}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {!!candidate.choices?.some((c) => c.kind === "model_revision") && (
+              <div className="space-y-1.5">
+                <Label>{w("型号配置", "Model configuration")}</Label>
+                <Select
+                  value={model}
+                  onValueChange={(v) => {
+                    setModel(v);
+                    touch();
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      {w("选择已发布配置", "Choose published configuration")}
+                    </SelectItem>
+                    {candidate.choices
+                      .filter((c) => c.kind === "model_revision")
+                      .map((c) => (
+                        <SelectItem value={c.id} key={c.id}>
+                          {c.display_name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="resolution-reason">
+                {w("核查说明", "Resolution reason")}
+              </Label>
+              <Input
+                id="resolution-reason"
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  touch();
+                }}
+              />
+            </div>
+            <ErrorNotice error={mutation.error} />
+            <Button
+              className="w-full"
+              disabled={!reason.trim() || mutation.isPending}
+              onClick={() => mutation.mutate()}
+            >
+              {mutation.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {w("保存并重新核查", "Save & recheck")}
+            </Button>
+          </div>
+        )
+      )}
+    </div>
+  );
+}

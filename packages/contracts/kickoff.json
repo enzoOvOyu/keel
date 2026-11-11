@@ -978,7 +978,7 @@
           }
         ],
         "x-permission": "kickoff.review.approve",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "importId",
@@ -1268,6 +1268,85 @@
         }
       }
     },
+    "/kickoff/reviews/bulk-resolve-model": {
+      "post": {
+        "operationId": "kickoffBulkResolveModel",
+        "summary": "Resolve one published model configuration for a reviewed candidate group",
+        "description": "只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.review.approve",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffModelResolutionBatch"
+              }
+            }
+          }
+        }
+      }
+    },
     "/kickoff/reviews/bulk-confirm": {
       "post": {
         "operationId": "kickoffBulkConfirm",
@@ -1280,7 +1359,7 @@
           }
         ],
         "x-permission": "kickoff.review.approve",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -1359,7 +1438,7 @@
           }
         ],
         "x-permission": "kickoff.review.approve",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -1438,7 +1517,7 @@
           }
         ],
         "x-permission": "kickoff.review.approve",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "name": "candidateId",
@@ -4553,6 +4632,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "review_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Monotonic review baseline; commit must use this exact revision."
+          },
           "import_id": {
             "type": "string",
             "format": "uuid"
@@ -4671,6 +4756,24 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "ready_for_commit": {
+            "type": "boolean",
+            "description": "Every active candidate in this dependency chunk has a final decision."
+          },
+          "commit_state": {
+            "type": "string",
+            "enum": ["pending", "queued", "succeeded", "failed"]
+          },
+          "commit_failure": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KickoffFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chunk_id": {
             "type": "string",
             "format": "uuid"
@@ -4936,6 +5039,38 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffResolutionChoice"
+            }
+          },
+          "chunk_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_revision": {
+            "type": ["integer", "null"],
+            "format": "int64"
+          },
+          "model_revision_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "result_ci_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "committed_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "diff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFieldDiff"
+            }
+          },
           "candidate_id": {
             "type": "string",
             "format": "uuid"
@@ -7004,6 +7139,83 @@
             ]
           }
         }
+      },
+      "KickoffFieldDiff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_path": {
+            "type": "string"
+          },
+          "old_value": {},
+          "proposed_value": {},
+          "fact_state": {
+            "type": "string",
+            "enum": ["planned", "expected", "observed", "verified"]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "field_path",
+          "old_value",
+          "proposed_value",
+          "fact_state",
+          "evidence_refs"
+        ]
+      },
+      "KickoffResolutionChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["asset", "model_revision"]
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "kind", "display_name", "description"]
+      },
+      "KickoffModelResolutionBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffReviewItem"
+            }
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["import_id", "items", "model_revision_id", "reason"]
       },
       "Error": {
         "type": "object",

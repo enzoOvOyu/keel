@@ -153,7 +153,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		}
 		for _, candidate := range v["candidates"].([]any) {
 			c := candidate.(map[string]any)
-			if _, e = tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type,risk,rule_results) VALUES($1,$2,$3,$4,'needs_input',$5,'semantic_review','medium','[{"code":"RESOLUTION_REVIEW_REQUIRED","status":"unresolved"}]')`, c["candidate_id"], id, source, chunk, marsh(c)); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type,risk,rule_results) VALUES($1,$2,$3,$4,'needs_input',$5,'semantic_review','high','[]')`, c["candidate_id"], id, source, chunk, marsh(c)); e != nil {
 				return e
 			}
 		}

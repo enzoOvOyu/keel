@@ -368,6 +368,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/reviews/bulk-resolve-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve one published model configuration for a reviewed candidate group
+         * @description 只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.
+         */
+        post: operations["kickoffBulkResolveModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/reviews/bulk-reject": {
         parameters: {
             query?: never;
@@ -4648,6 +4668,11 @@ export interface components {
             failure: components["schemas"]["KickoffFailure"] | null;
         };
         KickoffImport: {
+            /**
+             * Format: int64
+             * @description Monotonic review baseline; commit must use this exact revision.
+             */
+            review_revision?: number;
             /** Format: uuid */
             import_id: string;
             scope: components["schemas"]["KickoffScope"];
@@ -4694,6 +4719,11 @@ export interface components {
             has_more: boolean;
         };
         KickoffChunk: {
+            /** @description Every active candidate in this dependency chunk has a final decision. */
+            ready_for_commit?: boolean;
+            /** @enum {string} */
+            commit_state?: "pending" | "queued" | "succeeded" | "failed";
+            commit_failure?: components["schemas"]["KickoffFailure"] | null;
             /** Format: uuid */
             chunk_id: string;
             /** Format: uuid */
@@ -4720,6 +4750,22 @@ export interface components {
         };
         /** @enum {string} */
         KickoffReviewState: "unresolved" | "suggested" | "accepted" | "rejected" | "needs_input" | "blocked" | "superseded";
+        KickoffResolutionChoice: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "asset" | "model_revision";
+            display_name: string;
+            description: string;
+        };
+        KickoffFieldDiff: {
+            field_path: string;
+            old_value: unknown;
+            proposed_value: unknown;
+            /** @enum {string} */
+            fact_state: "planned" | "expected" | "observed" | "verified";
+            evidence_refs: string[];
+        };
         items: {
             identifier_type: string;
             value: string;
@@ -4772,6 +4818,18 @@ export interface components {
             conflict_refs: string[];
         };
         KickoffCandidate: {
+            choices?: components["schemas"]["KickoffResolutionChoice"][];
+            /** Format: uuid */
+            chunk_id?: string;
+            /** Format: int64 */
+            target_revision?: number | null;
+            /** Format: uuid */
+            model_revision_id?: string | null;
+            /** Format: uuid */
+            result_ci_id?: string | null;
+            /** Format: date-time */
+            committed_at?: string | null;
+            diff?: components["schemas"]["KickoffFieldDiff"][];
             /** Format: uuid */
             candidate_id: string;
             /** Format: uuid */
@@ -4880,6 +4938,14 @@ export interface components {
             /** @enum {string} */
             status: "succeeded" | "partial" | "failed";
             items: components["schemas"]["KickoffItemResult"][];
+        };
+        KickoffModelResolutionBatch: {
+            /** Format: uuid */
+            import_id: string;
+            items: components["schemas"]["KickoffReviewItem"][];
+            /** Format: uuid */
+            model_revision_id: string;
+            reason: string;
         };
         KickoffFieldCorrection: {
             field_path: string;
@@ -9775,6 +9841,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["KickoffReviewBatch"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffBatchResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffBulkResolveModel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffModelResolutionBatch"];
             };
         };
         responses: {

@@ -584,3 +584,17 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：隔离空库迁移到 31；现有导入关键路径含禁用 Skill，知识来源/实际扫描/检索/替代版本/错误 revision/撤回及未知回归集失败通过；Runner 非法 JSON/字段/关系/跨项目或伪造证据/凭据脱敏/超时/一次修复测试通过；Gateway 本地 HTTP 协议、实际数据库授权/政策/旧能力版本/预算/使用量及 synthetic capability fallback 通过。前端 TS/build、目标 lint（保留原有 React Hook Form/TanStack 警告）、全 Go 编译、生成漂移检查通过。协议测试用本地模拟 Provider，绝不代表真实模型质量通过。
 - 保留用户全部原有未提交设计改动。剩余门禁：真实 Provider/模型/Task Routing 配置及对应管理入口、实际 capability acceptance、官方资料上传人工审核及代表性文档质量评估。当前 Provider 页面仍是原有连接配置，不宣称模型/路由管理已开放。下一项可继续步骤 4 确定性聚合核查→CMDB；外部 AI 和 Fabric 分配边界保持关闭。
 - 收尾修复：Markdown 批量分块时复制每块的章节定位值，避免复用可变指针导致所有块显示最后一章。新增两章节真实扫描/提取/游标分页断言通过；不改变契约或数据库。后端最终部署包含此修复。
+
+### 2026-11-11 — Kickoff 第 4 步：审核、依赖提交与 CMDB 正式事实
+
+- 交付范围是 `docs/KICKOFF-DEVELOPMENT-IMPLEMENTATION-PLAN.md` 步骤 4，不是整个平台 Phase 4。外部 AI 仍关闭；不进入场景 readiness/Release、Fabric 分配和 Provision 执行。
+- 导入页复用共享组件实现问题分组、证据/旧新值抽屉、明确身份选择、带证据字段修正、共同型号批量选择、确认/驳回、依赖组入库预览、失败组重试和 CMDB 结果链接。批量选择型号是一次候选修正，不等同批准或发布型号。新增型号仍进入既有 CMDB Catalog Candidate → Validation → Review → Publication，不另造型号产品。
+- 领域接口复用 CMDB 原有身份、项目关联、型号绑定、预期结构、规划端口/接口、P2P 和落位规则；抽出原事务内实现，HTTP 行为和授权保留。Kickoff 由服务端注入可信来源及 source revision/decision/evidence，不能通过 HTTP 自报 manual 或跳过权限。SN 仅提出 manufacturer/category 范围内 candidate 身份，不升级 verified，不允许覆盖/合并不同身份。
+- 首次正式提交在同一受理事务捕获不可变 CMDB baseline，后续提交/重试固定该 ID；每个对象仍复核已审核 revision。模型绑定生成 expected component/slot/port；BOM 不产生 observed physical component，实际组件登记保留 CMDB Observation/Reconciliation 权威路径。未经审核的模板、未知型号、歧义、同一导入重复规划身份明确阻断，不以默认值补齐。
+- 规划落位支持新增、移动、关闭；连接支持新增、精确旧端点对关闭，改线需明确审核旧关系移除和新关系新增。相同端口规格可复用；不同规格不能静默覆盖。observed 关系不能被 Kickoff 计划移除。IP/配置/供电等后续场景资料保留证据，不假装已形成正式事实。
+- 新迁移 `00032_kickoff_review.sql`：候选解析/差异/选择/结果、review_revision、不可改写 review_decision/ChangeSet、chunk commit 状态、回执响应；worker 终止正确回写可恢复状态。资产/项目关联/型号/关系、来源、审核消费、ChangeSet、Outbox/checkpoint 共用事务；成功组保留，失败组回滚，重新映射不得覆盖已提交记录，defer 不被后台自动批准。
+- 新增 OpenAPI `POST /kickoff/reviews/bulk-resolve-model`，实现原定 bulk-confirm/reject、resolve、commit、failed_chunk_ids 重试；新增候选 diff/choices、review_revision、chunk commit read models。Go/TS/sqlc 生成、编译与漂移检查通过。CMDB API 路由/消费者 DTO 未变。
+- 验证：空库从 0 到 32；真实 PostgreSQL 域测试覆盖回滚、来源/关联、SN candidate 与冲突、过期 revision、端口/P2P/落位重叠、移动/关闭；审核集成测试在 ChangeSet 处注入故障验证事实/事件/审核消费原子回滚，然后重试/幂等回放；混合来源分为资产 → 两端口 → P2P 三个依赖组闭环；baseline 可读取、审核记录与 ChangeSet 不可改写。Playwright 1440/390 真实 API 完成证据查看→批量确认→入库→CMDB，非截图代替验收。
+- 本步骤不声称完成全规模容量基准：10k/100k 级性能、完整多场景 Release 消费和真实外部 AI 评估仍按原计划步骤 8/对应场景门禁验收。保留已有 TanStack React Compiler 提示和前端大 chunk 构建提示，不借此重构全站。
+- 部署：现有 `keel-v2-dev-backend` 启动迁移至 32；前端继续 5174。用户原有未提交设计文件保持原样。本次只提交 P4 相关代码、契约、迁移、定向测试和交接记录，不 push。
+- 下一步：步骤 5，Topology 准备 + 公共 readiness/不可变 Release/固定 Revision 消费及 receipt；不提前实现 Fabric 分配策略。

@@ -1,0 +1,243 @@
+package kickoff
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"keel/services/api/internal/cmdb"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ingestion"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/project"
+)
+
+func TestReviewCommitTransaction(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("isolated PostgreSQL required")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	pool, e := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	tenant, user, projectID, importID, source, chunk, candidate := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	token := iam.Random()
+	exec(`INSERT INTO iam.tenant(tenant_id,name,code) VALUES($1,'P4 review',$2)`, tenant, tenant.String())
+	exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1,$2,'Engineering reviewer','')`, user, user.String())
+	exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$2)`, tenant, user)
+	exec(`INSERT INTO project.project(project_id,tenant_id,code,name,owner_user_id) VALUES($1,$2,'p4','P4 Engineering Lab',$3)`, projectID, tenant, user)
+	exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by) VALUES($1,$2,$3,$3)`, uuid.New(), projectID, user)
+	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), user, tenant, projectID)
+	exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,project_id,expires_at) VALUES($1,$2,$3,'test',$4,$5,now()+interval '1 hour')`, uuid.New(), user, iam.Digest(token), tenant, projectID)
+	identity := &iam.Service{Pool: pool}
+	projects := &project.Service{IAM: identity}
+	cmdbService := &cmdb.Service{IAM: identity, Projects: projects}
+	svc := &Service{IAM: identity, Projects: projects, CMDB: cmdbService}
+	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{"import": svc.HandleImport}}
+	svc.Worker = worker
+	identity.RegisterExtra = func(m *http.ServeMux) { projects.Register(m); svc.Register(m); cmdbService.Register(m) }
+	mux := http.NewServeMux()
+	identity.Register(mux)
+	go worker.Run(ctx)
+	call := func(method, path string, body any, key string, status int) map[string]any {
+		t.Helper()
+		raw, _ := json.Marshal(body)
+		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(raw))
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: token})
+		r.Header.Set("X-CSRF-Token", "test")
+		r.Header.Set("Idempotency-Key", key)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s %s = %d want %d: %s", method, path, w.Code, status, w.Body.String())
+		}
+		var out map[string]any
+		if e := json.Unmarshal(w.Body.Bytes(), &out); e != nil {
+			t.Fatal(e)
+		}
+		return out
+	}
+	versions := map[string]any{"project_revision": 1, "mapping_revision_ids": []any{}, "schema_version": "1.0.0", "rule_pack_revision": "kickoff-normalize-v1", "knowledge_pack_revision_id": nil, "base_cmdb_revision_id": nil}
+	exec(`INSERT INTO kickoff.source_document(source_document_id,tenant_id,project_id,created_by,filename,mime_type,size_bytes,checksum,object_key,scan_state) VALUES($1::uuid,$2,$3,$4,'bom.csv','text/csv',50,'test-source-hash',$1::text,'scan_passed')`, source, tenant, projectID, user)
+	exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions) VALUES($1,$2,$3,$4,'GPU cluster BOM','initial','awaiting_review',$5)`, importID, tenant, projectID, user, marsh(versions))
+	exec(`INSERT INTO kickoff.import_file(import_id,source_document_id,tenant_id,project_id,state) VALUES($1,$2,$3,$4,'succeeded')`, importID, source, tenant, projectID)
+	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,1)`, chunk, importID, source)
+	normalized := normalize(ingestion.Row{Headers: []string{"name", "asset_type"}, Cells: []ingestion.Cell{{Raw: "gpu-node-01", Locator: map[string]any{"kind": "csv", "row": 2}}, {Raw: "server", Locator: map[string]any{"kind": "csv", "row": 2}}}}, candidate, nil, "asset_inventory")
+	for _, ev := range normalized.Evidence {
+		exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision) VALUES($1,$2,$3,$4,$5,$6,'kickoff-normalize-v1')`, ev.ID, importID, source, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized))
+	}
+	exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) VALUES($1,$2,$3,$4,'suggested',$5,'normalized')`, candidate, importID, source, chunk, marsh(normalized.Content))
+	// Resolve through the same authenticated API used by the evidence drawer.
+	base := "/kickoff/imports/" + importID.String()
+	cpath := "/kickoff/candidates/" + candidate.String()
+	resolved := call("POST", cpath+"/resolve", map[string]any{"expected_revision": 1, "action": "create_planned", "reason": "Reviewed BOM source"}, "resolve", 200)
+	if resolved["review_state"] != "suggested" || resolved["change_kind"] != "create" {
+		t.Fatal(resolved)
+	}
+	if fixture := os.Getenv("KICKOFF_P4_UI_FIXTURE"); fixture != "" {
+		listener, e := net.Listen("tcp", "127.0.0.1:18082")
+		if e != nil {
+			t.Fatal(e)
+		}
+		server := &http.Server{Handler: mux}
+		go server.Serve(listener)
+		defer server.Close()
+		raw, _ := json.Marshal(map[string]any{"token": token, "csrf": "test", "project": projectID, "import_id": importID, "candidate_id": candidate})
+		if e = os.WriteFile(fixture, raw, 0600); e != nil {
+			t.Fatal(e)
+		}
+		t.Log("P4 browser fixture ready")
+		for n := 0; n < 1800; n++ {
+			if _, e = os.Stat(fixture + ".done"); e == nil {
+				return
+			}
+			time.Sleep(time.Second)
+		}
+		t.Fatal("browser fixture timeout")
+	}
+	batch := map[string]any{"import_id": importID, "items": []any{map[string]any{"candidate_id": candidate, "expected_revision": resolved["revision"]}}, "reason": "Approve planning creation and project association"}
+	approved := call("POST", "/kickoff/reviews/bulk-confirm", batch, "approve", 200)
+	again := call("POST", "/kickoff/reviews/bulk-confirm", batch, "approve", 200)
+	if fmt.Sprint(approved) != fmt.Sprint(again) {
+		t.Fatal("approval replay changed")
+	}
+	call("POST", "/kickoff/reviews/bulk-confirm", batch, "stale-approve", 409)
+	job := call("GET", base, nil, "", 200)
+	request := func(j map[string]any) map[string]any {
+		return map[string]any{"expected_revision": j["revision"], "review_revision": j["review_revision"], "base_cmdb_revision_id": j["versions"].(map[string]any)["base_cmdb_revision_id"], "chunk_ids": []uuid.UUID{chunk}}
+	}
+	wait := func(state string) map[string]any {
+		t.Helper()
+		for n := 0; n < 100; n++ {
+			j := call("GET", base, nil, "", 200)
+			if j["state"] == state {
+				return j
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Fatalf("did not reach %s", state)
+		return nil
+	}
+	// Inject failure at the end of the dependency transaction, after CMDB writes.
+	exec(`ALTER TABLE kickoff.change_set ADD CONSTRAINT p4_injected_failure CHECK(false) NOT VALID`)
+	call("POST", base+"/commit", request(job), "commit-fault", 202)
+	job = wait("partially_committed")
+	var count int
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci WHERE tenant_id=$1`, tenant).Scan(&count); e != nil || count != 0 {
+		t.Fatal("partial CMDB fact leaked", count, e)
+	}
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM kickoff.candidate WHERE import_id=$1 AND committed_at IS NOT NULL`, importID).Scan(&count); e != nil || count != 0 {
+		t.Fatal("review consumed on failure", count, e)
+	}
+	exec(`ALTER TABLE kickoff.change_set DROP CONSTRAINT p4_injected_failure`)
+	retry := request(job)
+	call("POST", base+"/commit", retry, "commit-retry", 202)
+	job = wait("completed")
+	baseline := job["versions"].(map[string]any)["base_cmdb_revision_id"]
+	if baseline == nil {
+		t.Fatal("missing exact CMDB baseline")
+	}
+	call("GET", "/cmdb/revisions/"+baseline.(string), nil, "", 200)
+	if _, err := pool.Exec(ctx, `UPDATE kickoff.review_decision SET reason='rewritten' WHERE import_id=$1`, importID); err == nil {
+		t.Fatal("review history mutable")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE kickoff.change_set SET results='[]' WHERE import_id=$1`, importID); err == nil {
+		t.Fatal("change set mutable")
+	}
+
+	call("POST", base+"/commit", retry, "commit-retry", 202)
+	if job["counts"].(map[string]any)["committed"] != float64(1) {
+		t.Fatal(job)
+	}
+	final := call("GET", cpath, nil, "", 200)
+	asset := call("GET", "/cmdb/assets/"+final["result_ci_id"].(string), nil, "", 200)
+	data := asset["data"].(map[string]any)
+	if data["fact_state"] != "planned" || len(data["project_assignments"].([]any)) != 1 {
+		t.Fatal("wrong fact layer/assignment", data)
+	}
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE tenant_id=$1`, tenant).Scan(&count); e != nil || count != 2 {
+		t.Fatal("events duplicated or missing", count, e)
+	}
+	call("POST", cpath+"/resolve", map[string]any{"expected_revision": final["revision"], "action": "create_planned", "reason": "Must not rewrite committed evidence"}, "post-commit", 409)
+	// One mixed source becomes dependency groups: asset -> two ports -> P2P.
+	// The same root is updated twice in one port transaction without a false stale conflict.
+	importID, source, chunk = uuid.New(), uuid.New(), uuid.New()
+	base = "/kickoff/imports/" + importID.String()
+	exec(`INSERT INTO kickoff.source_document(source_document_id,tenant_id,project_id,created_by,filename,mime_type,size_bytes,checksum,object_key,scan_state) VALUES($1::uuid,$2,$3,$4,'engineering.csv','text/csv',100,'mixed-fixture',$1::text,'scan_passed')`, source, tenant, projectID, user)
+	exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions) VALUES($1,$2,$3,$4,'Mixed engineering','initial','awaiting_review',$5)`, importID, tenant, projectID, user, marsh(versions))
+	exec(`INSERT INTO kickoff.import_file(import_id,source_document_id,tenant_id,project_id,state) VALUES($1,$2,$3,$4,'succeeded')`, importID, source, tenant, projectID)
+	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,4)`, chunk, importID, source)
+	addRow := func(headers, values []string) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		cells := []ingestion.Cell{}
+		for _, value := range values {
+			cells = append(cells, ingestion.Cell{Raw: value, Locator: map[string]any{"kind": "csv", "row": 2}})
+		}
+		n := normalize(ingestion.Row{Headers: headers, Cells: cells}, id, nil, "")
+		for _, ev := range n.Evidence {
+			exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision) VALUES($1,$2,$3,$4,$5,$6,'kickoff-normalize-v1')`, ev.ID, importID, source, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized))
+		}
+		exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) VALUES($1,$2,$3,$4,'suggested',$5,'normalized')`, id, importID, source, chunk, marsh(n.Content))
+		return id
+	}
+	device := addRow([]string{"name", "asset_type"}, []string{"mixed-node", "server"})
+	port1 := addRow([]string{"name", "port_name", "port_kind", "supported_speed_bps"}, []string{"mixed-node", "eth1", "ethernet", "[100000000000]"})
+	port2 := addRow([]string{"name", "port_name", "port_kind", "supported_speed_bps"}, []string{"mixed-node", "eth2", "ethernet", "[100000000000]"})
+	linkID := addRow([]string{"endpoint_a", "endpoint_b"}, []string{"mixed-node/eth1", "mixed-node/eth2"})
+	j := jobs.Job{ID: uuid.New(), Token: uuid.New(), TenantID: tenant, ProjectID: projectID}
+	exec(`INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,status,lease_token,lease_until) VALUES($1::uuid,$2,$3,'import',$1::text,'{}','running',$4,now()+interval '10 minutes')`, j.ID, tenant, projectID, j.Token)
+	if e = svc.prepareCommitGroups(ctx, j, importID); e != nil {
+		t.Fatal(e)
+	}
+	if e = svc.resolveImport(ctx, j, importID); e != nil {
+		t.Fatal(e)
+	}
+	exec(`UPDATE kickoff.job SET status='succeeded' WHERE job_id=$1`, j.ID)
+	for step, ids := range [][]uuid.UUID{{device}, {port1, port2}, {linkID}} {
+		items := []any{}
+		groups := map[uuid.UUID]bool{}
+		for _, id := range ids {
+			v := call("GET", "/kickoff/candidates/"+id.String(), nil, "", 200)
+			if v["review_state"] != "suggested" {
+				t.Fatalf("dependency step %d unresolved: %v", step, v)
+			}
+			items = append(items, map[string]any{"candidate_id": id, "expected_revision": v["revision"]})
+			groups[uuid.MustParse(v["chunk_id"].(string))] = true
+		}
+		call("POST", "/kickoff/reviews/bulk-confirm", map[string]any{"import_id": importID, "items": items, "reason": "Reviewed typed dependency and source evidence"}, fmt.Sprintf("mixed-review-%d", step), 200)
+		current := call("GET", base, nil, "", 200)
+		chunks := []uuid.UUID{}
+		for id := range groups {
+			chunks = append(chunks, id)
+		}
+		call("POST", base+"/commit", map[string]any{"expected_revision": current["revision"], "review_revision": current["review_revision"], "base_cmdb_revision_id": current["versions"].(map[string]any)["base_cmdb_revision_id"], "chunk_ids": chunks}, fmt.Sprintf("mixed-commit-%d", step), 202)
+		state := "partially_committed"
+		if step == 2 {
+			state = "completed"
+		}
+		wait(state)
+	}
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM kickoff.change_set WHERE import_id=$1`, importID).Scan(&count); e != nil || count != 3 {
+		t.Fatal("dependency change sets", count, e)
+	}
+
+}
