@@ -82,12 +82,14 @@ type Identity = z.infer<typeof identitySchema>;
 export function CatalogIdentityForm({
   modelId,
   modelType,
+  initialName,
   catalogScope,
   onClose,
   onCreated,
 }: {
   modelId?: string;
   modelType?: ModelType;
+  initialName?: string;
   catalogScope: "global" | "tenant";
   onClose: () => void;
   onCreated: (id: string) => void;
@@ -100,7 +102,7 @@ export function CatalogIdentityForm({
     resolver: zodResolver(identitySchema),
     defaultValues: {
       model_type: modelType,
-      name: "",
+      name: initialName || "",
       family: "",
       manufacturer: "",
       entity_scope: "server_system",

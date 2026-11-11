@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ModelGroupBinding } from "./ModelGroupBinding";
 import {
   ArrowRight,
   Check,
@@ -35,6 +37,7 @@ export function ImportOutcome({
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
   const counts = job.review_summary;
   const recognized = (job.engineering_summary?.recognized_by_type ||
     {}) as Record<string, number>;
@@ -127,6 +130,13 @@ export function ImportOutcome({
   };
   return (
     <div className="space-y-6">
+      {binding && (
+        <ModelGroupBinding
+          key={binding.group_id}
+          group={binding}
+          close={() => setBinding(undefined)}
+        />
+      )}
       <div className="rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
@@ -315,7 +325,7 @@ export function ImportOutcome({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => inspect("dependency", g.group_id)}
+                        onClick={() => setBinding(g)}
                       >
                         {w("查看并关联", "Inspect & associate")}
                         <ArrowRight />

@@ -75,7 +75,9 @@ export function ModelCatalog({
   const navigate = useNavigate();
   const can = useCan();
   const engineering = useEngineering();
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(
+    () => new URLSearchParams(window.location.search).get("create") === "1",
+  );
   const [params, setParams] = useSearchParams();
   const catalog = params.get("catalog") === "tenant" ? "tenant" : "global";
   const mayCreate =
@@ -296,9 +298,19 @@ export function ModelCatalog({
         </Select>
       </div>
       <Collection query={query} columns={columns} filter={list} />
-      {creating && (
+      {creating && mayCreate && (
         <CatalogIdentityForm
           catalogScope={catalog}
+          initialName={params.get("source_model") || undefined}
+          modelType={
+            ["server", "switch", "rack", "storage", "pdu", "ups"].includes(
+              params.get("source_type") || "",
+            )
+              ? (params.get(
+                  "source_type",
+                ) as components["schemas"]["CmdbModelType"])
+              : undefined
+          }
           onClose={() => setCreating(false)}
           onCreated={(id) => navigate(`/cmdb/models/${id}?configure=1`)}
         />

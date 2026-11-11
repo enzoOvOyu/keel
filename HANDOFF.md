@@ -753,3 +753,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：隔离 PostgreSQL 的 TestReviewCommitTransaction（实际 CMDB 服务）增加刷新/同键重放/陈旧版本/已批准不变验证，并继续完成提交故障回滚→重试→固定基线→实际资产。真实浏览器连接同一隔离 Go API，点击刷新、进入结果、选择设备、打开批量型号目录，确认只显示服务器型号（DGX B200/B300/H200），无页面异常；随后继续提交测试通过，隔离库已删除。无外部 AI 调用，项目123原候选与归档状态未改动。
 - Go Kickoff/client/httpapi、TypeScript、前端构建；仅已有 TanStack 编译器 warning。部署继续使用 keel-v2-dev-backend/5174。相关约束补回既有 Kickoff API/UX 文档。
 - 下一步仍是按真实来源完成型号审核发布/复用、资产与正式端点建立及 P5 差额补录；本次提供可用的继续入口，没有宣称967设备/7154连接已经正式入库，未变更冻结 CMDB 模型或用户原 P5 草稿。
+
+### 2026-11-11 — 按用户收窄范围完成型号组关联
+
+- 用户明确收窄：只处理识别型号与现有目录关联、目录缺失时核验入库，随后直接进入 P5 补录；此前列出的端口/机柜候选派生等不再作为新增前置任务。
+- ModelGroupBinding 读取同来源型号整组候选，预览实际数量与样例，一次选择已发布配置，复用原 bulk-resolve-model 按200条应用，保留分批成功进度与同键重试。324台组无需逐页选择。权限和型号类型仍由现有服务检查。
+- ModelConfigurationPicker 按来源型号搜索；缺失时携带名称/类型打开现有 Tenant Catalog 创建页面。Catalog/CatalogForms 仅增加预填，复用原配置、核验和发布流程，不猜规格、不自动发布。CMDB LookupImports 增加已知制造商前缀的等价匹配（SN5610 / NVIDIA SN5610），仍仅返回授权范围已发布配置，多结果保持原选择流程。
+- 验证：TypeScript、目标lint（既有表单编译器warning）、CMDB Go测试。真实项目123页面整组加载324设备，缺失型号跳转后正确预填mm-GPU及服务器类型，无浏览器异常；未向正式项目提交型号或设备，未调用AI。临时会话清理；5174热更新/当前容器后端加载。
+- 无API/数据库schema变化。下一项直接实施P5 Topology差额补录，按已有消费者数据依据计算缺项，不再增加新的“前置工程”。用户原未提交设计和P5草稿保持独立。

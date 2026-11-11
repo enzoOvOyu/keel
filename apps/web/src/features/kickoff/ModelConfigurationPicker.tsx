@@ -20,10 +20,12 @@ import { useEngineering } from "../project/context";
 // snapshot. The backend still validates exact revision state and device type.
 export function ModelConfigurationPicker({
   modelType,
+  initialSearch = "",
   value,
   onChange,
 }: {
   modelType: string;
+  initialSearch?: string;
   value: string;
   onChange: (revision: string) => void;
 }) {
@@ -31,8 +33,8 @@ export function ModelConfigurationPicker({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const context = useEngineering();
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [query, setQuery] = useState(initialSearch);
   const [model, setModel] = useState("");
   const key = [
     "kickoff",
@@ -242,8 +244,12 @@ export function ModelConfigurationPicker({
         </>
       )}
       <Button variant="link" size="sm" asChild>
-        <Link to="/cmdb/models" target="_blank" rel="noreferrer">
-          {w("打开型号目录", "Open model catalog")}
+        <Link
+          to={`/cmdb/models?catalog=tenant&create=1&source_model=${encodeURIComponent(search)}&source_type=${encodeURIComponent(modelType)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {w("目录没有？核验并新增此型号", "Missing model? Review and add it")}
         </Link>
       </Button>
     </div>
