@@ -29,6 +29,14 @@ export type Rack = {
   pod_id: string;
   height_u: number;
   depth_mm: number | null;
+  model_name: string;
+  model_revision_id: string;
+  specification: Schema["CmdbModelSpecification"];
+  expected_power_models: {
+    name: string;
+    model_revision_id: string;
+    profile: Schema["CmdbInfrastructureProfile"];
+  }[];
 };
 export type Cable = Pick<
   Schema["CmdbCable"],
@@ -170,6 +178,29 @@ export function fixture(): Snapshot {
         pod_id: `pod-${p + 1}`,
         height_u: 52,
         depth_mm: null,
+        model_name: "52U · illustrative rack",
+        model_revision_id: uid(9010),
+        specification: {
+          infrastructure: {
+            schema_version: "cmdb.infrastructure.v1",
+            category: "rack",
+            rack_height_u: 52,
+            mounting_width_inches: 19,
+          },
+        },
+        expected_power_models: ["A", "B"].map((feed) => ({
+          name: `PDU-${feed} · illustrative`,
+          model_revision_id: uid(9020),
+          profile: {
+            schema_version: "cmdb.infrastructure.v1" as const,
+            category: "pdu" as const,
+            phase_count: 3 as const,
+            input_voltage_min_v: 380,
+            input_voltage_max_v: 415,
+            outlet_count: 24,
+            outlet_type: "IEC C13 / C19",
+          },
+        })),
       });
   const spines = [
     addDevice(1, "SPINE-01", "spine", s.racks[0], 49, 2),

@@ -66,3 +66,11 @@
 - 已登录真实浏览器对五页及 Matrix→成员→证据→物理追踪、Logical UNSUPPORTED、BioFabric、编号端口、双面选择、半 U 草稿保存/恢复、英文、无匹配、1920/1440/1280/390 布线页面进行检查；无整页横向溢出、无 browser pageerror。浏览器验证使用临时测试用户，完成后清理其 session/role/user，不修改用户业务数据。
 - 当前本地开发环境单次导航加截图耗时约 Global 2.24s / Network 1.37s / Cabling 1.11s / Trace 1.26s / Rack 0.81s；这包含截图开销且只有单次小样本，**不是生产首屏 SLO、P95 或数据库性能基准**。不以 Mock 证明 10k/50k 容量验收。
 - 截图和执行结果保存在本机 `/tmp/keel-topology/`，页面部署在既有 5174 `/topology` 和五个子路由；无新端口、无 API/schema 变更。
+
+### 2026-11-11：机柜展示与电力配置补充
+
+- 按更新后的 rack-visualization.md，只修改当前机柜视图：柜体/导轨/设备轮廓层次、独立正/背视、背视登记端口索引、选中设备聚焦/展示分解/侧板隐藏。共用原 U 坐标与资产身份，分解只位移图形并保留原位置轮廓，未知深度仍为虚线开放边界。
+- 单柜下方新增“型号与供电配置”。机柜配置复用 CmdbModelSpecification 与 infrastructure 的 rack_height_u/mounting_width_inches/usable_depth_mm/static_load_kg；型号功率规格使用 specification.power_w。PDU/UPS 型号额定信息复用 phase_count/input_voltage_min_v/input_voltage_max_v/outlet_count/outlet_type/rated_power_va/output_power_w。每项保留型号 Revision；VA 与 W 分开，不推导实际功耗。
+- 当前整页仍是 Mock，新增 52U/19in 和两组预期 PDU 配置也是明确标注的合成示例，不代表读取了用户实际 CMDB 型号，也不声明某个真实机柜具备这些参数。无项目机柜预算、实际供电连接、实时负载时显示未知，不用型号参数代替项目配置或观测。不因无监控而隐藏静态额定配置。
+- 后续接入：机柜资产→已绑定型号 Revision→静态规格；预期 PDU→对应已发布型号；实际 PDU/电源模块→CMDB 组件/关系→供电连接；实时负载另接带时间/单位/范围的合格观测。当前生成契约未提供完整 PowerConnection 消费 DTO，生产接入时补齐该明确缺口，不在前端猜接线、回路或 A/B 冗余。
+- TS 检查及目标 lint；机柜定向浏览器验证聚焦、分解、隐藏侧板、背视端口到证据、供电配置和 390px 无整页横向溢出。未重新扫描或回归其他工作区，未改 API/数据库。

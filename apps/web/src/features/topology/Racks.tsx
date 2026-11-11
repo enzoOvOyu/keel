@@ -1,3 +1,4 @@
+import { RackConfiguration } from "./RackConfiguration";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@keel/ui/components/button";
@@ -11,210 +12,10 @@ import {
   Save,
   RotateCcw,
 } from "lucide-react";
-import type { Snapshot, Device, Rack } from "./model";
+import type { Snapshot, Device } from "./model";
 import { occupiedU } from "./model";
 import { Heading, Modes, Choice, Empty, type SetView } from "./shared";
-function Elevation({
-  rack,
-  devices,
-  selected,
-  onSelect,
-  compact = false,
-  rear = false,
-  spatial = false,
-  section = false,
-  drafts = {},
-  overlay = "asset",
-}: {
-  rack: Rack;
-  devices: Device[];
-  selected: string;
-  onSelect: (id: string) => void;
-  compact?: boolean;
-  rear?: boolean;
-  spatial?: boolean;
-  section?: boolean;
-  drafts?: Record<string, number>;
-  overlay?: string;
-}) {
-  const { t } = useTranslation();
-  const scale = compact ? 4 : 11,
-    top = 30,
-    bottom = top + rack.height_u * scale,
-    width = compact ? 160 : 290,
-    x = compact ? 18 : 40,
-    inner = compact ? 120 : 210;
-  const ds = devices.filter((d) => d.rack_id === rack.rack_id && d.placement);
-  return (
-    <svg
-      viewBox={`0 0 ${width + (spatial ? 100 : 0)} ${bottom + 40}`}
-      className={compact ? "h-56 w-full" : "h-auto max-h-[680px] w-full"}
-      role="img"
-      aria-label={`${rack.name} ${t("topo." + (rear ? "rear" : "front"))}`}
-    >
-      {spatial && (
-        <>
-          <path
-            d={`M ${x + inner} ${top} l 72 -24 v ${rack.height_u * scale} l -72 24 Z`}
-            fill="var(--surface-subtle)"
-            stroke="var(--border-strong)"
-          />
-          <path
-            d={`M ${x} ${top} l 72 -24 h ${inner} l -72 24 Z`}
-            fill="var(--surface)"
-            stroke="var(--border-strong)"
-          />
-        </>
-      )}
-      <rect
-        x={x - 6}
-        y={top - 6}
-        width={inner + 12}
-        height={rack.height_u * scale + 12}
-        rx={3}
-        fill="var(--surface-subtle)"
-        stroke="var(--border-strong)"
-        strokeWidth={2}
-      />
-      {Array.from({ length: rack.height_u }, (_, i) => {
-        const y = top + i * scale;
-        return (
-          <g key={i}>
-            <line x1={x} x2={x + inner} y1={y} y2={y} stroke="var(--border)" />
-            {!compact && (rack.height_u - i) % 2 === 0 && (
-              <text
-                x={x - 13}
-                y={y + scale * 0.8}
-                textAnchor="end"
-                className="fill-muted-foreground"
-                fontSize={12}
-              >
-                {rack.height_u - i}
-              </text>
-            )}
-            {!compact && (
-              <>
-                <circle
-                  cx={x - 3}
-                  cy={y + scale / 2}
-                  r={1}
-                  fill="var(--foreground-muted)"
-                />
-                <circle
-                  cx={x + inner + 3}
-                  cy={y + scale / 2}
-                  r={1}
-                  fill="var(--foreground-muted)"
-                />
-              </>
-            )}
-          </g>
-        );
-      })}
-      {ds.map((d) => {
-        const p = d.placement!,
-          u = drafts[d.asset_id] ?? p.u_start,
-          y = top + (rack.height_u - (u - 1) - p.u_height) * scale,
-          h = p.u_height * scale,
-          active = selected === d.asset_id,
-          fill =
-            d.asset_type === "server"
-              ? "var(--surface-muted)"
-              : "var(--sidebar-accent)";
-        return (
-          <g
-            key={d.asset_id}
-            role="button"
-            tabIndex={compact ? -1 : 0}
-            aria-label={`${d.display_name} U${u}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(d.asset_id);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onSelect(d.asset_id);
-              }
-            }}
-            className="cursor-pointer outline-none focus:stroke-ring"
-          >
-            <title>
-              {d.display_name} · U{u}–{u + p.u_height - 1} · {t("topo.planned")}
-            </title>
-            {spatial && (
-              <path
-                d={`M ${x + inner} ${y} l 72 -24 v ${h - 2} l -72 24 Z`}
-                fill="none"
-                stroke={active ? "var(--primary)" : "var(--border-strong)"}
-                strokeDasharray="4 3"
-              />
-            )}
-            <rect
-              x={x + 3}
-              y={y + 1}
-              width={inner - 6}
-              height={Math.max(2, h - 2)}
-              rx={2}
-              fill={
-                section ? "var(--surface)" : active ? "var(--primary)" : fill
-              }
-              stroke={active ? "var(--primary)" : "var(--border-strong)"}
-              strokeWidth={active ? 2 : 1}
-              strokeDasharray={section ? "4 3" : undefined}
-            />
-            {!compact && (
-              <>
-                <text
-                  x={x + 12}
-                  y={y + Math.min(h / 2 + 4, 20)}
-                  fontSize={12}
-                  fontWeight={600}
-                  fill={
-                    active || d.asset_type !== "server"
-                      ? "var(--primary-foreground)"
-                      : "var(--foreground)"
-                  }
-                >
-                  {d.display_name}
-                </text>
-                {h > 45 && (
-                  <text
-                    x={x + 12}
-                    y={y + h - 12}
-                    fontSize={12}
-                    fill={
-                      active
-                        ? "var(--primary-foreground)"
-                        : "var(--foreground-secondary)"
-                    }
-                  >
-                    {overlay === "compute"
-                      ? d.expected_gpu_count === null
-                        ? t("topo.unknown")
-                        : `${d.expected_gpu_count} ${t("topo.compute")}`
-                      : rear
-                        ? t("topo.rearProjection")
-                        : `U${u} · ${p.u_height}U`}
-                  </text>
-                )}
-              </>
-            )}
-          </g>
-        );
-      })}
-      <text
-        x={x + inner / 2}
-        y={bottom + 28}
-        textAnchor="middle"
-        className="fill-muted-foreground"
-        fontSize={12}
-      >
-        {rack.name} · {rack.height_u}U
-      </text>
-    </svg>
-  );
-}
+import { Elevation } from "./RackElevation";
 export function Racks({
   s,
   pod,
@@ -246,6 +47,9 @@ export function Racks({
       return {};
     }
   });
+  const [focus, setFocus] = useState(false),
+    [explode, setExplode] = useState(false),
+    [cutaway, setCutaway] = useState(false);
   const [history, setHistory] = useState<Record<string, number>[]>([]),
     [saved, setSaved] = useState(false);
   const device = s.devices.find(
@@ -282,7 +86,7 @@ export function Racks({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {mode !== "gallery" && (
             <Button
               variant="ghost"
@@ -293,11 +97,13 @@ export function Racks({
               {t("topo.back")}
             </Button>
           )}
-          <Modes
-            value={mode}
-            items={["gallery", "spatial", "dual", "section"]}
-            onChange={(v) => set({ mode: v, rack: rack.rack_id })}
-          />
+          <div className="max-w-full overflow-x-auto">
+            <Modes
+              value={mode}
+              items={["gallery", "spatial", "dual", "front", "rear", "section"]}
+              onChange={(v) => set({ mode: v, rack: rack.rack_id })}
+            />
+          </div>
         </div>
         <Modes
           value={overlay}
@@ -444,8 +250,46 @@ export function Racks({
               </div>
             </aside>
             <div className="topo-rack-canvas min-w-0 p-5">
-              <div className="mx-auto flex max-w-3xl justify-center gap-5">
-                <div className={mode === "dual" ? "w-1/2" : "w-full max-w-sm"}>
+              <div className="mb-4 flex flex-wrap justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant={focus ? "secondary" : "outline"}
+                  disabled={!selected}
+                  aria-pressed={focus}
+                  onClick={() => setFocus(!focus)}
+                >
+                  {t("topo.focusDevice")}
+                </Button>
+                {mode === "spatial" && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant={explode ? "secondary" : "outline"}
+                      disabled={!selected}
+                      aria-pressed={explode}
+                      onClick={() => setExplode(!explode)}
+                    >
+                      {t("topo.explodeDevice")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={cutaway ? "secondary" : "outline"}
+                      aria-pressed={cutaway}
+                      onClick={() => setCutaway(!cutaway)}
+                    >
+                      {t("topo.cutaway")}
+                    </Button>
+                  </>
+                )}
+              </div>
+              <div className="mx-auto flex max-w-3xl justify-start gap-5 overflow-x-auto md:justify-center">
+                <div
+                  className={
+                    mode === "dual"
+                      ? "w-1/2 min-w-[280px]"
+                      : "mx-auto w-full max-w-lg"
+                  }
+                >
                   <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
                     {t(
                       "topo." +
@@ -453,7 +297,9 @@ export function Racks({
                           ? "section"
                           : mode === "spatial"
                             ? "spatial"
-                            : "front"),
+                            : mode === "rear"
+                              ? "rear"
+                              : "front"),
                     )}
                   </p>
                   <Elevation
@@ -462,13 +308,18 @@ export function Racks({
                     selected={selected}
                     onSelect={select}
                     spatial={mode === "spatial"}
+                    rear={mode === "rear"}
+                    focus={focus}
+                    explode={explode}
+                    cutaway={cutaway}
+                    ports={s.ports}
                     section={mode === "section"}
                     drafts={drafts}
                     overlay={overlay}
                   />
                 </div>
                 {mode === "dual" && (
-                  <div className="w-1/2">
+                  <div className="w-1/2 min-w-[280px]">
                     <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
                       {t("topo.rear")} · {t("topo.schematic")}
                     </p>
@@ -478,6 +329,8 @@ export function Racks({
                       selected={selected}
                       onSelect={select}
                       rear
+                      focus={focus}
+                      ports={s.ports}
                       drafts={drafts}
                       overlay={overlay}
                     />
@@ -576,7 +429,7 @@ export function Racks({
           </div>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">{t("topo.noPower")}</p>
+      {mode !== "gallery" && <RackConfiguration rack={rack} />}
     </div>
   );
 }

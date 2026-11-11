@@ -647,3 +647,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 数据记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` 包含五视图字段/Canonical DTO/查询/补录对应、生命周期版本和双时态约束、现有 Geometry/Placement/TP 复用、明确契约缺口、当前交付与待办。Mock 的端口引用不是正式 typed TP wire DTO。后续先补五类 OpenAPI/固定版本生产 Adapter、授权/Receipt/阶段快照，再接 Kickoff；不得将本轮前端 model.ts 当正式 API 已冻结。
 - 验证：两项领域不变量测试通过（精确成员/缺端/稳定引用；U 并集/半 U/越界）；TS + production build 通过。定向 lint 无错误，既有 TanStack React Compiler 类提示保留。真实浏览器验证五页、成员/双端对照、Escape、端口映射、GPU 预期覆盖、无效 ID、缺端停止、机柜草稿、英文、1920/1440/1280/390 布线无整页溢出；最后检查无 pageerror。截图在 `/tmp/keel-topology/`。早次检查与依赖安装/HMR 并行出现瞬态导入错误，安装稳定后复核通过，不把失败轮次算通过。
 - 性能只记录小规模本地导航观察和 lazy chunk（约234kB/gzip73kB）；未完成生产大规模查询/渲染 SLO。正式查询、真实 Release 消费、来源链接、完整 patch-through、精确素材/高级机柜分解/可选3D、实装比较与规模验收仍待后续。未改变 API/schema、已有业务逻辑或用户工程数据，未对外发送 test.xlsx。
+
+### 2026-11-11 — 机柜视图细化与型号供电参数展示
+
+- 按用户更新的 rack-visualization.md 定向优化机柜，不广泛 review。抽出原 Elevation 渲染，增加柜体/导轨层次、正/背视、背面可点击登记端口、聚焦/分解/隐藏侧板；未知深度保留示意，所有展示操作不写事实。
+- 用户要求补充机柜电力配置：新增型号与供电区域，使用既有 ModelSpecification/InfrastructureProfile 字段展示柜高/安装宽度/承重/型号功率及预期 PDU 相数、电压、插座、VA/W额定参数；不将缺实时监控误当作应隐藏静态配置。当前是 Mock 配置示例，未读取/改写用户 CMDB 型号，实际供电连接/负载/项目预算未知，A/B 命名不证明冗余。
+- 数据要求与后续 CMDB 型号/供电关系消费映射补充至 docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md。生产 PowerConnection 消费 DTO 缺口明确保留。
+- TypeScript/目标 lint、定向浏览器交互通过；修复新增六视图工具栏在390px横向溢出，改为局部滚动。截图 /tmp/keel-topology/rack-refined-*.png。未修改 API/schema、生命周期或实际工程事实。现有5174热更新生效，保留用户设计文件改动。
