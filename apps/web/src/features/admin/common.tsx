@@ -113,7 +113,11 @@ export function ErrorNotice({
             ? t("errors." + code)
             : code === "PROJECT_OWNER_REQUIRED"
               ? t("p2.ownerConflict")
-              : t("p1." + (keys[code] || "failed"))}
+              : keys[code]
+                ? t("p1." + keys[code])
+                : error instanceof APIError && error.message !== error.code
+                  ? error.message
+                  : t("p1.failed")}
         </span>
         {retry && (
           <Button variant="outline" size="sm" onClick={retry}>

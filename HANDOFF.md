@@ -612,3 +612,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 新增创建页“测试连接”按钮，使用当前地址/Key/协议，无须先保存；显示 pending、成功和具体认证/连接错误，编辑输入后清除旧结果。删除 AI 表单的“连接信息”标题、协议说明及推迟开发说明，OIDC 表单保持原样。
 - OpenAPI 新增 `POST /api/v1/admin/ai/providers/test`，复用管理权限/CSRF/出站客户端，通过 `/models` 验证连接和认证；不写数据库、不保存 Key、不发送工程资料、不触发推理。Models 不可用明确报错，不宣称模型能力测试通过。Go/TS 契约生成，无数据库 schema 变更。
 - 定向服务测试覆盖两种协议、正常/认证失败/端点错误；前端 TS、lint 和生成漂移检查通过。部署现有 keel-v2-dev，保留所有用户未提交文件。
+
+### 2026-11-11 — Provider 连接错误详情展示修复
+
+- 共享 API Client 保留后端 message；Admin 对没有已知翻译映射的错误展示实际 message，避免统一替换为“操作未完成，请重试”。已有已知错误翻译保持使用。
+- 连接测试返回上游 HTTP 状态与 JSON error.message/message，网络失败返回实际 DNS/超时/连接原因；无 JSON 详情用 HTTP 状态文本，不展示任意 HTML；完整 API Key 脱敏，限制错误长度。新增无效地址专属错误。
+- 定向 Go 测试验证上游错误详情与 Key 脱敏；前端 TS 检查及浏览器合成 HTTP 401 错误展示验证。无 API/schema 变更，部署现有环境。

@@ -15,14 +15,18 @@ api.use({
   },
 });
 export class APIError extends Error {
-  constructor(public code: string) {
-    super(code);
+  constructor(
+    public code: string,
+    message?: string,
+  ) {
+    super(message || code);
   }
 }
 export function unwrap<T>(result: { data?: T; error?: unknown }): T {
   if (result.error || result.data === undefined) {
-    const error = result.error as { code?: string } | undefined;
-    throw new APIError(error?.code || "UNAVAILABLE");
+    const error = result.error as
+      { code?: string; message?: string } | undefined;
+    throw new APIError(error?.code || "UNAVAILABLE", error?.message);
   }
   return result.data;
 }
