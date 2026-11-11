@@ -200,20 +200,28 @@ export function Section({
   description,
   children,
 }: {
-  title: string;
+  title?: string;
   description?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-6 border-b py-7 last:border-0 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <div>
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {description && (
-          <p className="mt-2 text-xs leading-6 text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </div>
+    <section
+      className={
+        title
+          ? "grid gap-6 border-b py-7 last:border-0 lg:grid-cols-[240px_minmax(0,1fr)]"
+          : "border-b py-7 last:border-0"
+      }
+    >
+      {title && (
+        <div>
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {description && (
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+      )}
       <div className="max-w-2xl space-y-5">{children}</div>
     </section>
   );

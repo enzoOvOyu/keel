@@ -8784,6 +8784,66 @@
         }
       }
     },
+    "/admin/ai/providers/test": {
+      "post": {
+        "operationId": "testProviderConnection",
+        "summary": "Test unsaved AI Provider connection",
+        "description": "Authenticates against the models endpoint using unsaved credentials; does not persist credentials or run inference.",
+        "tags": [
+          "platform"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "platform.ai.providers.manage",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderConnectionTest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connection authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/admin/ai/providers/{provider_id}": {
       "get": {
         "operationId": "readProvider",
@@ -31182,6 +31242,37 @@
           "api_key",
           "protocol"
         ]
+      },
+      "protocol": {
+        "type": "string",
+        "enum": [
+          "openai_chat_completions",
+          "openai_responses"
+        ],
+        "default": "openai_chat_completions"
+      },
+      "ProviderConnectionTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "base_url",
+          "api_key",
+          "protocol"
+        ],
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "api_key": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/protocol"
+          }
+        }
       },
       "Model": {
         "type": "object",

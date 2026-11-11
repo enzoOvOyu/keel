@@ -606,3 +606,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 已有 models/test 契约入口接入 TestModel，仅发送合成 JSON；核查 model/provider 归属及管理权限。provider 的 enable/test 和模型/路由管理仍是原有未开放范围，未伪称已完成。Kickoff 总开关从硬编码 false 改为 `KEEL_AI_ENABLED=true` 显式开启，Compose 默认 false，现有租户授权和 Provider policy 门禁保留。
 - 当前开发库检查：0 个 Provider、0 个模型、0 条租户 AI Policy，5 个 Kickoff task profile 均未绑定模型。因此不能声称真实厂商 API 或实际 Kickoff 文档测试已通过；需提供实际 endpoint/key/model，再配置模型路由/租户授权并明确启用测试。未自动创建凭据或对外发送项目资料。
 - 验证：两协议单元测试、真实隔离 PostgreSQL + SecretStore + 合成 HTTP Gateway 的路由/用量/权限/能力降级测试通过；前端 TS、定向 lint、OpenAPI lint 通过（既有 React Compiler/OIDC redirect 提示保留）。修改部署现有 keel-v2-dev。隔离测试数据库和临时 UI 测试身份清理，不改用户已有设计/上传资料。
+
+### 2026-11-11 — AI Provider 创建页保存前测试连接
+
+- 新增创建页“测试连接”按钮，使用当前地址/Key/协议，无须先保存；显示 pending、成功和具体认证/连接错误，编辑输入后清除旧结果。删除 AI 表单的“连接信息”标题、协议说明及推迟开发说明，OIDC 表单保持原样。
+- OpenAPI 新增 `POST /api/v1/admin/ai/providers/test`，复用管理权限/CSRF/出站客户端，通过 `/models` 验证连接和认证；不写数据库、不保存 Key、不发送工程资料、不触发推理。Models 不可用明确报错，不宣称模型能力测试通过。Go/TS 契约生成，无数据库 schema 变更。
+- 定向服务测试覆盖两种协议、正常/认证失败/端点错误；前端 TS、lint 和生成漂移检查通过。部署现有 keel-v2-dev，保留所有用户未提交文件。

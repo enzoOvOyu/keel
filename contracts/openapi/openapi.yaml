@@ -229,6 +229,8 @@ paths:
     $ref: ./identity.yaml#/paths/~1admin~1platform-logs
   /admin/ai/providers:
     $ref: ./identity.yaml#/paths/~1admin~1ai~1providers
+  /admin/ai/providers/test:
+    $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1test
   /admin/ai/providers/{provider_id}:
     $ref: ./identity.yaml#/paths/~1admin~1ai~1providers~1{provider_id}
   /admin/ai/providers/{provider_id}/test:

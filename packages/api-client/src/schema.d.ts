@@ -2008,6 +2008,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ai/providers/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test unsaved AI Provider connection
+         * @description Authenticates against the models endpoint using unsaved credentials; does not persist credentials or run inference.
+         */
+        post: operations["testProviderConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai/providers/{provider_id}": {
         parameters: {
             query?: never;
@@ -6463,6 +6483,17 @@ export interface components {
              * @enum {string}
              */
             protocol: "openai_chat_completions" | "openai_responses";
+        };
+        /**
+         * @default openai_chat_completions
+         * @enum {string}
+         */
+        protocol: "openai_chat_completions" | "openai_responses";
+        ProviderConnectionTest: {
+            /** Format: uri */
+            base_url: string;
+            api_key: string;
+            protocol: components["schemas"]["protocol"];
         };
         Model: {
             /** Format: uuid */
@@ -12993,6 +13024,36 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    testProviderConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderConnectionTest"];
+            };
+        };
+        responses: {
+            /** @description Connection authenticated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OK"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };
     };

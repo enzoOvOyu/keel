@@ -256,6 +256,8 @@ const words: Record<string, [string, string]> = {
     "No tenant restriction. Users still require an explicit identity link.",
   ],
   testDiscovery: ["测试发现文档", "Test discovery"],
+  testingConnection: ["正在测试…", "Testing…"],
+  connectionPassed: ["连接成功", "Connection successful"],
   testConnection: ["测试连接", "Test connection"],
   testing: ["正在测试…", "Testing…"],
   enable: ["启用", "Enable"],

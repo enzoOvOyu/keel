@@ -70,6 +70,7 @@ func (a *Admin) Register(m *http.ServeMux) {
 		}
 		return s.One(w, r, `SELECT `+providerJSON+` FROM platform.ai_provider p WHERE provider_id=$1`, id)
 	})
+	s.Route(m, "POST /api/v1/admin/ai/providers/test", "platform.ai.providers.manage", a.testProviderConnection)
 	s.Route(m, "POST /api/v1/admin/ai/providers", "platform.ai.providers.manage", a.saveProvider)
 	s.Route(m, "PATCH /api/v1/admin/ai/providers/{provider_id}", "platform.ai.providers.manage", a.saveProvider)
 	s.Route(m, "POST /api/v1/admin/ai/providers/{provider_id}/models/test", "platform.ai.providers.manage", func(w http.ResponseWriter, r *http.Request) error {

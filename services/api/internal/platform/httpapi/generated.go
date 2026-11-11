@@ -4620,16 +4620,16 @@ func (e ProjectUpdateStatus) Valid() bool {
 
 // Defines values for ProviderWriteProtocol.
 const (
-	OpenaiChatCompletions ProviderWriteProtocol = "openai_chat_completions"
-	OpenaiResponses       ProviderWriteProtocol = "openai_responses"
+	ProviderWriteProtocolOpenaiChatCompletions ProviderWriteProtocol = "openai_chat_completions"
+	ProviderWriteProtocolOpenaiResponses       ProviderWriteProtocol = "openai_responses"
 )
 
 // Valid indicates whether the value is a known member of the ProviderWriteProtocol enum.
 func (e ProviderWriteProtocol) Valid() bool {
 	switch e {
-	case OpenaiChatCompletions:
+	case ProviderWriteProtocolOpenaiChatCompletions:
 		return true
-	case OpenaiResponses:
+	case ProviderWriteProtocolOpenaiResponses:
 		return true
 	default:
 		return false
@@ -4897,6 +4897,24 @@ func (e PersistedCandidateFieldEvidenceSourceKind) Valid() bool {
 	case KnowledgePack:
 		return true
 	case ProjectFile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Protocol.
+const (
+	ProtocolOpenaiChatCompletions Protocol = "openai_chat_completions"
+	ProtocolOpenaiResponses       Protocol = "openai_responses"
+)
+
+// Valid indicates whether the value is a known member of the Protocol enum.
+func (e Protocol) Valid() bool {
+	switch e {
+	case ProtocolOpenaiChatCompletions:
+		return true
+	case ProtocolOpenaiResponses:
 		return true
 	default:
 		return false
@@ -10125,6 +10143,13 @@ type Provider struct {
 	TrainingTerms    string               `json:"training_terms"`
 }
 
+// ProviderConnectionTest defines model for ProviderConnectionTest.
+type ProviderConnectionTest struct {
+	ApiKey   *string  `json:"api_key,omitempty"`
+	BaseUrl  string   `json:"base_url"`
+	Protocol Protocol `json:"protocol"`
+}
+
 // ProviderPage defines model for ProviderPage.
 type ProviderPage struct {
 	HasMore    bool       `json:"has_more"`
@@ -10443,6 +10468,9 @@ type PersistedCandidate struct {
 // PersistedCandidateFieldEvidenceSourceKind defines model for PersistedCandidate.FieldEvidence.SourceKind.
 type PersistedCandidateFieldEvidenceSourceKind string
 
+// Protocol defines model for protocol.
+type Protocol string
+
 // ProvisionInput defines model for provision_input.
 type ProvisionInput struct {
 	CmdbRevisionId openapi_types.UUID  `json:"cmdb_revision_id"`
@@ -10659,6 +10687,11 @@ type ListProviderParams struct {
 
 // CreateProviderParams defines parameters for CreateProvider.
 type CreateProviderParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// TestProviderConnectionParams defines parameters for TestProviderConnection.
+type TestProviderConnectionParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -12514,6 +12547,9 @@ type SaveModelJSONRequestBody = ModelWrite
 
 // CreateProviderJSONRequestBody defines body for CreateProvider for application/json ContentType.
 type CreateProviderJSONRequestBody = ProviderWrite
+
+// TestProviderConnectionJSONRequestBody defines body for TestProviderConnection for application/json ContentType.
+type TestProviderConnectionJSONRequestBody = ProviderConnectionTest
 
 // SaveProviderJSONRequestBody defines body for SaveProvider for application/json ContentType.
 type SaveProviderJSONRequestBody = ProviderWrite
@@ -14983,6 +15019,9 @@ type ServerInterface interface {
 	// CreateProvider createProvider / 平台管理
 	// (POST /admin/ai/providers)
 	CreateProvider(w http.ResponseWriter, r *http.Request, params CreateProviderParams)
+	// TestProviderConnection Test unsaved AI Provider connection
+	// (POST /admin/ai/providers/test)
+	TestProviderConnection(w http.ResponseWriter, r *http.Request, params TestProviderConnectionParams)
 	// ReadProvider readProvider / 平台管理
 	// (GET /admin/ai/providers/{provider_id})
 	ReadProvider(w http.ResponseWriter, r *http.Request, providerId openapi_types.UUID)
@@ -16790,6 +16829,51 @@ func (siw *ServerInterfaceWrapper) CreateProvider(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateProvider(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestProviderConnection operation middleware
+func (siw *ServerInterfaceWrapper) TestProviderConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TestProviderConnectionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestProviderConnection(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34724,6 +34808,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/admin/ai/models/{model_id}", wrapper.SaveModel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/providers", wrapper.ListProvider)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/providers", wrapper.CreateProvider)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/providers/test", wrapper.TestProviderConnection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/providers/{provider_id}", wrapper.ReadProvider)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/admin/ai/providers/{provider_id}", wrapper.SaveProvider)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/providers/{provider_id}/disable", wrapper.DisableProvider)

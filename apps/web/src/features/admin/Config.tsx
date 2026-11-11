@@ -6,7 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -336,6 +336,21 @@ function ProviderForm({
     },
     () => navigate(base),
   );
+  const connectionTest = useMutation({
+    mutationFn: async () => {
+      const values = form.getValues();
+      return unwrap(
+        await api.POST("/admin/ai/providers/test", {
+          params: { header: csrfHeaders() },
+          body: {
+            base_url: values.endpoint,
+            api_key: values.key,
+            protocol: values.protocol,
+          },
+        }),
+      );
+    },
+  });
   const action = useSave(async (kind: "test" | "enable" | "disable") => {
     if (!current) return;
     const params = {
@@ -375,14 +390,19 @@ function ProviderForm({
       />
       <div className="rounded-xl border bg-surface px-6 md:px-8">
         <form
+          onChange={() => connectionTest.reset()}
           onSubmit={form.handleSubmit((v) => {
             if (tenantScopeValid) mutation.mutate(v);
           })}
         >
-          <fieldset disabled={!editable || mutation.isPending}>
+          <fieldset
+            disabled={
+              !editable || mutation.isPending || connectionTest.isPending
+            }
+          >
             <Section
-              title={t("p1.connection")}
-              description={t(oidc ? "p1.ssoHelp" : "p1.protocolHelp")}
+              title={oidc ? t("p1.connection") : undefined}
+              description={oidc ? t("p1.ssoHelp") : undefined}
             >
               <Field label={t("p1.name")}>
                 <Input required {...form.register("display_name")} />
@@ -395,9 +415,10 @@ function ProviderForm({
                     value={form.watch("protocol")}
                     onValueChange={(
                       value: "openai_chat_completions" | "openai_responses",
-                    ) =>
-                      form.setValue("protocol", value, { shouldDirty: true })
-                    }
+                    ) => {
+                      form.setValue("protocol", value, { shouldDirty: true });
+                      connectionTest.reset();
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -488,10 +509,34 @@ function ProviderForm({
                 </Button>
               </Section>
             )}
-            {!oidc && (
-              <p className="py-5 text-sm leading-6 text-muted-foreground">
-                {t("p1.aiDeferred")}
-              </p>
+            {!oidc && !current && (
+              <div className="space-y-3 py-5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    connectionTest.isPending ||
+                    !form.watch("endpoint") ||
+                    !form.watch("key")
+                  }
+                  onClick={() => connectionTest.mutate()}
+                >
+                  {connectionTest.isPending && (
+                    <Loader2 className="animate-spin" />
+                  )}
+                  {t(
+                    connectionTest.isPending
+                      ? "p1.testingConnection"
+                      : "p1.testConnection",
+                  )}
+                </Button>
+                <ErrorNotice error={connectionTest.error} />
+                {connectionTest.isSuccess && (
+                  <p role="status" className="text-sm text-success">
+                    {t("p1.connectionPassed")}
+                  </p>
+                )}
+              </div>
             )}
             <ErrorNotice error={mutation.error} />
             {Object.keys(form.formState.errors).length > 0 && (
