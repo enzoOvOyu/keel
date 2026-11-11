@@ -328,6 +328,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/imports/{importId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh existing candidate bindings without parsing or AI
+         * @description Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+         */
+        post: operations["kickoffReconcileImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/imports/{importId}/cancel": {
         parameters: {
             query?: never;
@@ -5463,6 +5483,22 @@ export interface components {
             /** Format: int64 */
             expected_revision: number;
         };
+        KickoffReconcileRequest: {
+            /** Format: int64 */
+            expected_review_revision: number;
+            /** @description Opaque continuation returned by this operation. */
+            cursor?: string | null;
+        };
+        KickoffReconcileResult: {
+            /** Format: uuid */
+            command_id: string;
+            processed: number;
+            ready: number;
+            needs_input: number;
+            next_cursor: string | null;
+            /** Format: int64 */
+            review_revision: number;
+        };
         KickoffRetry: {
             /** Format: int64 */
             expected_revision: number;
@@ -10195,6 +10231,41 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffReconcileImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Completed bounded refresh; cursor continues the same import */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReconcileResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };
     };

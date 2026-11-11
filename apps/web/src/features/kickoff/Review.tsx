@@ -1,3 +1,4 @@
+import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -259,17 +260,14 @@ export function ReviewRows({
       !["rejected", "superseded"].includes(r.original.review_state),
   });
   const selected = table.getSelectedRowModel().rows.map((r) => r.original);
-  const commonModels = (selected[0]?.choices || []).filter(
-    (choice) =>
-      choice.kind === "model_revision" &&
-      selected.every(
-        (c) =>
-          c.content.entity_type === "device" &&
-          c.choices?.some(
-            (x) => x.id === choice.id && x.kind === "model_revision",
-          ),
-      ),
-  );
+  const modelType = String(selected[0]?.content.attributes.asset_type || "");
+  const canSelectModel =
+    !!modelType &&
+    selected.every(
+      (c) =>
+        c.content.entity_type === "device" &&
+        c.content.attributes.asset_type === modelType,
+    );
   const mutation = useMutation({
     mutationFn: async () => {
       const body = {
@@ -307,13 +305,13 @@ export function ReviewRows({
             {selected.length}
             {w(" 条", " records")}
           </span>
-          {commonModels.length > 0 && (
+          {canSelectModel && (
             <Button
               size="sm"
               variant="outline"
               onClick={() => {
                 setAction("model");
-                setBatchModel(commonModels[0].id);
+                setBatchModel("");
                 setReason("");
                 setKey(crypto.randomUUID());
               }}
@@ -417,26 +415,14 @@ export function ReviewRows({
             ))}
           </div>
           {action === "model" && (
-            <Select
+            <ModelConfigurationPicker
+              modelType={modelType}
               value={batchModel}
-              onValueChange={(v) => {
+              onChange={(v) => {
                 setBatchModel(v);
                 setKey(crypto.randomUUID());
               }}
-            >
-              <SelectTrigger
-                aria-label={w("共享型号配置", "Shared model configuration")}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {commonModels.map((m) => (
-                  <SelectItem value={m.id} key={m.id}>
-                    {m.display_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           )}
           <Label htmlFor="review-reason">
             {w("审核说明", "Review reason")}
@@ -1092,6 +1078,28 @@ export function CandidateReview({
                   </Select>
                 </div>
               )}
+              {candidate.content.entity_type === "device" &&
+                kind !== "none" && (
+                  <details>
+                    <summary className="cursor-pointer text-sm">
+                      {w(
+                        "从最新型号目录选择配置",
+                        "Choose from the current model catalog",
+                      )}
+                    </summary>
+                    <div className="mt-3">
+                      <ModelConfigurationPicker
+                        key={kind}
+                        modelType={kind}
+                        value={model === "none" ? "" : model}
+                        onChange={(v) => {
+                          setModel(v || "none");
+                          touch();
+                        }}
+                      />
+                    </div>
+                  </details>
+                )}
               <div className="space-y-1.5">
                 <Label htmlFor="resolution-reason">
                   {w(

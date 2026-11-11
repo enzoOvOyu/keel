@@ -92,6 +92,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"POST /kickoff/reviews/bulk-confirm":             s.reviewBatch,
 		"POST /kickoff/reviews/bulk-reject":              s.reviewBatch,
 		"POST /kickoff/candidates/{candidateId}/resolve": s.resolveCandidate,
+		"POST /kickoff/imports/{importId}/reconcile":     s.reconcileImport,
 		"POST /kickoff/imports/{importId}/commit":        s.commitImport,
 		"POST /kickoff/files":                            s.upload, "GET /kickoff/files/{fileId}": s.getFile,
 		"GET /kickoff/imports": s.listImports, "POST /kickoff/imports": s.createImport,

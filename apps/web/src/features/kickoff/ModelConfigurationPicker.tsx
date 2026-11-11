@@ -1,0 +1,251 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { api, unwrap } from "@keel/api-client/index";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { Label } from "@keel/ui/components/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@keel/ui/components/select";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
+
+// Browse the existing authorized catalog, not just the import-time suggestion
+// snapshot. The backend still validates exact revision state and device type.
+export function ModelConfigurationPicker({
+  modelType,
+  value,
+  onChange,
+}: {
+  modelType: string;
+  value: string;
+  onChange: (revision: string) => void;
+}) {
+  const { i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
+  const context = useEngineering();
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [model, setModel] = useState("");
+  const key = [
+    "kickoff",
+    "catalog-picker",
+    context.data?.tenant_id,
+    context.data?.project_id,
+  ];
+  const models = useInfiniteQuery({
+    queryKey: [...key, query],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/models", {
+          params: {
+            query: { q: query || undefined, limit: 50, cursor: pageParam },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const revisions = useInfiniteQuery({
+    queryKey: [...key, model, "published"],
+    enabled: !!model,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/models/{modelId}/revisions", {
+          params: {
+            path: { modelId: model },
+            query: { state: "published", limit: 50, cursor: pageParam },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const variants = useInfiniteQuery({
+    queryKey: [...key, model, "variants"],
+    enabled: !!model,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/models/{modelId}/variants", {
+          params: {
+            path: { modelId: model },
+            query: { limit: 200, cursor: pageParam },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const matching =
+    models.data?.pages
+      .flatMap((p) => p.items)
+      .filter((m) => m.model_type === modelType) || [];
+  return (
+    <div className="space-y-3 rounded-lg border p-4">
+      <p className="text-sm font-medium">
+        {w(
+          "从型号目录选择已发布配置",
+          "Choose a published catalog configuration",
+        )}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {w(
+          "仅选择与来源一致的型号及配置，模板将用于生成预期结构。",
+          "Choose the model and configuration matching the source. Its templates define expected structures.",
+        )}
+      </p>
+      <div className="flex gap-2">
+        <Input
+          aria-label={w("搜索型号", "Search models")}
+          placeholder={w(
+            "输入型号名称，例如 SN5610",
+            "Model name, e.g. SN5610",
+          )}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              setQuery(search.trim());
+              setModel("");
+              onChange("");
+            }
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setQuery(search.trim());
+            setModel("");
+            onChange("");
+          }}
+        >
+          {w("搜索", "Search")}
+        </Button>
+      </div>
+      <ErrorNotice error={models.error || revisions.error || variants.error} />
+      <Label>{w("型号", "Model")}</Label>
+      <Select
+        value={model}
+        onValueChange={(v) => {
+          setModel(v);
+          onChange("");
+        }}
+      >
+        <SelectTrigger aria-label={w("目录型号", "Catalog model")}>
+          <SelectValue
+            placeholder={
+              models.isLoading
+                ? w("正在读取型号", "Loading models")
+                : w("选择同类型号", "Choose a matching model")
+            }
+          />
+        </SelectTrigger>
+        <SelectContent>
+          {matching.map((m) => (
+            <SelectItem key={m.model_id} value={m.model_id}>
+              {m.model_name} ·{" "}
+              {m.catalog_scope === "global"
+                ? w("平台", "Global")
+                : w("租户", "Tenant")}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {!models.isLoading && !matching.length && (
+        <p className="text-xs text-muted-foreground">
+          {w(
+            "当前结果没有相同设备类型的型号。可以调整搜索，或继续加载目录。",
+            "No models of this device type in the current results. Adjust the search or load more catalog entries.",
+          )}
+        </p>
+      )}
+      {models.hasNextPage && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={models.isFetchingNextPage}
+          onClick={() => void models.fetchNextPage()}
+        >
+          {w("加载更多型号", "More models")}
+        </Button>
+      )}
+      {model && (
+        <>
+          <Label>
+            {w("已发布配置版本", "Published configuration revision")}
+          </Label>
+          <Select value={value} onValueChange={onChange}>
+            <SelectTrigger aria-label={w("配置版本", "Configuration revision")}>
+              <SelectValue
+                placeholder={
+                  revisions.isLoading
+                    ? w("正在读取配置", "Loading configurations")
+                    : w("选择已发布版本", "Choose a published revision")
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {revisions.data?.pages
+                .flatMap((p) => p.items)
+                .map((r) => (
+                  <SelectItem
+                    key={r.model_revision_id}
+                    value={r.model_revision_id}
+                  >
+                    {variants.data?.pages
+                      .flatMap((p) => p.items)
+                      .find((v) => v.variant_id === r.variant_id)?.name ||
+                      w("配置", "Configuration")}{" "}
+                    · {r.revision_label} ·{" "}
+                    {new Date(r.created_at).toLocaleDateString()}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          {!revisions.isLoading && !revisions.data?.pages[0].items.length && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "此型号尚无已发布配置。先在型号目录完成审核发布，再返回选择。",
+                "This model has no published configuration. Review and publish it in the catalog, then return to select it.",
+              )}
+            </p>
+          )}
+          {variants.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={variants.isFetchingNextPage}
+              onClick={() => void variants.fetchNextPage()}
+            >
+              {w("加载更多配置名称", "Load more configuration names")}
+            </Button>
+          )}
+          {revisions.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={revisions.isFetchingNextPage}
+              onClick={() => void revisions.fetchNextPage()}
+            >
+              {w("加载更多配置", "More configurations")}
+            </Button>
+          )}
+        </>
+      )}
+      <Button variant="link" size="sm" asChild>
+        <Link to="/cmdb/models" target="_blank" rel="noreferrer">
+          {w("打开型号目录", "Open model catalog")}
+        </Link>
+      </Button>
+    </div>
+  );
+}

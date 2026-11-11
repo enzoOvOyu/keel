@@ -798,6 +798,90 @@
         }
       }
     },
+    "/kickoff/imports/{importId}/reconcile": {
+      "post": {
+        "operationId": "kickoffReconcileImport",
+        "summary": "Refresh existing candidate bindings without parsing or AI",
+        "description": "Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.review.approve",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "importId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffReconcileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed bounded refresh; cursor continues the same import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffReconcileResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/imports/{importId}/cancel": {
       "post": {
         "operationId": "kickoffCancelImport",
@@ -7533,6 +7617,60 @@
           "ReviewReady",
           "ReviewClosed"
         ]
+      },
+      "KickoffReconcileRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_review_revision"],
+        "properties": {
+          "expected_review_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "cursor": {
+            "type": ["string", "null"],
+            "description": "Opaque continuation returned by this operation."
+          }
+        }
+      },
+      "KickoffReconcileResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "processed",
+          "ready",
+          "needs_input",
+          "next_cursor",
+          "review_revision"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "processed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ready": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needs_input": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "review_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        }
       },
       "Error": {
         "type": "object",

@@ -218,3 +218,11 @@ Acquisition inventory: `docs/knowledge/nvidia-source-manifest.json`; operator wo
 - `attributes.engineering_roles`、`endpoint_a_role_candidate`、`endpoint_b_role_candidate`：连接图推断候选，包含 `device_category`、`roles[]`、`network_purposes[]`、`rationale`、`basis=inferred_from_project_connectivity` 与服务端解析后的 `field_evidence`。`group_ref` 只标识本次候选图中的分析组，不是 CI 身份。
 - `KickoffImport.engineering_summary`：识别时的对象类型计数、保留字段数、上下文行数、角色组数、已匹配型号数、领域问题和 Skill 失败项。它不代表候选已确认、CMDB 已提交或 Release 已就绪。
 - `material_summary` 保留数量及公式证据，不能按数量直接生成设备/线缆实例。跨表明确别名用于候选图关联；正式身份及型号 Revision 仍使用现有受权 Domain Service。不存在或未发布的型号进入同类补齐项，不降低正式目录约束。
+
+### 2026-11-11：已有候选的确定性关联刷新
+
+`POST /api/v1/kickoff/imports/{importId}/reconcile`（kickoffReconcileImport，kickoff.review.approve）是已识别资料的关联刷新命令。输入 expected_review_revision 和可选不透明 cursor，返回 processed/ready/needs_input、下一 cursor 与当前 review_revision；每次最多 200 条，客户端一次发起顺序完成剩余批次。每批独立幂等、版本冲突明确失败，可用同一 key/body 继续未确认回执。
+
+只刷新尚未决定的工程候选及其型号/身份/关系计划，复用 CMDB Domain Service；不重新解析文件、不调用 AI、不创建 CMDB 事实、不自动批准。已批准、已驳回、已延期、已提交候选保持不变；物料参考不作为待入库资产重新解析。候选与导入审核版本随计划更新，旧选择不能绕过版本门禁。既有正式提交完成后的下游 resolveImport 链路保持复用。
+
+型号配置选择直接查询现有 CMDB Models/Variants/Published Revisions；不再局限于识别时的 choices 快照。明确选择 exact published revision，后端仍校验目录可见范围及设备类型；不存在已发布版本时提示先审核发布，不能自行发布或回退到候选版本。

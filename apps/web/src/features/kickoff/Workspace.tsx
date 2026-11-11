@@ -1,3 +1,4 @@
+import { RefreshAssociations } from "./RefreshAssociations";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
 import {
   Tabs,
@@ -948,6 +949,11 @@ function ImportDetail({
           <ErrorNotice
             error={groups.error}
             retry={() => void groups.refetch()}
+          />
+          <RefreshAssociations
+            job={data}
+            queryKey={queryKey}
+            allowed={can("kickoff.review.approve")}
           />
           <ImportOutcome
             job={data}

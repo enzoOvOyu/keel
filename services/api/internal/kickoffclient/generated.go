@@ -1834,6 +1834,23 @@ type KickoffReceiptPage struct {
 	NextCursor *string           `json:"next_cursor"`
 }
 
+// KickoffReconcileRequest defines model for KickoffReconcileRequest.
+type KickoffReconcileRequest struct {
+	// Cursor Opaque continuation returned by this operation.
+	Cursor                 *string `json:"cursor,omitempty"`
+	ExpectedReviewRevision int64   `json:"expected_review_revision"`
+}
+
+// KickoffReconcileResult defines model for KickoffReconcileResult.
+type KickoffReconcileResult struct {
+	CommandId      openapi_types.UUID `json:"command_id"`
+	NeedsInput     int                `json:"needs_input"`
+	NextCursor     *string            `json:"next_cursor"`
+	Processed      int                `json:"processed"`
+	Ready          int                `json:"ready"`
+	ReviewRevision int64              `json:"review_revision"`
+}
+
 // KickoffRelease defines model for KickoffRelease.
 type KickoffRelease struct {
 	union json.RawMessage
@@ -2429,6 +2446,12 @@ type KickoffApplyMappingParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffReconcileImportParams defines parameters for KickoffReconcileImport.
+type KickoffReconcileImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffRetryImportParams defines parameters for KickoffRetryImport.
 type KickoffRetryImportParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
@@ -2613,6 +2636,9 @@ type KickoffCommitImportJSONRequestBody = KickoffCommit
 
 // KickoffApplyMappingJSONRequestBody defines body for KickoffApplyMapping for application/json ContentType.
 type KickoffApplyMappingJSONRequestBody = KickoffApplyMapping
+
+// KickoffReconcileImportJSONRequestBody defines body for KickoffReconcileImport for application/json ContentType.
+type KickoffReconcileImportJSONRequestBody = KickoffReconcileRequest
 
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
@@ -3373,6 +3399,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
 	KickoffApplyMapping(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffReconcileImportWithBody Refresh existing candidate bindings without parsing or AI
+	//
+	// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+	KickoffReconcileImportWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffReconcileImport Refresh existing candidate bindings without parsing or AI
+	//
+	// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+	KickoffReconcileImport(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, body KickoffReconcileImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffRetryImportWithBody kickoffRetryImport / 命令
 	//
@@ -4344,6 +4388,44 @@ func (c *Client) KickoffApplyMappingWithBody(ctx context.Context, importId opena
 // Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
 func (c *Client) KickoffApplyMapping(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffApplyMappingRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffReconcileImportWithBody Refresh existing candidate bindings without parsing or AI
+//
+// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+func (c *Client) KickoffReconcileImportWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffReconcileImportRequestWithBody(c.Server, importId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffReconcileImport Refresh existing candidate bindings without parsing or AI
+//
+// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+func (c *Client) KickoffReconcileImport(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, body KickoffReconcileImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffReconcileImportRequest(c.Server, importId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6621,6 +6703,75 @@ func NewKickoffApplyMappingRequestWithBody(server string, importId openapi_types
 	return req, nil
 }
 
+// NewKickoffReconcileImportRequest calls the generic KickoffReconcileImport builder with application/json body
+func NewKickoffReconcileImportRequest(server string, importId openapi_types.UUID, params *KickoffReconcileImportParams, body KickoffReconcileImportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffReconcileImportRequestWithBody(server, importId, params, "application/json", bodyReader)
+}
+
+// NewKickoffReconcileImportRequestWithBody constructs an http.Request for the KickoffReconcileImport method, with any body, and a specified content type
+func NewKickoffReconcileImportRequestWithBody(server string, importId openapi_types.UUID, params *KickoffReconcileImportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/reconcile", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffRetryImportRequest calls the generic KickoffRetryImport builder with application/json body
 func NewKickoffRetryImportRequest(server string, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -8822,6 +8973,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/imports/{importId}/mapping (the `KickoffApplyMapping` operationId).
 	KickoffApplyMappingWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffApplyMappingParams, body KickoffApplyMappingJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffApplyMappingResponse, error)
+
+	// KickoffReconcileImportWithBodyWithResponse Refresh existing candidate bindings without parsing or AI
+	//
+	// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+	KickoffReconcileImportWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffReconcileImportResponse, error)
+
+	// KickoffReconcileImportWithResponse Refresh existing candidate bindings without parsing or AI
+	//
+	// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+	KickoffReconcileImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, body KickoffReconcileImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffReconcileImportResponse, error)
 
 	// KickoffRetryImportWithBodyWithResponse kickoffRetryImport / 命令
 	//
@@ -11563,6 +11732,89 @@ func (r KickoffApplyMappingResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffApplyMappingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffReconcileImportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffReconcileResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON200() *KickoffReconcileResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffReconcileImportResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffReconcileImportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffReconcileImportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffReconcileImportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffReconcileImportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14389,6 +14641,36 @@ func (c *ClientWithResponses) KickoffApplyMappingWithResponse(ctx context.Contex
 	return ParseKickoffApplyMappingResponse(rsp)
 }
 
+// KickoffReconcileImportWithBodyWithResponse Refresh existing candidate bindings without parsing or AI
+//
+// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+func (c *ClientWithResponses) KickoffReconcileImportWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffReconcileImportResponse, error) {
+	rsp, err := c.KickoffReconcileImportWithBody(ctx, importId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffReconcileImportResponse(rsp)
+}
+
+// KickoffReconcileImportWithResponse Refresh existing candidate bindings without parsing or AI
+//
+// Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/reconcile (the `KickoffReconcileImport` operationId).
+func (c *ClientWithResponses) KickoffReconcileImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffReconcileImportParams, body KickoffReconcileImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffReconcileImportResponse, error) {
+	rsp, err := c.KickoffReconcileImport(ctx, importId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffReconcileImportResponse(rsp)
+}
+
 // KickoffRetryImportWithBodyWithResponse kickoffRetryImport / 命令
 //
 // 异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.
@@ -16926,6 +17208,74 @@ func ParseKickoffApplyMappingResponse(rsp *http.Response) (*KickoffApplyMappingR
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffReconcileImportResponse parses an HTTP response from a KickoffReconcileImportWithResponse call
+func ParseKickoffReconcileImportResponse(rsp *http.Response) (*KickoffReconcileImportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffReconcileImportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffReconcileResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error

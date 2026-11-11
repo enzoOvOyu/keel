@@ -10149,6 +10149,23 @@ type KickoffReceiptPage struct {
 	NextCursor *string           `json:"next_cursor"`
 }
 
+// KickoffReconcileRequest defines model for KickoffReconcileRequest.
+type KickoffReconcileRequest struct {
+	// Cursor Opaque continuation returned by this operation.
+	Cursor                 *string `json:"cursor,omitempty"`
+	ExpectedReviewRevision int64   `json:"expected_review_revision"`
+}
+
+// KickoffReconcileResult defines model for KickoffReconcileResult.
+type KickoffReconcileResult struct {
+	CommandId      openapi_types.UUID `json:"command_id"`
+	NeedsInput     int                `json:"needs_input"`
+	NextCursor     *string            `json:"next_cursor"`
+	Processed      int                `json:"processed"`
+	Ready          int                `json:"ready"`
+	ReviewRevision int64              `json:"review_revision"`
+}
+
 // KickoffRelease defines model for KickoffRelease.
 type KickoffRelease struct {
 	union json.RawMessage
@@ -12853,6 +12870,12 @@ type KickoffApplyMappingParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffReconcileImportParams defines parameters for KickoffReconcileImport.
+type KickoffReconcileImportParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffRetryImportParams defines parameters for KickoffRetryImport.
 type KickoffRetryImportParams struct {
 	XCSRFToken     string `json:"X-CSRF-Token"`
@@ -13557,6 +13580,9 @@ type KickoffCommitImportJSONRequestBody = KickoffCommit
 
 // KickoffApplyMappingJSONRequestBody defines body for KickoffApplyMapping for application/json ContentType.
 type KickoffApplyMappingJSONRequestBody = KickoffApplyMapping
+
+// KickoffReconcileImportJSONRequestBody defines body for KickoffReconcileImport for application/json ContentType.
+type KickoffReconcileImportJSONRequestBody = KickoffReconcileRequest
 
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
@@ -16442,6 +16468,9 @@ type ServerInterface interface {
 	// KickoffApplyMapping Apply immutable mappings and normalize again / 应用映射并重新标准化
 	// (POST /kickoff/imports/{importId}/mapping)
 	KickoffApplyMapping(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffApplyMappingParams)
+	// KickoffReconcileImport Refresh existing candidate bindings without parsing or AI
+	// (POST /kickoff/imports/{importId}/reconcile)
+	KickoffReconcileImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffReconcileImportParams)
 	// KickoffRetryImport kickoffRetryImport / 命令
 	// (POST /kickoff/imports/{importId}/retry)
 	KickoffRetryImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffRetryImportParams)
@@ -31899,6 +31928,83 @@ func (siw *ServerInterfaceWrapper) KickoffApplyMapping(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffReconcileImport operation middleware
+func (siw *ServerInterfaceWrapper) KickoffReconcileImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffReconcileImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffReconcileImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffRetryImport operation middleware
 func (siw *ServerInterfaceWrapper) KickoffRetryImport(w http.ResponseWriter, r *http.Request) {
 
@@ -36711,6 +36817,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/commit", wrapper.KickoffCommitImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/files", wrapper.KickoffListImportFiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/mapping", wrapper.KickoffApplyMapping)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/reconcile", wrapper.KickoffReconcileImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/retry", wrapper.KickoffRetryImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)

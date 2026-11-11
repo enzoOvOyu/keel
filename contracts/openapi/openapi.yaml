@@ -71,6 +71,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1candidates
   /kickoff/imports/{importId}/start:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1start
+  /kickoff/imports/{importId}/reconcile:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1reconcile
   /kickoff/imports/{importId}/cancel:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1cancel
   /kickoff/imports/{importId}/retry:

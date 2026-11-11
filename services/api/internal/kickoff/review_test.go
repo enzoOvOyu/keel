@@ -88,7 +88,19 @@ func TestReviewCommitTransaction(t *testing.T) {
 	// Resolve through the same authenticated API used by the evidence drawer.
 	base := "/kickoff/imports/" + importID.String()
 	cpath := "/kickoff/candidates/" + candidate.String()
-	resolved := call("POST", cpath+"/resolve", map[string]any{"expected_revision": 1, "action": "create_planned", "reason": "Reviewed BOM source"}, "resolve", 200)
+	snapshot := call("GET", base, nil, "", 200)
+	refreshInput := map[string]any{"expected_review_revision": snapshot["review_revision"]}
+	refreshed := call("POST", base+"/reconcile", refreshInput, "refresh-bindings", 200)
+	replay := call("POST", base+"/reconcile", refreshInput, "refresh-bindings", 200)
+	if fmt.Sprint(refreshed) != fmt.Sprint(replay) || refreshed["processed"] != float64(1) || refreshed["ready"] != float64(1) {
+		t.Fatal("refresh/replay failed", refreshed, replay)
+	}
+	call("POST", base+"/reconcile", refreshInput, "refresh-stale", 409)
+	current := call("GET", cpath, nil, "", 200)
+	if current["review_state"] != "suggested" || current["committed_at"] != nil {
+		t.Fatal("refresh approved or committed", current)
+	}
+	resolved := call("POST", cpath+"/resolve", map[string]any{"expected_revision": current["revision"], "action": "create_planned", "reason": "Reviewed BOM source"}, "resolve", 200)
 	if resolved["review_state"] != "suggested" || resolved["change_kind"] != "create" {
 		t.Fatal(resolved)
 	}
@@ -107,11 +119,17 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Log("P4 browser fixture ready")
 		for n := 0; n < 1800; n++ {
 			if _, e = os.Stat(fixture + ".done"); e == nil {
+				if os.Getenv("KICKOFF_P4_UI_CONTINUE") == "1" {
+					break
+				}
 				return
 			}
 			time.Sleep(time.Second)
 		}
-		t.Fatal("browser fixture timeout")
+		if _, e = os.Stat(fixture + ".done"); e != nil {
+			t.Fatal("browser fixture timeout")
+		}
+		resolved = call("GET", cpath, nil, "", 200)
 	}
 	batch := map[string]any{"import_id": importID, "items": []any{map[string]any{"candidate_id": candidate, "expected_revision": resolved["revision"]}}, "reason": "Approve planning creation and project association"}
 	approved := call("POST", "/kickoff/reviews/bulk-confirm", batch, "approve", 200)
@@ -121,6 +139,13 @@ func TestReviewCommitTransaction(t *testing.T) {
 	}
 	call("POST", "/kickoff/reviews/bulk-confirm", batch, "stale-approve", 409)
 	job := call("GET", base, nil, "", 200)
+	beforeAccepted := call("GET", cpath, nil, "", 200)
+	untouched := call("POST", base+"/reconcile", map[string]any{"expected_review_revision": job["review_revision"]}, "refresh-approved", 200)
+	afterAccepted := call("GET", cpath, nil, "", 200)
+	if untouched["processed"] != float64(0) || fmt.Sprint(beforeAccepted) != fmt.Sprint(afterAccepted) {
+		t.Fatal("refresh altered accepted candidate")
+	}
+
 	request := func(j map[string]any) map[string]any {
 		return map[string]any{"expected_revision": j["revision"], "review_revision": j["review_revision"], "base_cmdb_revision_id": j["versions"].(map[string]any)["base_cmdb_revision_id"], "chunk_ids": []uuid.UUID{chunk}}
 	}

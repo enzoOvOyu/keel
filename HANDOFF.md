@@ -743,3 +743,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：Kickoff/CMDB Go 测试；专门 PostgreSQL 只读样例验证完整端接/缺端/自连/身份冲突/前置来源告警/物料参考与真实来源冲突分类；并排物料区域回归；TypeScript、前端构建、目标 ESLint（仅已有 TanStack 编译器 warning）。实际浏览器访问现有 API：摘要、分组下钻、Sheet3!B738 原文证据、来源映射默认折叠、入库入口、390px 移动端，无页面异常或横向溢出。没有重复全库/GPU 模型验证。
 - 部署：keel-v2-dev-backend 已重启加载，5174 前端热更新。临时只读浏览器会话在验收后删除；Provider、租户 AI 策略、项目归档状态未变动。
 - 边界与下一步：本次完成展示与读取分类闭环，不等于完成型号发布/正式设备端口建立/P5 补录入库。依赖解除后的确定性解析与正式提交应沿已有领域服务推进，不能重新要求逐条抄表、不能用“无单列例外”代替工程 Ready。用户已有设计修改与 P5 草稿继续保留。
+
+### 2026-11-11 — 型号复用与工程关联刷新
+
+- 接续前一 UX 闭环，补齐“型号/设备/端口在 CMDB 更新后如何继续”的真实操作，未扩展 AI 识别或 Release 工作流。
+- 新增 `POST /kickoff/imports/{importId}/reconcile`，OpenAPI-first、生成 Go/TS/root/Kickoff bundle。`reconcile.go` 按 200 条刷新未决定候选，通过原 CMDB Imports 领域端口重算型号、身份和关系；检查项目权限、review_revision、幂等回执及游标范围。保留已批准/驳回/延期/提交记录，不解析源文件、不调用模型、不正式写 CMDB。没有 schema/migration 改动。
+- `RefreshAssociations.tsx` 提供一次发起、实际进度、逐批继续与失败恢复入口，接入摘要；原正式提交后的 `finishCommit → resolveImport` 已经重算下游关系，本次直接复用。
+- `ModelConfigurationPicker.tsx` 复用 CMDB Models/Variants/Published Revisions 接口，按当前设备类型显示目录与可选配置。`Review.tsx` 批量与单条关联不再被旧 choices 为空卡住；用户明确选择已发布 exact revision，显示配置名称/版本，空结果引导目录审核发布。没有擅自发布目录型号、猜测规格、生成端口或改变正式写入门禁。
+- 验证：隔离 PostgreSQL 的 TestReviewCommitTransaction（实际 CMDB 服务）增加刷新/同键重放/陈旧版本/已批准不变验证，并继续完成提交故障回滚→重试→固定基线→实际资产。真实浏览器连接同一隔离 Go API，点击刷新、进入结果、选择设备、打开批量型号目录，确认只显示服务器型号（DGX B200/B300/H200），无页面异常；随后继续提交测试通过，隔离库已删除。无外部 AI 调用，项目123原候选与归档状态未改动。
+- Go Kickoff/client/httpapi、TypeScript、前端构建；仅已有 TanStack 编译器 warning。部署继续使用 keel-v2-dev-backend/5174。相关约束补回既有 Kickoff API/UX 文档。
+- 下一步仍是按真实来源完成型号审核发布/复用、资产与正式端点建立及 P5 差额补录；本次提供可用的继续入口，没有宣称967设备/7154连接已经正式入库，未变更冻结 CMDB 模型或用户原 P5 草稿。
