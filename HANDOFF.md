@@ -828,3 +828,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - React Query缓存和页面状态按项目隔离；工程导航与查询参数保留部署范围。工作空间切换改为跳转项目URL，取消前台/auth/engineering-context和tenant/switch调用。
 - 验证：Go构建、TS、目标lint；项目生命周期针对性测试通过，含URL项目覆盖旧会话、无权项目拒绝、跨内部tenant解析、请求不修改原会话。真实浏览器检查项目内Kickoff详情直达/刷新、工程链接带项目前缀、CMDB路径和登录后项目入口。未运行全库一致性或GPU关系检查。
 - 无数据库迁移。新增接受的请求上下文ADR并写入AGENTS约束。用户原未提交设计文件与pending实现保持独立。新部署后后续工程页面继续使用项目导航适配器，不恢复隐式会话切换。
+
+### 2026-11-11 — Kickoff三场景入口与统一布局
+
+- /projects/:projectId/kickoff/scenarios恢复为Topology/Fabric/Provision统一入口，Topology原工作台迁到其/topology子路径，功能/API不变。Fabric/Provision按真实阶段显示尚未开放，不新增业务或伪造状态。
+- 新增KickoffLayout复用原Workspace的页头、1440px内容宽度、导航与标记。场景入口、Topology工作台及原开局/上传/识别页面共用，场景导航在子路径保持选中；Topology用轻量面包屑回入口。复用共享Card/Button/Badge，不增加侧栏层级。
+- TS、目标ESLint通过；真实浏览器检查三场景入口、Topology子页点击/刷新/返回、原资料导入页和390px无溢出。仅前端路由/布局调整，无API/schema/数据库变更。现有UX权威规范同步，用户未提交内容保持独立。

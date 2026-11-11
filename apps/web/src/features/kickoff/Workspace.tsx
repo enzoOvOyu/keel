@@ -1,3 +1,4 @@
+import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
 import { RefreshAssociations } from "./RefreshAssociations";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
@@ -164,84 +165,31 @@ export function KickoffWorkspace() {
       />
     );
   return (
-    <div className="mx-auto max-w-[1440px] space-y-7">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
-            <Layers3 className="size-3.5" />
-            Engineering kickoff
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {overview
-              ? w("工程开局", "Engineering kickoff")
-              : uploading
-                ? w("资料导入", "Source imports")
-                : w("识别工作区", "Recognition workspace")}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {overview
-              ? w(
-                  "从项目资料到可用工程数据，按下一步行动推进。",
-                  "Move from project sources to usable engineering data, one clear action at a time.",
-                )
-              : uploading
-                ? w(
-                    "上传工程资料，后台自动完成识别与整理。",
-                    "Upload engineering sources for background recognition and organization.",
-                  )
-                : w(
-                    "查看识别结果、追溯证据，集中处理工程问题。",
-                    "Explore results, trace evidence and resolve engineering decisions together.",
-                  )}
-          </p>
-        </div>
-        <Badge variant="secondary" className="font-normal">
-          {w("项目资料 · 私有空间", "Project sources · Private workspace")}
-        </Badge>
-      </header>
-      <nav
-        aria-label={w("开局导航", "Kickoff navigation")}
-        className="flex gap-6 overflow-x-auto border-b text-sm"
-      >
-        <Link
-          to="/kickoff"
-          className={`whitespace-nowrap border-b-2 pb-3 ${overview ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
-        >
-          {w("工程开局", "Overview")}
-        </Link>
-        <Link
-          to="/kickoff/imports"
-          className={`whitespace-nowrap border-b-2 pb-3 ${uploading ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
-        >
-          {w("资料导入", "Source imports")}
-        </Link>
-        <Link
-          to="/kickoff/results"
-          aria-current={!overview && !uploading ? "page" : undefined}
-          className={`whitespace-nowrap border-b-2 pb-3 ${!overview && !uploading ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
-        >
-          {w("识别工作区", "Recognition workspace")}
-        </Link>
-        <Link
-          to="/kickoff/scenarios"
-          className="whitespace-nowrap pb-3 text-muted-foreground"
-        >
-          {w("场景准备", "Scenarios")}
-        </Link>
-        {[w("发布记录", "Releases")].map((x) => (
-          <span
-            key={x}
-            title={w(
-              "后续实施步骤开放",
-              "Available in a later implementation step",
-            )}
-            aria-disabled="true"
-            className="whitespace-nowrap pb-3 text-muted-foreground/50"
-          >
-            {x}
-          </span>
-        ))}
-      </nav>
+    <KickoffLayout
+      title={
+        overview
+          ? w("工程开局", "Engineering kickoff")
+          : uploading
+            ? w("资料导入", "Source imports")
+            : w("识别工作区", "Recognition workspace")
+      }
+      description={
+        overview
+          ? w(
+              "从项目资料到可用工程数据，按下一步行动推进。",
+              "Move from project sources to usable engineering data, one clear action at a time.",
+            )
+          : uploading
+            ? w(
+                "上传工程资料，后台自动完成识别与整理。",
+                "Upload engineering sources for background recognition and organization.",
+              )
+            : w(
+                "查看识别结果、追溯证据，集中处理工程问题。",
+                "Explore results, trace evidence and resolve engineering decisions together.",
+              )
+      }
+    >
       <ErrorNotice
         error={scope.error || imports.error}
         retry={() => void imports.refetch()}
@@ -444,7 +392,7 @@ export function KickoffWorkspace() {
           )}
         </>
       )}
-    </div>
+    </KickoffLayout>
   );
 }
 function UploadPanel({

@@ -1,3 +1,4 @@
+import { KickoffScenarios } from "./features/kickoff/Scenarios";
 import { TopologyPreparation } from "./features/kickoff/TopologyPreparation";
 import { lazy, Suspense } from "react";
 const TopologyWorkspace = lazy(() =>
@@ -111,8 +112,12 @@ export function App() {
           element={<AssetDetail />}
         />
         <Route
-          path="/projects/:workspaceProjectId/kickoff/scenarios"
+          path="/projects/:workspaceProjectId/kickoff/scenarios/topology"
           element={<TopologyPreparation />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff/scenarios"
+          element={<KickoffScenarios />}
         />
         <Route
           path="/projects/:workspaceProjectId/kickoff"

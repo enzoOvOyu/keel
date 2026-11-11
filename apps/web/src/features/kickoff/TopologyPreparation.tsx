@@ -1,3 +1,4 @@
+import { KickoffLayout } from "./Layout";
 import { TopologyGapTask } from "./TopologyGapTask";
 import { useState } from "react";
 import { Link } from "@/routing";
@@ -8,7 +9,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, Layers3, Loader2, ScanLine } from "lucide-react";
+import { ArrowRight, Check, Loader2, ScanLine } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -243,7 +244,13 @@ export function TopologyPreparation() {
       </div>
     );
   return (
-    <div className="space-y-6">
+    <KickoffLayout
+      title={w("拓扑场景准备", "Topology preparation")}
+      description={w(
+        "复用已有工程信息和型号配置，只处理选定拓扑视图缺少的内容。",
+        "Reuse engineering facts and model configurations; complete the gaps for your selected topology views.",
+      )}
+    >
       {task && (
         <TopologyGapTask
           revisionId={readiness.data!.cmdb_revision_id}
@@ -258,33 +265,24 @@ export function TopologyPreparation() {
         />
       )}
 
-      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link to="/kickoff">{w("工程开局", "Kickoff")}</Link>
-        <span>/</span>
-        <span>{w("场景准备", "Scenario preparation")}</span>
-        <span>/</span>
-        <span className="text-foreground">Topology</span>
-      </nav>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-            <Layers3 className="size-4" />
-            Topology · Planning
-          </div>
-          <h1 className="text-2xl font-semibold">
-            {w("让拓扑数据就绪", "Prepare topology data")}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {w(
-              "复用已入库信息和型号，只处理选定视图真正缺少的内容。",
-              "Reuse recorded information and models. Focus on what your selected views still need.",
-            )}
-          </p>
-        </div>
-        <Button variant="outline" asChild>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav
+          aria-label={w("场景位置", "Scenario breadcrumb")}
+          className="flex items-center gap-2 text-sm"
+        >
+          <Link
+            className="text-muted-foreground hover:text-foreground"
+            to="/kickoff/scenarios"
+          >
+            {w("场景准备", "Scenarios")}
+          </Link>
+          <span className="text-muted-foreground">/</span>
+          <span>Topology</span>
+        </nav>
+        <Button variant="outline" size="sm" asChild>
           <Link to="/kickoff/results">
             {w("识别工作区", "Recognition workspace")}
-            <ArrowRight />
+            <ArrowRight className="size-4" />
           </Link>
         </Button>
       </div>
@@ -563,6 +561,6 @@ export function TopologyPreparation() {
           </Button>
         </section>
       )}
-    </div>
+    </KickoffLayout>
   );
 }
