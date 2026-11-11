@@ -17,6 +17,8 @@ import (
 )
 
 type reviewCandidate struct {
+	Enrichment                      json.RawMessage
+	TemplateModel                   *uuid.UUID
 	Identity                        *cm.CmdbIdentityKey
 	Plan                            *ports.ImportRelationPlan
 	Choices                         []map[string]any
@@ -34,10 +36,10 @@ type reviewCandidate struct {
 	Committed                       bool
 }
 
-const reviewColumns = `candidate_id,import_id,source_document_id,chunk_id,revision,review_state,change_kind,issue_type,risk,content,resolution,target_ci_id,model_revision_id,target_revision,coalesce(planning_key,''),identity_plan,domain_plan,diff,choices,rule_results,decision_id,committed_at IS NOT NULL`
+const reviewColumns = `candidate_id,import_id,source_document_id,chunk_id,revision,review_state,change_kind,issue_type,risk,content,resolution,target_ci_id,model_revision_id,target_revision,coalesce(planning_key,''),identity_plan,domain_plan,diff,choices,rule_results,decision_id,committed_at IS NOT NULL,model_enrichment`
 
 func scanReview(row pgx.Row) (v reviewCandidate, e error) {
-	e = row.Scan(&v.ID, &v.ImportID, &v.SourceID, &v.ChunkID, &v.Revision, &v.State, &v.Kind, &v.Issue, &v.Risk, &v.Content, &v.Resolution, &v.Target, &v.Model, &v.TargetRevision, &v.PlanningKey, &v.Identity, &v.Plan, &v.Diff, &v.Choices, &v.Rules, &v.Decision, &v.Committed)
+	e = row.Scan(&v.ID, &v.ImportID, &v.SourceID, &v.ChunkID, &v.Revision, &v.State, &v.Kind, &v.Issue, &v.Risk, &v.Content, &v.Resolution, &v.Target, &v.Model, &v.TargetRevision, &v.PlanningKey, &v.Identity, &v.Plan, &v.Diff, &v.Choices, &v.Rules, &v.Decision, &v.Committed, &v.Enrichment)
 	return
 }
 func textField(attrs map[string]any, key string) string {
@@ -279,7 +281,11 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			if len(match.Models) == 1 {
 				v.Model = &match.Models[0]
 			} else {
-				v.issue("MODEL_REVISION_REQUIRED", "Choose one published model configuration; ambiguous or missing models cannot be inferred", "model_revision_id")
+				if idField(v.Resolution, "model_revision_id") != nil {
+					v.issue("MODEL_CONFIGURATION_UNAVAILABLE", "The explicitly selected model configuration is unavailable", "model_revision_id")
+				} else {
+					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CATALOG_NOTICE")), "rule_id": "MODEL_CATALOG_NOTICE", "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "status": "unknown", "severity": "info", "message": "型号尚未唯一匹配，保留来源型号信息；不影响采用，可在后续补录时关联配置。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []uuid.UUID{}})
+				}
 			}
 		}
 
@@ -333,14 +339,23 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 
 			}
 		}
+		v.TemplateModel = v.Model
+		if v.TemplateModel == nil && v.Target != nil {
+			for _, asset := range match.Assets {
+				if asset.CiId == *v.Target {
+					v.TemplateModel = asset.ModelRevisionId
+					break
+				}
+			}
+		}
 		if v.State == "suggested" {
 			v.Issue = "ready_to_" + v.Kind
 		}
 	}
-	return nil
+	return s.enrichModels(ctx, p, vs)
 }
 func saveResolution(ctx context.Context, tx pgx.Tx, v reviewCandidate) error {
-	tag, e := tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state=$2,change_kind=$3,issue_type=$4,risk=$5,target_ci_id=$6,target_revision=$7,model_revision_id=$8,planning_key=$9,diff=$10,rule_results=$11,choices=$12,domain_plan=$14,identity_plan=$15 WHERE candidate_id=$1 AND revision=$13 AND committed_at IS NULL`, v.ID, v.State, v.Kind, v.Issue, v.Risk, v.Target, v.TargetRevision, v.Model, v.PlanningKey, marsh(v.Diff), marsh(v.Rules), marsh(v.Choices), v.Revision, nullablePlan(v.Plan), nullableIdentity(v.Identity))
+	tag, e := tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state=$2,change_kind=$3,issue_type=$4,risk=$5,target_ci_id=$6,target_revision=$7,model_revision_id=$8,planning_key=$9,diff=$10,rule_results=$11,choices=$12,domain_plan=$14,identity_plan=$15,model_enrichment=$16 WHERE candidate_id=$1 AND revision=$13 AND committed_at IS NULL`, v.ID, v.State, v.Kind, v.Issue, v.Risk, v.Target, v.TargetRevision, v.Model, v.PlanningKey, marsh(v.Diff), marsh(v.Rules), marsh(v.Choices), v.Revision, nullablePlan(v.Plan), nullableIdentity(v.Identity), v.Enrichment)
 	if e == nil && tag.RowsAffected() != 1 {
 		return iam.Conflict
 	}

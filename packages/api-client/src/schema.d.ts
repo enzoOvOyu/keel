@@ -488,6 +488,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/imports/{importId}/review-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Persistent selection and adoption tasks */
+        get: operations["kickoffListReviewTasks"];
+        put?: never;
+        /**
+         * Snapshot selection and prepare automatic model enrichment in background
+         * @description Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+         */
+        post: operations["kickoffCreateReviewTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/review-tasks/{taskId}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute the reviewed selection independently of the browser
+         * @description Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+         */
+        post: operations["kickoffRunReviewTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/reviews/bulk-confirm": {
         parameters: {
             query?: never;
@@ -5387,6 +5428,38 @@ export interface components {
          * @enum {string}
          */
         KickoffReviewLane: "attention" | "dependency" | "reference" | "ready" | "closed";
+        CmdbModelRevision: {
+            /** Format: uuid */
+            model_revision_id: string;
+            /** Format: uuid */
+            model_id: string;
+            /** Format: uuid */
+            variant_id: string;
+            revision_label: string;
+            /** @enum {string} */
+            catalog_scope: "global" | "tenant";
+            tenant_id: string | null;
+            /** @enum {string} */
+            state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
+            specification: components["schemas"]["CmdbModelSpecification"];
+            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
+            /** Format: date-time */
+            created_at: string;
+            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
+            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
+            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
+            port_templates?: components["schemas"]["CmdbPortTemplate"][];
+            /**
+             * Format: uuid
+             * @description Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+             */
+            origin_project_id?: string;
+            /**
+             * Format: uuid
+             * @description Readable source revision explicitly copied; no automatic updates.
+             */
+            based_on_revision_id?: string;
+        };
         KickoffResolutionChoice: {
             /** Format: uuid */
             id: string;
@@ -5491,6 +5564,12 @@ export interface components {
             conflict_refs: string[];
         };
         KickoffCandidate: {
+            /** @description Server-owned snapshot of the uniquely matched published model. Supplements source information without overwriting it or creating observed hardware facts. */
+            model_enrichment?: {
+                /** @constant */
+                fact_state: "expected";
+                model_revision: components["schemas"]["CmdbModelRevision"];
+            } | null;
             review_lane?: components["schemas"]["KickoffReviewLane"];
             semantic_suggestion?: {
                 /** @enum {string} */
@@ -5635,6 +5714,46 @@ export interface components {
             items: components["schemas"]["KickoffReviewGroup"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        KickoffReviewTask: {
+            /** Format: uuid */
+            task_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** @enum {string} */
+            state: "preparing" | "ready" | "running" | "succeeded" | "failed";
+            total: number;
+            prepared: number;
+            processed: number;
+            accepted: number;
+            skipped: number;
+            ready: number;
+            model_matched: number;
+            model_unmatched: number;
+            error_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            samples: components["schemas"]["KickoffCandidateSelection"][];
+        };
+        KickoffReviewTaskPage: {
+            items: components["schemas"]["KickoffReviewTask"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffReviewTaskCreate: {
+            filters?: {
+                review_lane?: components["schemas"]["KickoffReviewLane"];
+                review_state?: components["schemas"]["KickoffReviewState"];
+                issue_group_id?: string;
+            };
+            items?: {
+                /** Format: uuid */
+                candidate_id: string;
+                /** Format: int64 */
+                expected_revision: number;
+            }[];
         };
         KickoffReviewItem: {
             /** Format: uuid */
@@ -7344,38 +7463,6 @@ export interface components {
         };
         CmdbModelVariantResponse: {
             data: components["schemas"]["CmdbModelVariant"];
-        };
-        CmdbModelRevision: {
-            /** Format: uuid */
-            model_revision_id: string;
-            /** Format: uuid */
-            model_id: string;
-            /** Format: uuid */
-            variant_id: string;
-            revision_label: string;
-            /** @enum {string} */
-            catalog_scope: "global" | "tenant";
-            tenant_id: string | null;
-            /** @enum {string} */
-            state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
-            specification: components["schemas"]["CmdbModelSpecification"];
-            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
-            /** Format: date-time */
-            created_at: string;
-            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
-            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
-            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
-            port_templates?: components["schemas"]["CmdbPortTemplate"][];
-            /**
-             * Format: uuid
-             * @description Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
-             */
-            origin_project_id?: string;
-            /**
-             * Format: uuid
-             * @description Readable source revision explicitly copied; no automatic updates.
-             */
-            based_on_revision_id?: string;
         };
         CmdbModelRevisionListResponse: {
             items: components["schemas"]["CmdbModelRevision"][];
@@ -10589,6 +10676,103 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    kickoffListReviewTasks: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tasks persist independently of browser navigation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReviewTaskPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateReviewTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffReviewTaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Durable background preparation started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReviewTask"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    kickoffRunReviewTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "accept" | "reject";
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Adoption continues after leaving the page. Return to the import to see progress. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffReviewTask"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     kickoffBulkConfirm: {

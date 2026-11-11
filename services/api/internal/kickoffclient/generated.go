@@ -19,6 +19,228 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for CmdbComponentTemplateComponentType.
+const (
+	CmdbComponentTemplateComponentTypeBoard             CmdbComponentTemplateComponentType = "board"
+	CmdbComponentTemplateComponentTypeCpu               CmdbComponentTemplateComponentType = "cpu"
+	CmdbComponentTemplateComponentTypeDpu               CmdbComponentTemplateComponentType = "dpu"
+	CmdbComponentTemplateComponentTypeDrive             CmdbComponentTemplateComponentType = "drive"
+	CmdbComponentTemplateComponentTypeFan               CmdbComponentTemplateComponentType = "fan"
+	CmdbComponentTemplateComponentTypeGpu               CmdbComponentTemplateComponentType = "gpu"
+	CmdbComponentTemplateComponentTypeHca               CmdbComponentTemplateComponentType = "hca"
+	CmdbComponentTemplateComponentTypeMemory            CmdbComponentTemplateComponentType = "memory"
+	CmdbComponentTemplateComponentTypeNic               CmdbComponentTemplateComponentType = "nic"
+	CmdbComponentTemplateComponentTypeNvswitch          CmdbComponentTemplateComponentType = "nvswitch"
+	CmdbComponentTemplateComponentTypeOptic             CmdbComponentTemplateComponentType = "optic"
+	CmdbComponentTemplateComponentTypeOther             CmdbComponentTemplateComponentType = "other"
+	CmdbComponentTemplateComponentTypePcieSwitch        CmdbComponentTemplateComponentType = "pcie_switch"
+	CmdbComponentTemplateComponentTypePsu               CmdbComponentTemplateComponentType = "psu"
+	CmdbComponentTemplateComponentTypeStorageController CmdbComponentTemplateComponentType = "storage_controller"
+	CmdbComponentTemplateComponentTypeTrayModule        CmdbComponentTemplateComponentType = "tray_module"
+)
+
+// Valid indicates whether the value is a known member of the CmdbComponentTemplateComponentType enum.
+func (e CmdbComponentTemplateComponentType) Valid() bool {
+	switch e {
+	case CmdbComponentTemplateComponentTypeBoard:
+		return true
+	case CmdbComponentTemplateComponentTypeCpu:
+		return true
+	case CmdbComponentTemplateComponentTypeDpu:
+		return true
+	case CmdbComponentTemplateComponentTypeDrive:
+		return true
+	case CmdbComponentTemplateComponentTypeFan:
+		return true
+	case CmdbComponentTemplateComponentTypeGpu:
+		return true
+	case CmdbComponentTemplateComponentTypeHca:
+		return true
+	case CmdbComponentTemplateComponentTypeMemory:
+		return true
+	case CmdbComponentTemplateComponentTypeNic:
+		return true
+	case CmdbComponentTemplateComponentTypeNvswitch:
+		return true
+	case CmdbComponentTemplateComponentTypeOptic:
+		return true
+	case CmdbComponentTemplateComponentTypeOther:
+		return true
+	case CmdbComponentTemplateComponentTypePcieSwitch:
+		return true
+	case CmdbComponentTemplateComponentTypePsu:
+		return true
+	case CmdbComponentTemplateComponentTypeStorageController:
+		return true
+	case CmdbComponentTemplateComponentTypeTrayModule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfileCategory.
+const (
+	CmdbInfrastructureProfileCategoryBaseboard       CmdbInfrastructureProfileCategory = "baseboard"
+	CmdbInfrastructureProfileCategoryGpu             CmdbInfrastructureProfileCategory = "gpu"
+	CmdbInfrastructureProfileCategoryOther           CmdbInfrastructureProfileCategory = "other"
+	CmdbInfrastructureProfileCategoryPdu             CmdbInfrastructureProfileCategory = "pdu"
+	CmdbInfrastructureProfileCategoryRack            CmdbInfrastructureProfileCategory = "rack"
+	CmdbInfrastructureProfileCategoryRackScaleSystem CmdbInfrastructureProfileCategory = "rack_scale_system"
+	CmdbInfrastructureProfileCategoryServer          CmdbInfrastructureProfileCategory = "server"
+	CmdbInfrastructureProfileCategorySwitch          CmdbInfrastructureProfileCategory = "switch"
+	CmdbInfrastructureProfileCategoryUps             CmdbInfrastructureProfileCategory = "ups"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfileCategory enum.
+func (e CmdbInfrastructureProfileCategory) Valid() bool {
+	switch e {
+	case CmdbInfrastructureProfileCategoryBaseboard:
+		return true
+	case CmdbInfrastructureProfileCategoryGpu:
+		return true
+	case CmdbInfrastructureProfileCategoryOther:
+		return true
+	case CmdbInfrastructureProfileCategoryPdu:
+		return true
+	case CmdbInfrastructureProfileCategoryRack:
+		return true
+	case CmdbInfrastructureProfileCategoryRackScaleSystem:
+		return true
+	case CmdbInfrastructureProfileCategoryServer:
+		return true
+	case CmdbInfrastructureProfileCategorySwitch:
+		return true
+	case CmdbInfrastructureProfileCategoryUps:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfilePhaseCount.
+const (
+	N1 CmdbInfrastructureProfilePhaseCount = 1
+	N3 CmdbInfrastructureProfilePhaseCount = 3
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfilePhaseCount enum.
+func (e CmdbInfrastructureProfilePhaseCount) Valid() bool {
+	switch e {
+	case N1:
+		return true
+	case N3:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfileSchemaVersion.
+const (
+	CmdbInfrastructureV1 CmdbInfrastructureProfileSchemaVersion = "cmdb.infrastructure.v1"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfileSchemaVersion enum.
+func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
+	switch e {
+	case CmdbInfrastructureV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelRevisionCatalogScope.
+const (
+	Global CmdbModelRevisionCatalogScope = "global"
+	Tenant CmdbModelRevisionCatalogScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelRevisionCatalogScope enum.
+func (e CmdbModelRevisionCatalogScope) Valid() bool {
+	switch e {
+	case Global:
+		return true
+	case Tenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelRevisionState.
+const (
+	CmdbModelRevisionStateCandidate     CmdbModelRevisionState = "candidate"
+	CmdbModelRevisionStateDeprecated    CmdbModelRevisionState = "deprecated"
+	CmdbModelRevisionStateDraft         CmdbModelRevisionState = "draft"
+	CmdbModelRevisionStatePendingReview CmdbModelRevisionState = "pending_review"
+	CmdbModelRevisionStatePublished     CmdbModelRevisionState = "published"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelRevisionState enum.
+func (e CmdbModelRevisionState) Valid() bool {
+	switch e {
+	case CmdbModelRevisionStateCandidate:
+		return true
+	case CmdbModelRevisionStateDeprecated:
+		return true
+	case CmdbModelRevisionStateDraft:
+		return true
+	case CmdbModelRevisionStatePendingReview:
+		return true
+	case CmdbModelRevisionStatePublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelSourceEvidenceReviewState.
+const (
+	CmdbModelSourceEvidenceReviewStateApproved      CmdbModelSourceEvidenceReviewState = "approved"
+	CmdbModelSourceEvidenceReviewStateDraft         CmdbModelSourceEvidenceReviewState = "draft"
+	CmdbModelSourceEvidenceReviewStatePendingReview CmdbModelSourceEvidenceReviewState = "pending_review"
+	CmdbModelSourceEvidenceReviewStateRejected      CmdbModelSourceEvidenceReviewState = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelSourceEvidenceReviewState enum.
+func (e CmdbModelSourceEvidenceReviewState) Valid() bool {
+	switch e {
+	case CmdbModelSourceEvidenceReviewStateApproved:
+		return true
+	case CmdbModelSourceEvidenceReviewStateDraft:
+		return true
+	case CmdbModelSourceEvidenceReviewStatePendingReview:
+		return true
+	case CmdbModelSourceEvidenceReviewStateRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbModelSpecificationGpuFormFactor.
+const (
+	CmdbModelSpecificationGpuFormFactorOther CmdbModelSpecificationGpuFormFactor = "other"
+	CmdbModelSpecificationGpuFormFactorPcie  CmdbModelSpecificationGpuFormFactor = "pcie"
+	CmdbModelSpecificationGpuFormFactorSxm   CmdbModelSpecificationGpuFormFactor = "sxm"
+)
+
+// Valid indicates whether the value is a known member of the CmdbModelSpecificationGpuFormFactor enum.
+func (e CmdbModelSpecificationGpuFormFactor) Valid() bool {
+	switch e {
+	case CmdbModelSpecificationGpuFormFactorOther:
+		return true
+	case CmdbModelSpecificationGpuFormFactorPcie:
+		return true
+	case CmdbModelSpecificationGpuFormFactorSxm:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffBatchResultStatus.
 const (
 	KickoffBatchResultStatusFailed    KickoffBatchResultStatus = "failed"
@@ -76,6 +298,21 @@ func (e KickoffCandidateChangeKind) Valid() bool {
 	case KickoffCandidateChangeKindUnresolved:
 		return true
 	case KickoffCandidateChangeKindUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffCandidateModelEnrichmentFactState.
+const (
+	KickoffCandidateModelEnrichmentFactStateExpected KickoffCandidateModelEnrichmentFactState = "expected"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateModelEnrichmentFactState enum.
+func (e KickoffCandidateModelEnrichmentFactState) Valid() bool {
+	switch e {
+	case KickoffCandidateModelEnrichmentFactStateExpected:
 		return true
 	default:
 		return false
@@ -165,22 +402,22 @@ func (e KickoffCandidateSelectionChangeKind) Valid() bool {
 
 // Defines values for KickoffChunkCommitState.
 const (
-	Failed    KickoffChunkCommitState = "failed"
-	Pending   KickoffChunkCommitState = "pending"
-	Queued    KickoffChunkCommitState = "queued"
-	Succeeded KickoffChunkCommitState = "succeeded"
+	KickoffChunkCommitStateFailed    KickoffChunkCommitState = "failed"
+	KickoffChunkCommitStatePending   KickoffChunkCommitState = "pending"
+	KickoffChunkCommitStateQueued    KickoffChunkCommitState = "queued"
+	KickoffChunkCommitStateSucceeded KickoffChunkCommitState = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the KickoffChunkCommitState enum.
 func (e KickoffChunkCommitState) Valid() bool {
 	switch e {
-	case Failed:
+	case KickoffChunkCommitStateFailed:
 		return true
-	case Pending:
+	case KickoffChunkCommitStatePending:
 		return true
-	case Queued:
+	case KickoffChunkCommitStateQueued:
 		return true
-	case Succeeded:
+	case KickoffChunkCommitStateSucceeded:
 		return true
 	default:
 		return false
@@ -264,22 +501,22 @@ func (e KickoffFabricPreparationScenarioKey) Valid() bool {
 
 // Defines values for KickoffFieldDiffFactState.
 const (
-	Expected KickoffFieldDiffFactState = "expected"
-	Observed KickoffFieldDiffFactState = "observed"
-	Planned  KickoffFieldDiffFactState = "planned"
-	Verified KickoffFieldDiffFactState = "verified"
+	KickoffFieldDiffFactStateExpected KickoffFieldDiffFactState = "expected"
+	KickoffFieldDiffFactStateObserved KickoffFieldDiffFactState = "observed"
+	KickoffFieldDiffFactStatePlanned  KickoffFieldDiffFactState = "planned"
+	KickoffFieldDiffFactStateVerified KickoffFieldDiffFactState = "verified"
 )
 
 // Valid indicates whether the value is a known member of the KickoffFieldDiffFactState enum.
 func (e KickoffFieldDiffFactState) Valid() bool {
 	switch e {
-	case Expected:
+	case KickoffFieldDiffFactStateExpected:
 		return true
-	case Observed:
+	case KickoffFieldDiffFactStateObserved:
 		return true
-	case Planned:
+	case KickoffFieldDiffFactStatePlanned:
 		return true
-	case Verified:
+	case KickoffFieldDiffFactStateVerified:
 		return true
 	default:
 		return false
@@ -766,6 +1003,33 @@ func (e KickoffReviewState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffReviewTaskState.
+const (
+	KickoffReviewTaskStateFailed    KickoffReviewTaskState = "failed"
+	KickoffReviewTaskStatePreparing KickoffReviewTaskState = "preparing"
+	KickoffReviewTaskStateReady     KickoffReviewTaskState = "ready"
+	KickoffReviewTaskStateRunning   KickoffReviewTaskState = "running"
+	KickoffReviewTaskStateSucceeded KickoffReviewTaskState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewTaskState enum.
+func (e KickoffReviewTaskState) Valid() bool {
+	switch e {
+	case KickoffReviewTaskStateFailed:
+		return true
+	case KickoffReviewTaskStatePreparing:
+		return true
+	case KickoffReviewTaskStateReady:
+		return true
+	case KickoffReviewTaskStateRunning:
+		return true
+	case KickoffReviewTaskStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRuleResultSeverity.
 const (
 	KickoffRuleResultSeverityCritical KickoffRuleResultSeverity = "critical"
@@ -1071,22 +1335,22 @@ func (e ConsumerReceiptConsumerModule) Valid() bool {
 
 // Defines values for ConsumerReceiptConsumptionStatus.
 const (
-	Accepted          ConsumerReceiptConsumptionStatus = "accepted"
-	PartiallyAccepted ConsumerReceiptConsumptionStatus = "partially_accepted"
-	Rejected          ConsumerReceiptConsumptionStatus = "rejected"
-	Stale             ConsumerReceiptConsumptionStatus = "stale"
+	ConsumerReceiptConsumptionStatusAccepted          ConsumerReceiptConsumptionStatus = "accepted"
+	ConsumerReceiptConsumptionStatusPartiallyAccepted ConsumerReceiptConsumptionStatus = "partially_accepted"
+	ConsumerReceiptConsumptionStatusRejected          ConsumerReceiptConsumptionStatus = "rejected"
+	ConsumerReceiptConsumptionStatusStale             ConsumerReceiptConsumptionStatus = "stale"
 )
 
 // Valid indicates whether the value is a known member of the ConsumerReceiptConsumptionStatus enum.
 func (e ConsumerReceiptConsumptionStatus) Valid() bool {
 	switch e {
-	case Accepted:
+	case ConsumerReceiptConsumptionStatusAccepted:
 		return true
-	case PartiallyAccepted:
+	case ConsumerReceiptConsumptionStatusPartiallyAccepted:
 		return true
-	case Rejected:
+	case ConsumerReceiptConsumptionStatusRejected:
 		return true
-	case Stale:
+	case ConsumerReceiptConsumptionStatusStale:
 		return true
 	default:
 		return false
@@ -1306,6 +1570,197 @@ func (e TopologyInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRunReviewTaskJSONBodyAction.
+const (
+	Accept KickoffRunReviewTaskJSONBodyAction = "accept"
+	Reject KickoffRunReviewTaskJSONBodyAction = "reject"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRunReviewTaskJSONBodyAction enum.
+func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
+	switch e {
+	case Accept:
+		return true
+	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
+// CmdbBreakoutMode defines model for CmdbBreakoutMode.
+type CmdbBreakoutMode struct {
+	ChildCount                    int      `json:"child_count"`
+	ChildSpeedBps                 int      `json:"child_speed_bps"`
+	ModeName                      string   `json:"mode_name"`
+	RequiresDisabledTemplatePaths []string `json:"requires_disabled_template_paths"`
+	SourceSoftware                string   `json:"source_software"`
+}
+
+// CmdbComponentTemplate defines model for CmdbComponentTemplate.
+type CmdbComponentTemplate struct {
+	ComponentType   CmdbComponentTemplateComponentType `json:"component_type"`
+	ModelRevisionId *openapi_types.UUID                `json:"model_revision_id"`
+	Quantity        int                                `json:"quantity"`
+	SlotTemplateRef *string                            `json:"slot_template_ref"`
+	TemplatePath    string                             `json:"template_path"`
+}
+
+// CmdbComponentTemplateComponentType defines model for CmdbComponentTemplate.ComponentType.
+type CmdbComponentTemplateComponentType string
+
+// CmdbInfrastructureProfile defines model for CmdbInfrastructureProfile.
+type CmdbInfrastructureProfile struct {
+	Airflow  *string                           `json:"airflow,omitempty"`
+	Category CmdbInfrastructureProfileCategory `json:"category"`
+
+	// DynamicLoadKg kg
+	DynamicLoadKg *float32 `json:"dynamic_load_kg,omitempty"`
+
+	// InputVoltageMaxV v
+	InputVoltageMaxV *float32 `json:"input_voltage_max_v,omitempty"`
+
+	// InputVoltageMinV v
+	InputVoltageMinV *float32 `json:"input_voltage_min_v,omitempty"`
+
+	// MaximumPowerW w
+	MaximumPowerW *float32 `json:"maximum_power_w,omitempty"`
+
+	// MountingWidthInches inches
+	MountingWidthInches *float32 `json:"mounting_width_inches,omitempty"`
+	OutletCount         *int     `json:"outlet_count,omitempty"`
+	OutletType          *string  `json:"outlet_type,omitempty"`
+
+	// OutputPowerW w
+	OutputPowerW   *float32                             `json:"output_power_w,omitempty"`
+	PhaseCount     *CmdbInfrastructureProfilePhaseCount `json:"phase_count,omitempty"`
+	PowerCondition *string                              `json:"power_condition,omitempty"`
+	RackHeightU    *int                                 `json:"rack_height_u,omitempty"`
+
+	// RailDepthMaxMm mm
+	RailDepthMaxMm *float32 `json:"rail_depth_max_mm,omitempty"`
+
+	// RailDepthMinMm mm
+	RailDepthMinMm *float32 `json:"rail_depth_min_mm,omitempty"`
+
+	// RatedPowerVa va
+	RatedPowerVa  *float32                               `json:"rated_power_va,omitempty"`
+	SchemaVersion CmdbInfrastructureProfileSchemaVersion `json:"schema_version"`
+
+	// StaticLoadKg kg
+	StaticLoadKg      *float32 `json:"static_load_kg,omitempty"`
+	SwitchAsic        *string  `json:"switch_asic,omitempty"`
+	SwitchCapacityBps *int     `json:"switch_capacity_bps,omitempty"`
+
+	// TypicalPowerW w
+	TypicalPowerW *float32 `json:"typical_power_w,omitempty"`
+
+	// UsableDepthMm mm
+	UsableDepthMm *float32 `json:"usable_depth_mm,omitempty"`
+}
+
+// CmdbInfrastructureProfileCategory defines model for CmdbInfrastructureProfile.Category.
+type CmdbInfrastructureProfileCategory string
+
+// CmdbInfrastructureProfilePhaseCount defines model for CmdbInfrastructureProfile.PhaseCount.
+type CmdbInfrastructureProfilePhaseCount int
+
+// CmdbInfrastructureProfileSchemaVersion defines model for CmdbInfrastructureProfile.SchemaVersion.
+type CmdbInfrastructureProfileSchemaVersion string
+
+// CmdbInterfaceTemplate defines model for CmdbInterfaceTemplate.
+type CmdbInterfaceTemplate struct {
+	ComponentTemplateRef *string `json:"component_template_ref"`
+	InterfaceKind        string  `json:"interface_kind"`
+	Name                 string  `json:"name"`
+	NetworkPurpose       string  `json:"network_purpose"`
+	TemplatePath         string  `json:"template_path"`
+}
+
+// CmdbModelRevision defines model for CmdbModelRevision.
+type CmdbModelRevision struct {
+	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
+	BasedOnRevisionId  *openapi_types.UUID           `json:"based_on_revision_id,omitempty"`
+	CatalogScope       CmdbModelRevisionCatalogScope `json:"catalog_scope"`
+	ComponentTemplates *[]CmdbComponentTemplate      `json:"component_templates,omitempty"`
+	CreatedAt          time.Time                     `json:"created_at"`
+	InterfaceTemplates *[]CmdbInterfaceTemplate      `json:"interface_templates,omitempty"`
+	ModelId            openapi_types.UUID            `json:"model_id"`
+	ModelRevisionId    openapi_types.UUID            `json:"model_revision_id"`
+
+	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
+	RevisionLabel   string                    `json:"revision_label"`
+	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification   CmdbModelSpecification    `json:"specification"`
+	State           CmdbModelRevisionState    `json:"state"`
+	TenantId        *openapi_types.UUID       `json:"tenant_id"`
+	VariantId       openapi_types.UUID        `json:"variant_id"`
+}
+
+// CmdbModelRevisionCatalogScope defines model for CmdbModelRevision.CatalogScope.
+type CmdbModelRevisionCatalogScope string
+
+// CmdbModelRevisionState defines model for CmdbModelRevision.State.
+type CmdbModelRevisionState string
+
+// CmdbModelSourceEvidence defines model for CmdbModelSourceEvidence.
+type CmdbModelSourceEvidence struct {
+	ApplicableVariantId openapi_types.UUID                 `json:"applicable_variant_id"`
+	CapturedAt          time.Time                          `json:"captured_at"`
+	FieldPath           string                             `json:"field_path"`
+	ReviewState         CmdbModelSourceEvidenceReviewState `json:"review_state"`
+	SourceRevision      string                             `json:"source_revision"`
+	SourceTitle         string                             `json:"source_title"`
+	SourceUrl           string                             `json:"source_url"`
+	Unit                *string                            `json:"unit"`
+}
+
+// CmdbModelSourceEvidenceReviewState defines model for CmdbModelSourceEvidence.ReviewState.
+type CmdbModelSourceEvidenceReviewState string
+
+// CmdbModelSpecification defines model for CmdbModelSpecification.
+type CmdbModelSpecification struct {
+	DepthMm           *float32                             `json:"depth_mm,omitempty"`
+	ExtensionSchemaId *openapi_types.UUID                  `json:"extension_schema_id,omitempty"`
+	Extensions        *map[string]interface{}              `json:"extensions,omitempty"`
+	GpuFormFactor     *CmdbModelSpecificationGpuFormFactor `json:"gpu_form_factor,omitempty"`
+	GpuMemoryBytes    *int                                 `json:"gpu_memory_bytes,omitempty"`
+	HeightMm          *float32                             `json:"height_mm,omitempty"`
+	Infrastructure    *CmdbInfrastructureProfile           `json:"infrastructure,omitempty"`
+	MigCapable        *bool                                `json:"mig_capable,omitempty"`
+	PowerW            *float32                             `json:"power_w,omitempty"`
+	UHeight           *float32                             `json:"u_height,omitempty"`
+	WeightKg          *float32                             `json:"weight_kg,omitempty"`
+	WidthMm           *float32                             `json:"width_mm,omitempty"`
+}
+
+// CmdbModelSpecificationGpuFormFactor defines model for CmdbModelSpecification.GpuFormFactor.
+type CmdbModelSpecificationGpuFormFactor string
+
+// CmdbPortTemplate defines model for CmdbPortTemplate.
+type CmdbPortTemplate struct {
+	// BreakoutModes Supported capability alternatives, never configured state. Binding generates physical expected cages only, not all alternatives simultaneously.
+	BreakoutModes        *[]CmdbBreakoutMode `json:"breakout_modes,omitempty"`
+	ComponentTemplateRef *string             `json:"component_template_ref"`
+	Connector            *string             `json:"connector,omitempty"`
+	Name                 string              `json:"name"`
+	PortKind             string              `json:"port_kind"`
+	SupportedSpeedBps    []int               `json:"supported_speed_bps"`
+	TemplatePath         string              `json:"template_path"`
+}
+
+// CmdbSlotTemplate defines model for CmdbSlotTemplate.
+type CmdbSlotTemplate struct {
+	Capacity                int      `json:"capacity"`
+	SlotName                string   `json:"slot_name"`
+	SlotType                string   `json:"slot_type"`
+	SupportedComponentTypes []string `json:"supported_component_types"`
+	TemplatePath            string   `json:"template_path"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	Code      string                 `json:"code"`
@@ -1332,16 +1787,22 @@ type KickoffBatchResultStatus string
 
 // KickoffCandidate defines model for KickoffCandidate.
 type KickoffCandidate struct {
-	CandidateId     openapi_types.UUID         `json:"candidate_id"`
-	ChangeKind      KickoffCandidateChangeKind `json:"change_kind"`
-	Choices         *[]KickoffResolutionChoice `json:"choices,omitempty"`
-	ChunkId         *openapi_types.UUID        `json:"chunk_id,omitempty"`
-	CommittedAt     *time.Time                 `json:"committed_at,omitempty"`
-	Content         PersistedCandidate         `json:"content"`
-	Diff            *[]KickoffFieldDiff        `json:"diff,omitempty"`
-	ImportId        openapi_types.UUID         `json:"import_id"`
-	ModelRevisionId *openapi_types.UUID        `json:"model_revision_id,omitempty"`
-	ResultCiId      *openapi_types.UUID        `json:"result_ci_id,omitempty"`
+	CandidateId openapi_types.UUID         `json:"candidate_id"`
+	ChangeKind  KickoffCandidateChangeKind `json:"change_kind"`
+	Choices     *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId     *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt *time.Time                 `json:"committed_at,omitempty"`
+	Content     PersistedCandidate         `json:"content"`
+	Diff        *[]KickoffFieldDiff        `json:"diff,omitempty"`
+	ImportId    openapi_types.UUID         `json:"import_id"`
+
+	// ModelEnrichment Server-owned snapshot of the uniquely matched published model. Supplements source information without overwriting it or creating observed hardware facts.
+	ModelEnrichment *struct {
+		FactState     KickoffCandidateModelEnrichmentFactState `json:"fact_state"`
+		ModelRevision CmdbModelRevision                        `json:"model_revision"`
+	} `json:"model_enrichment,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	ResultCiId      *openapi_types.UUID `json:"result_ci_id,omitempty"`
 
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
 	ReviewLane         *KickoffReviewLane   `json:"review_lane,omitempty"`
@@ -1365,6 +1826,9 @@ type KickoffCandidate struct {
 
 // KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
 type KickoffCandidateChangeKind string
+
+// KickoffCandidateModelEnrichmentFactState defines model for KickoffCandidate.ModelEnrichment.FactState.
+type KickoffCandidateModelEnrichmentFactState string
 
 // KickoffCandidateRisk defines model for KickoffCandidate.Risk.
 type KickoffCandidateRisk string
@@ -2060,6 +2524,50 @@ type KickoffReviewLane string
 // KickoffReviewState defines model for KickoffReviewState.
 type KickoffReviewState string
 
+// KickoffReviewTask defines model for KickoffReviewTask.
+type KickoffReviewTask struct {
+	Accepted       int                         `json:"accepted"`
+	CreatedAt      time.Time                   `json:"created_at"`
+	ErrorCode      *string                     `json:"error_code"`
+	ImportId       openapi_types.UUID          `json:"import_id"`
+	ModelMatched   int                         `json:"model_matched"`
+	ModelUnmatched int                         `json:"model_unmatched"`
+	Prepared       int                         `json:"prepared"`
+	Processed      int                         `json:"processed"`
+	Ready          int                         `json:"ready"`
+	Samples        []KickoffCandidateSelection `json:"samples"`
+	Skipped        int                         `json:"skipped"`
+	State          KickoffReviewTaskState      `json:"state"`
+	TaskId         openapi_types.UUID          `json:"task_id"`
+	Total          int                         `json:"total"`
+	UpdatedAt      time.Time                   `json:"updated_at"`
+}
+
+// KickoffReviewTaskState defines model for KickoffReviewTask.State.
+type KickoffReviewTaskState string
+
+// KickoffReviewTaskCreate defines model for KickoffReviewTaskCreate.
+type KickoffReviewTaskCreate struct {
+	Filters *struct {
+		IssueGroupId *string `json:"issue_group_id,omitempty"`
+
+		// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+		ReviewLane  *KickoffReviewLane  `json:"review_lane,omitempty"`
+		ReviewState *KickoffReviewState `json:"review_state,omitempty"`
+	} `json:"filters,omitempty"`
+	Items *[]struct {
+		CandidateId      openapi_types.UUID `json:"candidate_id"`
+		ExpectedRevision int64              `json:"expected_revision"`
+	} `json:"items,omitempty"`
+}
+
+// KickoffReviewTaskPage defines model for KickoffReviewTaskPage.
+type KickoffReviewTaskPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []KickoffReviewTask `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
 // KickoffRevisionCommand defines model for KickoffRevisionCommand.
 type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
@@ -2612,6 +3120,17 @@ type KickoffRetryImportParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffListReviewTasksParams defines parameters for KickoffListReviewTasks.
+type KickoffListReviewTasksParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateReviewTaskParams defines parameters for KickoffCreateReviewTask.
+type KickoffCreateReviewTaskParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffListSectionsParams defines parameters for KickoffListSections.
 type KickoffListSectionsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -2670,6 +3189,20 @@ type KickoffListReviewQueuesParams struct {
 	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
 	ImportId     *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
 }
+
+// KickoffRunReviewTaskJSONBody defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskJSONBody struct {
+	Action KickoffRunReviewTaskJSONBodyAction `json:"action"`
+	Reason string                             `json:"reason"`
+}
+
+// KickoffRunReviewTaskParams defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffRunReviewTaskJSONBodyAction defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskJSONBodyAction string
 
 // KickoffBulkConfirmParams defines parameters for KickoffBulkConfirm.
 type KickoffBulkConfirmParams struct {
@@ -2797,6 +3330,9 @@ type KickoffReconcileImportJSONRequestBody = KickoffReconcileRequest
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
 
+// KickoffCreateReviewTaskJSONRequestBody defines body for KickoffCreateReviewTask for application/json ContentType.
+type KickoffCreateReviewTaskJSONRequestBody = KickoffReviewTaskCreate
+
 // KickoffStartImportJSONRequestBody defines body for KickoffStartImport for application/json ContentType.
 type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 
@@ -2805,6 +3341,9 @@ type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
 
 // KickoffCreateMappingRevisionJSONRequestBody defines body for KickoffCreateMappingRevision for application/json ContentType.
 type KickoffCreateMappingRevisionJSONRequestBody = KickoffMappingRevisionCreate
+
+// KickoffRunReviewTaskJSONRequestBody defines body for KickoffRunReviewTask for application/json ContentType.
+type KickoffRunReviewTaskJSONRequestBody KickoffRunReviewTaskJSONBody
 
 // KickoffBulkConfirmJSONRequestBody defines body for KickoffBulkConfirm for application/json ContentType.
 type KickoffBulkConfirmJSONRequestBody = KickoffReviewBatch
@@ -3597,6 +4136,29 @@ type ClientInterface interface {
 	// Corresponds with POST /kickoff/imports/{importId}/retry (the `KickoffRetryImport` operationId).
 	KickoffRetryImport(ctx context.Context, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffListReviewTasks Persistent selection and adoption tasks
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/review-tasks (the `KickoffListReviewTasks` operationId).
+	KickoffListReviewTasks(ctx context.Context, importId openapi_types.UUID, params *KickoffListReviewTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
+	//
+	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+	KickoffCreateReviewTaskWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
+	//
+	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+	KickoffCreateReviewTask(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, body KickoffCreateReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffListSections List parsed source sections / 读取原始分区
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -3720,6 +4282,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /kickoff/review-queues (the `KickoffListReviewQueues` operationId).
 	KickoffListReviewQueues(ctx context.Context, params *KickoffListReviewQueuesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffRunReviewTaskWithBody Execute the reviewed selection independently of the browser
+	//
+	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+	KickoffRunReviewTaskWithBody(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffRunReviewTask Execute the reviewed selection independently of the browser
+	//
+	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+	KickoffRunReviewTask(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, body KickoffRunReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffBulkConfirmWithBody kickoffBulkConfirm / 命令
 	//
@@ -4652,6 +5232,59 @@ func (c *Client) KickoffRetryImport(ctx context.Context, importId openapi_types.
 	return c.Client.Do(req)
 }
 
+// KickoffListReviewTasks Persistent selection and adoption tasks
+//
+// Corresponds with GET /kickoff/imports/{importId}/review-tasks (the `KickoffListReviewTasks` operationId).
+func (c *Client) KickoffListReviewTasks(ctx context.Context, importId openapi_types.UUID, params *KickoffListReviewTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListReviewTasksRequest(c.Server, importId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
+//
+// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+func (c *Client) KickoffCreateReviewTaskWithBody(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCreateReviewTaskRequestWithBody(c.Server, importId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
+//
+// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+func (c *Client) KickoffCreateReviewTask(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, body KickoffCreateReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCreateReviewTaskRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // KickoffListSections List parsed source sections / 读取原始分区
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -4926,6 +5559,44 @@ func (c *Client) KickoffGetReleaseStatus(ctx context.Context, releaseId openapi_
 // Corresponds with GET /kickoff/review-queues (the `KickoffListReviewQueues` operationId).
 func (c *Client) KickoffListReviewQueues(ctx context.Context, params *KickoffListReviewQueuesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffListReviewQueuesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffRunReviewTaskWithBody Execute the reviewed selection independently of the browser
+//
+// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+func (c *Client) KickoffRunReviewTaskWithBody(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffRunReviewTaskRequestWithBody(c.Server, taskId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffRunReviewTask Execute the reviewed selection independently of the browser
+//
+// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+func (c *Client) KickoffRunReviewTask(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, body KickoffRunReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffRunReviewTaskRequest(c.Server, taskId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7128,6 +7799,139 @@ func NewKickoffRetryImportRequestWithBody(server string, importId openapi_types.
 	return req, nil
 }
 
+// NewKickoffListReviewTasksRequest constructs an http.Request for the KickoffListReviewTasks method
+func NewKickoffListReviewTasksRequest(server string, importId openapi_types.UUID, params *KickoffListReviewTasksParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/review-tasks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewKickoffCreateReviewTaskRequest calls the generic KickoffCreateReviewTask builder with application/json body
+func NewKickoffCreateReviewTaskRequest(server string, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, body KickoffCreateReviewTaskJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffCreateReviewTaskRequestWithBody(server, importId, params, "application/json", bodyReader)
+}
+
+// NewKickoffCreateReviewTaskRequestWithBody constructs an http.Request for the KickoffCreateReviewTask method, with any body, and a specified content type
+func NewKickoffCreateReviewTaskRequestWithBody(server string, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/imports/%s/review-tasks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffListSectionsRequest constructs an http.Request for the KickoffListSections method
 func NewKickoffListSectionsRequest(server string, importId openapi_types.UUID, params *KickoffListSectionsParams) (*http.Request, error) {
 	var err error
@@ -7931,6 +8735,66 @@ func NewKickoffListReviewQueuesRequest(server string, params *KickoffListReviewQ
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewKickoffRunReviewTaskRequest calls the generic KickoffRunReviewTask builder with application/json body
+func NewKickoffRunReviewTaskRequest(server string, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, body KickoffRunReviewTaskJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffRunReviewTaskRequestWithBody(server, taskId, params, "application/json", bodyReader)
+}
+
+// NewKickoffRunReviewTaskRequestWithBody constructs an http.Request for the KickoffRunReviewTask method, with any body, and a specified content type
+func NewKickoffRunReviewTaskRequestWithBody(server string, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "taskId", taskId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/review-tasks/%s/run", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
 	}
 
 	return req, nil
@@ -9306,6 +10170,31 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /kickoff/imports/{importId}/retry (the `KickoffRetryImport` operationId).
 	KickoffRetryImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffRetryImportParams, body KickoffRetryImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffRetryImportResponse, error)
 
+	// KickoffListReviewTasksWithResponse Persistent selection and adoption tasks
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/imports/{importId}/review-tasks (the `KickoffListReviewTasks` operationId).
+	KickoffListReviewTasksWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListReviewTasksParams, reqEditors ...RequestEditorFn) (*KickoffListReviewTasksResponse, error)
+
+	// KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
+	//
+	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+	KickoffCreateReviewTaskWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCreateReviewTaskResponse, error)
+
+	// KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
+	//
+	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+	KickoffCreateReviewTaskWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, body KickoffCreateReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCreateReviewTaskResponse, error)
+
 	// KickoffListSectionsWithResponse List parsed source sections / 读取原始分区
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -9449,6 +10338,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /kickoff/review-queues (the `KickoffListReviewQueues` operationId).
 	KickoffListReviewQueuesWithResponse(ctx context.Context, params *KickoffListReviewQueuesParams, reqEditors ...RequestEditorFn) (*KickoffListReviewQueuesResponse, error)
+
+	// KickoffRunReviewTaskWithBodyWithResponse Execute the reviewed selection independently of the browser
+	//
+	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+	KickoffRunReviewTaskWithBodyWithResponse(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffRunReviewTaskResponse, error)
+
+	// KickoffRunReviewTaskWithResponse Execute the reviewed selection independently of the browser
+	//
+	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+	KickoffRunReviewTaskWithResponse(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, body KickoffRunReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffRunReviewTaskResponse, error)
 
 	// KickoffBulkConfirmWithBodyWithResponse kickoffBulkConfirm / 命令
 	//
@@ -12297,6 +13204,144 @@ func (r KickoffRetryImportResponse) ContentType() string {
 	return ""
 }
 
+type KickoffListReviewTasksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffReviewTaskPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListReviewTasksResponse) GetJSON200() *KickoffReviewTaskPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListReviewTasksResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListReviewTasksResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListReviewTasksResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListReviewTasksResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListReviewTasksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListReviewTasksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListReviewTasksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListReviewTasksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffCreateReviewTaskResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffReviewTask
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffCreateReviewTaskResponse) GetJSON202() *KickoffReviewTask {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffCreateReviewTaskResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffCreateReviewTaskResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffCreateReviewTaskResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffCreateReviewTaskResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffCreateReviewTaskResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffCreateReviewTaskResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffCreateReviewTaskResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffCreateReviewTaskResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffListSectionsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -13461,6 +14506,75 @@ func (r KickoffListReviewQueuesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffListReviewQueuesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffRunReviewTaskResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffReviewTask
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffRunReviewTaskResponse) GetJSON202() *KickoffReviewTask {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffRunReviewTaskResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffRunReviewTaskResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffRunReviewTaskResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffRunReviewTaskResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffRunReviewTaskResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffRunReviewTaskResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffRunReviewTaskResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffRunReviewTaskResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15102,6 +16216,49 @@ func (c *ClientWithResponses) KickoffRetryImportWithResponse(ctx context.Context
 	return ParseKickoffRetryImportResponse(rsp)
 }
 
+// KickoffListReviewTasksWithResponse Persistent selection and adoption tasks
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/imports/{importId}/review-tasks (the `KickoffListReviewTasks` operationId).
+func (c *ClientWithResponses) KickoffListReviewTasksWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffListReviewTasksParams, reqEditors ...RequestEditorFn) (*KickoffListReviewTasksResponse, error) {
+	rsp, err := c.KickoffListReviewTasks(ctx, importId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListReviewTasksResponse(rsp)
+}
+
+// KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
+//
+// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+func (c *ClientWithResponses) KickoffCreateReviewTaskWithBodyWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCreateReviewTaskResponse, error) {
+	rsp, err := c.KickoffCreateReviewTaskWithBody(ctx, importId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCreateReviewTaskResponse(rsp)
+}
+
+// KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
+//
+// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/imports/{importId}/review-tasks (the `KickoffCreateReviewTask` operationId).
+func (c *ClientWithResponses) KickoffCreateReviewTaskWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffCreateReviewTaskParams, body KickoffCreateReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCreateReviewTaskResponse, error) {
+	rsp, err := c.KickoffCreateReviewTask(ctx, importId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCreateReviewTaskResponse(rsp)
+}
+
 // KickoffListSectionsWithResponse List parsed source sections / 读取原始分区
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -15340,6 +16497,36 @@ func (c *ClientWithResponses) KickoffListReviewQueuesWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseKickoffListReviewQueuesResponse(rsp)
+}
+
+// KickoffRunReviewTaskWithBodyWithResponse Execute the reviewed selection independently of the browser
+//
+// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+func (c *ClientWithResponses) KickoffRunReviewTaskWithBodyWithResponse(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffRunReviewTaskResponse, error) {
+	rsp, err := c.KickoffRunReviewTaskWithBody(ctx, taskId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffRunReviewTaskResponse(rsp)
+}
+
+// KickoffRunReviewTaskWithResponse Execute the reviewed selection independently of the browser
+//
+// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/review-tasks/{taskId}/run (the `KickoffRunReviewTask` operationId).
+func (c *ClientWithResponses) KickoffRunReviewTaskWithResponse(ctx context.Context, taskId openapi_types.UUID, params *KickoffRunReviewTaskParams, body KickoffRunReviewTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffRunReviewTaskResponse, error) {
+	rsp, err := c.KickoffRunReviewTask(ctx, taskId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffRunReviewTaskResponse(rsp)
 }
 
 // KickoffBulkConfirmWithBodyWithResponse kickoffBulkConfirm / 命令
@@ -17840,6 +19027,114 @@ func ParseKickoffRetryImportResponse(rsp *http.Response) (*KickoffRetryImportRes
 	return response, nil
 }
 
+// ParseKickoffListReviewTasksResponse parses an HTTP response from a KickoffListReviewTasksWithResponse call
+func ParseKickoffListReviewTasksResponse(rsp *http.Response) (*KickoffListReviewTasksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListReviewTasksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffReviewTaskPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffCreateReviewTaskResponse parses an HTTP response from a KickoffCreateReviewTaskWithResponse call
+func ParseKickoffCreateReviewTaskResponse(rsp *http.Response) (*KickoffCreateReviewTaskResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffCreateReviewTaskResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffReviewTask
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseKickoffListSectionsResponse parses an HTTP response from a KickoffListSectionsWithResponse call
 func ParseKickoffListSectionsResponse(rsp *http.Response) (*KickoffListSectionsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -18809,6 +20104,60 @@ func ParseKickoffListReviewQueuesResponse(rsp *http.Response) (*KickoffListRevie
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffRunReviewTaskResponse parses an HTTP response from a KickoffRunReviewTaskWithResponse call
+func ParseKickoffRunReviewTaskResponse(rsp *http.Response) (*KickoffRunReviewTaskResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffRunReviewTaskResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffReviewTask
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

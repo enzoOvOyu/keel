@@ -51,7 +51,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		}
 		seen[id] = true
 		if model == nil {
-			add(id, "model_revision_id", "MODEL_REQUIRED", "Associate a reviewed model configuration; reuse its expected structure", wanted["rack_detail"] || wanted["physical_cabling"] || wanted["link_tracing"])
+			add(id, "model_revision_id", "MODEL_REQUIRED", "Optional model enrichment: reuse catalog specifications when available; missing catalog models do not block adoption", false)
 		}
 		if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
 			add(id, "placement", "PLACEMENT_REQUIRED", "Rack and U position are not recorded", true)

@@ -1,5 +1,6 @@
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -97,10 +98,8 @@ export function ReviewRows({
   job,
   queryKey,
   filters,
-  dependencies,
 }: {
   items: Candidate[];
-  dependencies: () => void;
   filters: {
     review_lane?: components["schemas"]["KickoffReviewLane"];
     review_state?: components["schemas"]["KickoffReviewState"];
@@ -118,14 +117,10 @@ export function ReviewRows({
     ["awaiting_review", "partially_committed", "cancelled", "failed"].includes(
       job.state,
     );
-  const [allItems, setAllItems] = useState<Selection[]>();
   const [actionItems, setActionItems] = useState<Selection[]>([]);
-  const selectionRequest = useRef<AbortController | null>(null);
-  const [selectionProgress, setSelectionProgress] = useState(0);
-  useEffect(() => () => selectionRequest.current?.abort(), []);
   const [processed, setProcessed] = useState(0);
   const [selection, setSelection] = useState<RowSelectionState>({});
-  const [action, setAction] = useState<"accept" | "reject" | "model">();
+  const [action, setAction] = useState<"reject" | "model">();
   const [reason, setReason] = useState("");
   const [batchModel, setBatchModel] = useState("");
   const [key, setKey] = useState("");
@@ -287,43 +282,27 @@ export function ReviewRows({
     onRowSelectionChange: setSelection,
     enableRowSelection: (r) => can && selectable(selectionItem(r.original)),
   });
-  const selected = allItems
-    ? allItems.filter((c) => selection[c.candidate_id])
-    : table.getSelectedRowModel().rows.map((r) => selectionItem(r.original));
+  const selected = table
+    .getSelectedRowModel()
+    .rows.map((r) => selectionItem(r.original));
   const selectAll = useMutation({
-    mutationFn: async () => {
-      const controller = new AbortController();
-      selectionRequest.current = controller;
-      setSelectionProgress(0);
-      const result: Selection[] = [];
-      let cursor: string | undefined;
-      try {
-        do {
-          const page = unwrap(
-            await api.GET("/kickoff/imports/{importId}/candidate-selection", {
-              signal: controller.signal,
-              params: {
-                path: { importId: job.import_id },
-                query: { ...filters, limit: 1000, cursor },
-              },
-            }),
-          );
-          result.push(...page.items);
-          setSelectionProgress(result.length);
-          cursor = page.next_cursor || undefined;
-        } while (cursor);
-        return result.filter(selectable);
-      } catch (error) {
-        if (controller.signal.aborted) return null;
-        throw error;
-      }
-    },
-    onSuccess: (result) => {
-      if (!result) return;
-      setAllItems(result);
-      setSelection(
-        Object.fromEntries(result.map((c) => [c.candidate_id, true])),
-      );
+    mutationFn: async (
+      input: components["schemas"]["KickoffReviewTaskCreate"],
+    ) =>
+      unwrap(
+        await api.POST("/kickoff/imports/{importId}/review-tasks", {
+          params: {
+            path: { importId: job.import_id },
+            header: headers(crypto.randomUUID()),
+          },
+          body: input,
+        }),
+      ),
+    onSuccess: () => {
+      setSelection({});
+      void cache.invalidateQueries({
+        queryKey: ["kickoff-review-tasks", job.import_id],
+      });
     },
   });
   const modelType = String(
@@ -334,23 +313,13 @@ export function ReviewRows({
     selected.every(
       (c) => c.entity_type === "device" && c.asset_type === modelType,
     );
-  const actionable =
-    action === "accept"
-      ? actionItems.filter((c) => c.review_state === "suggested")
-      : actionItems;
-  const begin = (next: "accept" | "reject" | "model") => {
+  const actionable = actionItems;
+  const begin = (next: "reject" | "model") => {
     setActionItems(selected);
     setProcessed(0);
     setAction(next);
     setBatchModel("");
-    setReason(
-      next === "accept"
-        ? w(
-            "依据来源证据及工程校验，确认所选就绪候选",
-            "Approve ready candidates based on source evidence and engineering validation",
-          )
-        : "",
-    );
+    setReason("");
     setKey(crypto.randomUUID());
     mutation.reset();
   };
@@ -376,8 +345,6 @@ export function ReviewRows({
               body: { ...body, model_revision_id: batchModel },
             }),
           );
-        else if (action === "accept")
-          unwrap(await api.POST("/kickoff/reviews/bulk-confirm", options));
         else unwrap(await api.POST("/kickoff/reviews/bulk-reject", options));
         setProcessed(offset + body.items.length);
       }
@@ -414,16 +381,12 @@ export function ReviewRows({
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <span className="mr-auto text-xs text-muted-foreground">
           {w("已加载", "Loaded")} {items.length}
-          {allItems
-            ? ` · ${w("筛选范围可选", "Selectable in filter")} ${allItems.length}`
-            : ""}
         </span>
         <Button
           variant="outline"
           size="sm"
           disabled={!can || selectAll.isPending}
           onClick={() => {
-            setAllItems(undefined);
             table.toggleAllRowsSelected(true);
           }}
         >
@@ -433,29 +396,49 @@ export function ReviewRows({
           variant="outline"
           size="sm"
           disabled={!can || selectAll.isPending}
-          onClick={() => selectAll.mutate()}
+          onClick={() => selectAll.mutate({ filters })}
         >
           {selectAll.isPending ? <Loader2 className="animate-spin" /> : null}
           {selectAll.isPending
-            ? `${w("已读取", "Read")} ${selectionProgress}`
+            ? w("正在保存任务", "Saving task")
             : w("全选当前筛选结果", "Select all matching results")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
-          disabled={!selected.length && !selectAll.isPending}
+          disabled={!selected.length || selectAll.isPending}
           onClick={() => {
-            selectionRequest.current?.abort();
             setSelection({});
-            setAllItems(undefined);
           }}
         >
-          {selectAll.isPending
-            ? w("取消读取", "Cancel loading")
-            : w("取消选择", "Clear selection")}
+          {w("取消选择", "Clear selection")}
         </Button>
       </div>
       <ErrorNotice error={selectAll.error} />
+      {selectAll.data && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm"
+        >
+          <span>
+            {w(
+              "已保存后台任务，离开页面后仍会继续。",
+              "Background task saved; it continues after leaving this page.",
+            )}
+          </span>
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() =>
+              document
+                .getElementById("kickoff-review-tasks")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          >
+            {w("查看任务进度", "View task progress")}
+          </Button>
+        </div>
+      )}
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3">
           <span className="mr-auto text-sm">
@@ -484,7 +467,14 @@ export function ReviewRows({
           <Button
             size="sm"
             disabled={selectAll.isPending}
-            onClick={() => begin("accept")}
+            onClick={() =>
+              selectAll.mutate({
+                items: selected.map((c) => ({
+                  candidate_id: c.candidate_id,
+                  expected_revision: c.revision,
+                })),
+              })
+            }
           >
             <Check className="size-4" />
             {w("预览并确认", "Preview & approve")}
@@ -529,9 +519,7 @@ export function ReviewRows({
             <DialogTitle>
               {action === "model"
                 ? w("统一型号配置", "Set shared model configuration")
-                : action === "accept"
-                  ? w("确认工程变更", "Approve engineering changes")
-                  : w("忽略本次候选", "Reject these candidates")}
+                : w("忽略本次候选", "Reject these candidates")}
             </DialogTitle>
             <DialogDescription>
               {action === "model"
@@ -539,49 +527,12 @@ export function ReviewRows({
                     "对所选同类设备应用一个已发布配置，再分别核查影响；不会自动批准入库。",
                     "Apply one published configuration to the selected compatible devices, then review the impact. This does not approve commit.",
                   )
-                : action === "accept"
-                  ? w(
-                      "确认只保存审核决定。正式入库将再次核查权限和 CMDB 版本。",
-                      "Approval records your decision. Commit rechecks permissions and CMDB versions.",
-                    )
-                  : w(
-                      "保留原始证据与审核记录，不移除工程阻断问题。",
-                      "Source evidence and review history remain; engineering blockers are not removed.",
-                    )}
+                : w(
+                    "保留原始证据与审核记录。",
+                    "Source evidence and review history remain.",
+                  )}
             </DialogDescription>
           </DialogHeader>
-          {action === "accept" && (
-            <div className="space-y-3 rounded-lg border p-3 text-sm">
-              <p>
-                {w("已选", "Selected")} {actionItems.length} ·{" "}
-                {w("可确认", "Ready to approve")} {actionable.length} ·{" "}
-                {w("暂未就绪", "Not ready")}{" "}
-                {actionItems.length - actionable.length}
-              </p>
-              {actionItems.length > actionable.length && (
-                <>
-                  <p className="text-muted-foreground">
-                    {w(
-                      "待关联记录已保留，但尚不能成为工程事实。设备需匹配已发布型号，端接需关联正式设备与端口；来源冲突需先处理。本次只确认就绪记录，不忽略或驳回其余记录。",
-                      "Pending associations remain retained. Devices require published models, connections require canonical endpoints, and source conflicts require resolution. Only ready records will be approved; the others stay unchanged.",
-                    )}
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      leaveAction();
-                      dependencies();
-                    }}
-                  >
-                    {w(
-                      "处理型号与关联依赖",
-                      "Resolve model and association dependencies",
-                    )}
-                  </Button>
-                </>
-              )}
-            </div>
-          )}
           <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
             {(actionable.length ? actionable : actionItems)
               .slice(0, 30)
@@ -682,7 +633,7 @@ export function CommitPanel({
         await api.GET("/kickoff/imports/{importId}/chunks", {
           params: {
             path: { importId: job.import_id },
-            query: { limit: 1000, cursor: pageParam },
+            query: { limit: 200, cursor: pageParam },
           },
         }),
       ),
@@ -972,10 +923,11 @@ export function CandidateReview({
           "来源已给出两端名称。需要先建立或关联对应设备与端口，再由系统解析正式端点；无需在这里重新抄写端接表。",
           "The source supplies endpoint names. Establish or associate the devices and ports before formal endpoint resolution; do not transcribe the cable sheet again.",
         )
-      : issue.includes("MODEL_REVISION_REQUIRED")
+      : issue.includes("MODEL_REVISION_REQUIRED") ||
+          issue.includes("MODEL_CATALOG_NOTICE")
         ? w(
-            "设备信息已识别，尚未绑定已发布的型号配置。有可用配置时选择它；没有时先在型号目录发布，再对同组设备批量关联。",
-            "Device information is extracted, but no published model configuration is bound. Choose an available configuration, or publish one in the catalog and apply it to compatible devices in bulk.",
+            "设备信息已识别。采用任务会自动匹配并复用可用型号配置；未匹配型号仅作提示，不影响采用，后续按需补充。",
+            "The adoption task automatically reuses matching model configurations. Unmatched models are informational and can be enriched later without blocking adoption.",
           )
         : issue.includes("IDENTITY_REVIEW_REQUIRED")
           ? w(
@@ -995,7 +947,9 @@ export function CandidateReview({
             ? w("已保留的场景资料", "Retained scenario reference")
             : dependency
               ? w("等待入库依赖", "Waiting for commit dependencies")
-              : w("当前需要处理什么", "What needs a decision")}
+              : candidate.review_state === "suggested"
+                ? w("已识别，可采用", "Recognized and ready to adopt")
+                : w("当前需要处理什么", "What needs a decision")}
         </h3>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{prompt}</p>
       </div>
@@ -1050,6 +1004,22 @@ export function CandidateReview({
           </div>
         ))}
       </div>
+      {candidate.model_enrichment && (
+        <details className="rounded-lg border p-4">
+          <summary className="cursor-pointer text-sm font-medium">
+            {w(
+              "已自动补齐型号配置 · 预期结构",
+              "Automatically enriched model configuration · expected structure",
+            )}
+          </summary>
+          <div className="mt-4 space-y-4">
+            <CapabilityDetails
+              data={candidate.model_enrichment.model_revision}
+            />
+            <TemplateDetails data={candidate.model_enrichment.model_revision} />
+          </div>
+        </details>
+      )}
       <EngineeringInterpretation candidate={candidate} />
       {candidate.semantic_suggestion?.state === "awaiting_review" && (
         <div className="rounded-md border bg-muted/30 p-3 text-sm">
@@ -1077,7 +1047,14 @@ export function CandidateReview({
       {!dependency &&
         !reference &&
         candidate.rule_results.map((rule) => (
-          <p key={rule.result_id} className="text-sm text-warning">
+          <p
+            key={rule.result_id}
+            className={
+              rule.severity === "info"
+                ? "text-sm text-muted-foreground"
+                : "text-sm text-warning"
+            }
+          >
             {rule.message}
           </p>
         ))}

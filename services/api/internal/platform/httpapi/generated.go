@@ -3709,6 +3709,21 @@ func (e KickoffCandidateChangeKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffCandidateModelEnrichmentFactState.
+const (
+	KickoffCandidateModelEnrichmentFactStateExpected KickoffCandidateModelEnrichmentFactState = "expected"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCandidateModelEnrichmentFactState enum.
+func (e KickoffCandidateModelEnrichmentFactState) Valid() bool {
+	switch e {
+	case KickoffCandidateModelEnrichmentFactStateExpected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffCandidateRisk.
 const (
 	KickoffCandidateRiskHigh KickoffCandidateRisk = "high"
@@ -4387,6 +4402,33 @@ func (e KickoffReviewState) Valid() bool {
 	case KickoffReviewStateSuperseded:
 		return true
 	case KickoffReviewStateUnresolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReviewTaskState.
+const (
+	KickoffReviewTaskStateFailed    KickoffReviewTaskState = "failed"
+	KickoffReviewTaskStatePreparing KickoffReviewTaskState = "preparing"
+	KickoffReviewTaskStateReady     KickoffReviewTaskState = "ready"
+	KickoffReviewTaskStateRunning   KickoffReviewTaskState = "running"
+	KickoffReviewTaskStateSucceeded KickoffReviewTaskState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewTaskState enum.
+func (e KickoffReviewTaskState) Valid() bool {
+	switch e {
+	case KickoffReviewTaskStateFailed:
+		return true
+	case KickoffReviewTaskStatePreparing:
+		return true
+	case KickoffReviewTaskStateReady:
+		return true
+	case KickoffReviewTaskStateRunning:
+		return true
+	case KickoffReviewTaskStateSucceeded:
 		return true
 	default:
 		return false
@@ -5704,6 +5746,24 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionRelationships:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRunReviewTaskJSONBodyAction.
+const (
+	KickoffRunReviewTaskJSONBodyActionAccept KickoffRunReviewTaskJSONBodyAction = "accept"
+	KickoffRunReviewTaskJSONBodyActionReject KickoffRunReviewTaskJSONBodyAction = "reject"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRunReviewTaskJSONBodyAction enum.
+func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
+	switch e {
+	case KickoffRunReviewTaskJSONBodyActionAccept:
+		return true
+	case KickoffRunReviewTaskJSONBodyActionReject:
 		return true
 	default:
 		return false
@@ -9647,16 +9707,22 @@ type KickoffBatchResultStatus string
 
 // KickoffCandidate defines model for KickoffCandidate.
 type KickoffCandidate struct {
-	CandidateId     openapi_types.UUID         `json:"candidate_id"`
-	ChangeKind      KickoffCandidateChangeKind `json:"change_kind"`
-	Choices         *[]KickoffResolutionChoice `json:"choices,omitempty"`
-	ChunkId         *openapi_types.UUID        `json:"chunk_id,omitempty"`
-	CommittedAt     *time.Time                 `json:"committed_at,omitempty"`
-	Content         PersistedCandidate         `json:"content"`
-	Diff            *[]KickoffFieldDiff        `json:"diff,omitempty"`
-	ImportId        openapi_types.UUID         `json:"import_id"`
-	ModelRevisionId *openapi_types.UUID        `json:"model_revision_id,omitempty"`
-	ResultCiId      *openapi_types.UUID        `json:"result_ci_id,omitempty"`
+	CandidateId openapi_types.UUID         `json:"candidate_id"`
+	ChangeKind  KickoffCandidateChangeKind `json:"change_kind"`
+	Choices     *[]KickoffResolutionChoice `json:"choices,omitempty"`
+	ChunkId     *openapi_types.UUID        `json:"chunk_id,omitempty"`
+	CommittedAt *time.Time                 `json:"committed_at,omitempty"`
+	Content     PersistedCandidate         `json:"content"`
+	Diff        *[]KickoffFieldDiff        `json:"diff,omitempty"`
+	ImportId    openapi_types.UUID         `json:"import_id"`
+
+	// ModelEnrichment Server-owned snapshot of the uniquely matched published model. Supplements source information without overwriting it or creating observed hardware facts.
+	ModelEnrichment *struct {
+		FactState     KickoffCandidateModelEnrichmentFactState `json:"fact_state"`
+		ModelRevision CmdbModelRevision                        `json:"model_revision"`
+	} `json:"model_enrichment,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	ResultCiId      *openapi_types.UUID `json:"result_ci_id,omitempty"`
 
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
 	ReviewLane         *KickoffReviewLane   `json:"review_lane,omitempty"`
@@ -9680,6 +9746,9 @@ type KickoffCandidate struct {
 
 // KickoffCandidateChangeKind defines model for KickoffCandidate.ChangeKind.
 type KickoffCandidateChangeKind string
+
+// KickoffCandidateModelEnrichmentFactState defines model for KickoffCandidate.ModelEnrichment.FactState.
+type KickoffCandidateModelEnrichmentFactState string
 
 // KickoffCandidateRisk defines model for KickoffCandidate.Risk.
 type KickoffCandidateRisk string
@@ -10374,6 +10443,50 @@ type KickoffReviewLane string
 
 // KickoffReviewState defines model for KickoffReviewState.
 type KickoffReviewState string
+
+// KickoffReviewTask defines model for KickoffReviewTask.
+type KickoffReviewTask struct {
+	Accepted       int                         `json:"accepted"`
+	CreatedAt      time.Time                   `json:"created_at"`
+	ErrorCode      *string                     `json:"error_code"`
+	ImportId       openapi_types.UUID          `json:"import_id"`
+	ModelMatched   int                         `json:"model_matched"`
+	ModelUnmatched int                         `json:"model_unmatched"`
+	Prepared       int                         `json:"prepared"`
+	Processed      int                         `json:"processed"`
+	Ready          int                         `json:"ready"`
+	Samples        []KickoffCandidateSelection `json:"samples"`
+	Skipped        int                         `json:"skipped"`
+	State          KickoffReviewTaskState      `json:"state"`
+	TaskId         openapi_types.UUID          `json:"task_id"`
+	Total          int                         `json:"total"`
+	UpdatedAt      time.Time                   `json:"updated_at"`
+}
+
+// KickoffReviewTaskState defines model for KickoffReviewTask.State.
+type KickoffReviewTaskState string
+
+// KickoffReviewTaskCreate defines model for KickoffReviewTaskCreate.
+type KickoffReviewTaskCreate struct {
+	Filters *struct {
+		IssueGroupId *string `json:"issue_group_id,omitempty"`
+
+		// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
+		ReviewLane  *KickoffReviewLane  `json:"review_lane,omitempty"`
+		ReviewState *KickoffReviewState `json:"review_state,omitempty"`
+	} `json:"filters,omitempty"`
+	Items *[]struct {
+		CandidateId      openapi_types.UUID `json:"candidate_id"`
+		ExpectedRevision int64              `json:"expected_revision"`
+	} `json:"items,omitempty"`
+}
+
+// KickoffReviewTaskPage defines model for KickoffReviewTaskPage.
+type KickoffReviewTaskPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []KickoffReviewTask `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
 
 // KickoffRevisionCommand defines model for KickoffRevisionCommand.
 type KickoffRevisionCommand struct {
@@ -13036,6 +13149,17 @@ type KickoffRetryImportParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffListReviewTasksParams defines parameters for KickoffListReviewTasks.
+type KickoffListReviewTasksParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreateReviewTaskParams defines parameters for KickoffCreateReviewTask.
+type KickoffCreateReviewTaskParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // KickoffListSectionsParams defines parameters for KickoffListSections.
 type KickoffListSectionsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -13094,6 +13218,20 @@ type KickoffListReviewQueuesParams struct {
 	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
 	ImportId     *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
 }
+
+// KickoffRunReviewTaskJSONBody defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskJSONBody struct {
+	Action KickoffRunReviewTaskJSONBodyAction `json:"action"`
+	Reason string                             `json:"reason"`
+}
+
+// KickoffRunReviewTaskParams defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// KickoffRunReviewTaskJSONBodyAction defines parameters for KickoffRunReviewTask.
+type KickoffRunReviewTaskJSONBodyAction string
 
 // KickoffBulkConfirmParams defines parameters for KickoffBulkConfirm.
 type KickoffBulkConfirmParams struct {
@@ -13741,6 +13879,9 @@ type KickoffReconcileImportJSONRequestBody = KickoffReconcileRequest
 // KickoffRetryImportJSONRequestBody defines body for KickoffRetryImport for application/json ContentType.
 type KickoffRetryImportJSONRequestBody = KickoffRetry
 
+// KickoffCreateReviewTaskJSONRequestBody defines body for KickoffCreateReviewTask for application/json ContentType.
+type KickoffCreateReviewTaskJSONRequestBody = KickoffReviewTaskCreate
+
 // KickoffStartImportJSONRequestBody defines body for KickoffStartImport for application/json ContentType.
 type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 
@@ -13749,6 +13890,9 @@ type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
 
 // KickoffCreateMappingRevisionJSONRequestBody defines body for KickoffCreateMappingRevision for application/json ContentType.
 type KickoffCreateMappingRevisionJSONRequestBody = KickoffMappingRevisionCreate
+
+// KickoffRunReviewTaskJSONRequestBody defines body for KickoffRunReviewTask for application/json ContentType.
+type KickoffRunReviewTaskJSONRequestBody KickoffRunReviewTaskJSONBody
 
 // KickoffBulkConfirmJSONRequestBody defines body for KickoffBulkConfirm for application/json ContentType.
 type KickoffBulkConfirmJSONRequestBody = KickoffReviewBatch
@@ -16631,6 +16775,12 @@ type ServerInterface interface {
 	// KickoffRetryImport kickoffRetryImport / 命令
 	// (POST /kickoff/imports/{importId}/retry)
 	KickoffRetryImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffRetryImportParams)
+	// KickoffListReviewTasks Persistent selection and adoption tasks
+	// (GET /kickoff/imports/{importId}/review-tasks)
+	KickoffListReviewTasks(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListReviewTasksParams)
+	// KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
+	// (POST /kickoff/imports/{importId}/review-tasks)
+	KickoffCreateReviewTask(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffCreateReviewTaskParams)
 	// KickoffListSections List parsed source sections / 读取原始分区
 	// (GET /kickoff/imports/{importId}/sections)
 	KickoffListSections(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffListSectionsParams)
@@ -16670,6 +16820,9 @@ type ServerInterface interface {
 	// KickoffListReviewQueues kickoffListReviewQueues / 查询
 	// (GET /kickoff/review-queues)
 	KickoffListReviewQueues(w http.ResponseWriter, r *http.Request, params KickoffListReviewQueuesParams)
+	// KickoffRunReviewTask Execute the reviewed selection independently of the browser
+	// (POST /kickoff/review-tasks/{taskId}/run)
+	KickoffRunReviewTask(w http.ResponseWriter, r *http.Request, taskId openapi_types.UUID, params KickoffRunReviewTaskParams)
 	// KickoffBulkConfirm kickoffBulkConfirm / 命令
 	// (POST /kickoff/reviews/bulk-confirm)
 	KickoffBulkConfirm(w http.ResponseWriter, r *http.Request, params KickoffBulkConfirmParams)
@@ -32333,6 +32486,115 @@ func (siw *ServerInterfaceWrapper) KickoffRetryImport(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListReviewTasks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListReviewTasks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListReviewTasksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListReviewTasks(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreateReviewTask operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreateReviewTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "importId" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "importId", r.PathValue("importId"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "importId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreateReviewTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateReviewTask(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffListSections operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListSections(w http.ResponseWriter, r *http.Request) {
 
@@ -33027,6 +33289,60 @@ func (siw *ServerInterfaceWrapper) KickoffListReviewQueues(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KickoffListReviewQueues(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffRunReviewTask operation middleware
+func (siw *ServerInterfaceWrapper) KickoffRunReviewTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", r.PathValue("taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffRunReviewTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffRunReviewTask(w, r, taskId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -37071,6 +37387,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/mapping", wrapper.KickoffApplyMapping)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/reconcile", wrapper.KickoffReconcileImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/retry", wrapper.KickoffRetryImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/review-tasks", wrapper.KickoffListReviewTasks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/review-tasks", wrapper.KickoffCreateReviewTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffListMappingProfiles)
@@ -37084,6 +37402,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}/consumers", wrapper.KickoffListConsumers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}/status", wrapper.KickoffGetReleaseStatus)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/review-queues", wrapper.KickoffListReviewQueues)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/review-tasks/{taskId}/run", wrapper.KickoffRunReviewTask)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-confirm", wrapper.KickoffBulkConfirm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-reject", wrapper.KickoffBulkReject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-resolve-model", wrapper.KickoffBulkResolveModel)

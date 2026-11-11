@@ -87,6 +87,10 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1evidence~1{evidenceId}
   /kickoff/review-queues:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1review-queues
+  /kickoff/imports/{importId}/review-tasks:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1review-tasks
+  /kickoff/review-tasks/{taskId}/run:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1review-tasks~1{taskId}~1run
   /kickoff/reviews/bulk-confirm:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1reviews~1bulk-confirm
   /kickoff/reviews/bulk-resolve-model:

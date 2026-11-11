@@ -82,6 +82,7 @@ func TestReviewCommitTransaction(t *testing.T) {
 	exec(`INSERT INTO kickoff.import_file(import_id,source_document_id,tenant_id,project_id,state) VALUES($1,$2,$3,$4,'succeeded')`, importID, source, tenant, projectID)
 	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,1)`, chunk, importID, source)
 	normalized := normalize(ingestion.Row{Headers: []string{"name", "asset_type"}, Cells: []ingestion.Cell{{Raw: "gpu-node-01", Locator: map[string]any{"kind": "csv", "row": 2}}, {Raw: "server", Locator: map[string]any{"kind": "csv", "row": 2}}}}, candidate, nil, "asset_inventory")
+	normalized.Content["attributes"].(map[string]any)["model_name"] = "Uncatalogued planning server"
 	normalized.Content["attributes"].(map[string]any)["rack_name"] = "source-rack-01"
 	normalized.Content["attributes"].(map[string]any)["u_start"] = float64(12)
 	normalized.Content["attributes"].(map[string]any)["u_height"] = float64(2)

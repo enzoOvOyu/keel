@@ -230,3 +230,11 @@ IP assignment：planned -> reserved -> assigned -> observed -> released；地址
 
 ## Identity authority
 Kickoff does not own a separate AssetIdentifier store. It calls CMDB identity resolution and uses CMDB `ci_id`; `asset_id` in Kickoff DTOs is the same UUID alias for Asset-class CI. All provider identities are resolved through CMDB's unified `external_ref` service.
+
+
+### 2026-11-11 用户确认：型号增强与持续采用任务
+
+- 型号是自动数据富化来源，不是设备采用门禁。唯一匹配到可读的已发布配置时自动关联精确Revision；没有匹配或存在多种配置时保留来源名称并提示可后补，设备身份和已知字段仍可正常采用。不得要求先建型号再采用设备。
+- 匹配配置的规格、组件/槽位/接口/端口模板在待入库候选中保存为model_enrichment（Expected），并在详情展示；来源资料保持独立，不被模板覆盖。正式提交复用CMDB既有型号绑定和预期结构生成，不伪造Observed。
+- 全选直接冻结服务端选择范围并创建持久任务，不把浏览器逐页下载当作批处理引擎。现有Kickoff PostgreSQL Worker执行准备与采用，按批保存进度；切页、刷新和关闭浏览器不取消任务。准备完成后一次预览/确认，后台执行审核决定，正式入库继续走既有提交命令。
+- 未就绪的实际关系/身份异常与参考资料保留，不阻止同一任务内其他就绪记录采用。不得再以“检查型号”为默认阻断或让用户重抄已知配置。

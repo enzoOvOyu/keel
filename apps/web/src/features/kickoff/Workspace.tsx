@@ -1,3 +1,4 @@
+import { ReviewTasks } from "./ReviewTasks";
 import { RefreshAssociations } from "./RefreshAssociations";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
 import {
@@ -1040,6 +1041,7 @@ function ImportDetail({
           </div>
         </div>
       )}
+      <ReviewTasks importId={id} queryKey={queryKey} />
       <Tabs
         activationMode="manual"
         value={running || data.state === "uploaded" ? "processing" : panel}
@@ -1386,7 +1388,6 @@ function ImportDetail({
               </div>
             ) : (
               <ReviewRows
-                dependencies={() => setPanel("outcome")}
                 key={`${id}:${lane}:${view}:${group}`}
                 filters={{
                   review_lane: lane === "all" ? undefined : lane,

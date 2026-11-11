@@ -1,0 +1,298 @@
+package kickoff
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type reviewTaskInput struct {
+	Filters struct {
+		Lane  string `json:"review_lane"`
+		State string `json:"review_state"`
+		Group string `json:"issue_group_id"`
+	} `json:"filters"`
+	Items []struct {
+		ID       uuid.UUID `json:"candidate_id"`
+		Revision int64     `json:"expected_revision"`
+	} `json:"items"`
+}
+
+const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN w.status='failed' THEN 'failed' ELSE t.state END,'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb))`
+
+func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT `+reviewTaskJSON+`,t.task_id::text FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND ($2='' OR t.task_id<nullif($2,'')::uuid) ORDER BY t.task_id DESC LIMIT $3`, id)
+}
+func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error {
+	var in reviewTaskInput
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	id, project, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
+	if e != nil {
+		return e
+	}
+	_, response, e := s.writeResponse(r, "review_task_create", map[string]any{"import_id": id, "selection": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		task := uuid.Must(uuid.NewV7())
+		job := uuid.New()
+		if _, _, e := s.lockReview(r, tx, id); e != nil {
+			return task, nil, e
+		}
+		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task})
+		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-prepare:"+task.String(), payload); e != nil {
+			return task, nil, e
+		}
+		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.review_task(task_id,import_id,actor_id,worker_job_id) VALUES($1,$2,$3,$4)`, task, id, iam.Current(r).UserID, job); e != nil {
+			return task, nil, e
+		}
+		filter := strings.Split(candidateFilterSQL, " AND ($5=''")[0]
+		// Freeze IDs and revisions in PostgreSQL; selection never depends on a mounted browser.
+		query := `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('accepted','rejected','superseded')`
+		args := []any{id, in.Filters.State, in.Filters.Group, in.Filters.Lane, task}
+		if len(in.Items) > 0 {
+			query += ` AND EXISTS(SELECT 1 FROM jsonb_to_recordset($6::jsonb) AS x(candidate_id uuid,expected_revision bigint) WHERE x.candidate_id=c.candidate_id AND x.expected_revision=c.revision)`
+			args = append(args, marsh(in.Items))
+		}
+		if _, e := tx.Exec(r.Context(), query, args...); e != nil {
+			return task, nil, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET total=(SELECT count(*) FROM kickoff.review_task_item WHERE task_id=$1) WHERE task_id=$1`, task); e != nil {
+			return task, nil, e
+		}
+		var raw json.RawMessage
+		e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+		return task, raw, e
+	})
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 202, json.RawMessage(response))
+	return nil
+}
+func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Action string `json:"action"`
+		Reason string `json:"reason"`
+	}
+	if iam.Decode(r, &in) != nil || (in.Action != "accept" && in.Action != "reject") || strings.TrimSpace(in.Reason) == "" {
+		return iam.Invalid
+	}
+	task, e := iam.ID(r, "taskId")
+	if e != nil {
+		return e
+	}
+	var importID uuid.UUID
+	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT t.import_id FROM kickoff.review_task t JOIN kickoff.import_job j USING(import_id) WHERE t.task_id=$1 AND j.tenant_id=$2`, task, iam.Current(r).TenantID).Scan(&importID); e != nil {
+		return iam.Missing
+	}
+	r.SetPathValue("importId", importID.String())
+	_, project, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
+	if e != nil {
+		return e
+	}
+	_, response, e := s.writeResponse(r, "review_task_run", map[string]any{"task_id": task, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		if _, _, e := s.lockReview(r, tx, importID); e != nil {
+			return task, nil, e
+		}
+		var state string
+		if e := tx.QueryRow(r.Context(), `SELECT state FROM kickoff.review_task WHERE task_id=$1 FOR UPDATE`, task).Scan(&state); e != nil {
+			return task, nil, e
+		}
+		if state != "ready" {
+			return task, nil, iam.Conflict
+		}
+		job := uuid.New()
+		payload := marsh(map[string]any{"import_id": importID, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task})
+		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-run:"+task.String(), payload); e != nil {
+			return task, nil, e
+		}
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='running',action=$2,reason=$3,actor_id=$4,worker_job_id=$5,updated_at=now() WHERE task_id=$1`, task, in.Action, in.Reason, iam.Current(r).UserID, job); e != nil {
+			return task, nil, e
+		}
+		var raw json.RawMessage
+		e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+		return task, raw, e
+	})
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 202, json.RawMessage(response))
+	return nil
+}
+func (s *Service) handleReviewTask(ctx context.Context, j jobs.Job) error {
+	// Work in checkpointed transactions inside the existing bounded import worker.
+	until := time.Now().Add(15 * time.Second)
+	for time.Now().Before(until) {
+		done, e := s.reviewTaskBatch(ctx, j)
+		if e != nil {
+			return e
+		}
+		if done {
+			return nil
+		}
+	}
+	return jobs.ErrYield
+}
+func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error) {
+	var in struct {
+		ImportID uuid.UUID `json:"import_id"`
+		TaskID   uuid.UUID `json:"task_id"`
+		ActorID  uuid.UUID `json:"actor_id"`
+	}
+	if e := json.Unmarshal(j.Payload, &in); e != nil {
+		return false, e
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return false, e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return false, e
+	}
+	p := &iam.Principal{UserID: in.ActorID, TenantID: &j.TenantID}
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, p), http.MethodPost, "http://keel.internal/review-task", nil)
+	if _, _, e = s.lockReview(r, tx, in.ImportID); e != nil {
+		return false, e
+	}
+	var state, action, reason string
+	var dep *uuid.UUID
+	if e = tx.QueryRow(ctx, `SELECT t.state,coalesce(t.action,''),t.reason,j.deployment_id FROM kickoff.review_task t JOIN kickoff.import_job j USING(import_id) WHERE t.task_id=$1 AND t.worker_job_id=$2 AND j.tenant_id=$3 AND j.project_id=$4 FOR UPDATE OF t`, in.TaskID, j.ID, j.TenantID, j.ProjectID).Scan(&state, &action, &reason, &dep); e != nil {
+		return false, e
+	}
+	if state == "ready" || state == "succeeded" {
+		return true, tx.Commit(ctx)
+	}
+	itemState := "pending"
+	if state == "running" {
+		itemState = "prepared"
+	}
+	rows, e := tx.Query(ctx, `SELECT candidate_id,candidate_revision FROM kickoff.review_task_item WHERE task_id=$1 AND state=$2 ORDER BY candidate_id LIMIT 200`, in.TaskID, itemState)
+	if e != nil {
+		return false, e
+	}
+	ids := []uuid.UUID{}
+	expected := map[uuid.UUID]int64{}
+	for rows.Next() {
+		var id uuid.UUID
+		var rev int64
+		if e = rows.Scan(&id, &rev); e != nil {
+			rows.Close()
+			return false, e
+		}
+		ids = append(ids, id)
+		expected[id] = rev
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return false, e
+	}
+	if len(ids) == 0 {
+		next := "ready"
+		if state == "running" {
+			next = "succeeded"
+		}
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state=$2,updated_at=now() WHERE task_id=$1`, in.TaskID, next)
+		if e != nil {
+			return false, e
+		}
+		return true, tx.Commit(ctx)
+	}
+	rows, e = tx.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id=ANY($2::uuid[]) ORDER BY candidate_id FOR UPDATE`, in.ImportID, ids)
+	if e != nil {
+		return false, e
+	}
+	vs := []reviewCandidate{}
+	skipped := 0
+	for rows.Next() {
+		v, err := scanReview(rows)
+		if err != nil {
+			rows.Close()
+			return false, err
+		}
+		if v.Revision != expected[v.ID] || v.Committed || v.State == "accepted" || v.State == "rejected" || v.State == "superseded" {
+			skipped++
+			continue
+		}
+		vs = append(vs, v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return false, e
+	}
+	// Mark every selected member first; valid members below advance to prepared/done atomically.
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state='skipped' WHERE task_id=$1 AND candidate_id=ANY($2::uuid[])`, in.TaskID, ids); e != nil {
+		return false, e
+	}
+	ready, matched, unmatched, accepted := 0, 0, 0, 0
+	if state == "preparing" {
+		if e = s.resolveCandidates(ctx, *p, j.ProjectID, dep, vs); e != nil {
+			return false, e
+		}
+	}
+	for _, v := range vs {
+		next := "done"
+		if state == "preparing" {
+			if e = saveResolution(ctx, tx, v); e != nil {
+				return false, e
+			}
+			if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET revision=revision+1 WHERE candidate_id=$1`, v.ID); e != nil {
+				return false, e
+			}
+			v.Revision++
+			next = "prepared"
+			if v.State == "suggested" {
+				ready++
+			}
+			if len(v.Enrichment) > 0 {
+				matched++
+			} else if textField(attributes(v), "model_name") != "" && textField(v.Content, "entity_type") == "device" {
+				unmatched++
+			}
+		} else if action == "reject" || v.State == "suggested" {
+			decision, err := recordDecision(r, tx, v, action, reason)
+			if err != nil {
+				return false, err
+			}
+			reviewState := "accepted"
+			if action == "reject" {
+				reviewState = "rejected"
+			} else {
+				accepted++
+			}
+			if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state=$2,decision_id=$3,revision=revision+1 WHERE candidate_id=$1`, v.ID, reviewState, decision); e != nil {
+				return false, e
+			}
+		} else {
+			next = "skipped"
+			skipped++
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state=$3,candidate_revision=$4 WHERE task_id=$1 AND candidate_id=$2`, in.TaskID, v.ID, next, v.Revision); e != nil {
+			return false, e
+		}
+	}
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now() WHERE import_id=$1`, in.ImportID); e != nil {
+		return false, e
+	}
+	if state == "preparing" {
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped)
+	} else {
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET processed=processed+$2,accepted=accepted+$3,skipped=skipped+$4,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), accepted, skipped)
+	}
+	if e != nil {
+		return false, e
+	}
+	return false, tx.Commit(ctx)
+}
