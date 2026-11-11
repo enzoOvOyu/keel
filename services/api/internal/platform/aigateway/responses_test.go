@@ -20,7 +20,7 @@ func TestResponsesProtocol(t *testing.T) {
 				json.NewEncoder(w).Encode(map[string]any{"status": status, "output": []any{map[string]any{"type": "reasoning"}, map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": `{"ok":true}`}}}}, "usage": map[string]int{"total_tokens": 50}})
 			}))
 			defer server.Close()
-			result, err := call(context.Background(), server.Client(), route{Protocol: "openai_responses", URL: server.URL + "/v1", Tokens: 128}, Request{Prompt: "Return JSON", Context: json.RawMessage(`{}`)}, []byte("fixture"), true)
+			result, err := call(context.Background(), server.Client(), route{Protocol: "openai_responses", URL: server.URL + "/v1/responses", Tokens: 128}, Request{Prompt: "Return JSON", Context: json.RawMessage(`{}`)}, []byte("fixture"), true)
 			if (err == nil) != (status == "completed") {
 				t.Fatal(err)
 			}

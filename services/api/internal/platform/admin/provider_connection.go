@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/aigateway"
 	api "keel/services/api/internal/platform/httpapi"
 )
 
@@ -26,7 +27,7 @@ func (a *Admin) testProviderConnection(w http.ResponseWriter, r *http.Request) e
 	defer cancel()
 	client := *a.Policy.Client(10 * time.Second)
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(in.BaseUrl, "/")+"/models", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, aigateway.BaseURL(in.BaseUrl)+"/models", nil)
 	if err != nil {
 		return iam.Invalid
 	}

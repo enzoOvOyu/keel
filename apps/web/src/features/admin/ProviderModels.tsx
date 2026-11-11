@@ -119,7 +119,7 @@ export function ProviderModels({ providerId }: { providerId: string }) {
       model,
     }: {
       profile: S["TaskProfile"];
-      model: S["Model"];
+      model: S["Model"] | null;
     }) =>
       unwrap(
         await api.PUT("/admin/ai/task-profiles/{task_profile}", {
@@ -128,9 +128,9 @@ export function ProviderModels({ providerId }: { providerId: string }) {
             header: { ...csrfHeaders(), "If-Match": String(profile.revision) },
           },
           body: {
-            primary_model_id: model.model_id,
+            primary_model_id: model?.model_id ?? null,
             fallback_model_id:
-              profile.fallback_model_id === model.model_id
+              model && profile.fallback_model_id === model.model_id
                 ? null
                 : profile.fallback_model_id,
             max_tokens: profile.max_tokens,
@@ -237,9 +237,21 @@ export function ProviderModels({ providerId }: { providerId: string }) {
                 >
                   <span>{profile.task_profile}</span>
                   {profile.primary_model_id === model.model_id ? (
-                    <Badge variant="outline">
-                      {w("当前主模型", "Primary model")}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">
+                        {w("当前主模型", "Primary model")}
+                      </Badge>
+                      {can("platform.ai.routing.manage") && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={bind.isPending}
+                          onClick={() => bind.mutate({ profile, model: null })}
+                        >
+                          {w("取消使用", "Stop using")}
+                        </Button>
+                      )}
+                    </div>
                   ) : (
                     can("platform.ai.routing.manage") && (
                       <Button

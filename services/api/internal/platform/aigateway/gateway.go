@@ -228,7 +228,7 @@ func call(ctx context.Context, client *http.Client, m route, r Request, key []by
 	if m.Protocol == "openai_responses" {
 		path = "/responses"
 	}
-	req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(m.URL, "/")+path, bytes.NewReader(payload(r, m, jsonMode)))
+	req, e := http.NewRequestWithContext(ctx, "POST", BaseURL(m.URL)+path, bytes.NewReader(payload(r, m, jsonMode)))
 	if e != nil {
 		return out, ErrUnavailable
 	}

@@ -36,7 +36,7 @@ func TestChatProtocol(t *testing.T) {
 				json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": tc.finish, "message": message}}, "usage": map[string]int{"total_tokens": 42}})
 			}))
 			defer srv.Close()
-			out, e := call(context.Background(), srv.Client(), route{URL: srv.URL + "/v1", Model: "fixture-model", Tokens: 64}, Request{Prompt: "JSON only", Schema: json.RawMessage(`{"type":"object"}`), Context: json.RawMessage(`{"synthetic":true}`)}, []byte("synthetic-test-key"), true)
+			out, e := call(context.Background(), srv.Client(), route{URL: srv.URL + "/v1/chat/completions", Model: "fixture-model", Tokens: 64}, Request{Prompt: "JSON only", Schema: json.RawMessage(`{"type":"object"}`), Context: json.RawMessage(`{"synthetic":true}`)}, []byte("synthetic-test-key"), true)
 			if (e != nil) != tc.wantErr {
 				t.Fatal(e)
 			}

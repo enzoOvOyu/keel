@@ -295,7 +295,7 @@ func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 	iam.Audit(r, nil, map[string]any{"display_name": in.DisplayName, "base_url": in.BaseUrl, "protocol": in.Protocol, "secret_replaced": in.ApiKey != ""})
 	e = a.IAM.Transaction(r, "ai.provider.save", id.String(), func(tx pgx.Tx) error {
 		if r.Method == "POST" {
-			_, e := tx.Exec(r.Context(), `INSERT INTO platform.ai_provider(provider_id,display_name,base_url,secret_ref,secret_owner,protocol,region,policy_evidence,retention_terms,training_terms,timeout_seconds,concurrency_limit) VALUES($1,$2,$3,$4,$5,$6,'','','','',30,2)`, id, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, in.Protocol)
+			_, e := tx.Exec(r.Context(), `INSERT INTO platform.ai_provider(provider_id,display_name,base_url,secret_ref,secret_owner,protocol,region,policy_evidence,retention_terms,training_terms,timeout_seconds,concurrency_limit) VALUES($1,$2,$3,$4,$5,$6,'','','','',30,2)`, id, in.DisplayName, aigateway.BaseURL(in.BaseUrl), ref, owner, in.Protocol)
 			if e != nil {
 				return e
 			}
@@ -307,7 +307,7 @@ func (a *Admin) saveProvider(w http.ResponseWriter, r *http.Request) error {
 			}
 			return e
 		}
-		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider SET display_name=$1,base_url=$2,secret_ref=$3,secret_owner=$4,enabled=false,test_status='untested',last_test_at=NULL,protocol=$7,revision=revision+1 WHERE provider_id=$5 AND revision=$6`, in.DisplayName, strings.TrimRight(in.BaseUrl, "/"), ref, owner, id, rev, in.Protocol)
+		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider SET display_name=$1,base_url=$2,secret_ref=$3,secret_owner=$4,enabled=false,test_status='untested',last_test_at=NULL,protocol=$7,revision=revision+1 WHERE provider_id=$5 AND revision=$6`, in.DisplayName, aigateway.BaseURL(in.BaseUrl), ref, owner, id, rev, in.Protocol)
 		return iam.Changed(tag.RowsAffected(), e)
 	})
 	if e != nil {

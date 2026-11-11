@@ -630,3 +630,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 ### 2026-11-11 — Provider 创建表单对齐
 
 - 删除“模型配置”分栏标题，模型字段使用与连接字段相同的无标题容器，消除 240px 左侧偏移；协议选择框改为全宽，与输入框对齐。仅两处 JSX 调整，未改业务/API，未重复运行测试。
+
+### 2026-11-11 — AI 任务解绑与地址规范化
+
+- “当前主模型”旁增加“取消使用”，使用既有 TaskProfileWrite 将 primary_model_id 设为 null，保留 fallback/预算/数据类别；服务端仍核查权限与 If-Match。该动作只解除当前任务主模型绑定，不删除或停用模型。
+- 基础地址和完整 /chat/completions、/responses、/models 地址统一提取 base 后按所选协议生成请求路径；保存、连接测试和实际推理共用处理，历史完整地址也能直接使用。不改变用户所选协议，不改已有数据/Key。
+- 定向测试覆盖基础地址、完整地址与尾斜杠，以及两种协议和 /models 实际请求路径；前端 TS 检查。无 API/schema 变更，部署现有环境。

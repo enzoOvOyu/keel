@@ -26,7 +26,7 @@ func TestUnsavedProviderConnection(t *testing.T) {
 		}))
 		a := Admin{Policy: egress.Policy{TrustedHosts: map[string]bool{"127.0.0.1": true}}}
 		for _, protocol := range []string{"openai_chat_completions", "openai_responses"} {
-			body, _ := json.Marshal(map[string]string{"base_url": server.URL + "/v1", "api_key": "synthetic-key", "protocol": protocol})
+			body, _ := json.Marshal(map[string]string{"base_url": server.URL + "/v1/chat/completions", "api_key": "synthetic-key", "protocol": protocol})
 			w := httptest.NewRecorder()
 			err := a.testProviderConnection(w, httptest.NewRequest("POST", "/", strings.NewReader(string(body))))
 			if status != 200 && err != nil {
