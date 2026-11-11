@@ -761,3 +761,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - ModelConfigurationPicker 按来源型号搜索；缺失时携带名称/类型打开现有 Tenant Catalog 创建页面。Catalog/CatalogForms 仅增加预填，复用原配置、核验和发布流程，不猜规格、不自动发布。CMDB LookupImports 增加已知制造商前缀的等价匹配（SN5610 / NVIDIA SN5610），仍仅返回授权范围已发布配置，多结果保持原选择流程。
 - 验证：TypeScript、目标lint（既有表单编译器warning）、CMDB Go测试。真实项目123页面整组加载324设备，缺失型号跳转后正确预填mm-GPU及服务器类型，无浏览器异常；未向正式项目提交型号或设备，未调用AI。临时会话清理；5174热更新/当前容器后端加载。
 - 无API/数据库schema变化。下一项直接实施P5 Topology差额补录，按已有消费者数据依据计算缺项，不再增加新的“前置工程”。用户原未提交设计和P5草稿保持独立。
+
+### 2026-11-11 — Kickoff 菜单与路由分层（仅前端）
+
+- 按用户要求保留各页面功能和详情展现：开局页为引导与下一步；资料导入只负责上传；识别工作区独立展示唯一任务列表及完整识别详情。消除开局/上传重复的最近导入清单。
+- App.tsx 增加 `/kickoff/results` 与 `/kickoff/results/:importId`；Workspace.tsx 复用全部原上传、任务列表和详情组件。旧查询链接replace兼容，上传/重处理转新详情，返回到工作区列表。详情view存URL，刷新与前后退恢复原标签，原证据、关联、型号、映射、审核和提交均保留。
+- 不改后端、API契约、数据库、权限或其他模块。用户原设计改动保持独立；导航说明补回现有Kickoff UX规范。
+- 验证：TypeScript、目标ESLint；真实浏览器检查开局/上传无重复列表、工作区任务列表、旧链接跳转、原记录证据操作、详情刷新/后退恢复、390px无横向溢出。临时只读验证会话验收后清理。

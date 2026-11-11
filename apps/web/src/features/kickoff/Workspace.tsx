@@ -13,6 +13,8 @@ import {
   useSearchParams,
   useLocation,
   useNavigate,
+  useParams,
+  Navigate,
 } from "react-router-dom";
 import {
   useMutation,
@@ -114,15 +116,19 @@ function State({ state }: { state: string }) {
 }
 export function KickoffWorkspace() {
   const navigate = useNavigate();
-  const overview = useLocation().pathname === "/kickoff";
+  const pathname = useLocation().pathname;
+  const overview = pathname === "/kickoff";
+  const uploading = pathname === "/kickoff/imports";
+  const route = useParams<{ importId: string }>();
   const w = useWords();
   const scope = useEngineering();
   const { session } = useSession();
   const engineering = useEngineering();
   const can = (permission: string) =>
     !!engineering.data?.permissions.includes(permission);
-  const [params, setParams] = useSearchParams();
-  const id = params.get("import");
+  const [params] = useSearchParams();
+  const legacyId = params.get("import");
+  const id = route.importId || legacyId;
   const project = scope.data?.project_id;
   const key = [
     "kickoff",
@@ -149,6 +155,13 @@ export function KickoffWorkspace() {
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  if (legacyId)
+    return (
+      <Navigate
+        replace
+        to={`/kickoff/results/${encodeURIComponent(legacyId)}${params.get("view") ? `?view=${encodeURIComponent(params.get("view")!)}` : ""}`}
+      />
+    );
   return (
     <div className="mx-auto max-w-[1440px] space-y-7">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -158,13 +171,27 @@ export function KickoffWorkspace() {
             Engineering kickoff
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {w("让工程事实，从这里就绪", "A clear start for every deployment")}
+            {overview
+              ? w("工程开局", "Engineering kickoff")
+              : uploading
+                ? w("资料导入", "Source imports")
+                : w("识别工作区", "Recognition workspace")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {w(
-              "汇集项目资料，保留每一条来源，让待补充的信息浮出水面。",
-              "Bring project sources together. Keep their provenance. Surface what needs attention.",
-            )}
+            {overview
+              ? w(
+                  "从项目资料到可用工程数据，按下一步行动推进。",
+                  "Move from project sources to usable engineering data, one clear action at a time.",
+                )
+              : uploading
+                ? w(
+                    "上传工程资料，后台自动完成识别与整理。",
+                    "Upload engineering sources for background recognition and organization.",
+                  )
+                : w(
+                    "查看识别结果、追溯证据，集中处理工程问题。",
+                    "Explore results, trace evidence and resolve engineering decisions together.",
+                  )}
           </p>
         </div>
         <Badge variant="secondary" className="font-normal">
@@ -183,9 +210,16 @@ export function KickoffWorkspace() {
         </Link>
         <Link
           to="/kickoff/imports"
-          className={`whitespace-nowrap border-b-2 pb-3 ${!overview ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
+          className={`whitespace-nowrap border-b-2 pb-3 ${uploading ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
         >
           {w("资料导入", "Source imports")}
+        </Link>
+        <Link
+          to="/kickoff/results"
+          aria-current={!overview && !uploading ? "page" : undefined}
+          className={`whitespace-nowrap border-b-2 pb-3 ${!overview && !uploading ? "border-primary font-medium" : "border-transparent text-muted-foreground"}`}
+        >
+          {w("识别工作区", "Recognition workspace")}
         </Link>
         {[w("场景准备", "Scenarios"), w("发布记录", "Releases")].map((x) => (
           <span
@@ -234,103 +268,173 @@ export function KickoffWorkspace() {
           id={id}
           project={project}
           queryKey={key}
-          close={() => setParams({})}
+          close={() => navigate("/kickoff/results")}
         />
       ) : (
         <>
           {overview && (
-            <div className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-card p-6">
-              <div>
-                <h2 className="font-semibold">
-                  {w("从项目资料开始", "Begin with your project sources")}
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
+            <div className="space-y-5">
+              <div className="rounded-xl border bg-card p-6">
+                <div className="flex items-center gap-3">
+                  <ScanLine className="size-5 text-primary" />
+                  <h2 className="font-semibold">
+                    {w(
+                      "让资料整理在后台完成",
+                      "Let engineering preparation happen in the background",
+                    )}
+                  </h2>
+                </div>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
                   {w(
-                    "导入现有清单，集中处理待补充字段，并保留完整来源。",
-                    "Import existing inventories, resolve missing fields and preserve provenance.",
+                    "上传现有清单或端接资料，系统理解资料结构、整理工程信息并保留来源。识别完成后，在工作区集中处理需要判断的内容。",
+                    "Upload inventories or connection schedules. The system interprets their structure, organizes engineering information and retains evidence. Resolve the decisions that remain in the workspace.",
                   )}
                 </p>
+                <Button className="mt-5" asChild>
+                  <Link
+                    to={
+                      imports.data?.pages[0].items.length
+                        ? "/kickoff/results"
+                        : "/kickoff/imports"
+                    }
+                  >
+                    {imports.data?.pages[0].items.length
+                      ? w("继续工程准备", "Continue preparation")
+                      : w("开始导入资料", "Import your sources")}
+                    <ArrowRight />
+                  </Link>
+                </Button>
               </div>
-              <Button asChild>
-                <Link to="/kickoff/imports">
-                  {w("导入资料", "Import sources")}
-                  <ArrowRight />
-                </Link>
-              </Button>
+              <div className="grid gap-4 md:grid-cols-2">
+                {[
+                  {
+                    to: "/kickoff/imports",
+                    icon: Upload,
+                    title: w("添加工程资料", "Add engineering sources"),
+                    text: w(
+                      "上传 XLSX / CSV，保留原文与处理进度。",
+                      "Upload XLSX / CSV and retain sources and processing progress.",
+                    ),
+                  },
+                  {
+                    to: "/kickoff/results",
+                    icon: ScanLine,
+                    title: w(
+                      "处理识别结果",
+                      "Work with recognized information",
+                    ),
+                    text: w(
+                      "查看结果和证据，整组关联型号、审阅工程变更。",
+                      "Inspect results and evidence, associate model groups and review changes.",
+                    ),
+                  },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="group rounded-xl border bg-card p-5 transition-colors hover:bg-muted/30 focus-visible:outline-ring"
+                  >
+                    <item.icon className="mb-3 size-5 text-muted-foreground" />
+                    <h3 className="flex items-center justify-between text-sm font-semibold">
+                      {item.title}
+                      <ArrowUpRight className="size-4 text-muted-foreground" />
+                    </h3>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      {item.text}
+                    </p>
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
-          {!overview && can("kickoff.import.create") && (
+          {uploading && can("kickoff.import.create") && (
             <UploadPanel
               key={key.join(":")}
               project={project}
               deployment={scope.data?.deployment_id || null}
               onCreated={(id) => {
                 void imports.refetch();
-                setParams({ import: id });
+                navigate(`/kickoff/results/${id}?view=processing`);
               }}
             />
           )}
-          <section>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold">
-                {w("最近导入", "Recent imports")}
-              </h2>
-              <span className="text-xs text-muted-foreground">
-                {w(
-                  "可随时离开，后台继续处理",
-                  "Processing continues when you leave",
-                )}
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-xl border bg-card">
-              {imports.isLoading ? (
-                <Skeleton className="m-5 h-24" />
-              ) : !imports.data?.pages[0].items.length ? (
-                <p className="px-6 py-8 text-sm text-muted-foreground">
+          {!overview && !uploading && (
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold">
+                  {w("识别任务", "Recognition tasks")}
+                </h2>
+                <span className="text-xs text-muted-foreground">
                   {w(
-                    "尚无导入记录。添加设备清单、上架表或连接表，开始整理工程资料。",
-                    "No imports yet. Start with an inventory, placement plan or connection schedule.",
+                    "可随时离开，后台继续处理",
+                    "Processing continues when you leave",
                   )}
-                </p>
-              ) : (
-                imports.data.pages
-                  .flatMap((p) => p.items)
-                  .map((item) => (
-                    <button
-                      key={item.import_id}
-                      onClick={() =>
-                        navigate(`/kickoff/imports?import=${item.import_id}`)
-                      }
-                      className="flex w-full items-center gap-4 border-b px-5 py-4 text-left last:border-0 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {item.display_name}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {new Date(item.created_at).toLocaleString()} ·{" "}
-                          {item.counts.processed}{" "}
-                          {w("条已解析", "records extracted")}
-                        </p>
-                      </div>
-                      <State state={item.state} />
-                      <ArrowUpRight className="size-4 text-muted-foreground" />
-                    </button>
-                  ))
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-xl border bg-card">
+                {imports.isLoading ? (
+                  <Skeleton className="m-5 h-24" />
+                ) : !imports.data?.pages[0].items.length ? (
+                  <p className="px-6 py-8 text-sm text-muted-foreground">
+                    {w(
+                      "尚无导入记录。添加设备清单、上架表或连接表，开始整理工程资料。",
+                      "No imports yet. Start with an inventory, placement plan or connection schedule.",
+                    )}
+                  </p>
+                ) : (
+                  imports.data.pages
+                    .flatMap((p) => p.items)
+                    .map((item) => (
+                      <button
+                        key={item.import_id}
+                        onClick={() =>
+                          navigate(`/kickoff/results/${item.import_id}`)
+                        }
+                        className="flex w-full items-center gap-4 border-b px-5 py-4 text-left last:border-0 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">
+                            {item.display_name}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {new Date(item.created_at).toLocaleString()} ·{" "}
+                            {item.counts.processed}{" "}
+                            {w("条已解析", "records extracted")}
+                          </p>
+                        </div>
+                        <State state={item.state} />
+                        <ArrowUpRight className="size-4 text-muted-foreground" />
+                      </button>
+                    ))
+                )}
+              </div>
+              {imports.hasNextPage && (
+                <Button
+                  variant="ghost"
+                  className="mt-3"
+                  onClick={() => void imports.fetchNextPage()}
+                  disabled={imports.isFetchingNextPage}
+                >
+                  {w("加载更多", "Load more")}
+                </Button>
               )}
-            </div>
-            {imports.hasNextPage && (
-              <Button
-                variant="ghost"
-                className="mt-3"
-                onClick={() => void imports.fetchNextPage()}
-                disabled={imports.isFetchingNextPage}
+            </section>
+          )}
+          {uploading && (
+            <p className="text-sm text-muted-foreground">
+              {w(
+                "已上传的任务和历史结果统一保存在",
+                "Uploaded tasks and historical results are available in ",
+              )}{" "}
+              <Link
+                className="font-medium text-primary hover:underline"
+                to="/kickoff/results"
               >
-                {w("加载更多", "Load more")}
-              </Button>
-            )}
-          </section>
+                {w("识别工作区", "Recognition workspace")} →
+              </Link>
+            </p>
+          )}
         </>
       )}
     </div>
@@ -620,7 +724,19 @@ function ImportDetail({
   const [view, setView] = useState<
     "all" | "needs_input" | "suggested" | "accepted"
   >("all");
-  const [panel, setPanel] = useState("outcome");
+  const [detailParams, setDetailParams] = useSearchParams();
+  const requestedPanel = detailParams.get("view") || "outcome";
+  const panel = ["outcome", "records", "processing", "commit"].includes(
+    requestedPanel,
+  )
+    ? requestedPanel
+    : "outcome";
+  const setPanel = (value: string) =>
+    setDetailParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("view", value);
+      return next;
+    });
   const [lane, setLane] = useState<ReviewLane | "all">("all");
   const [group, setGroup] = useState("all");
   const [candidate, setCandidate] = useState<Candidate>();
@@ -794,7 +910,7 @@ function ImportDetail({
     },
     onSuccess: (next) => {
       void cache.invalidateQueries({ queryKey });
-      if (next) navigate(`/kickoff/imports?import=${next}`);
+      if (next) navigate(`/kickoff/results/${next}?view=processing`);
     },
   });
   if (job.isLoading) return <Skeleton className="h-64" />;
@@ -814,7 +930,7 @@ function ImportDetail({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={w("返回导入列表", "Back to imports")}
+            aria-label={w("返回识别任务", "Back to recognition tasks")}
             onClick={close}
           >
             <ArrowLeft />
@@ -919,6 +1035,7 @@ function ImportDetail({
         </div>
       )}
       <Tabs
+        activationMode="manual"
         value={running || data.state === "uploaded" ? "processing" : panel}
         onValueChange={setPanel}
       >

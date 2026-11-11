@@ -89,6 +89,11 @@ export function App() {
         <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
         <Route path="/kickoff" element={<KickoffWorkspace />} />
         <Route path="/kickoff/imports" element={<KickoffWorkspace />} />
+        <Route path="/kickoff/results" element={<KickoffWorkspace />} />
+        <Route
+          path="/kickoff/results/:importId"
+          element={<KickoffWorkspace />}
+        />
         <Route
           path="/topology"
           element={
