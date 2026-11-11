@@ -1,7 +1,7 @@
 import "./i18n";
 import "./topology.css";
 import { useCallback, useMemo, useState } from "react";
-import { useSearchParams, useParams } from "react-router-dom";
+import { useSearchParams, useParams } from "@/routing";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {

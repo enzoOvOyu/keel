@@ -1,6 +1,6 @@
 import "./placement-i18n";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useForm, useWatch } from "react-hook-form";
 import {

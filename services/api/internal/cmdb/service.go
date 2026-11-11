@@ -184,6 +184,9 @@ func (s *Service) scopeWithDB(r *http.Request, db database.DBTX, permission stri
 	}
 	out.Pending, _ = json.Marshal(creates)
 	out.TenantGrant, e = s.IAM.TenantGrantWithDB(r.Context(), db, p, permission)
+	if p.ProjectID != nil {
+		out.TenantGrant = false
+	}
 	return out, e
 }
 

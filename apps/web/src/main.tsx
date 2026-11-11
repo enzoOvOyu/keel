@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useMemo } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./i18n";
 import "./features/admin/i18n";
@@ -10,16 +10,24 @@ import { SessionProvider } from "./features/auth/session";
 import { Toaster } from "@keel/ui/components/sonner";
 import "@keel/ui/styles.css";
 import { App } from "./App";
-const queryClient = new QueryClient();
+function ProjectSession() {
+  const location = useLocation();
+  const project =
+    location.pathname.match(/^\/projects\/([^/]+)/)?.[1] || "public";
+  const queryClient = useMemo(() => new QueryClient(), [project]);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider key={project}>
+        <App />
+      </SessionProvider>
+      <Toaster position="bottom-right" closeButton />
+    </QueryClientProvider>
+  );
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <SessionProvider>
-          <App />
-        </SessionProvider>
-        <Toaster position="bottom-right" closeButton />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <BrowserRouter>
+      <ProjectSession />
+    </BrowserRouter>
   </React.StrictMode>,
 );

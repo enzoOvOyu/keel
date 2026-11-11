@@ -1,7 +1,7 @@
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { useState } from "react";
 import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
-import { Link } from "react-router-dom";
+import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
   useMutation,

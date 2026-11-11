@@ -2,7 +2,7 @@ import { RevisionAssets } from "./RevisionAssets";
 import "./revision-i18n";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, Loader2 } from "lucide-react";

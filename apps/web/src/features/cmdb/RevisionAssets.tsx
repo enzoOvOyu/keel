@@ -2,7 +2,7 @@ import "./asset-workbench-i18n";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link } from "@/routing";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Skeleton } from "@keel/ui/components/skeleton";

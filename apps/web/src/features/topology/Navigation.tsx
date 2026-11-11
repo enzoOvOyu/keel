@@ -1,5 +1,5 @@
 import "./i18n";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
   Box,

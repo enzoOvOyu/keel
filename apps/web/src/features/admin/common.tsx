@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
   useMutation,

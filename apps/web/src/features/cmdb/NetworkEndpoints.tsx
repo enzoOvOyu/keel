@@ -1,6 +1,6 @@
 import "./endpoint-i18n";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/routing";
 import { useForm, useWatch } from "react-hook-form";
 import {
   useQuery,

@@ -38,10 +38,11 @@ var Missing = &Failure{404, "NOT_FOUND", "The requested record was not found"}
 var Unavailable = &Failure{503, "DEPENDENCY_UNAVAILABLE", "The dependency is unavailable; retry after checking its configuration"}
 
 type Principal struct {
-	UserID, SessionID uuid.UUID
-	TenantID          *uuid.UUID
-	CSRF              string
-	MustChange        bool
+	ProjectID, DeploymentID *uuid.UUID
+	UserID, SessionID       uuid.UUID
+	TenantID                *uuid.UUID
+	CSRF                    string
+	MustChange              bool
 }
 type principalKey struct{}
 type auditKey struct{}
@@ -169,6 +170,35 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 	e = s.Pool.QueryRow(r.Context(), `SELECT s.user_id,s.session_id,s.tenant_id,s.csrf_token,u.must_change_password FROM iam.session s JOIN iam.app_user u USING(user_id) LEFT JOIN iam.tenant t USING(tenant_id) WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active' AND (t.tenant_id IS NULL OR t.status='active')`, Digest(c.Value)).Scan(&p.UserID, &p.SessionID, &p.TenantID, &p.CSRF, &p.MustChange)
 	if e != nil {
 		return nil, Expired
+	}
+	if raw := r.Header.Get("X-Project-ID"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return nil, Invalid
+		}
+		var tenant uuid.UUID
+		if err = s.Pool.QueryRow(r.Context(), `SELECT tenant_id FROM project.project WHERE project_id=$1`, id).Scan(&tenant); err != nil {
+			return nil, Missing
+		}
+		if !s.Allowed(r.Context(), p.UserID, "project.read", &tenant, &id, nil) {
+			return nil, Denied
+		}
+		p.ProjectID = &id
+		p.TenantID = &tenant
+		if rawDep := r.Header.Get("X-Deployment-ID"); rawDep != "" {
+			dep, err := uuid.Parse(rawDep)
+			if err != nil {
+				return nil, Invalid
+			}
+			var exists bool
+			if err = s.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM project.deployment WHERE deployment_id=$1 AND project_id=$2)`, dep, id).Scan(&exists); err != nil {
+				return nil, err
+			}
+			if !exists {
+				return nil, Missing
+			}
+			p.DeploymentID = &dep
+		}
 	}
 	return p, nil
 }

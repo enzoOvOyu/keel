@@ -46707,5 +46707,10 @@
         }
       }
     }
+  },
+  "x-engineering-workspace": {
+    "project_header": "X-Project-ID",
+    "deployment_header": "X-Deployment-ID",
+    "description": "Authenticated browser workspace requests carry the project UUID from /projects/{projectId}/... and optionally a deployment UUID. The server resolves the tenant from that project and verifies project.read access and deployment ownership. This context is request-local and does not mutate the session. Engineering writes must match the requested project; CMDB fact visibility is narrowed to its project assignments. Shared catalogs retain their existing catalog permissions. Headerless legacy clients retain their existing session context. Background jobs retain their captured project independently of browser navigation."
   }
 }

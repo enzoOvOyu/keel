@@ -2,12 +2,11 @@ import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  Building2,
   Users,
   ShieldCheck,
   KeyRound,
@@ -67,10 +66,8 @@ import {
 } from "@keel/ui/components/dialog";
 import { useSession, useCan } from "../auth/session";
 import { Language } from "../auth/Login";
-import { Choice } from "./Choice";
 import { ErrorNotice, Status } from "./common";
 export const adminPages = [
-  ["tenants", "/admin/tenants", "platform.tenants.read", Building2],
   ["users", "/admin/users", "platform.users.read", Users],
   ["roles", "/admin/roles", "platform.roles.read", ShieldCheck],
   ["sso", "/admin/auth/providers", "platform.auth.providers.read", KeyRound],
@@ -96,7 +93,6 @@ const planned = [
 function Navigation() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { session } = useSession();
   const can = useCan();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const links = adminPages.filter((x) => can(x[2]));
@@ -197,23 +193,6 @@ function Navigation() {
             </SidebarGroup>
           ) : null;
         })}
-        {!can("platform.tenants.read") &&
-          session?.tenant_id &&
-          can("tenant.settings.read") && (
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("p1.organization")}</SidebarGroupLabel>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link to={"/admin/tenants/" + session.tenant_id}>
-                      <Building2 />
-                      <span>{t("p1.tenant")}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroup>
-          )}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-4 text-xs text-sidebar-muted">
         <div className="flex items-center gap-2">
@@ -239,52 +218,11 @@ function Topbar() {
   const [q, setQ] = useState("");
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const tenants = useQuery({
-    queryKey: ["my-tenants"],
-    queryFn: async () => unwrap(await api.GET("/auth/tenants")),
-  });
-  const [currentName, setCurrentName] = useState("");
-  const name =
-    currentName ||
-    tenants.data?.items.find((x) => x.tenant_id === session?.tenant_id)?.name;
   return (
     <>
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-surface px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <SidebarTrigger aria-label={t("navigation")} />
-          <Building2 className="hidden size-4 text-muted-foreground sm:block" />
-          <div className="w-28 sm:w-44">
-            {(tenants.data?.items.length || session?.tenant_count || 0) > 1 ||
-            (!session?.tenant_id && !!tenants.data?.items.length) ? (
-              <Choice
-                kind="my-tenants"
-                value={session?.tenant_id || ""}
-                label={name || t("p1.chooseTenant")}
-                disabled={busy}
-                onChange={(id, label) => {
-                  setBusy(true);
-                  setError(undefined);
-                  void api
-                    .POST("/auth/tenant/switch", {
-                      params: { header: csrfHeaders() },
-                      body: { tenant_id: id },
-                    })
-                    .then(unwrap)
-                    .then((next) => {
-                      replace(next);
-                      setCurrentName(label);
-                      navigate("/");
-                    })
-                    .catch(setError)
-                    .finally(() => setBusy(false));
-                }}
-              />
-            ) : (
-              <span className="block truncate text-xs font-medium">
-                {name || t("p1.platform")}
-              </span>
-            )}
-          </div>
           <div className="hidden border-l pl-4 xl:block">
             <EngineeringSelectors />
           </div>

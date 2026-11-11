@@ -2,7 +2,7 @@ import { AdoptPortGroup } from "./AdoptPortGroup";
 import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { useEngineering } from "../project/context";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/routing";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@keel/api-client/index";

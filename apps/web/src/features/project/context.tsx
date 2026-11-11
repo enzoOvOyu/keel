@@ -1,47 +1,40 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useNavigate, useLocation, projectFromURL } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { api, unwrap } from "@keel/api-client/index";
 import { useSession } from "../auth/session";
 import { Choice } from "../admin/Choice";
 import { ErrorNotice } from "../admin/common";
 import { Button } from "@keel/ui/components/button";
 export function useEngineering() {
   const { session } = useSession();
+  const location = useLocation();
+  const project = projectFromURL();
   return useQuery({
-    queryKey: ["engineering-context", session?.tenant_id],
+    queryKey: [
+      "engineering-context",
+      session?.tenant_id,
+      project,
+      location.search,
+    ],
     queryFn: async () => unwrap(await api.GET("/auth/engineering-context")),
     enabled: !!session,
     retry: false,
   });
 }
 export function useSwitchEngineering() {
-  const cache = useQueryClient();
-  const { session } = useSession();
+  const navigate = useNavigate();
   return useMutation({
     mutationFn: async (v: {
       project_id: string | null;
       deployment_id: string | null;
-    }) =>
-      unwrap(
-        await api.POST("/auth/engineering-context", {
-          params: { header: csrfHeaders() },
-          body: v,
-        }),
-      ),
-    onMutate: async () => {
-      await cache.cancelQueries({ queryKey: ["engineering-context"] });
-    },
-    onSuccess: (data) => {
-      cache.removeQueries({
-        predicate: (q) =>
-          q.queryKey[0] === "project" &&
-          q.queryKey[1] !== "list" &&
-          (!q.queryKey.includes(data.project_id) ||
-            (q.queryKey[1] === "overview" &&
-              q.queryKey[3] !== data.deployment_id)),
-      });
-      cache.setQueryData(["engineering-context", session?.tenant_id], data);
+    }) => {
+      navigate(
+        v.project_id
+          ? `/projects/${v.project_id}${v.deployment_id ? `?deployment_id=${v.deployment_id}` : ""}`
+          : "/projects",
+      );
+      return v;
     },
   });
 }

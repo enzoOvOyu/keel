@@ -819,3 +819,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 修复project.save将归档状态恢复一律拦截的问题。复用既有PATCH /projects/{project_id}、project.update权限和If-Match版本；恢复到正常状态时清空archived_at，项目内工程操作恢复可写。
 - 项目详情增加“恢复项目”按钮及中英文文案，复用缓存刷新；API行为说明和生成契约同步，无新接口或数据库迁移。
 - 聚焦项目生命周期测试通过，包含归档只读→恢复active→旧版本冲突→恢复后创建部署；TS通过。真实浏览器点击恢复，项目123已恢复active、archived_at为空、正常控件恢复。临时会话清理。后端及5174已更新。
+
+### 2026-11-11 — 账号/项目工作空间路由
+
+- 按用户指令，登录默认/projects，项目概览保留/projects/:projectId；CMDB/Kickoff/Topology工程路由加项目前缀。routing.tsx复用React Router，把现有功能链接/导航接到项目URL；多数页面仅替换导航import，未重写业务组件。旧无项目工程入口进入项目列表。
+- 删除前台租户选择与租户导航；内部tenant表、ID、权限和历史数据保留。项目列表按账号的授权项目成员关系查询，工程请求由项目解析内部tenant。
+- API客户端从URL发送X-Project-ID及可选X-Deployment-ID；IAM验证项目访问后只绑定请求Principal，SessionEngineering优先使用此上下文，不写共享session。工程项目不匹配拒绝，CMDB工程授权与事实可见性收窄到当前项目；共享型号目录仍沿用目录权限。后台任务原project保持固定。OpenAPI根契约记录共享请求上下文语义。
+- React Query缓存和页面状态按项目隔离；工程导航与查询参数保留部署范围。工作空间切换改为跳转项目URL，取消前台/auth/engineering-context和tenant/switch调用。
+- 验证：Go构建、TS、目标lint；项目生命周期针对性测试通过，含URL项目覆盖旧会话、无权项目拒绝、跨内部tenant解析、请求不修改原会话。真实浏览器检查项目内Kickoff详情直达/刷新、工程链接带项目前缀、CMDB路径和登录后项目入口。未运行全库一致性或GPU关系检查。
+- 无数据库迁移。新增接受的请求上下文ADR并写入AGENTS约束。用户原未提交设计文件与pending实现保持独立。新部署后后续工程页面继续使用项目导航适配器，不恢复隐式会话切换。

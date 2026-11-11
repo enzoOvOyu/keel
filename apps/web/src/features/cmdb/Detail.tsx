@@ -15,7 +15,7 @@ import {
 import { HardwareInventory } from "./Hardware";
 import { ModelBinding } from "./ModelBinding";
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -16,7 +16,7 @@ import {
   useNavigate,
   useParams,
   Navigate,
-} from "react-router-dom";
+} from "@/routing";
 import {
   useMutation,
   useQuery,

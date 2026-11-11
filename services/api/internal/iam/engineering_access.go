@@ -37,6 +37,17 @@ func (s *Service) EngineeringGrantsWithDB(ctx context.Context, db database.DBTX,
 		if e = rows.Scan(&g.ProjectID, &g.DeploymentID); e != nil {
 			return nil, e
 		}
+		if p.ProjectID != nil {
+			if g.ProjectID != *p.ProjectID {
+				continue
+			}
+			if p.DeploymentID != nil {
+				if g.DeploymentID != nil && *g.DeploymentID != *p.DeploymentID {
+					continue
+				}
+				g.DeploymentID = p.DeploymentID
+			}
+		}
 		grants = append(grants, g)
 	}
 	return grants, rows.Err()
@@ -58,6 +69,9 @@ func (s *Service) SessionEngineering(ctx context.Context, p *Principal) (*uuid.U
 	return s.SessionEngineeringWithDB(ctx, s.Pool, p)
 }
 func (s *Service) SessionEngineeringWithDB(ctx context.Context, db database.DBTX, p *Principal) (*uuid.UUID, *uuid.UUID, error) {
+	if p.ProjectID != nil {
+		return p.ProjectID, p.DeploymentID, nil
+	}
 	var project, deployment *uuid.UUID
 	e := db.QueryRow(ctx, `SELECT project_id,deployment_id FROM iam.session WHERE session_id=$1 AND user_id=$2 AND tenant_id=$3`, p.SessionID, p.UserID, p.TenantID).Scan(&project, &deployment)
 	return project, deployment, e

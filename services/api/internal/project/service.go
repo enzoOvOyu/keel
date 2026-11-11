@@ -51,6 +51,9 @@ func (s *Service) access(r *http.Request, permission string) (record, error) {
 	if e != nil {
 		return p, e
 	}
+	if scoped := iam.Current(r).ProjectID; scoped != nil && *scoped != id {
+		return p, iam.Denied
+	}
 	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT project_id,tenant_id,owner_user_id,status,revision FROM project.project WHERE project_id=$1 AND tenant_id=$2`, id, t).Scan(&p.ID, &p.Tenant, &p.Owner, &p.Status, &p.Revision)
 	if e != nil {
 		return p, iam.Missing
@@ -134,10 +137,6 @@ func (s *Service) Register(m *http.ServeMux) {
 	route("GET", "/projects/{project_id}/delivery-overview", s.overview)
 }
 func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
-	tenant, e := s.tenant(r)
-	if e != nil {
-		return e
-	}
 	q := r.URL.Query()
 	sort := q.Get("sort")
 	if sort != "" && sort != "updated_desc" && sort != "name_asc" {
@@ -149,7 +148,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		key = `(lower(p.name)||'|'||p.project_id::text)`
 		compare, order = ">", "lower(p.name),p.project_id"
 	}
-	return s.IAM.List(w, r, `SELECT `+key+`,`+projectJSON+` FROM project.project p JOIN iam.app_user u ON u.user_id=p.owner_user_id JOIN project.member m ON m.project_id=p.project_id AND m.user_id=$5 AND m.status='active' WHERE p.tenant_id=$4 AND ($1='' OR `+key+compare+`$1) AND ($3='' OR p.name ILIKE '%'||$3||'%' OR p.code ILIKE '%'||$3||'%' OR p.customer_name ILIKE '%'||$3||'%') AND ($6='' OR p.status=$6) AND ($7='' OR p.owner_user_id::text=$7) AND ($8<>'owner' OR p.owner_user_id=$5) AND EXISTS(SELECT 1 FROM iam.role_binding b JOIN iam.role_permission rp USING(role_id) WHERE b.project_id=p.project_id AND b.user_id=$5 AND rp.permission_code='project.read') ORDER BY `+order+` LIMIT $2`, tenant, iam.Current(r).UserID, q.Get("status"), q.Get("owner_user_id"), q.Get("membership"))
+	return s.IAM.List(w, r, `SELECT `+key+`,`+projectJSON+` FROM project.project p JOIN iam.app_user u ON u.user_id=p.owner_user_id JOIN project.member m ON m.project_id=p.project_id AND m.user_id=$4 AND m.status='active' WHERE EXISTS(SELECT 1 FROM iam.membership tm JOIN iam.tenant t USING(tenant_id) WHERE tm.user_id=$4 AND tm.tenant_id=p.tenant_id AND t.status='active') AND ($1='' OR `+key+compare+`$1) AND ($3='' OR p.name ILIKE '%'||$3||'%' OR p.code ILIKE '%'||$3||'%' OR p.customer_name ILIKE '%'||$3||'%') AND ($5='' OR p.status=$5) AND ($6='' OR p.owner_user_id::text=$6) AND ($7<>'owner' OR p.owner_user_id=$4) AND EXISTS(SELECT 1 FROM iam.role_binding b JOIN iam.role_permission rp USING(role_id) WHERE b.project_id=p.project_id AND b.user_id=$4 AND rp.permission_code='project.read') ORDER BY `+order+` LIMIT $2`, iam.Current(r).UserID, q.Get("status"), q.Get("owner_user_id"), q.Get("membership"))
 }
 
 type projectWrite struct {

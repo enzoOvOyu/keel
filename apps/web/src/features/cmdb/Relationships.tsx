@@ -4,7 +4,7 @@ import "./workspace-i18n";
 import "./relation-i18n";
 import "./endpoint-i18n";
 import { useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { GitBranch, ArrowUpRight } from "lucide-react";

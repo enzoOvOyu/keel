@@ -161,6 +161,8 @@ func (s *Service) context(w http.ResponseWriter, r *http.Request) error {
 			return e
 		}
 		project = &p.ID
+	} else if iam.Current(r).ProjectID != nil {
+		project, dep = iam.Current(r).ProjectID, iam.Current(r).DeploymentID
 	} else {
 		if e := s.IAM.Pool.QueryRow(r.Context(), `SELECT project_id,deployment_id FROM iam.session WHERE session_id=$1`, iam.Current(r).SessionID).Scan(&project, &dep); e != nil {
 			return e

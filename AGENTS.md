@@ -51,3 +51,5 @@
 禁止擅自 reset --hard、amend或覆盖已有提交。
 
 24. CMDB API 契约以 Topology/Fabric/Provision 持续共享同一套工程事实为验收目标，不以五个页面能调用为完成标准。固定 Revision 读取、Observation 字段权威、IPAM/Release 恢复、GPU 身份约束和 Go/TypeScript 实际生成/编译必须一起验证。
+
+25. Account → project workspace → engineering module is the user-facing hierarchy. Engineering routes must use `/projects/:projectId/<module>` and the shared project navigation adapter. Derive request scope from that route (`X-Project-ID`, optional `X-Deployment-ID`); never switch the shared login session to select an engineering project. Keep tenant ownership internal, project caches isolated, and background tasks bound to their persisted project. See `00-master/ADR-PROJECT-WORKSPACE-REQUEST-CONTEXT.md`.

@@ -10,6 +10,9 @@ import (
 // CheckEngineeringScope 向其他领域发布作用域检查，不让调用方读取 Project 私有表。
 // 写事务传入自身 tx，以共享锁保证归档不能与领域写入交错提交。
 func (s *Service) CheckEngineeringScope(ctx context.Context, db database.DBTX, p *iam.Principal, project uuid.UUID, deployment *uuid.UUID, permission string, write bool) error {
+	if p.ProjectID != nil && *p.ProjectID != project {
+		return iam.Denied
+	}
 	if p.TenantID == nil || !s.IAM.AllowedWithDB(ctx, db, p.UserID, permission, p.TenantID, &project, deployment) {
 		return iam.Denied
 	}

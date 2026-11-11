@@ -51,12 +51,14 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	s.RegisterExtra = p.Register
 	mux := http.NewServeMux()
 	s.Register(mux)
+	workspace := ""
 	call := func(user uuid.UUID, method, path string, body any, status int, revision int64) map[string]any {
 		t.Helper()
 		data, _ := json.Marshal(body)
 		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(data))
 		r.AddCookie(&http.Cookie{Name: "keel_session", Value: tokens[user]})
 		r.Header.Set("X-CSRF-Token", "test")
+		r.Header.Set("X-Project-ID", workspace)
 		r.Header.Set("If-Match", strconv.FormatInt(revision, 10))
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
@@ -100,6 +102,17 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	active := call(owner, "GET", "/auth/engineering-context", nil, 200, 0)
 	if active["project_id"] != nil || active["deployment_id"] != nil {
 		t.Fatal("tenant switch retained old project context")
+	}
+	workspace = id
+	scoped := call(owner, "GET", "/auth/engineering-context", nil, 200, 0)
+	if scoped["project_id"] != id || scoped["tenant_id"] != tenant.String() || scoped["deployment_id"] != nil {
+		t.Fatal("URL project did not override session context", scoped)
+	}
+	call(outsider, "GET", "/auth/engineering-context", nil, 403, 0)
+	workspace = ""
+	original := call(owner, "GET", "/auth/engineering-context", nil, 200, 0)
+	if original["project_id"] != nil || original["tenant_id"] != other.String() {
+		t.Fatal("project request changed shared session", original)
 	}
 	call(owner, "GET", path, nil, 404, 0)
 	call(owner, "POST", "/auth/tenant/switch", map[string]any{"tenant_id": tenant}, 200, 0)

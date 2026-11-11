@@ -12,7 +12,8 @@ import { ModelCatalog, ModelDetail } from "./features/cmdb/Catalog";
 import { Assets } from "./features/cmdb/Assets";
 import { AssetDetail } from "./features/cmdb/Detail";
 import { Projects, ProjectDetail } from "./features/project/Projects";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate } from "./routing";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { useSession, useCan } from "./features/auth/session";
@@ -73,31 +74,64 @@ export function App() {
   if (session.user.must_change_password || pathname === "/change-password")
     return <CredentialPage />;
   if (pathname === "/login") return <Navigate to="/" replace />;
+  if (/^\/(cmdb|kickoff|topology|fabric|provision)(\/|$)/.test(pathname))
+    return <Navigate to="/projects" replace />;
   const first = adminPages.find((x) => can(x[2]))?.[1] || "/";
   return (
     <Workspace>
       <Routes>
-        <Route path="/" element={<Overview />} />
+        <Route path="/" element={<Navigate to="/projects" replace />} />
+        <Route path="/admin/overview" element={<Overview />} />
         <Route
-          path="/cmdb"
+          path="/projects/:workspaceProjectId/cmdb"
           element={<Navigate to="/cmdb/overview" replace />}
         />
-        <Route path="/cmdb/overview" element={<CMDBOverview />} />
-        <Route path="/cmdb/relationships" element={<Relationships />} />
-        <Route path="/cmdb/models" element={<ModelCatalog />} />
-        <Route path="/cmdb/models/:modelId" element={<ModelDetail />} />
-        <Route path="/cmdb/assets" element={<Assets />} />
-        <Route path="/cmdb/assets/:assetId" element={<AssetDetail />} />
-        <Route path="/kickoff/scenarios" element={<TopologyPreparation />} />
-        <Route path="/kickoff" element={<KickoffWorkspace />} />
-        <Route path="/kickoff/imports" element={<KickoffWorkspace />} />
-        <Route path="/kickoff/results" element={<KickoffWorkspace />} />
         <Route
-          path="/kickoff/results/:importId"
+          path="/projects/:workspaceProjectId/cmdb/overview"
+          element={<CMDBOverview />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/cmdb/relationships"
+          element={<Relationships />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/cmdb/models"
+          element={<ModelCatalog />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/cmdb/models/:modelId"
+          element={<ModelDetail />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/cmdb/assets"
+          element={<Assets />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/cmdb/assets/:assetId"
+          element={<AssetDetail />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff/scenarios"
+          element={<TopologyPreparation />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff"
           element={<KickoffWorkspace />}
         />
         <Route
-          path="/topology"
+          path="/projects/:workspaceProjectId/kickoff/imports"
+          element={<KickoffWorkspace />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff/results"
+          element={<KickoffWorkspace />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff/results/:importId"
+          element={<KickoffWorkspace />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/topology"
           element={
             <Suspense fallback={<Skeleton className="h-96" />}>
               <TopologyWorkspace />
@@ -105,7 +139,7 @@ export function App() {
           }
         />
         <Route
-          path="/topology/:workspace"
+          path="/projects/:workspaceProjectId/topology/:workspace"
           element={
             <Suspense fallback={<Skeleton className="h-96" />}>
               <TopologyWorkspace />

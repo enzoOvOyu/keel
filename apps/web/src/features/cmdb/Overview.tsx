@@ -1,6 +1,6 @@
 import "./workspace-i18n";
 import { FactRevision } from "./FactRevision";
-import { Link } from "react-router-dom";
+import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {

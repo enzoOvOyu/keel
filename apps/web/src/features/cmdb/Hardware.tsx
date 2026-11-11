@@ -5,7 +5,7 @@ import { ComponentExpectations } from "./ComponentExpectations";
 import "./hardware-i18n";
 import { ObservationReview } from "./ObservationReview";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";

@@ -1,7 +1,7 @@
 import "./i18n";
 import "./topology.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams, useParams } from "react-router-dom";
+import { useSearchParams, useParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
   Network,

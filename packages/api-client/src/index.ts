@@ -10,6 +10,15 @@ export const api = createClient<paths>({
 });
 api.use({
   onRequest({ request }) {
+    const project = window.location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
+    if (project) {
+      request.headers.set("X-Project-ID", project);
+      const deployment = new URLSearchParams(window.location.search).get(
+        "deployment_id",
+      );
+      if (deployment) request.headers.set("X-Deployment-ID", deployment);
+    }
+
     if (!["GET", "HEAD"].includes(request.method) && csrf)
       request.headers.set("X-CSRF-Token", csrf);
   },
