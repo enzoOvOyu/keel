@@ -666,3 +666,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 定向验证：3项领域测试通过（身份/缺端、U区间、A/B反转和机柜聚合精确成员）；TS+Vite build 通过（Topology chunk ~251.54kB/gzip77.76kB）；目标 lint 无错误，既有 TanStack Compiler warning/main chunk size warning仍在。
 - 真实浏览器五视图：默认机柜矩阵下钻、缺端清单、证据边界、目录翻页、追踪独立连接语义、机柜远端和390px无整页溢出通过。新增真实读取另用临时空库+当前 Go 服务验证 manifest hash、assets/ports/connections 空页、版本404无latest/Mock回退；隔离服务/库/临时状态文件已清理。只验证了当前入口，未宣称非空大规模分页/后端投影性能通过。两次临时脚本断言使用了错误文案，纠正为现有中文标签后通过，并非产品回归。
 - 数据框架与后续缺口继续记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`，包括 NVIDIA 官方 QoS资料依据、端口/队列/观测权威边界。不修改用户原有未提交 spec/上传文件。
+
+## 2026-11-11 — Topology 消费数据依据 v1.0（当前任务收口，文档-only）
+
+- 用户要求先夯实完整展示数据契约，产出可迭代开发材料，不影响CMDB已冻结关键模型。本轮只修改本记录与 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`，不继续实现接口、生成代码或执行SQL/数据库/业务回归。
+- 在原数据需求文件中建立v1.0主文，原展示记录保留为历史附录。包括55组带稳定编号的字段需求；准确canonical schema/字段映射；必需/条件/可选等级；E已有字段/P待投影/G契约缺口/F未来生产者与项目数据状态分开；五类查询；最小Release/固定Revision同步前置；三个交付阶段；补录格式；12项GAP和14项后续验收条件。
+- 明确复用机柜/交换机/GPU型号Revision、额定配电、模板、typed TP、时态、GPU/MIG作用域与Realization。未知/0U/full-depth/半端记录等呈现需求不得放宽正式Placement、Connection、身份或字段权威。QoS/MTU等已有CmdbSourceBackedNetworkFact类别应复用，不误判为完全缺字段；详细结构/来源/投影缺口单独登记。
+- 此前未提交 topology.yaml、根OpenAPI引用和生成文件仅为未完成草稿，本轮不改、不提交、不视为冻结成果。后续继续开发以用户指令及本文v1.0为依据，不能直接把草稿当完成契约。
+- 本轮只核对文档中canonical schema名称、稳定需求编号、来源链接及diff whitespace；未查询项目数据，未报告虚构覆盖率，也未重新验证CMDB。后续先按GAP落实消费者及最小发布读取链，再集中验证Topology；之后才处理test.xlsx和Kickoff通用识别/差额补录。

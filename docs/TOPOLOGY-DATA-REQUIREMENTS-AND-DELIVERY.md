@@ -1,14 +1,370 @@
-# Topology 五工作区：数据需求、生命周期与当前交付
+# Topology 完整展示数据契约与开发依据
+
+版本：**v1.0 · 2026-11-11**。维护对象：五个工作区的真实消费需求、来源映射和缺口台账。本文是可迭代的实施材料，不是新的 CMDB 架构、全局设计系统或已发布 OpenAPI。
+
+## 1. 使用方式与冻结边界
+
+后续每项开发按“功能编号 → 字段编号 → 现有来源 → 版本/权限 → 缺失行为 → 验收条目”定位。先满足消费者，再由实际缺口驱动补录；不以铺满页面、通过静态 YAML 解析或生成客户端作为闭环。
+
+**本版本只记录需求，不修改任何 CMDB 冻结模型、API、数据库约束或字段权威规则。**
+
+- CMDB 是身份和工程事实唯一权威。复用资产、型号 Revision、Expected Component、Component、Realization、Interface、Port、TerminationPoint、Placement、Cable、Connection、ExternalRef、时态关系。
+- 不新增平行 Topology 资产表；视图分组、布局位置、边束、矩阵排序、相机、展示分解和本地草稿均为呈现数据。
+- 不修改 `ci_id` 身份体系；不合并 expected/observed，不放宽合法关系、安装、GPU 身份及字段写入权威。
+- 新投影可以组合既有事实、计算统计并携带缺失原因；不能借 JSONB/`attributes`/通用 observation value 绕过类型、字段白名单和领域校验。
+- 若确实需要扩展领域能力，先在 §9 登记具体消费失败、现有来源不能满足的原因、影响和最小方案；按现有契约治理处理，**本文不自动授权修改冻结模型**。
+- 上一轮未提交的 `contracts/openapi/topology.yaml`、根 OpenAPI 引用及生成文件是**未冻结草稿**。其中字段、阶段常量和查询能力不作为本文的数据事实来源；后续须按本文和权威契约收口，不因已生成 TypeScript 就认为可交付。本轮不覆盖这些未完成改动。
+
+权威来源（字段名称以机器契约为准）：
+
+| 代号 | 来源与适用范围 |
+| --- | --- |
+| T | [五工作区规范](../keel-v2-master-spec/10-topology/TOPOLOGY-FIVE-WORKSPACES.md) §2–9、§12–14；五种视觉语法、真实证据、查询、阶段和性能 |
+| R | [机柜规范](../keel-v2-master-spec/10-topology/rack-visualization.md) §4–5；几何、映射、覆盖和规划/实际比较；其中历史审计数字不是当前项目数据 |
+| X | [Topology 产品交互参考](../keel-v2-master-spec/10-topology/topology.md) §4；只用产品语义，不移植旧代码、旧 API 或样例事实 |
+| C | [权威 CMDB OpenAPI](../keel-v2-master-spec/contracts/openapi/cmdb.yaml) `components.schemas` 与消费路径；仓库 [CMDB 入口](../contracts/openapi/cmdb.yaml) 引用此契约 |
+| S | [共享输入/查询契约](../keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md) §5–11；§10 覆盖前文旧 wire 简写 |
+| K | [Kickoff OpenAPI](../contracts/openapi/kickoff.yaml)、[共享 Release schema](../contracts/schemas/cmdb-consumer-release.schema.json)；发布、readiness、不可变 Release 与 ConsumerReceipt |
+| D | `04-cmdb/01-domain-model`、`08-gpu-identity`、`09-temporal-graph`、`10-authority`、`13-database`；沿用冻结规则，只在具体字段争议时查对应章节 |
+| UI | [全局设计系统](../keel-v2-master-spec/01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md)、[组件复用](../keel-v2-master-spec/01-platform-foundation/COMPONENT-STACK-AND-REUSE.md)；共享控件、状态和视觉，不替代领域契约 |
+
+## 2. 契约状态与项目数据状态必须分开
+
+| 标记 | 含义 | 后续动作 |
+| --- | --- | --- |
+| E | **已有字段定义**，可复用指定 schema | 不新增同义字段；仍须按需确认真实消费链，不代表所有 handler/固定版本投影已经实现 |
+| P | **消费投影待落实**，基础事实已有 | 在 Topology/CMDB 既有只读边界实现组合、聚合、分页、固定版本读取；不改事实模型 |
+| G | **明确消费契约缺口**，尚无可引用的完整类型/映射 | 登记最小补充；不得在前端先造事实或默认值 |
+| F | **后续生产者依赖**，Fabric/Provision/FIB/遥测尚未交付 | 保留来源和资格要求，显示 unavailable；不阻塞无关 Planning 功能 |
+
+上述标记与项目数据的 `已提供 / 待补录 / 冲突 / 不适用 / 未检查` 正交。**本轮未查询项目数据库，不能将任何项目字段标为已具备或已缺失。**项目有空值不证明模型没有字段；schema 有字段也不证明服务端已存储并返回它。
+
+必需级别：**B**＝该功能基础；**C**＝条件启用（缺少只降级对应能力）；**O**＝可选增强。B 是某个功能的门槛，不是所有项目、阶段的统一入库必填要求。
+
+## 3. 所有工作区共用的版本、身份与证据底座
+
+| ID / 级别 | 准确来源/字段 | 消费语义与缺失处理 | 状态 |
+| --- | --- | --- | --- |
+| D01 B | C `CmdbAsset.ci_id/asset_id/tenant_id/display_name/asset_type/revision` | UUID 关联，名称展示；同名不合并。显示名历史值未捕获则标名称不可用，稳定 ID 可复制，禁止偷读当前名冒充历史名 | E/P |
+| D02 B | C `CmdbRevisionRef.revision_id/revision/schema_version/snapshot_hash/created_at`；`CmdbRevisionManifest.project_id/deployment_id/valid_at/known_at/asset_set_hash/source_revision_ids/model_revision_ids/sections` | 每次交互固定版本和成员集。`created_at/generated_at` 不能当观测时间。无法读取历史成员是版本错误/不可用，不是空图 | E/P |
+| D03 B（正式 Planning） | K `topology_input.release_id/release_type/schema_version/tenant_id/project_id/deployment_id/source_module/source_object_id/source_revision_ids/cmdb_revision_id/snapshot_hash/created_at/created_by/provenance_refs/readiness_summary/payload.asset_set_hash` | 服务端验证已发布、类型、当前授权、确切 CMDB Revision 与成员集；客户端不能拼接已发布 envelope。缺 Release 可工程准备读取，但不得称正式 Planning 交付 | E/P |
+| D04 B | C `CmdbProvenanceRef.source_system/source_object_id/source_revision_id/collector_id/collector_version/evidence_ref/observed_at/received_at/authority_policy_revision`（按原可选性） | 引用有来源权限的证据；无 locator 只显示可解析引用，不造 XLSX 行号。详情可追溯源文件/工作表/单元格或采集记录，具体 locator 由来源拥有者提供 | E/P |
+| D05 B | 各 canonical 对象 `fact_state`；Connection `verification_state`；关系/Placement/ExternalRef/EngineeringFact 的 `valid_from/valid_to/recorded_from/recorded_to` | 完整性、事实层、核验、freshness、设备健康五个维度分别表达。公共 FactState 枚举不代表每种实体均允许所有状态；服从各领域约束 | E/P |
+| D06 C | `CmdbExternalRef.external_ref_id/ci_id/provider/provider_instance/entity_family/identifier_type/identifier_value/scope_ci_id/generation/parent_external_ref_id/valid_*/recorded_*/evidence_ref` | SN、GPU UUID、PCI BDF、MAC、IB GUID、MIG alias 使用既有作用域/代际规则。SN 非普遍前置；重复或冲突显示待确认，不用它替换 CI 主键 | E/P |
+| D07 B | S §5/§9 查询 envelope：scope、stage、snapshot/revision fingerprint、来源版本、覆盖与分页 | Topology projection 的稳定字段仍待落实；`snapshot_id` 与 CMDB Revision 不应未经定义就混为一个 ID | P |
+| D08 C | C `CmdbEngineeringFact.fact_id/ci_id/field_path/value/value_state/fact_state/provenance/valid_*/recorded_*`；`CmdbObservationField` 白名单及字段权威矩阵 | UNKNOWN/NOT_OBSERVED/SOURCE_UNAVAILABLE 按契约返回 null；保留来源时间。自由 JSON 值不意味着可以写任何 QoS/电力字段 | E/P，新增事实类别须单独治理 |
+
+来源 hash 分开：CMDB 消费页 `source_snapshot_hash` 对应 `cmdb_revision.snapshot_hash`；`asset_set_hash` 固定成员；Release 的 `snapshot_hash` 按 Release 的封存规则解释，**不擅自认定等于 CMDB hash**。不要新增 `kickoff_publish_id`，旧文档这一名字映射到正式 `release_id`。落位/端接历史使用 Revision 捕获成员，不再单独找“最新 placement_revision”。
+
+## 4. 五个工作区的字段级消费清单
+
+本节所有关联还需 D01–D08 的适用上下文。字段未注明单位时沿用源 schema，不转换为无单位字符串。派生值必须能返回原始成员。
+
+### 4.1 W1 全局拓扑：位置、范围与跨组连接
+
+| ID / 级别 | 功能与字段来源 | 关联、查询与缺失行为 | 状态 |
+| --- | --- | --- | --- |
+| G01 B | C `CmdbRackHierarchyNode.ci_id/parent_ci_id/level/name/fact_state/provenance`；level 为 site/datacenter/region/pod/room/row/rack | 父子按 CI 引用；授权层级固定在同一 Revision。无父归属进入未定位，不按命名拼层级，不从网络社区猜机柜位置 | E/P |
+| G02 B | D01 + `CmdbPlacement.asset_id/rack_id` | 机柜→设备通过选定事实层的落位；没有落位的已授权设备仍可在目录找到。跨部署汇总必须明确范围 | E/P |
+| G03 B | D01/D06 + `CmdbAsset.model_name/model_revision_id/device_role` | 名称/型号/已登记别名搜索；返回稳定 ID 和定位范围。SN 缺失不妨碍设备目录。`device_role` 可选，不猜角色 | E/P |
+| G04 B | Connection/TP/Port（C01–C03） | 按真实端接产生跨组 bundle；每组/束带 distinct 设备、Connection、Cable 数及精确成员引用。跨范围端点按权限显式处理 | P |
+| G05 C | 同范围 C01–C04 | Rack×Leaf 局部矩阵；缺角色保留未分类条目，不能从矩阵消失后称全部完整 | P |
+| G06 O | 经测绘的空间位置、坐标单位/原点/方向、位置证据 | 只有完整可信坐标才能称机房平面/实际距离；否则确定性示意布局。本文不定义新坐标事实字段 | G/F |
+
+### 4.2 W2 网络架构：显式网络归属与工程证据
+
+| ID / 级别 | 功能与字段来源 | 关联、查询与缺失行为 | 状态 |
+| --- | --- | --- | --- |
+| N01 B（角色图） | `CmdbAsset.device_role`；D01；`CmdbInterface.network_purpose/interface_kind`；`CmdbPort.port_kind` | 角色、技术族、协议、用途是不同维度。Ethernet 与 RoCE 不互斥；未知角色进入未分类区。消费字段存在不等于角色写入能力已验收 | E/P |
+| N02 C（Fabric/Rail 分组） | 需要明确 Fabric/Plane/Rail、成员 CI/端口/接口、角色/用途、有效时间及来源 Revision | C 的通用关系壳不能证明已定义这些关系类型和成员映射；不得沿用 Mock `compute-ethernet` 常量。不根据 IB/GPU 名称生成 Fabric | G；网络意图由 Fabric 拥有 |
+| N03 B | C01–C04 + 位置组 G01/G02 | bundle 分组键至少区分范围、版本、事实层、已知网络归属、端点组和介质/技术；组内可展示速率分布。线宽编码有界记录数量，不是带宽 | P |
+| N04 C | `CmdbPort.supported_speed_bps/configured_speed_bps/oper_speed_bps`；`CmdbCable.rated_speed_bps`；型号能力 | 单位 bps；型号支持、配置值、运行观测分别展示。不拿支持速率或多线条数推导吞吐/超售比/LAG容量 | E/P；运行观测 F |
+| N05 C（RoCE） | 所需信息：端口/接口、配置版本/应用状态、trust、DSCP/PCP→priority→TC/queue、PFC TX/RX priorities、ECN、CNP、调度/ETS、buffer/headroom、适用硬件/软件、来源和时间 | 这是 Fabric 配置/实施证据的**语义需求清单，尚非已存在 wire 字段**。不全局硬编码 priority/queue 3；有线不等于无损就绪；配置/应用/观测不可混淆 | G/F |
+| N06 C | 同端口/queue 及时间窗口的 PFC pause、ECN mark、CNP、discard/error、queue occupancy；单位/计数器重置/采样间隔/覆盖 | 外部观测按授权引用，CMDB 不承载高频时序；无数据不显示 0、健康或拥塞结论。不由一处计数推断端到端原因 | G/F |
+| N07 C | 已审核 Rail/故障域归属、冗余设计引用、对应设备/端口成员 | 多根线≠冗余；对失效影响仅给证据/依赖，未有模型不能展示受影响 GPU 数或 HA 结论 | G/F |
+| N08 C | H01–H04；网络接口→NIC/HCA→服务器/Tray→GPU 已有合法关系 | 主机侧 RDMA/GPU 上下文按需展开，保留 PCIe/NUMA 等已有事实的作用域；不从 GPU 数量推导网络拓扑 | E/P；特定映射缺口另登记 |
+
+补充网络事实映射：
+
+| ID / 级别 | 已有来源与仍需的信息 | 消费边界 | 状态 |
+| --- | --- | --- | --- |
+| N09 C | `CmdbSourceBackedNetworkFact.fact_id/subject_ci_id/fact_type/value/source_ref/fact_state`；fact_type已有 vlan/vrf/vni/asn/bgp_neighbor/mtu/network_role/plane/tier/qos/gateway/dns | 现有类型壳和类别应复用，不另造网络事实表；但`value`不是已完成的Fabric/Rail/QoS结构。需要对应类型的明确字段解释、版本和Topology消费映射，不能宣称这些语义完全不存在或已经完整可用 | E/P/G |
+| N10 C | `CmdbInterfaceStateObservation.interface_id/mac_address/oper_state/oper_speed_bps`；`CmdbAdjacencyObservation.local_port_id/remote_port_id/protocol/valid_from/valid_to`，protocol为lldp/ib_discovery；完整观测envelope携带来源 | link up/down与规划连接分开；未观测不能当down；邻接不是永久线缆。MTU适用值可来自N09；FEC、autoneg、admin state、光模块/光功率DDM等详细配置/观测仍按类型化来源补齐，不从up推断全部兼容 | E/P，详细证据G/F |
+
+### 4.3 W3 物理布线：端点、线缆与规模化索引
+
+| ID / 级别 | 功能与准确字段 | 关联、查询与缺失行为 | 状态 |
+| --- | --- | --- | --- |
+| C01 B | `CmdbTopologyTerminationPoint.termination_point_ci_id/owner_ci_id/interface_ci_id/port_ci_id/name/endpoint_type/fact_state/provenance` | `Connection.endpoint_a_id/endpoint_b_id` 指 TP；先按 endpoint_type 解析接口/物理端口，再定位 owner。不能把所有 endpoint UUID 当 port_id | E/P |
+| C02 B | `CmdbPort.ci_id/port_id/owner_asset_id/component_id/name/port_kind/supported_speed_bps/configured_speed_bps/oper_speed_bps/fact_state/provenance`；`CmdbInterface.interface_id/owner_asset_id/component_id/name/interface_kind/network_purpose/mac_address/port_id` | UI 编号面板只绘制已登记实例；预期模板另层展示。端口名非身份；MAC 不作通用主键。接口未映射物理端口时保留 unresolved | E/P |
+| C03 B | `CmdbConnection.connection_id/endpoint_a_id/endpoint_b_id/cable_id/connection_kind/fact_state/verification_state/revision/valid_*/recorded_*/provenance`；可选 `physical_port_a_id/physical_port_b_id/owner_asset_a_id/owner_asset_b_id` 与名称 | 这些可选投影必须来自同版本；A/B 只是存储顺序。`cable_id` 可 null：显示没有登记线缆，不补造 Cable CI；Connection、Cable 分别计数 | E/P |
+| C04 C（线缆详情） | `CmdbCable.ci_id/cable_id/part_number/cable_type/media_type/connector_a_type/connector_b_type/length_mm/rated_speed_bps/fact_state/provenance` 及可选 revision、双时态 | 长度 mm；rated speed bps。缺长度显示未知，不从图线长度计算；介质/接头未知不统一填光纤 | E/P |
+| C05 B | 原始异常来源引用、已知端点、缺失/冲突原因、候选关联、核验/观测状态 | **正式 CmdbConnection 双端非空，不得为显示缺端而放宽。**未解析导入/观测需独立证据投影；没有获准来源接口时报告该能力不可用，不伪造“半条正式 Connection” | G/P |
+| C06 B | 从 C01–C04 派生行/列 ID及标签、计数、异常数、分组键、member_query_ref、排除原因 | Server×Switch / Leaf×Spine / Rack×Leaf / Port Pair 均为二部索引。零记录与轴未加载不同；缺端/缺角色/范围外不静默消失 | P |
+| C07 C | `CmdbPinnedModelRevision.port_templates[].template_path/component_template_ref/name/port_kind/supported_speed_bps/connector/breakout_modes`；mode 的 child_count/child_speed_bps/source_software/requires_disabled_template_paths | 模板仅描述可支持结构；不能同时实例化全部 breakout 备选。实际 breakout 父子/启用模式与模板→实例映射必须明确，不能按端口名字猜 lane | E；实际映射消费 P/G |
+| C08 B | C03/C04/D04/D05 + 统一过滤上下文 | Inventory 保留全部授权异常；BioFabric 每列线缆，多连接/分支必须明确 Connection/端点归属，不能强制压成一根只有两端的直线；复杂语义未实现时保留清单并标不支持绘图 | P |
+
+### 4.4 W4 链路追踪：能被证据证明的连续性
+
+| ID / 级别 | 必需数据 | 查询/显示语义 | 状态 |
+| --- | --- | --- | --- |
+| L01 B | C01–C04 的起点 TP/物理端口、候选 Connection/Cable ID、同一 snapshot；D04/D05 | 返回按阅读顺序排列的端点/连接/线缆段、断点、停止原因。无 Cable ID 仍可显示登记连接，但不能发明线缆节点 | E/P |
+| L02 C | 已定义且验证的 patch-through：内部双端稳定引用、连续性类型、事实层、有效/记录时间、来源与验证证据 | 缺少明确领域类型/消费映射时在设备端口停止。不能利用任意 relationship_type 或设备邻接 BFS 穿过交换机 | G |
+| L03 B | 候选关系列表、分支原因、精确候选 ID、分页与截断标识 | 多候选必须显式选择；不能默认第一条。起始设备其他端接只是关联索引，不宣称下一跳/备路/故障传播 | P |
+| L04 C | 同版本/范围的观测来源及时间、连接核验与差异证据 | LLDP/FDB/ARP/DDM 仅证据，不能变成永久接线；没有实际观测时保留“未观测” | E/P/F |
+| L05 C（逻辑追踪） | FIB/转发表来源、设备/接口、VRF、地址族、源/目的查询、方向、观察窗口及支持的转发语义 | 未有合格来源返回 UNSUPPORTED 和缺失原因；BGP 邻居不等于转发路径。不阻塞物理追踪 | G/F |
+
+### 4.5 W5 机柜：型号、几何、实物组成、配电与比较
+
+| ID / 级别 | 准确字段/来源 | 消费规则和缺失处理 | 状态 |
+| --- | --- | --- | --- |
+| R01 B（精确立面） | 机柜 Asset + 固定型号绑定；`CmdbPinnedModelRevision.model_revision_id/model_id/variant_id/revision_label/specification`；`specification.infrastructure.rack_height_u` | 使用已绑定确切 Revision，禁止因型号更新而替换历史规格。不硬编码42U/52U；柜高未知可显示目录/配置缺口，不能画带刻度的假立面 | E/P |
+| R02 B | `CmdbPlacement.placement_id/asset_id/rack_id/u_start/u_height/mounting_face/fact_state/revision/valid_*/recorded_*/provenance`；`rack_model_revision_id/asset_model_revision_id/rack_height_u/height_exception_reason`（按源可选性） | u_start 为最低占位 U，半 U 精度；按原安装规则绘图。不把缺面补 front；没有正式 Placement 的对象进未定位区 | E/P |
+| R03 C | `specification.width_mm/height_mm/depth_mm/u_height/weight_kg`；`infrastructure.mounting_width_inches/usable_depth_mm/rail_depth_min_mm/rail_depth_max_mm/static_load_kg/dynamic_load_kg/airflow` | mm、U、kg、inch分别标注；额定尺寸不代表现场净空/可安装性。深度未知用开放示意，不给固定透视厚度冒充真实深度 | E/P |
+| R04 B（容量） | 同层同版本有效 R02 区间 + R01 柜高 | 占用 U 按区间并集、连续未占用区间派生；前后视不重复计数。异常/越界/未定位单独计数；“未占用”不等于已确认可安装 | P |
+| R05 C | H01–H04，C01–C04 | 型号预期/实际组件/Realization分层；选设备→组件→端口→线缆→对端机柜，同一 CI 全视图联动；不复制全套 Asset360 业务 | E/P |
+| R06 B（型号配电信息） | `specification.power_w`；`infrastructure.category/phase_count/input_voltage_min_v/input_voltage_max_v/outlet_count/outlet_type/rated_power_va/output_power_w/typical_power_w/maximum_power_w/power_condition` | V、W、VA分别显示；型号额定、典型、最大及条件分开。机柜本身无值则未知，可展示明确关联的 PDU/UPS 型号；没有型号关系不人为配置“两路 PDU” | E/P |
+| R07 C（实际供电图） | PDU/UPS/PSU 实体、插座/输入端稳定身份、供电连接、回路/支路/相位、A/B feed 与冗余归属、有效/记录时间及来源 | 型号 outlet_count 不是插口实例；两台 PDU 不证明 A/B 冗余。现有完整 PowerConnection 消费 DTO 未确定，先显示额定配置和缺口；不能复用网络 Connection 偷渡供电语义 | G/F |
+| R08 C | 机柜项目预算/设计负载及单位/工况/批准来源；实际测点的对象、单位、采样窗口、时间、freshness和覆盖 | 预算不由设备最大功率简单求和认定；W/VA不直接换算；无观测不画负载/热力/健康仪表，静态额定配置仍可展示 | G/F |
+| R09 C | 安装 full-depth/安装偏移、0U侧挂位置与方向、相关几何证据 | 展示需求不修改冻结 Placement；0U 设备若尚无获准安装关系只进未定位/0U托盘，不能创建 u_height=0 的正式 Placement；未知面/深度不通过碰撞校验 | G |
+| R10 O | 与型号 Revision 匹配的面板/CAD/GLTF引用、front/rear、尺寸/坐标系、hash/revision、许可/来源、anchor→port_template→port_ci 显式映射 | 缺素材用中性轮廓和编号端口；缺映射关闭热点。仅载入已授权素材，不虚构风扇/盘位/光口位置；可选3D不阻塞2D | G |
+| R11 C（规划/实际比较） | D02/D03 的规划来源、合格实际快照、相同范围、各字段覆盖及 CI配对；R02/H01/C03 等两侧值 | 按数量→型号→机柜→U→身份映射逐级开启。未观测不算实物缺失；无身份不能按位置/名称自动配对。差异不是 Acceptance 结论 | E/P/F |
+
+### 4.6 跨视图硬件与型号映射
+
+| ID / 级别 | 准确来源 | 语义边界 | 状态 |
+| --- | --- | --- | --- |
+| H01 C | `CmdbTopologyExpectedComponent.expectation_id/parent_asset_ci_id/component_type/model_revision_id/slot_ci_id/quantity/fact_state/provenance`；PinnedModelRevision 的 component/slot/interface/port_templates | expectation_id 不是实物 component_id；型号能力可减少补录，不能生成SN/MAC/实际接线。聚合GPU数量分开 expected/registered/observed，未知数量不填零 | E/P |
+| H02 C | `CmdbHardwareComponent.component_id/parent_ci_id/component_type/display_name/model_revision_id/slot_id/fact_state/provenance`；`CmdbTopologySlot.slot_ci_id/parent_asset_ci_id/slot_type/slot_name/position/capacity/supported_component_types` | server/Tray/board/NIC/HCA/GPU等以合法父子身份追溯；卡、槽位、模板不是同一对象 | E/P |
+| H03 C | `CmdbComponentRealization.realization_id/expectation_id/component_id/fact_state/valid_*/recorded_*/provenance` | 明确预期如何被实物实现；无关联标未匹配，不按型号相同自动认定实现 | E/P |
+| H04 C | `CmdbRelationship.relationship_id/from_ci_id/to_ci_id/relationship_type/direction/attributes/fact_state/valid_*/recorded_*/provenance` + D06 | 只消费冻结的合法关系类型与属性；NVLink/NVSwitch/PCIe/NUMA/MIG/HCA关系需要相应真实证据，不能把空 attributes 当通用拓扑扩展口。身份作用域/代际沿用CMDB，不再重验全模型 | E/P/F |
+| H05 C | `CmdbPinnedModelRevision.source_evidence[].field_path/source_url/source_title/source_revision/applicable_variant_id/captured_at/review_state/unit` | 精确型号/变体/Revision及证据适用性；不因名称近似把 SN5610/B300 参数套到其他设备。资料采集时间不当设备发现时间 | E/P |
+| H06 C | `CmdbMIGResource.resource_ci_id/parent_gpu_ci_id/parent_gi_ci_id/entity_family/gi_id/compute_instance_id/generation/profile/mig_uuid`；`CmdbMIGResourceState.resource/fact_state/valid_*/recorded_*/provenance` | 复用GPU专项身份/代际，MIG逻辑资源不当独立物理GPU计数；其固定Revision消费入口和Topology按需展开映射待落实，不因页面增加而改身份模型 | E/P/F |
+| H07 C | `CmdbObservedSoftwareFact.fact_id/ci_id/component_ci_id/software_family/version/observed_at/provenance/fact_state` | 已有Provision软件事实定义应复用；Topology输入section目前没有独立observed_software_facts，不擅自往observed_facts塞不同wire类型。Installed按需消费需明确跨模块投影；不硬编码驱动/固件兼容结论 | E/P/F |
+
+## 5. 五类查询的交付约束（投影需求，不是另一套领域模型）
+
+以下是后续 OpenAPI 必须兑现的语义。已定义的来源字段使用原名；尚无冻结 wire 名的聚合字段在此列为**投影待定**，不能直接当作后端已有实现。
+
+### 5.1 共用输入与响应
+
+- 输入：明确项目/部署范围、合格交付快照或确切工程准备 Revision、事实层、范围根对象、适用筛选、cursor/limit。租户从服务端认证上下文派生；不能靠前端 tenant_id 授权。
+- 每页响应：已解析 scope、交付阶段及来源资格、固定 CMDB Revision/相关 Release、schema_version、snapshot fingerprint、generated_at、精确对象、覆盖/排除信息、`next_cursor/has_more`。未知总量可以不报，不能报“已加载数＝总数”。
+- `total/included/excluded/visible` 必须标计数单位和范围；`total=included+excluded` 只对同一已授权母集合的互斥分类成立。截断/未加载不是事实缺失。覆盖率只有确定分母时才计算。
+- completeness / verification / freshness / capability / health 独立。权限不足不得通过总数、对端名、成员引用或错误细节泄漏未授权对象；也不能把未授权说成现场不存在。
+- cursor、member_query_ref、缓存键至少绑定主体/授权上下文、项目/部署、来源版本、事实层、筛选与排序。每次读取仍由服务端重新授权；跨版本/范围引用拒绝，不静默重置到 latest。
+- stable ordering 必须有稳定 ID tie-breaker；标签、布局坐标和排序位置不能成为对象键。切范围取消旧请求并清理旧选择；跨视图只传稳定 ID及固定来源上下文。
+- 请求有界，默认组级展示；前端不得下载全项目连接再自行分页。initial overview ≤200 nodes/500 edges，local ≤300 nodes/1000 edges；成员页≤200、展开线/BioFabric默认≤24，来自 T §5。这些是呈现预算，不是CMDB数据上限。
+
+### 5.2 Q1 全局子图 / 网络角色投影
+
+| 项目 | 必须表达 |
+| --- | --- |
+| 请求 | 位置层级或网络语义视图、授权 root、bounded depth、搜索、已登记网络归属过滤、未定位集合、游标/预算 |
+| 响应对象 | 节点稳定 CI、对象类型、历史显示名、明确父级/成员范围、事实层；关系稳定 ID、类型、双端；组统计、异常/未分类统计、member_query_ref |
+| 展开 | Pod→Rack→设备→按需端口；角色→真实设备组；未知角色可查。节点目录有独立有界分页，不把所有端口嵌入资产节点 |
+| 证据/缺口 | 位置缺失与网络归属缺失分别标注；跨组边来自 C03，位置邻近不形成边；聚合不能吞掉缺端记录 |
+| 验收 | 相同来源重复查询保持身份/排序；调整布局、搜索高亮不改变CMDB关系；目录可找到未定位设备 |
+
+### 5.3 Q2 连接矩阵
+
+| 项目 | 必须表达 |
+| --- | --- |
+| 请求 | axes（Server×Switch、Leaf×Spine、Rack×Leaf、Port Pair）、scope/网络/事实层/介质等适用过滤；有界行列窗口；所有游标绑定同一快照 |
+| 响应对象 | 行列各自的稳定ID、类型、标签及后续分页；cell的分组类别、Connection/Cable计数、异常提示、member_query_ref；轴/单元格可见范围及排除原因 |
+| 成员口径 | 单元格是集合，不是连通路径；A/B反转不改变同一二部关系。行列未加载与“本格0记录”区别明显 |
+| 空值/异常 | `·` 仅代表当前查询无记录；缺角色、缺端、类型不在当前轴上的记录保留其他入口，不能抛弃 |
+| 验收 | 同一cell成员计数与Q3一致；翻页/切表达不换来源；避免仅返回非零cells却无法区分空轴与未加载轴 |
+
+### 5.4 Q3 精确连接成员 / Inventory / BioFabric / Port Panel
+
+| 项目 | 必须表达 |
+| --- | --- |
+| 请求 | 明确 asset/port/TP/Cable/Connection 或 member_query_ref；异常状态、搜索、游标。无效或跨范围成员引用报错 |
+| 响应对象 | C03 原始关系 + C01 typed TP + 可解析 C02 + C04（可缺）+ 两端授权设备/位置摘要；source refs、事实/核验/时间、缺口原因 |
+| 按需展开 | 点击端口加载该端口关系；选择格/束加载精确成员；不把所有端口/连接塞进每个资产响应 |
+| 异常来源 | 正式关系、未解析来源证据、缺失线缆资料分别标明。异常投影不伪装正式 CmdbConnection，不要求修改其非空双端约束 |
+| 验收 | Q2/Q1成员→清单→双端证据→Q4使用同一ID；重复Cable多Connection不重复算线缆，不能丢弃支路或重命名身份 |
+
+### 5.5 Q4 物理追踪
+
+| 项目 | 必须表达 |
+| --- | --- |
+| 请求 | 起点TP/端口、physical/logical、固定来源、显式候选Connection/Cable；适用时目标端点。logical所需FIB条件独立校验 |
+| 响应对象 | 有序segments（类型、稳定ID、双端、原关系/线缆引用、证据）；breakpoints/stop reason；alternatives及分页；integrity/verification/freshness/coverage |
+| 语义 | 起点多连接先选择；无内部贯通证据在设备端口停止。支路只是相关记录，不自动延伸为主路径 |
+| 不支持 | Logical缺FIB返回UNSUPPORTED；patch-through未建模仅停止对应段；缺端保留已知来源，不造unknown资产 |
+| 验收 | 反向选择只改变阅读顺序，不改变事实方向；每一跳可回到Q3精确记录；部分结果不能宣称端到端完整 |
+
+### 5.6 Q5 机柜详情与安装投影
+
+| 项目 | 必须表达 |
+| --- | --- |
+| 请求 | rack CI、固定来源/事实层；设备/组件/端口/端接等有界子集合的游标或详情请求；比较时明确左右版本 |
+| 响应对象 | R01/R03准确型号规格与证据；R02完整落位；有效占位并集/覆盖/异常；分页设备摘要；R06额定配置；真实配电能力/缺口；按需C/H映射 |
+| 计数 | 柜高、占用U/未占用区间、已定位/未定位、expected与observed组件数分开；统计可服务端全范围计算，但不得用当前分页设备数冒充整柜总数 |
+| 几何 | 若落位引用的rack_model_revision与当前绑定不同，按历史来源表达并提示差异，不套新尺寸；未知柜高/深度/面有确定降级 |
+| 配电 | 额定参数不因无遥测而隐藏；PowerConnection不完整则不给供电路径/冗余/负载结论；显示明确关联的PDU/UPS/PSU，不能枚举型号目录冒充已安装 |
+| 验收 | Gallery/前后/空间/剖面共享同一几何和CI；仅呈现转换；草稿与事实分开；柜内端接可定位授权远端，范围切换保持相同快照 |
+
+## 6. Release、三阶段与历史读取：与查询后端同步前置
+
+### 6.1 最小链路
+
+1. **工程准备读取**：已有 `GET /cmdb/revisions/{revisionId}`、`.../assets`、`.../model-revisions`、`.../external-refs`、`.../engineering?section=...`。只读取明确Revision，不制造已发布状态。各section能力不同，不能认为此接口已经覆盖正式消费者的全部section。
+2. **正式Planning消费**：Kickoff按既有readiness/发布契约生成`topology_input`；消费者通过拥有者的`PublishedReleaseReader`复核发布状态/授权/类型/固定版本，使用C的`GET /cmdb/projects/{projectId}/topology-input`。参数包含`projectId`、可选部署、**必需的`cmdb_revision_id/kickoff_release_id/section`**以及分页。不能用准备接口绕过正式发布门禁。
+3. 上述消费页已定义section：`assets/hierarchy/model_revisions/expected_components/components/realizations/slots/interfaces/ports/termination_points/placements/cables/connections/relationships/external_refs/observed_facts`。这些是**输入事实页**，不是Q1–Q5工作区聚合接口已经完成。
+4. Topology产生只读投影，Q1–Q5、导出、证据、分页复用同一绑定。ConsumerReceipt只记录可信消费者真实接收结果，不能浏览器自行写accepted；发布成功不等于已消费成功。
+5. 当前正式发布/读取服务未完成处列P，按最小发布读取链补齐，**不提前扩展识别和补录页面**。不能用自由填写Release ID、伪造readiness或测试Release替代正式发布。
+
+### 6.2 阶段资格
+
+| 阶段 | 来源与新增信息 | 不满足时 | 所属边界 |
+| --- | --- | --- | --- |
+| 工程准备（非第四个正式生命周期） | 选定CMDB Revision，无正式规划发布 | 显示准备状态；不能标Planning已交付 | 只读编制入口 |
+| Planning | 已发布Topology Input Release + 固定CMDB planned/expected/已审核连接证据 | 阻断正式Planning消费，但保留明确准备读取 | Kickoff发布，CMDB事实，Topology投影 |
+| Network Implementation | 原规划基线 + Fabric已交付实施版本/设备、接口、配置、现场观测 + 对应CMDB Revision | 未交付unavailable；部分交付仅丰富对应对象范围 | Fabric拥有配置/实施证据，遵循CMDB字段权威回写 |
+| Installed | 上述基线 + Provision已交付发现/安装版本、身份、实际组件/NIC/GPU/软件与对应CMDB Revision | 缺实际数据不复制规划，未交付对象仍未观测 | Provision拥有发现/实施证据，CMDB规范化 |
+
+阶段由已交付来源形成，不能由用户下拉切换制造。历史选择仅选择已经存在且有资格的版本。Fabric/Provision Revision、coverage和观测来源的具体投递wire尚需其模块契约确定，本材料记录需求，不先定义两套新发布协议。
+
+### 6.3 版本与时态规则
+
+- 来源必须能区分事实有效截面`valid_at`与知识截面`known_at`；关系引用具体捕获版本。显示采集时间使用provenance，不把页面生成时间当采集时间。
+- 入口若支持共享规范的`latest_accepted_snapshot=true`，只用于**一次解析已接受快照**；返回后立刻固定snapshot。不得在各页/各section分别读取latest；本轮优先显式固定版本入口。
+- 新观测产生新快照，原Planning与历史关系保留。旧版本可复现；来源失效/stale提示不等于改写其内容。409须提供清晰恢复操作，不自动改版本。
+- 比较两侧固定scope/Revision/来源资格，逐字段报告覆盖。实体匹配依赖稳定CI或已审核映射；别名generation/作用域遵循CMDB。
+- 发布时间、readiness state、核验状态不是设备健康/现场验收结论；Topology只提供证据。
+
+## 7. 缺失、异常与交互状态
+
+| 情形 | 必须显示/操作 | 禁止行为 |
+| --- | --- | --- |
+| 数据加载、翻页 | 保持已固定版本，显示加载范围；失败可重试原请求 | 失败自动换Mock/latest |
+| 授权范围为空 | 无授权数据或明确无记录，提供选择范围入口 | 暴露未授权设备名/计数/关系另一端 |
+| 版本404/不匹配409 | 指明固定来源不可用/引用不匹配，保留选择，显式重新选版本 | 显示空图或悄悄更换版本 |
+| 缺字段/未收集 | unknown/not_observed/source_unavailable的适用语义；可定位补录项 | null→0、未知面→front、无记录→空闲 |
+| 数据冲突 | 原事实/来源和可解释冲突；跳CMDB受控流程 | Topology自行合并身份、选任意值或写正式事实 |
+| 不完整/被排除/截断 | 分别给原因、数量口径及可操作清单/下一页 | 裁掉数据后仍标complete |
+| 不支持能力 | 仅对应能力降级；说明缺FIB/几何/供电映射等来源 | 用静态动画或邻接推断伪装可用 |
+| 数据stale | 显示证据时间、所用窗口/规则和来源版本 | 无freshness策略就随意标过期，或从缺失计数判健康 |
+| 导出/复制/URL恢复 | 固定scope/filter/revision及稳定IDs；标明partial与来源 | 导出当前页却称全部、导出后制造事实 |
+
+中英文本只翻译展示标签，不翻译稳定ID/枚举wire值。UTC传输，本地化显示保留时间意义；长设备名可截断但详情可读，端口原名不可被不可逆缩写替代。错误使用真实code和可解释原因，不统一“操作未完成”。
+
+## 8. 型号复用与后续补录需求的计算
+
+先按功能和阶段建立“要证明的事实”，再检查同范围同版本能否满足；不能直接按数据库列的非空率判定就绪。
+
+| 信息 | 可由绑定型号提供 | 必须来自项目/现场 |
+| --- | --- | --- |
+| 服务器/GPU/交换机/机柜规格 | 已审核型号Revision的尺寸、额定电力、组件/槽位/端口模板、支持速率、breakout能力 | 选择哪一型号/变体；实际身份、固件/软件、安装位置和配置 |
+| 交换机端口 | 型号预期cage/端口、支持的拆分结构及适用软件条件 | 实例端口、启用拆分模式、lane/接口映射、真实接线、配置与运行速率 |
+| 机柜/配电 | 型号柜高/深度/承重及PDU/UPS额定规格 | 柜归属、落位、PDU实例/插口/回路、供电端接、预算与实际负载 |
+| GPU组成 | expected类型/数量/槽位 | 物理component CI、序列/UUID、实际组成、Realization、NIC/HCA/PCIe/NUMA关系及观测 |
+
+补录算法语义：
+
+1. 选定W/Q功能、阶段和资格明确的来源版本，枚举适用B/C字段。
+2. 优先复用同版本CMDB事实及已绑定型号可提供的**预期**信息。
+3. 后续Kickoff识别结果先作为候选；经审核、权威校验并进入正式CMDB后才算已满足。不得用未采纳候选提前通过消费门槛。
+4. 已有事实冲突、来源不适用、版本不同或权限不可用均不算满足；分开形成“补值”“确认关联/版本”“解决冲突”“待生产者”“契约能力待开发”。
+5. 以稳定对象/字段/范围/来源版本去重，跨五视图复用一条补录任务；不能每个页面再要求用户填一次SN/型号/U位。
+
+补录记录格式（**实施台账模板，不是新CMDB表或已冻结API**）：
+
+| 栏位 | 内容 |
+| --- | --- |
+| requirement_id | 本文G/N/C/L/R/H/D编号，允许一项关联多个工作区 |
+| object_ref | asset/port/expectation/connection等稳定类型+ID；未识别对象仅持来源候选引用，不假造CI |
+| scope + source_binding | 租户/项目/部署，CMDB Revision、适用Release、来源记录 |
+| field_path / relation_requirement | 有契约用确切路径；缺契约引用GAP编号，不写自创wire字段 |
+| need / unit / fact_layer | 哪个功能需要、单位、planned/expected/observed/verified资格 |
+| availability | 已满足/待补录/冲突/不适用/待生产者/待契约/未检查；null原因单列 |
+| reusable_source | 型号Revision+template_path或已有事实/证据引用 |
+| responsible_source | CMDB受控编辑、Kickoff候选审核、Fabric或Provision后续交付 |
+| blocking_scope | 阻塞哪个动作，是否仅影响高级能力；不得笼统阻塞整个项目 |
+| resolution_evidence | 补齐后的事实/Revision/测试场景引用，不只勾选“完成” |
+
+## 9. 契约/投影缺口台账（不等于项目缺数）
+
+| GAP | 关联需求 | 当前确定的缺口 | 最小动作 / 归属 | 阻塞范围 |
+| --- | --- | --- | --- | --- |
+| 01 | D07、Q1–Q5 | 五查询尚未有交付可用的完整投影；未提交草稿不是冻结基线 | 按本文收口OpenAPI，复用canonical schemas，落实服务端授权/固定版本/聚合/精确成员；Topology读取层 | 五页真实闭环 |
+| 02 | D03、§6 | 正式Release/readiness/读取与Receipt服务链未完成 | 复用K发布契约与PublishedReleaseReader边界，和查询后端同步落实最小链；不改识别 | 正式Planning交付；不阻塞标识清楚的准备读取 |
+| 03 | G01/G02、D02 | hierarchy、型号几何及其关联在固定Revision的消费覆盖须随接入落实，不能从“已有字段”推断已捕获 | 对已有capture/read链补对应投影；先确认缺的是历史引用还是读取，不预设新表 | 精确历史位置/几何 |
+| 04 | N01/N02/N07 | device_role已有可选字段；明确Fabric/Plane/Rail/故障域成员与时间的完整消费映射尚缺 | 角色先确认现有写入/捕获；复用N09已有类别但补明确成员/值语义；网络归属由合法领域契约提供，Topology只读。不得写进任意attributes | 相应角色/网络/冗余分组；不阻塞物理端接清单 |
+| 05 | C05 | 正式Connection双端必需；未解析来源记录尚无确定的统一异常投影 | 保持正式模型，定义来源明确的只读异常条目与证据引用；由源模块提供，不新建半条事实 | 缺端/冲突托盘的真实来源 |
+| 06 | C07、R10 | 预期模板→实际端口及实际breakout/anchor映射消费尚待明确 | 优先复用已有Realization/端口关系；确无定义时独立补充契约；不按名字推断 | 预期/实际端口比较、精确面板热点 |
+| 07 | L02 | patch-through的允许关系类型、方向/连续性与核验消费未确定 | 在领域允许范围内明确映射；缺失时停在设备端口，不改GPU关系模型 | 跨配线架连续追踪 |
+| 08 | R07/R08 | 完整PowerConnection、插口/回路/冗余及项目预算消费DTO尚缺 | 先交付既有型号额定字段；实际供电与预算来源按能力单独定契约，不借网络Connection替代 | 供电路径/冗余/负载判断；不阻塞额定配置展示 |
+| 09 | R09/R10/G06 | 0U侧挂/full-depth/offset/现场坐标/精确面板素材映射不是现成完整契约 | 保持Placement约束；未知/未定位降级。仅实际增强功能需要时增量处理 | 对应精确几何/3D能力；不阻塞合法U立面 |
+| 10 | N05/N06/L05 | 已有N09 qos/mtu等类别及N10接口观测；详细QoS配置证据、队列指标、FIB来源及类型化消费尚未交付 | Fabric/观测拥有者定义版本、作用域、字段权威、时间和能力；本轮不扩展Observation白名单 | RoCE判读/逻辑追踪/实时覆盖 |
+| 11 | H04、R11、§6 | Fabric/Provision交付与实际快照映射、比较资格尚待生产者 | 保留Planning，按真实交付丰富；显式scope/coverage和来源引用 | Network Implementation/Installed/实际比较 |
+| 12 | D04、Q1–Q5 | 来源locator、历史显示名和证据权限在各投影的完整覆盖待接入验证 | 精确历史源引用；不可用明确标注，不从latest补名；未授权来源不泄漏 | 相应历史详情和追溯，不等价CMDB重构 |
+
+所有GAP均不是自动更改冻结模型的理由。完成判据是对应真实消费成立；不是再次运行一遍全库一致性检查。项目数据补录清单另按§8生成，本轮不伪造项目覆盖率。
+
+## 10. 后续集中验收矩阵
+
+仅记录验收条件，本轮不执行SQL、代码生成或浏览器测试。
+
+| AC | 场景/输入 | 应得到的结果 |
+| --- | --- | --- |
+| 01 | 同一正式Release/Revision贯穿五页 | CI/端点/成员相同；hash与范围不漂移；原计划不被观测覆盖 |
+| 02 | 相同设备名、不同CI；改名后的历史Revision | 不混身份；历史值保持或明确不可用；不得补最新名 |
+| 03 | Rack/Pod未知、角色缺失、项目没有端口 | 未定位/未分类/未登记分别表达；不是健康空白图 |
+| 04 | 交换A/B；同束含不同事实层/介质；多Connection引用一Cable | 集合与身份保持；不兼容项分组；连接/线缆计数分开 |
+| 05 | 选格/束→分页成员→BioFabric/清单→追踪→机柜 | 同一成员引用；可返回原筛选；权限/快照改变旧引用不可复用 |
+| 06 | 无Cable的正式Connection；未解析来源的单端记录 | 不造Cable；异常来源不伪装正式双端关系；缺口可追溯 |
+| 07 | 多候选端接、无patch-through、无FIB | 显式选择/设备边界停止/UNSUPPORTED，不自动BFS |
+| 08 | 有型号但未绑定、绑定其他变体/Revision、模板无实际端口 | 不套规格；展示绑定/适用性缺口；expected不等于实物 |
+| 09 | 合法半U、双面重复投影、无高度/深度、0U对象 | 占用并集准确；未知降级；不改Placement约束，不制造安装许可 |
+| 10 | 只有PDU型号额定信息，无实际插口/供电/遥测 | 显示正确V/W/VA规格，缺供电路径/负载不画假图 |
+| 11 | 规划与实际部分覆盖、MIG/别名代际不同、无身份配对 | 按资格比较；未观测不算缺失；不把别名当全局CI |
+| 12 | 403/404/409、过期来源、查询失败、跨租户/部署请求 | 明确真实状态，无Mock/latest fallback；计数/证据不泄漏 |
+| 13 | 版本/筛选变更时翻页、取消旧请求、恢复URL、导出 | 游标/缓存正确隔离；所有结果固定来源；partial导出不称全量 |
+| 14 | 按T§9指定规模、明确测试机器/浏览器/数据分布 | 记录query/render/layout耗时、响应bytes、内存、可见/总量与交互；服务端聚合分页，不用小Mock声明生产SLO |
+
+首次实现关系/身份映射时做针对性深入验证，之后依赖领域规则与关键路径回归；不因新增页面重验完整GPU模型。只有新的映射、更改规则或真实消费失败才扩大验证。
+
+性能材料必须区分真实项目样本、明确标注的测试数据与视觉Mock；记录样本规模、稀疏度、缺端比例、机柜/角色分布、查询范围、冷/热运行、样本次数和分位数。禁止通过截图耗时或单次空库请求宣称P95达标；性能验收不要求先向项目导入几万根假线。
+
+## 11. 实施与迭代顺序
+
+1. 以本文字段编号与Q1–Q5收口消费契约；同步落实最小Release/固定Revision读取。先处理GAP01/02及确实影响当前路径的GAP03。
+2. 先贯通已绑定机柜型号/几何/额定电力，再接设备/端口/落位/线缆/证据；沿表标记E/P/G/F和项目数据状态。只补真实消费失败，不扩展完整Fabric/Provision产品。
+3. 五个工作区接真实数据；未知或不支持能力按表降级，不能靠Mock填满生产页面。集中执行AC清单和规模测量。
+4. 只宣称Topology自身通过的能力可用；不宣称Kickoff全流程完成。
+5. 再以 `docs/test.xlsx` 验证通用识别→审核候选→绑定型号/复用预期结构→计算差额→受控写入CMDB→固定发布→五视图真实消费。识别不按单一XLSX格式重写。
+
+迭代规则：保留ID，不删除旧问题掩盖差异。每次仅更新受影响字段行/GAP/AC及下表；如wire新增或语义变更，链接对应OpenAPI版本/提交。schema定义、handler实现、项目有数据、浏览器通过四件事分别记录。未来不再另起第二份Topology数据基准。
+
+| 版本 | 范围/变更 | 是否改冻结CMDB | 验收状态 |
+| --- | --- | --- | --- |
+| v1.0 · 2026-11-11 | 五页字段映射、五类查询、最小交付链、12项缺口、补录模板、14项验收与迭代规则 | 否；仅文档 | 文档与现有schema名称/引用核对；无业务运行验收 |
+
+## 12. 当前状态说明
+
+已交付的是**可用于后续开发的数据需求基准**，不是“完整消费API已实现”。五视图视觉样例、准备Revision读取与此前测试记录见附录；正式投影、交付链、实际来源覆盖仍按GAP台账推进。
+
+上一轮未完成查询草稿已暂存于工作区但未冻结，本轮不生成、不提交其代码。不得把附录历史语句“topology.yaml为空”当当前文件状态；当前准确状态是：**存在未提交草稿，尚未完成正式契约收口与后端实现**。
+
+## 附录：此前展示实施记录（历史，不替代本文v1.0基准）
+
+以下保留原记录用于追溯。其中Mock数量、测试结果、当时API状态与后续顺序只代表记录时点；当前范围、实施顺序和契约状态以本文§1–12及用户最新指令为准。
+
+原记录标题：Topology 五工作区：数据需求、生命周期与当前交付
 
 2026-11-11。实施记录，不是第二份全局 UI 规范或新 CMDB 架构。
 
-## 1. 用户最新决定与边界
+### 1. 用户最新决定与边界
 
 先实现五个工作区的专业表达和交互，验证 CMDB 数据能力，再接 Kickoff 通用识别及差额补录。允许隔离、明确标注的 Mock 支撑展示设计，禁止将其当作项目事实。当前模块只读；布局、束线、矩阵排序、相机和本地草稿都不能写 CMDB。Topology 提供后续独立 Acceptance 所需证据，不审批或判定工程验收。
 
 权威：10-topology 的 TOPOLOGY-FIVE-WORKSPACES、IMPLEMENTATION-PLAN，以及新提供的 topology.md、rack-visualization.md 中适用的产品交互要求；全局令牌/组件服从 Global Design System 和 Component Stack。历史原型中的旧数据库、旧 API、既有上线声明、旧紫色令牌与历史样本数量不移植。
 
-## 2. 生命周期来自工程交付，不是任意选择的 UI 模式
+### 2. 生命周期来自工程交付，不是任意选择的 UI 模式
 
 | 工程交付 | Topology 如何形成/丰富 | 必须固定的来源 | 尚未交付时 |
 |---|---|---|---|
@@ -20,7 +376,7 @@
 
 同一交互必须绑定 snapshot_id/revision fingerprint；长时间查询、分页、成员、追踪和详情不得混用 latest。关系保留 valid_from/valid_to、recorded_from/recorded_to，观测保留 observed_at/freshness。新观测不能覆写规划或历史关系。过期提示和新快照分开；旧快照可复现，但读取仍重新授权。
 
-## 3. 五工作区的任务—数据—补录对应
+### 3. 五工作区的任务—数据—补录对应
 
 | 工作区/用户任务 | CMDB 已定义的来源与字段 | 必需的查询投影 | 缺项后的行为/补录来源 |
 |---|---|---|---|
@@ -32,7 +388,7 @@
 
 设备名用于显示/搜索，不能成为身份；资产、型号、端口和线缆最终都使用 CMDB 稳定标识。当前 Mock 的 a/b 是已解析的端口引用，**不是生产 Connection wire DTO**；生产 Adapter 必须通过 typed TerminationPoint 解析 port/interface，不能把 endpoint UUID 一律当 port_id。
 
-## 4. 字段分类和具体契约接入缺口
+### 4. 字段分类和具体契约接入缺口
 
 1. **已有契约直接复用**：资产/型号/规格、机柜 Geometry、空间层级、端口/接口/TP、Placement、Cable/Connection、Expected Component/physical Component/Realization、provenance、关系双时态。前端 model.ts 通过 generated components Pick 复用已有字段。
 2. **已有实体但仍需消费投影**：资产集与层级/几何固定版本读取；跨页精确聚合成员；束的 Fabric/技术/介质/fact 分组；capability/freshness/coverage；部分端接查询。它们属于 Topology 只读查询，不新增资产事实库。
@@ -42,7 +398,7 @@
 
 补录计算：所选功能和工程阶段要求 − 同范围同版本的 CMDB 已有事实 − 审核采纳的资料信息 − 已绑定型号 Revision 可提供的预期结构。冲突、歧义与版本不适用不能算已满足。汇总/样例/预期不能升级为 observed/verified。只要求当前功能真正需要的缺项，不对所有项目全局强制 SN/MAC/现场固件。
 
-## 5. 页面实施契约
+### 5. 页面实施契约
 
 - 用户：当前登录用户查看明确隔离的展示预览；无项目数据读取、写入或外部 AI 调用。生产必须复用服务端 Tenant/Project/Deployment 授权和 topology 读取权限，Mock 不构成权限验收。
 - 对象/数据：一份稳定 synthetic snapshot，8 柜、42 设备、81 连接（其中 1 条缺端）；同身份跨五视图联动。型号为明确 illustrative 配置，不声明 B300/SN5610 厂商实物规格。
@@ -51,7 +407,7 @@
 - 渲染：XYFlow 仅用于节点/边画布交互；矩阵用可访问表格，Inventory 用 TanStack Table + shadcn；BioFabric/轨迹/机柜是领域 SVG/布局，不另造图引擎。共享 CSS 令牌、Radix/shadcn、Lucide、i18next。
 - 生命周期：公共进度条只说明工程交付来源和等待依赖，没有阶段切换控件；Mock 不构造 Fabric/Provision 已完成的状态。
 
-## 6. 当前交付与后续验收边界
+### 6. 当前交付与后续验收边界
 
 本轮交付五个工作区的隔离 Mock 展示与关键交互、数据需求记录、真实浏览器检查。不是生产 Topology API/权限/Release/性能全量验收，不宣称当前 CMDB 字段已支持所有高级能力。
 
@@ -59,7 +415,7 @@
 
 待继续实现的设计项：正式后端读取、授权分页/版本恢复、明确 patch-through 分支、生产来源详情链接、完整空间几何/前后端口素材、机柜高级选择性分解与可选 3D、条件实装对照、规模基准。没有借 Mock 宣称这些能力已实现。
 
-## 7. 本轮定向验证
+### 7. 本轮定向验证
 
 - 两项领域测试通过：42 设备/81 连接的稳定引用、缺端保留、精确成员；U 区间并集、重复占位不重复计数、半 U、越界排除。
 - TypeScript 和 Vite production build 通过；Topology lazy chunk 约 234 kB（gzip 73 kB），原有应用主 chunk 大于 500 kB 提示保留。目标 ESLint 无错误；TanStack Table 的 React Compiler incompatible-library 提示保留，与项目既有表格一致。
@@ -67,7 +423,7 @@
 - 当前本地开发环境单次导航加截图耗时约 Global 2.24s / Network 1.37s / Cabling 1.11s / Trace 1.26s / Rack 0.81s；这包含截图开销且只有单次小样本，**不是生产首屏 SLO、P95 或数据库性能基准**。不以 Mock 证明 10k/50k 容量验收。
 - 截图和执行结果保存在本机 `/tmp/keel-topology/`，页面部署在既有 5174 `/topology` 和五个子路由；无新端口、无 API/schema 变更。
 
-### 2026-11-11：机柜展示与电力配置补充
+#### 2026-11-11：机柜展示与电力配置补充
 
 - 按更新后的 rack-visualization.md，只修改当前机柜视图：柜体/导轨/设备轮廓层次、独立正/背视、背视登记端口索引、选中设备聚焦/展示分解/侧板隐藏。共用原 U 坐标与资产身份，分解只位移图形并保留原位置轮廓，未知深度仍为虚线开放边界。
 - 单柜下方新增“型号与供电配置”。机柜配置复用 CmdbModelSpecification 与 infrastructure 的 rack_height_u/mounting_width_inches/usable_depth_mm/static_load_kg；型号功率规格使用 specification.power_w。PDU/UPS 型号额定信息复用 phase_count/input_voltage_min_v/input_voltage_max_v/outlet_count/outlet_type/rated_power_va/output_power_w。每项保留型号 Revision；VA 与 W 分开，不推导实际功耗。
@@ -75,7 +431,7 @@
 - 后续接入：机柜资产→已绑定型号 Revision→静态规格；预期 PDU→对应已发布型号；实际 PDU/电源模块→CMDB 组件/关系→供电连接；实时负载另接带时间/单位/范围的合格观测。当前生成契约未提供完整 PowerConnection 消费 DTO，生产接入时补齐该明确缺口，不在前端猜接线、回路或 A/B 冗余。
 - TS 检查及目标 lint；机柜定向浏览器验证聚焦、分解、隐藏侧板、背视端口到证据、供电配置和 390px 无整页横向溢出。未重新扫描或回归其他工作区，未改 API/数据库。
 
-### 2026-11-11：GPU 实施信息展示收口与真实读取起步
+#### 2026-11-11：GPU 实施信息展示收口与真实读取起步
 
 本轮只优化信息表达/检索/聚合，保留 42 设备、81 连接的原样例规模；没有以扩大 Mock 数量代替规模验收。
 
