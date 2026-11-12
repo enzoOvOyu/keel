@@ -523,12 +523,15 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 ### 13.3 Q1–Q5 执行语义
 
 **Q1 `/topology/subgraph`**
+- 全局画布必须按 `topology.md` §4.1 使用位置容器内的常驻 Rack×Leaf 矩阵、机柜索引和服务器标记；机柜卡片连线图不符合该要求，缩小卡片也不构成交付。已知位置层级以 `location_level`（沿用 Canonical 的 site/datacenter/region/pod/room/row/rack）和父引用区分；缺少 Pod 时进入明确的未分组容器，机柜仍是机柜。
+- `view=fabric&group_by=role`在后端先聚合交换角色，服务器仍按真实机柜组成 `hosts:<rack_id>`；未知角色单独聚合。展开指定角色时其它角色保持聚合。默认`group_by=device`兼容原查询。`relationship=all|leaf_spine|server_leaf`在计数前限定关系集合；仅明确角色端接可作为上联，不将所有机柜之间的连接统称上联。role_group没有物理CI，所有束仍有精确成员引用。
 - `view=assets`保留现有对象详情/目录分页；`hierarchy`提供Cluster Map；`fabric`提供Fabric Flow；`racks`提供Gallery。不是四种事实库。
 - hierarchy/fabric响应必须有`groups/boundary_groups/bundles/connection_coverage/bundle_has_more/bundle_next_cursor`，即使为空。返回束的两端必须在groups或boundary_groups解析；不能让前端回头扫全资产补端点。
 - 完整范围先聚合，再分页显示组/束；`group_id`展开返回的组；`bundle_cursor`独立控制束窗口。图元预算≤200节点/500束；如果跨页，仍给完整范围计数及可查询成员，不宣称已画全部。组内连接留局部矩阵/成员，不用自环淹没主图。
 - racks返回`rack_summaries`；Gallery只拉可见机柜轻量摘要；`placement_preview/preview_partial`声明缩略落位覆盖。点选单柜读Q5，不加载整个项目端口。
 
 **Q2 `/topology/matrix`**
+- `axes=server_leaf`专用于服务器到明确 Leaf 的局部矩阵，不用 server_switch 冒充。矩阵 `excluded_member_query_ref` 指向同范围、版本和axes下的精确补集，包含缺端及不适用的端点类别；该集合独立分页、计数等于coverage.excluded，不含仅在行列当前窗口之外的合法成员。
 - `row_limit/column_limit`或任一轴cursor进入轴窗口模式；默认24×16。兼容旧cell游标但正式页面用轴窗口。
 - `rows/columns/window_complete`必回；当前矩形所有cells不受旧limit截断；全范围coverage与可见窗口计数分开。独立轴分页，0连接对象可见；A/B互换保持集合。
 - 每cell可按事实/网络/介质技术分类，`connection_count`与distinct`cable_count`分别统计。没有cell仅表示该完整矩形中没有记录，非空闲/断线证明。

@@ -5038,11 +5038,16 @@ export interface components {
         TopologyGroup: {
             group_id: string;
             /** @enum {string} */
-            kind: "location" | "rack" | "device" | "host_group" | "unplaced" | "unclassified";
+            kind: "location" | "rack" | "device" | "host_group" | "role_group" | "unplaced" | "unclassified";
             label: string;
             /** Format: uuid */
             ci_id: string | null;
             parent_group_id: string | null;
+            /**
+             * @description Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
+             * @enum {string}
+             */
+            location_level?: "site" | "datacenter" | "region" | "pod" | "room" | "row" | "rack" | "unknown";
             role: string | null;
             /** @description Distinct actual rack CIs represented in this group. */
             asset_count: number;
@@ -5188,6 +5193,8 @@ export interface components {
         };
         /** @description In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible category in the returned rectangle; pagination must never silently truncate cells. coverage remains full scope. Legacy cell pagination remains supported. */
         TopologyMatrix: {
+            /** @description Exact complement of eligible matrix connections within the same authorized scope, Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the visible row/column window. */
+            excluded_member_query_ref?: string;
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
             has_more: boolean;
@@ -10102,6 +10109,10 @@ export interface operations {
                 view?: "assets" | "hierarchy" | "fabric" | "racks";
                 /** @description Expand a returned presentation group within the same scope and Revision; not a CMDB CI. */
                 group_id?: string;
+                /** @description Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities. */
+                group_by?: "device" | "role";
+                /** @description Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter. */
+                relationship?: "all" | "leaf_spine" | "server_leaf";
                 /** @description Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page. */
                 bundle_cursor?: string;
                 /** @description Visible bundle budget, never a limit on engineering records counted. */
@@ -10155,7 +10166,7 @@ export interface operations {
                 limit?: number;
                 root_id?: string;
                 q?: string;
-                axes?: "server_switch" | "leaf_spine" | "rack_leaf" | "port_pair";
+                axes?: "server_switch" | "server_leaf" | "leaf_spine" | "rack_leaf" | "port_pair";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */

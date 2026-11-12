@@ -268,6 +268,42 @@
             }
           },
           {
+            "name": "group_by",
+            "in": "query",
+            "description": "Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "device",
+                "role"
+              ],
+              "default": "device",
+              "x-enum-varnames": [
+                "TopologyGroupingDevice",
+                "TopologyGroupingRole"
+              ]
+            }
+          },
+          {
+            "name": "relationship",
+            "in": "query",
+            "description": "Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "leaf_spine",
+                "server_leaf"
+              ],
+              "default": "all",
+              "x-enum-varnames": [
+                "TopologyRelationshipsAll",
+                "TopologyRelationshipsLeafSpine",
+                "TopologyRelationshipsServerLeaf"
+              ]
+            }
+          },
+          {
             "name": "bundle_cursor",
             "in": "query",
             "required": false,
@@ -463,6 +499,7 @@
               "type": "string",
               "enum": [
                 "server_switch",
+                "server_leaf",
                 "leaf_spine",
                 "rack_leaf",
                 "port_pair"
@@ -25945,6 +25982,7 @@
               "rack",
               "device",
               "host_group",
+              "role_group",
               "unplaced",
               "unclassified"
             ],
@@ -25953,6 +25991,7 @@
               "TopologyGroupPropertiesKindRack",
               "TopologyGroupPropertiesKindDevice",
               "TopologyGroupPropertiesKindHostGroup",
+              "TopologyGroupPropertiesKindRoleGroup",
               "TopologyGroupPropertiesKindUnplaced",
               "TopologyGroupPropertiesKindUnclassified"
             ]
@@ -25971,6 +26010,30 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "location_level": {
+            "type": "string",
+            "enum": [
+              "site",
+              "datacenter",
+              "region",
+              "pod",
+              "room",
+              "row",
+              "rack",
+              "unknown"
+            ],
+            "description": "Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.",
+            "x-enum-varnames": [
+              "TopologyLocationLevelSite",
+              "TopologyLocationLevelDatacenter",
+              "TopologyLocationLevelRegion",
+              "TopologyLocationLevelPod",
+              "TopologyLocationLevelRoom",
+              "TopologyLocationLevelRow",
+              "TopologyLocationLevelRack",
+              "TopologyLocationLevelUnknown"
             ]
           },
           "role": {
@@ -26593,6 +26656,10 @@
           "cells"
         ],
         "properties": {
+          "excluded_member_query_ref": {
+            "type": "string",
+            "description": "Exact complement of eligible matrix connections within the same authorized scope, Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the visible row/column window."
+          },
           "context": {
             "$ref": "#/components/schemas/TopologyContext"
           },

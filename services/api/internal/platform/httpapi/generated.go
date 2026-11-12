@@ -5251,6 +5251,7 @@ const (
 	TopologyGroupPropertiesKindHostGroup    TopologyGroupKind = "host_group"
 	TopologyGroupPropertiesKindLocation     TopologyGroupKind = "location"
 	TopologyGroupPropertiesKindRack         TopologyGroupKind = "rack"
+	TopologyGroupPropertiesKindRoleGroup    TopologyGroupKind = "role_group"
 	TopologyGroupPropertiesKindUnclassified TopologyGroupKind = "unclassified"
 	TopologyGroupPropertiesKindUnplaced     TopologyGroupKind = "unplaced"
 )
@@ -5266,9 +5267,47 @@ func (e TopologyGroupKind) Valid() bool {
 		return true
 	case TopologyGroupPropertiesKindRack:
 		return true
+	case TopologyGroupPropertiesKindRoleGroup:
+		return true
 	case TopologyGroupPropertiesKindUnclassified:
 		return true
 	case TopologyGroupPropertiesKindUnplaced:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGroupLocationLevel.
+const (
+	TopologyLocationLevelDatacenter TopologyGroupLocationLevel = "datacenter"
+	TopologyLocationLevelPod        TopologyGroupLocationLevel = "pod"
+	TopologyLocationLevelRack       TopologyGroupLocationLevel = "rack"
+	TopologyLocationLevelRegion     TopologyGroupLocationLevel = "region"
+	TopologyLocationLevelRoom       TopologyGroupLocationLevel = "room"
+	TopologyLocationLevelRow        TopologyGroupLocationLevel = "row"
+	TopologyLocationLevelSite       TopologyGroupLocationLevel = "site"
+	TopologyLocationLevelUnknown    TopologyGroupLocationLevel = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGroupLocationLevel enum.
+func (e TopologyGroupLocationLevel) Valid() bool {
+	switch e {
+	case TopologyLocationLevelDatacenter:
+		return true
+	case TopologyLocationLevelPod:
+		return true
+	case TopologyLocationLevelRack:
+		return true
+	case TopologyLocationLevelRegion:
+		return true
+	case TopologyLocationLevelRoom:
+		return true
+	case TopologyLocationLevelRow:
+		return true
+	case TopologyLocationLevelSite:
+		return true
+	case TopologyLocationLevelUnknown:
 		return true
 	default:
 		return false
@@ -6531,6 +6570,7 @@ const (
 	LeafSpine    TopologyGetMatrixParamsAxes = "leaf_spine"
 	PortPair     TopologyGetMatrixParamsAxes = "port_pair"
 	RackLeaf     TopologyGetMatrixParamsAxes = "rack_leaf"
+	ServerLeaf   TopologyGetMatrixParamsAxes = "server_leaf"
 	ServerSwitch TopologyGetMatrixParamsAxes = "server_switch"
 )
 
@@ -6542,6 +6582,8 @@ func (e TopologyGetMatrixParamsAxes) Valid() bool {
 	case PortPair:
 		return true
 	case RackLeaf:
+		return true
+	case ServerLeaf:
 		return true
 	case ServerSwitch:
 		return true
@@ -6766,6 +6808,45 @@ func (e TopologyGetSubgraphParamsView) Valid() bool {
 	case TopologyGetSubgraphViewSchemaHierarchy:
 		return true
 	case TopologyGetSubgraphViewSchemaRacks:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetSubgraphParamsGroupBy.
+const (
+	TopologyGroupingDevice TopologyGetSubgraphParamsGroupBy = "device"
+	TopologyGroupingRole   TopologyGetSubgraphParamsGroupBy = "role"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsGroupBy enum.
+func (e TopologyGetSubgraphParamsGroupBy) Valid() bool {
+	switch e {
+	case TopologyGroupingDevice:
+		return true
+	case TopologyGroupingRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetSubgraphParamsRelationship.
+const (
+	TopologyRelationshipsAll        TopologyGetSubgraphParamsRelationship = "all"
+	TopologyRelationshipsLeafSpine  TopologyGetSubgraphParamsRelationship = "leaf_spine"
+	TopologyRelationshipsServerLeaf TopologyGetSubgraphParamsRelationship = "server_leaf"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsRelationship enum.
+func (e TopologyGetSubgraphParamsRelationship) Valid() bool {
+	switch e {
+	case TopologyRelationshipsAll:
+		return true
+	case TopologyRelationshipsLeafSpine:
+		return true
+	case TopologyRelationshipsServerLeaf:
 		return true
 	default:
 		return false
@@ -12222,14 +12303,17 @@ type TopologyEndpointLocation struct {
 // TopologyGroup Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets.
 type TopologyGroup struct {
 	// AssetCount Distinct actual rack CIs represented in this group.
-	AssetCount    int                        `json:"asset_count"`
-	CiId          *openapi_types.UUID        `json:"ci_id"`
-	Expandable    bool                       `json:"expandable"`
-	GroupId       string                     `json:"group_id"`
-	Kind          TopologyGroupKind          `json:"kind"`
-	Label         string                     `json:"label"`
-	LocationState TopologyGroupLocationState `json:"location_state"`
-	ParentGroupId *string                    `json:"parent_group_id"`
+	AssetCount int                 `json:"asset_count"`
+	CiId       *openapi_types.UUID `json:"ci_id"`
+	Expandable bool                `json:"expandable"`
+	GroupId    string              `json:"group_id"`
+	Kind       TopologyGroupKind   `json:"kind"`
+	Label      string              `json:"label"`
+
+	// LocationLevel Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
+	LocationLevel *TopologyGroupLocationLevel `json:"location_level,omitempty"`
+	LocationState TopologyGroupLocationState  `json:"location_state"`
+	ParentGroupId *string                     `json:"parent_group_id"`
 
 	// RackCount Distinct actual rack CIs represented in this group.
 	RackCount int     `json:"rack_count"`
@@ -12238,6 +12322,9 @@ type TopologyGroup struct {
 
 // TopologyGroupKind defines model for TopologyGroup.Kind.
 type TopologyGroupKind string
+
+// TopologyGroupLocationLevel Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
+type TopologyGroupLocationLevel string
 
 // TopologyGroupLocationState defines model for TopologyGroup.LocationState.
 type TopologyGroupLocationState string
@@ -12251,9 +12338,12 @@ type TopologyMatrix struct {
 	Context TopologyContext     `json:"context"`
 
 	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
-	Coverage   TopologyCoverage `json:"coverage"`
-	HasMore    bool             `json:"has_more"`
-	NextCursor *string          `json:"next_cursor"`
+	Coverage TopologyCoverage `json:"coverage"`
+
+	// ExcludedMemberQueryRef Exact complement of eligible matrix connections within the same authorized scope, Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the visible row/column window.
+	ExcludedMemberQueryRef *string `json:"excluded_member_query_ref,omitempty"`
+	HasMore                bool    `json:"has_more"`
+	NextCursor             *string `json:"next_cursor"`
 
 	// Rows Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
 	Rows           *TopologyAxisWindow `json:"rows,omitempty"`
@@ -14880,6 +14970,12 @@ type TopologyGetSubgraphParams struct {
 	// GroupId Expand a returned presentation group within the same scope and Revision; not a CMDB CI.
 	GroupId *string `form:"group_id,omitempty" json:"group_id,omitempty"`
 
+	// GroupBy Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities.
+	GroupBy *TopologyGetSubgraphParamsGroupBy `form:"group_by,omitempty" json:"group_by,omitempty"`
+
+	// Relationship Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.
+	Relationship *TopologyGetSubgraphParamsRelationship `form:"relationship,omitempty" json:"relationship,omitempty"`
+
 	// BundleCursor Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page.
 	BundleCursor *string `form:"bundle_cursor,omitempty" json:"bundle_cursor,omitempty"`
 
@@ -14901,6 +14997,12 @@ type TopologyGetSubgraphParamsStage string
 
 // TopologyGetSubgraphParamsView defines parameters for TopologyGetSubgraph.
 type TopologyGetSubgraphParamsView string
+
+// TopologyGetSubgraphParamsGroupBy defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsGroupBy string
+
+// TopologyGetSubgraphParamsRelationship defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsRelationship string
 
 // TopologyTraceJSONBody defines parameters for TopologyTrace.
 type TopologyTraceJSONBody struct {
@@ -38792,6 +38894,32 @@ func (siw *ServerInterfaceWrapper) TopologyGetSubgraph(w http.ResponseWriter, r 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group_by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_by", r.URL.Query(), &params.GroupBy, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_by", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "relationship" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "relationship", r.URL.Query(), &params.Relationship, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "relationship"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "relationship", Err: err})
 		}
 		return
 	}
