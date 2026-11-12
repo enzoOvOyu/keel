@@ -23,7 +23,7 @@
       "checksum": "e7c63583f0741a9814577ced187b2bda660f6ed797d977cd36a49e84b96c83d3",
       "size_bytes": 7494501,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-8ac0-7653-bc80-f48539814daa",
       "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d",
@@ -55,7 +55,7 @@
       "checksum": "1127bbbae2d2be782400cd2da900104718b2869b9c0b84d0ad6410c2dc234509",
       "size_bytes": 8106767,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-8ba9-7028-8bf4-aace0fc858eb",
       "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea",
@@ -86,7 +86,7 @@
       "checksum": "239ad6be941b81e6b9cad1ca9c727c14347c5696ebd9e4d6cc4ed647c12b0918",
       "size_bytes": 23691268,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-8d69-788c-b19b-82377e0633bb",
       "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17",
@@ -117,7 +117,7 @@
       "checksum": "b248c2d2198da22f0160c9fdea71a9bba7f86551c0715903b98f0c5525690578",
       "size_bytes": 14567212,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-8fdf-71e8-9e9e-18ef59415c3f",
       "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d",
@@ -148,7 +148,7 @@
       "local_path": "var/knowledge-sources/nvidia/spectrum-sn5000-ecdc34ac8c3b.pdf",
       "checksum": "ecdc34ac8c3befff7fac7ce8ca6cbd5941dbb7730f5c6a8d5b0b20a098090092",
       "size_bytes": 34446838,
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-9399-7535-a59a-f5a6914cd1bf",
       "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d",
@@ -179,7 +179,7 @@
       "local_path": "var/knowledge-sources/nvidia/connectx7-65bbf07d1f71.pdf",
       "checksum": "65bbf07d1f71d50c5d7975fd6fc154f8c53951e73e248f06490aa80e73949c23",
       "size_bytes": 12386266,
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "source_id": "01a1ce1e-9740-7df7-ad23-6c370dbb3351",
       "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d",
       "uploaded_at": "2026-11-12T04:57:53.728599+00:00",
@@ -200,16 +200,23 @@
         "cabling"
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
-      "document_version": "unverified: review original publication/version",
-      "approval_state": "not_reviewed",
+      "document_version": "Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:44.065199+00:00",
       "resolved_url": "https://docs.nvidia.com/networking/display/qm97xx-1u-ndr-400gbps-infiniband-switch-systems-user-manual.pdf",
       "local_path": "var/knowledge-sources/nvidia/quantum2-c6bb88f3d8ee.pdf",
       "checksum": "c6bb88f3d8ee4fbe779b8993aa534111c8579261b794863fc81f9f5c25067e76",
       "size_bytes": 14250654,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:51:08.265620+00:00",
-      "scan_engine": "development ClamAV INSTREAM"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "version_evidence": "Original SHA256 verified; ClamAV passed before title-page inspection; unconfirmed revision remains explicit",
+      "original_local_scanned_at": "2026-11-10T09:51:08.265620+00:00",
+      "source_id": "01a1ce5a-e3fc-7331-9d53-bb3cb8b8c0d5",
+      "source_revision_id": "798c5a86-b62e-4d28-bbfe-69b5584aa99e",
+      "uploaded_at": "2026-11-12T06:03:45.529898+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.784288+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page. Representative extracted facts: QM9700, OSFP. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "extracted_chunk_count": 173
     },
     {
       "key": "quantum3",
@@ -223,16 +230,23 @@
         "cabling"
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
-      "document_version": "unverified: review original publication/version",
-      "approval_state": "not_reviewed",
+      "document_version": "Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:44.103535+00:00",
       "resolved_url": "https://docs.nvidia.com/networking/display/nvidia-q32xx-and-q34xx-xdr-800gb-s-infiniband-switch-systems-user-manual.pdf",
       "local_path": "var/knowledge-sources/nvidia/quantum3-d18cf0519754.pdf",
       "checksum": "d18cf05197542e2bd8ef03139346289d69c3808bfb0e292577142e3178775240",
       "size_bytes": 43062886,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:51:20.087831+00:00",
-      "scan_engine": "development ClamAV INSTREAM"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "version_evidence": "Original SHA256 verified; ClamAV passed before title-page inspection; unconfirmed revision remains explicit",
+      "original_local_scanned_at": "2026-11-10T09:51:20.087831+00:00",
+      "source_id": "01a1ce5a-e724-7bea-a639-5eff8ba0807a",
+      "source_revision_id": "b91c09ee-b269-4745-b1dd-5ddfb19cb972",
+      "uploaded_at": "2026-11-12T06:03:46.340274+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.819803+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page. Representative extracted facts: Q3400, 800, OSFP. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "extracted_chunk_count": 196
     },
     {
       "key": "linkx-400g",
@@ -279,7 +293,7 @@
       "checksum": "cb06fb38db8903b6b4c9879c8c6efbcbcea56cd36dc65c4eb967ae8a4f0c4bfc",
       "size_bytes": 1606434,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-9860-70d1-b31b-bdec9ea59187",
       "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
@@ -310,7 +324,7 @@
       "checksum": "c3602b42cfbb6772ae83d762420755ce4d5c04686256dd37f24d0699fd286bb1",
       "size_bytes": 6257398,
       "state": "approved_in_development_library",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "version_evidence": "PDF title page (after ClamAV scan)",
       "source_id": "01a1ce1e-98d4-7f31-aa27-9a161d54c6a9",
       "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74",
@@ -339,7 +353,7 @@
       "version_evidence": "Official product-page Datasheet link; PDF page 4 footer",
       "approval_state": "approved",
       "acquired_at": "2026-11-10T10:08:17.642750+00:00",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "local_path": "var/knowledge-sources/nvidia/h200-sxm-nvl-ccfeaf25d4df.pdf",
       "checksum": "ccfeaf25d4dfcd1981d7a02f19355559fa9715ad32cf8f2b14dcf75eb6e0ac6f",
       "size_bytes": 642800,
@@ -381,7 +395,7 @@
       "uploaded_at": "2026-11-12T04:59:24.753232+00:00",
       "reviewed_at": "2026-11-12T04:59:49.693294+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: DG-11251-001 V15 / 2024-09-26. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: V15, Cluster.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "rejected_metadata_source_id": "01a1ce1e-df4f-79ca-b6d6-e7bff2a11623",
       "metadata_correction_reason": "Exact PDF title-page version replaces inaccurate or unreviewed initial metadata; rejected source remains in audit history.",
       "extracted_chunk_count": 60
@@ -415,7 +429,7 @@
       "uploaded_at": "2026-11-12T04:58:12.268634+00:00",
       "reviewed_at": "2026-11-12T04:59:49.633755+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 5.18; retrieved 2026-11-12. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: RoCE, ECN, PFC.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "extracted_chunk_count": 17
     },
     {
@@ -447,7 +461,7 @@
       "uploaded_at": "2026-11-12T04:58:12.30339+00:00",
       "reviewed_at": "2026-11-12T04:59:49.652116+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Release 13.0 / Aug 13 2025. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: 13.0, cuda-toolkit.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "extracted_chunk_count": 97
     },
     {
@@ -479,7 +493,7 @@
       "uploaded_at": "2026-11-12T04:59:24.889354+00:00",
       "reviewed_at": "2026-11-12T04:59:49.732341+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: DGX OS 7 / Oct 27 2026. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: OS 7, Driver Branch.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "rejected_metadata_source_id": "01a1ce1e-e02c-7ab2-8fb1-e2ba23abd4b0",
       "metadata_correction_reason": "Exact PDF title-page version replaces inaccurate or unreviewed initial metadata; rejected source remains in audit history.",
       "extracted_chunk_count": 300
@@ -513,7 +527,7 @@
       "uploaded_at": "2026-11-12T04:58:12.487453+00:00",
       "reviewed_at": "2026-11-12T04:59:49.664782+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: BCM 10; retrieved 2026-11-12 snapshot. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: OFED, DOCA.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "extracted_chunk_count": 11
     },
     {
@@ -548,18 +562,750 @@
       "uploaded_at": "2026-11-12T04:58:12.511601+00:00",
       "reviewed_at": "2026-11-12T04:59:49.678861+00:00",
       "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Retrieved 2026-11-12; latest snapshot; no stable revision shown. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: HGX, ConnectX-8.",
-      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "extracted_chunk_count": 23
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference",
+      "publisher": "NVIDIA",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-hardware.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-physical-topologies.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/software.html"
+      ],
+      "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+          "sha256": "babb2c5ca3de322f86ee4a6934b1eb5b021a95fcf6246136eaacc6dc16cbab4f",
+          "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source1-babb2c5ca3de.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-hardware.html",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-hardware.html",
+          "sha256": "fb41f01cf63155c3bad0022bf3016802594323583fc234e1faed9fd5ee52489e",
+          "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source2-fb41f01cf631.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-physical-topologies.html",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-physical-topologies.html",
+          "sha256": "34bc0d175427716d5d6dad6b4be45a00fc09502964702e21662f2005f33c396b",
+          "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source3-34bc0d175427.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html",
+          "sha256": "44bcd5c0c556a35a19eafce1101074c5b2243b0d0559fac99b6948da4fb010a1",
+          "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source4-44bcd5c0c556.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/software.html",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/software.html",
+          "sha256": "a10f997eac98911da4b74883c24ec738251d578c72c12844f2a1e35426a079f9",
+          "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source5-a10f997eac98.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-199fc8a1cb2f.txt",
+      "checksum": "199fc8a1cb2faeb8a7bc17f325b5f92a4f8c21aa04ef90946293c13f8ddbb801",
+      "size_bytes": 42385,
+      "acquired_at": "2026-11-12T06:00:15.236800+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ea10-73b2-9ae3-c6219d074e9b",
+      "source_revision_id": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "uploaded_at": "2026-11-12T06:03:47.087819+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.838905+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; site updated Aug 31 2026. Representative extracted facts: H100, H200, B200, Spine. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 27
+    },
+    {
+      "key": "b200-b300-nmc-deploy",
+      "title": "NVIDIA DGX B200 B300 BasePOD SuperPOD Deployment and Networking Guides",
+      "publisher": "NVIDIA",
+      "applicability": "DGX B200/B300 only; exact NMC/BCM versions and platform differences in individual sections",
+      "document_version": "Snapshot 2026-11-12; deployment collection updated Sep 10 2026",
+      "domain_tags": [
+        "deployment",
+        "dgx",
+        "network",
+        "b200",
+        "b300"
+      ],
+      "canonical_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+        "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-nmc.html",
+        "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-network.html"
+      ],
+      "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+          "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+          "sha256": "e652176d822329173dc7f0b572550d4f91d5d5c98e00a181d7f1c0f2ed868565",
+          "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source1-e652176d8223.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-nmc.html",
+          "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-nmc.html",
+          "sha256": "4316262f27d6d49ccd8aab6c04fbdbe728946bdfea6ec80e4ddc42e48d3af410",
+          "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source2-4316262f27d6.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-network.html",
+          "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-network.html",
+          "sha256": "9a6b2f141d548b4d145c227a5effc3a0171b3b4687d5e517d2917ce51fa6f7c3",
+          "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source3-9a6b2f141d54.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-e7674a70b223.txt",
+      "checksum": "e7674a70b223eee00632759691185c7b02ffe789e40f02e61a028243ffae4c66",
+      "size_bytes": 339418,
+      "acquired_at": "2026-11-12T06:00:16.098701+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ea35-7897-a38a-c2d361c18de6",
+      "source_revision_id": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+      "uploaded_at": "2026-11-12T06:03:47.125221+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.930819+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; deployment collection updated Sep 10 2026. Representative extracted facts: B200, B300, Mission Control. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 510
+    },
+    {
+      "key": "mission-control-2-3-install",
+      "title": "NVIDIA Mission Control 2.3 Installation and Feature Support Matrix",
+      "publisher": "NVIDIA",
+      "applicability": "NMC 2.3; DGX B200/B300 and GB200/GB300 NVL72; feature support and prerequisites per platform",
+      "document_version": "2.3.0; snapshot 2026-11-12",
+      "domain_tags": [
+        "software",
+        "deployment",
+        "dgx",
+        "gb200",
+        "gb300"
+      ],
+      "canonical_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+      "source_urls": [
+        "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+        "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/mission-control-feature-support-matrix.html",
+        "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-prerequisites.html",
+        "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/installation-overview.html"
+      ],
+      "resolved_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+          "resolved_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+          "sha256": "eac8c908fe962007c67905d2864f4cfa5170d6b0a0df82e4170fa6b61730fa84",
+          "local_path": "var/knowledge-sources/nvidia/mission-control-2-3-install-source1-eac8c908fe96.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/mission-control-feature-support-matrix.html",
+          "resolved_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/mission-control-feature-support-matrix.html",
+          "sha256": "8178a62142e87d9686041e3381304dc4eeef47e9a9a4ebbc37278822c08659b8",
+          "local_path": "var/knowledge-sources/nvidia/mission-control-2-3-install-source2-8178a62142e8.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-prerequisites.html",
+          "resolved_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-prerequisites.html",
+          "sha256": "1a3930a0c8afb64ad3d993d218a2c0d867c9ff18744a77798e87fe9f9c1406eb",
+          "local_path": "var/knowledge-sources/nvidia/mission-control-2-3-install-source3-1a3930a0c8af.html"
+        },
+        {
+          "url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/installation-overview.html",
+          "resolved_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/installation-overview.html",
+          "sha256": "0412acc7a158bab4f8c290e547dc29a55b491d81b515328996384a0651b51c02",
+          "local_path": "var/knowledge-sources/nvidia/mission-control-2-3-install-source4-0412acc7a158.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/mission-control-2-3-install-abb3248dd3c9.txt",
+      "checksum": "abb3248dd3c9aa1ef8ea263ed335585187f51deaa10bb1ce411507cc45f2bee5",
+      "size_bytes": 23354,
+      "acquired_at": "2026-11-12T06:00:17.841674+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ea69-7f2e-a389-34589c7095d5",
+      "source_revision_id": "0aad6f07-9aa6-46f1-9bdd-aaf4492e761e",
+      "uploaded_at": "2026-11-12T06:03:47.177642+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.949739+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. 2.3.0; snapshot 2026-11-12. Representative extracted facts: 2.3, GB300, B200. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 15
+    },
+    {
+      "key": "gb200-superpod-ra",
+      "title": "NVIDIA DGX GB200 SuperPOD Reference Architecture",
+      "publisher": "NVIDIA",
+      "applicability": "DGX GB200 NVL72 only; eight-rack SU reference; not generic OEM GB200 or GB300 rack BOM",
+      "document_version": "Sep 03 2025; Release latest snapshot",
+      "domain_tags": [
+        "gb200",
+        "superpod",
+        "rack",
+        "power",
+        "cooling",
+        "network"
+      ],
+      "canonical_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf"
+      ],
+      "resolved_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf",
+          "resolved_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf",
+          "sha256": "9976935adfc1b343a89d250f0be8881a092f9d459f554b58f67aad29a0d6861a",
+          "local_path": "var/knowledge-sources/nvidia/gb200-superpod-ra-source1-9976935adfc1.pdf"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/gb200-superpod-ra-9976935adfc1.pdf",
+      "checksum": "9976935adfc1b343a89d250f0be8881a092f9d459f554b58f67aad29a0d6861a",
+      "size_bytes": 4732505,
+      "acquired_at": "2026-11-12T06:00:19.610431+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "version_evidence": "Local clean PDF page1",
+      "original_local_scanned_at": "2026-11-12T06:00:19.110510+00:00",
+      "source_id": "01a1ce5a-eaca-7e01-8a28-a32f2df01d34",
+      "source_revision_id": "608a33c3-ba13-49ab-be5f-da344437392e",
+      "uploaded_at": "2026-11-12T06:03:47.274504+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.96831+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Sep 03 2025; Release latest snapshot. Representative extracted facts: GB200, power, liquid. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "extracted_chunk_count": 51
+    },
+    {
+      "key": "sn2201-hardware",
+      "title": "NVIDIA SN2201 and SN2201_M Hardware Reference",
+      "publisher": "NVIDIA",
+      "applicability": "SN2201 AC chassis and SN2201_M DC busbar chassis are distinct variants",
+      "document_version": "Snapshot 2026-11-12; exact page updates retained",
+      "domain_tags": [
+        "switch",
+        "oob",
+        "ports",
+        "power"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/sn2201hw/introduction",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/sn2201hw/introduction",
+        "https://networking-docs.nvidia.com/sn2201hw/specifications"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/sn2201hw/introduction",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/sn2201hw/introduction",
+          "resolved_url": "https://networking-docs.nvidia.com/sn2201hw/introduction",
+          "sha256": "04e943c0ba4e0ca337c9f77732f3ef01e8066b057416b3c3cc66231ff6b02523",
+          "local_path": "var/knowledge-sources/nvidia/sn2201-hardware-source1-04e943c0ba4e.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+          "resolved_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+          "sha256": "ad8e67d4ea646ea14bdc9cd81cc55327836ea4dd7225a4ef1c6916516823400c",
+          "local_path": "var/knowledge-sources/nvidia/sn2201-hardware-source2-ad8e67d4ea64.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/sn2201-hardware-8cef7892598e.txt",
+      "checksum": "8cef7892598edfffa611a5ad7976db33e9a13ddad2513b90d5832c4867fe0ba3",
+      "size_bytes": 10610,
+      "acquired_at": "2026-11-12T06:00:20.271973+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-eb3d-77e6-bd52-b7b5f81195df",
+      "source_revision_id": "2eaa84ca-c882-435d-a4e2-f6877ebd13dd",
+      "uploaded_at": "2026-11-12T06:03:47.38925+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.006364+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; exact page updates retained. Representative extracted facts: SN2201_M, RJ45, QSFP28. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 7
+    },
+    {
+      "key": "linkx-mms4x00-nm-t",
+      "title": "NVIDIA MMS4X00-NM-T Product and Ordering Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MMS4X00-NM-T / 980-9I30G-F4NM00; finned twin-port OSFP Ethernet optic only",
+      "document_version": "Snapshot 2026-11-12; ordering updated Apr03 2025",
+      "domain_tags": [
+        "optic",
+        "ethernet",
+        "cabling"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information",
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/specifications"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+          "resolved_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+          "sha256": "9800245ef05e29bf2b099592912b574230dec7f9b2e238493c14def0f0ec6006",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-t-source1-9800245ef05e.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information",
+          "resolved_url": "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information",
+          "sha256": "8c06bd317593729dc55e15e0781cf8abb57e5c3b9a12e71cb2506fccf791e4b3",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-t-source2-8c06bd317593.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mms4x00nmt800g/specifications",
+          "resolved_url": "https://networking-docs.nvidia.com/mms4x00nmt800g/specifications",
+          "sha256": "2b16a38f512fb24dc9b895d79e5d6642673c9cd023e298d93cdd5e3d887ca5d2",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-t-source3-2b16a38f512f.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-t-00c6b97ff12f.txt",
+      "checksum": "00c6b97ff12fd6f56e4c1f6ee7e07ba81810326fe7284d0a018bedb14d368821",
+      "size_bytes": 28757,
+      "acquired_at": "2026-11-12T06:00:21.271131+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-eb5a-79ff-8775-9415362c78a1",
+      "source_revision_id": "3677c7db-9c9b-46f8-a25d-2edb44f8bb83",
+      "uploaded_at": "2026-11-12T06:03:47.418399+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.032683+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; ordering updated Apr03 2025. Representative extracted facts: MMS4X00-NM-T, 980-9I30G-F4NM00, MPO. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 18
+    },
+    {
+      "key": "gb300-nvl72-enterprise-ra",
+      "title": "NVIDIA GB300 NVL72 AI Factory Enterprise Reference Architecture",
+      "publisher": "NVIDIA",
+      "applicability": "NVIDIA-certified MGX-based GB300 NVL72 2-4-5-800 dual-plane reference; not DGX-specific BOM or unrestricted redistribution",
+      "document_version": "2026 March",
+      "domain_tags": [
+        "gb300",
+        "rack",
+        "power",
+        "cooling",
+        "roce",
+        "network"
+      ],
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf"
+      ],
+      "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+          "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+          "sha256": "9c9b807be9cc7d0a34e5857638692fa2dd23b55435c70bd5f0fd680e5ff0f96c",
+          "local_path": "var/knowledge-sources/nvidia/gb300-nvl72-enterprise-ra-source1-9c9b807be9cc.pdf"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/gb300-nvl72-enterprise-ra-9c9b807be9cc.pdf",
+      "checksum": "9c9b807be9cc7d0a34e5857638692fa2dd23b55435c70bd5f0fd680e5ff0f96c",
+      "size_bytes": 3945062,
+      "acquired_at": "2026-11-12T06:00:22.214562+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "version_evidence": "Local clean PDF page1; page2 license reviewed for internal NVIDIA-platform implementation use",
+      "original_local_scanned_at": "2026-11-12T06:00:22.006044+00:00",
+      "source_id": "01a1ce5a-ebde-780c-aac4-12d3fc39cda1",
+      "source_revision_id": "fcca0d40-c45b-4004-bf51-ac3b8b482972",
+      "uploaded_at": "2026-11-12T06:03:47.54994+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.988788+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. 2026 March. Representative extracted facts: GB300, SN2201, Power. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "extracted_chunk_count": 57
+    },
+    {
+      "key": "linkx-mms4x00-nm-flt",
+      "title": "NVIDIA MMS4X00-NM Flat-top Variant and Firmware-listed Product Facts",
+      "publisher": "NVIDIA",
+      "applicability": "MMS4X00-NM-FLT / 980-9I301-00NM00 only; listing does not certify all hosts or firmware revisions",
+      "document_version": "Family snapshot 2026-11-12; ConnectX-7 firmware 28.48.1000 table",
+      "domain_tags": [
+        "optic",
+        "infiniband",
+        "cabling"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28481000/validated-and-supported-cables-and-switches"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+          "resolved_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+          "sha256": "1433b348a1799f81a6ef182d139d56dd8bf1abd552c19e3c7d8905dd5bdbf070",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-flt-source1-1433b348a179.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/connectx7fwrn/28481000/validated-and-supported-cables-and-switches",
+          "resolved_url": "https://networking-docs.nvidia.com/connectx7fwrn/28481000/validated-and-supported-cables-and-switches",
+          "sha256": "258c016598f4d2a6ea5d86f7f157b6f6183b2e9919c84bb48091bfc3a52475b2",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-flt-source2-258c016598f4.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mms4x00-nm-flt-48fe2dec3f15.txt",
+      "checksum": "48fe2dec3f15ac823af8ee1365f10ca69dd531436c50be5896227b509dc7d567",
+      "size_bytes": 169117,
+      "acquired_at": "2026-11-12T06:00:22.536062+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ec5b-7eb4-9cc8-5e40b1f80505",
+      "source_revision_id": "7ba48f4b-4fa6-49ef-a825-d10f32d9818f",
+      "uploaded_at": "2026-11-12T06:03:47.675602+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.059445+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Family snapshot 2026-11-12; ConnectX-7 firmware 28.48.1000 table. Representative extracted facts: MMS4X00-NM-FLT, 980-9I301-00NM00. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 106
+    },
+    {
+      "key": "linkx-mms1x00-ns400",
+      "title": "NVIDIA MMS1X00-NS400 Product and Ordering Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MMS1X00-NS400 / 980-9I068-00NM00; vendor overview says 500m while ordering says 100m; reach not resolved",
+      "document_version": "Snapshot 2026-11-12; ordering Sep17 2025",
+      "domain_tags": [
+        "optic",
+        "cabling",
+        "qsfp112"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mms1x00ns400",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mms1x00ns400",
+          "resolved_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+          "sha256": "c3c1164376333f07306a0ed12b77e32de6f9e1d9a290c7e5df88aa8cc95744a6",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms1x00-ns400-source1-c3c116437633.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+          "resolved_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+          "sha256": "7b656958878ca2c9519ff4f3b20ba11021c26e752b29b4f6b570828744b3961c",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms1x00-ns400-source2-7b656958878c.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mms1x00-ns400-52cd656e6633.txt",
+      "checksum": "52cd656e6633419024b71fdf1e1330418aa3941968e8bf5bf520e2eea530a1f2",
+      "size_bytes": 3899,
+      "acquired_at": "2026-11-12T06:00:22.681619+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ec7f-757a-9050-ce7455039021",
+      "source_revision_id": "df1bf5ed-9dac-4b45-b6f3-94ef24bd203c",
+      "uploaded_at": "2026-11-12T06:03:47.711003+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.075743+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; ordering Sep17 2025. Representative extracted facts: MMS1X00-NS400, 500m, 100m. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification. Preserve vendor reach conflict: overview 500m vs ordering 100m; no resolved reach is approved.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "linkx-mms1v00-wm",
+      "title": "NVIDIA MMS1V00-WM Product Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MMS1V00-WM QSFP-DD Ethernet DR4; no assumed InfiniBand support",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "domain_tags": [
+        "optic",
+        "cabling",
+        "ethernet"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+          "resolved_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+          "sha256": "cf6e4167ca4f82750e3d9a6432a9726c5bc37dda49448650842275e81337b122",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mms1v00-wm-source1-cf6e4167ca4f.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mms1v00-wm-8cdd96e18cd9.txt",
+      "checksum": "8cdd96e18cd9373827af165246b9ff8af746023da387c42f4e9fd4323fd515ce",
+      "size_bytes": 2675,
+      "acquired_at": "2026-11-12T06:00:22.974603+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ec99-7639-a9f5-b3b94352622d",
+      "source_revision_id": "b3814c20-cecb-4a8b-ac4f-820abeeba1db",
+      "uploaded_at": "2026-11-12T06:03:47.73695+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.094792+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; page updated Oct26 2026. Representative extracted facts: MMS1V00-WM, QSFP-DD, APC. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 2
+    },
+    {
+      "key": "linkx-mma1b00-c100d",
+      "title": "NVIDIA MMA1B00-C100D Product and Ordering Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MMA1B00-C100D QSFP28 SR4; OM4/OM3 reach conditions as specified",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "domain_tags": [
+        "optic",
+        "cabling",
+        "ethernet"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "https://networking-docs.nvidia.com/mma1b00c100dspec/ordering-information"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+          "resolved_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+          "sha256": "e558cae2dae7e6543855ea286f293c1a87b0f3d65f7ae22040daae0369033585",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mma1b00-c100d-source1-e558cae2dae7.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mma1b00c100dspec/ordering-information",
+          "resolved_url": "https://networking-docs.nvidia.com/mma1b00c100dspec/ordering-information",
+          "sha256": "587122b102dd3132a8d7fe97d49a18c1ac0f558e51af6f0cc34577e409da4d60",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mma1b00-c100d-source2-587122b102dd.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mma1b00-c100d-e3eafb3e9b33.txt",
+      "checksum": "e3eafb3e9b3372aea9c4a8ea418278804d98092dc762b6fdca1bd830b85188c5",
+      "size_bytes": 4033,
+      "acquired_at": "2026-11-12T06:00:23.139295+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-ecb1-71e7-aeb0-6bfe5954644b",
+      "source_revision_id": "3b5dba21-a22d-4419-a2a2-1730163a1983",
+      "uploaded_at": "2026-11-12T06:03:47.760806+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.121985+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; page updated Oct26 2026. Representative extracted facts: MMA1B00-C100D, UPC, OM4. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "basepod-h100-h200-deploy",
+      "title": "NVIDIA DGX BasePOD H100 H200 Deployment Guide",
+      "publisher": "NVIDIA",
+      "applicability": "DGX H100/H200 four-node BasePOD example and BCM 10; scale-specific changes required",
+      "document_version": "Jun 16 2025; PDF title-page after ClamAV",
+      "domain_tags": [
+        "deployment",
+        "dgx",
+        "h200"
+      ],
+      "canonical_url": "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf"
+      ],
+      "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf",
+      "source_materials": [
+        {
+          "url": "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf",
+          "resolved_url": "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf",
+          "sha256": "fe8383a996094ef0c7bf389bd9feb839839bb400267ff49b3f6582af1783cbc3",
+          "local_path": "var/knowledge-sources/nvidia/basepod-h100-h200-deploy-source1-fe8383a99609.pdf"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/basepod-h100-h200-deploy-fe8383a99609.pdf",
+      "checksum": "fe8383a996094ef0c7bf389bd9feb839839bb400267ff49b3f6582af1783cbc3",
+      "size_bytes": 13515131,
+      "acquired_at": "2026-11-12T06:00:23.349770+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "version_evidence": "Local clean PDF page1; landing page date is not used as the PDF version",
+      "original_local_scanned_at": "2026-11-12T06:00:22.955471+00:00",
+      "source_id": "01a1ce5a-eda4-7438-b5bc-16569d72f951",
+      "source_revision_id": "8247b81f-65ba-4a9a-a983-db72379ee7fc",
+      "uploaded_at": "2026-11-12T06:03:48.003988+00:00",
+      "reviewed_at": "2026-11-12T06:07:52.868788+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Jun 16 2025; PDF title-page after ClamAV. Representative extracted facts: H200, H100, SN2201. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "extracted_chunk_count": 193
+    },
+    {
+      "key": "linkx-mam1q00a-qsa",
+      "title": "NVIDIA MAM1Q00A-QSA Adapter Product Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MAM1Q00A-QSA QSFP+ to SFP+/SFP; distinct from QSA28 variant",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "domain_tags": [
+        "adapter",
+        "cabling"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+        "https://networking-docs.nvidia.com/mam1q00aqsadnmx/ordering-information"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+          "resolved_url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+          "sha256": "2883a36080f7791b5f2cde95427cca6fef36460ff81b56f849ae6b7957123276",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mam1q00a-qsa-source1-2883a36080f7.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx/ordering-information",
+          "resolved_url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx/ordering-information",
+          "sha256": "93c8cbe1330793c13b9ce70f0945d071f958ee1e2e8a128dd4b081464c328507",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mam1q00a-qsa-source2-93c8cbe13307.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mam1q00a-qsa-797fb74af334.txt",
+      "checksum": "797fb74af33452f091a4d20b5e0827c133338d5236bc800e837625581135dfc2",
+      "size_bytes": 3845,
+      "acquired_at": "2026-11-12T06:00:23.382018+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-eeb7-7441-a9b0-644d9c18fe30",
+      "source_revision_id": "e3583149-344d-4cff-b346-c6f136c65e60",
+      "uploaded_at": "2026-11-12T06:03:48.278883+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.147561+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; page updated Oct26 2026. Representative extracted facts: MAM1Q00A-QSA, SFP, QSFP. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "linkx-mfp7e30",
+      "title": "NVIDIA MFP7E30 Optical Fiber Cable Product and Ordering Specifications",
+      "publisher": "NVIDIA",
+      "applicability": "MFP7E30-N003/N005/N007/N010/N015/N020/N030/N050/N100/N150 only; no published N025 in this table",
+      "document_version": "Snapshot 2026-11-12; ordering Jun03 2023",
+      "domain_tags": [
+        "cable",
+        "fiber",
+        "single_mode"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/ordering-information"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+          "resolved_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+          "sha256": "e87b9930a832458b5aa622ae0e791867f75a9681ea7f995f4752c984c24d92b5",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mfp7e30-source1-e87b9930a832.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+          "resolved_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+          "sha256": "72194918173fc3758a996eddc978409d90e7aa77385509d281bef04575401b32",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mfp7e30-source2-72194918173f.html"
+        },
+        {
+          "url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/ordering-information",
+          "resolved_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/ordering-information",
+          "sha256": "be9ad6f229afa175542525769efbb55a79c9a34b51ee4a682539c9949ad4a381",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mfp7e30-source3-be9ad6f229af.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mfp7e30-773939d2626d.txt",
+      "checksum": "773939d2626d04c449fe9d15a73183f992c7e72c8bef7e89e9d22f5a486e5ef7",
+      "size_bytes": 14108,
+      "acquired_at": "2026-11-12T06:00:23.740947+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-eed4-72bc-9be2-1fef24bee276",
+      "source_revision_id": "12728956-1bfa-44f8-a100-47fa4057b36f",
+      "uploaded_at": "2026-11-12T06:03:48.307768+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.173753+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. Snapshot 2026-11-12; ordering Jun03 2023. Representative extracted facts: MFP7E30-N020, MFP7E30-N030, Single-Mode. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification. Published ordering list has no N025; no 25m SKU inferred from project file.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 9
+    },
+    {
+      "key": "linkx-mfm1t02a-lr-identifiers",
+      "title": "NVIDIA BlueField BSP 4.5.2 Validated Module Identifiers",
+      "publisher": "NVIDIA",
+      "applicability": "Module identifier evidence only: MFM1T02A-LR 930-9O000-0000-343 and -LR-F remain distinct entries; compatibility limited to documented BSP platforms",
+      "document_version": "BlueField BSP 4.5.2; snapshot 2026-11-12",
+      "domain_tags": [
+        "optic",
+        "identifiers",
+        "cabling"
+      ],
+      "canonical_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+      "source_urls": [
+        "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules"
+      ],
+      "resolved_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+      "source_materials": [
+        {
+          "url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+          "resolved_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+          "sha256": "d16a0836d6d36f12095325d934506a092af289d32c377d6d090f870629e4cffa",
+          "local_path": "var/knowledge-sources/nvidia/linkx-mfm1t02a-lr-identifiers-source1-d16a0836d6d3.html"
+        }
+      ],
+      "local_path": "var/knowledge-sources/nvidia/linkx-mfm1t02a-lr-identifiers-a23124f5983d.txt",
+      "checksum": "a23124f5983d15bb5df22212b8a5aa332df10ae7a121b7d879fc1becb3d0cf4d",
+      "size_bytes": 161848,
+      "acquired_at": "2026-11-12T06:00:24.118723+00:00",
+      "state": "approved_in_development_library",
+      "approval_state": "approved",
+      "license_note": "Official NVIDIA material retained for user-authorized internal NVIDIA-platform engineering reference. Original source terms apply; no public redistribution, no competing technology use, no inferred hardware or firmware compatibility certification.",
+      "source_id": "01a1ce5a-eef6-7c26-8e43-41f27ada774a",
+      "source_revision_id": "d735a82f-b8e3-405a-931e-2a4c092d3b28",
+      "uploaded_at": "2026-11-12T06:03:48.34241+00:00",
+      "reviewed_at": "2026-11-12T06:07:53.203688+00:00",
+      "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. BlueField BSP 4.5.2; snapshot 2026-11-12. Representative extracted facts: MFM1T02A-LR, 930-9O000-0000-343, MFM1T02A-LR-F. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification. Bare -LR and -LR-F are distinct table entries, not aliases; do not copy -LR-F reach/wavelength into bare -LR.",
+      "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
+      "extracted_chunk_count": 101
     }
   ],
   "active_publication": {
-    "revision_id": "01a1ce28-d5ef-744e-b004-4467510f2ec0",
-    "display_name": "NVIDIA GPU实施参考包 · 已审核官方文档 · 2026-11-12",
-    "content_hash": "d91592e487d699a7b2947201fc74c29c89f1f6731368a558dc532398bb370da9",
-    "active": true,
+    "revision_id": "01a1ce65-be97-7748-bcfb-a6db61f86195",
+    "display_name": "NVIDIA 六平台实施与精确器件参考包 · 32源 · 2026-11-12",
+    "content_hash": "b3ad6003ccd8c997293493e777b7ccb97446ef0c4f2e9910a8a2c1b9535db150",
     "state": "passed",
-    "created_at": "2026-11-12T05:09:05.130724+00:00",
-    "source_count": 15,
+    "active": true,
+    "created_at": "2026-11-12T06:15:36.848776+00:00",
+    "source_count": 32,
+    "regression_result_counts": {
+      "LABELED_RETRIEVAL": 10,
+      "APPROVED_CONTENT_READY": 22
+    },
     "regression_results": [
       {
         "code": "LABELED_RETRIEVAL",
@@ -650,8 +1396,214 @@
         "passed": true,
         "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
         "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "800 ports",
+        "passed": true,
+        "source_revision_id": "b91c09ee-b269-4745-b1dd-5ddfb19cb972"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "2eaa84ca-c882-435d-a4e2-f6877ebd13dd",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3677c7db-9c9b-46f8-a25d-2edb44f8bb83",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "7ba48f4b-4fa6-49ef-a825-d10f32d9818f",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "df1bf5ed-9dac-4b45-b6f3-94ef24bd203c",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "8247b81f-65ba-4a9a-a983-db72379ee7fc",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "e3583149-344d-4cff-b346-c6f136c65e60",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "0aad6f07-9aa6-46f1-9bdd-aaf4492e761e",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "OSFP ports",
+        "passed": true,
+        "source_revision_id": "798c5a86-b62e-4d28-bbfe-69b5584aa99e"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "608a33c3-ba13-49ab-be5f-da344437392e",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "fcca0d40-c45b-4004-bf51-ac3b8b482972",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b3814c20-cecb-4a8b-ac4f-820abeeba1db",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3b5dba21-a22d-4419-a2a2-1730163a1983",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "12728956-1bfa-44f8-a100-47fa4057b36f",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "d735a82f-b8e3-405a-931e-2a4c092d3b28",
+        "semantic_probe_covered": false
       }
     ],
-    "note": "Only the 15 exact approved official source revisions listed on each record are included. Project test.xlsx is excluded. APPROVED_CONTENT_READY checks actual extracted content but does not claim semantic probe coverage."
-  }
+    "note": "32 exact approved official source revisions, no project files.10 labeled retrieval probes and22 content-readiness checks; the latter explicitly have no preset semantic probe coverage. Historical imports remain pinned to their original pack."
+  },
+  "publication_history": [
+    {
+      "revision_id": "01a1ce28-d5ef-744e-b004-4467510f2ec0",
+      "display_name": "NVIDIA GPU实施参考包 · 已审核官方文档 · 2026-11-12",
+      "content_hash": "d91592e487d699a7b2947201fc74c29c89f1f6731368a558dc532398bb370da9",
+      "active": true,
+      "state": "passed",
+      "created_at": "2026-11-12T05:09:05.130724+00:00",
+      "source_count": 15,
+      "regression_results": [
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "power supply redundancy",
+          "passed": true,
+          "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d"
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "network ports",
+          "passed": true,
+          "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17"
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "SXM NVL",
+          "passed": true,
+          "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049"
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "SN5610 ports",
+          "passed": true,
+          "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d"
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "GUID MAC",
+          "passed": true,
+          "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d"
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "power supply redundancy",
+          "passed": true,
+          "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea"
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "NVLink compute tray",
+          "passed": true,
+          "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d"
+        },
+        {
+          "code": "LABELED_RETRIEVAL",
+          "query": "cooling airflow",
+          "passed": true,
+          "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74"
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+          "semantic_probe_covered": false
+        },
+        {
+          "code": "APPROVED_CONTENT_READY",
+          "passed": true,
+          "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+          "semantic_probe_covered": false
+        }
+      ],
+      "note": "Only the 15 exact approved official source revisions listed on each record are included. Project test.xlsx is excluded. APPROVED_CONTENT_READY checks actual extracted content but does not claim semantic probe coverage."
+    }
+  ]
 }

@@ -1,0 +1,420 @@
+{
+  "generated_at": "2026-11-12T05:53:03.089065+00:00",
+  "baseline_pack_revision": "01a1ce28-d5ef-744e-b004-4467510f2ec0",
+  "baseline_approved_sources": 15,
+  "baseline_published_configurations": 13,
+  "status": "official_sources_and_scoped_model_expansion_published",
+  "platforms": [
+    {
+      "platform": "H100",
+      "hardware_source_keys": [
+        "dgx-h100-h200",
+        "hgx-h100-h200-b200-impl"
+      ],
+      "deployment_source_keys": [
+        "superpod-deployment",
+        "basepod-h100-h200-deploy"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig"
+      ],
+      "power_cooling_source_keys": [
+        "h100-datacenter"
+      ],
+      "gaps": [
+        "Storage/in-band cages retain unknown connector and per-port speeds where exact official evidence was insufficient."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": [
+        "h100-sxm",
+        "hgx-h100",
+        "dgx-h100"
+      ]
+    },
+    {
+      "platform": "H200",
+      "hardware_source_keys": [
+        "h200-sxm-nvl",
+        "dgx-h100-h200",
+        "hgx-h100-h200-b200-impl"
+      ],
+      "deployment_source_keys": [
+        "basepod-h100-h200-deploy"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig"
+      ],
+      "power_cooling_source_keys": [
+        "dgx-h100-h200"
+      ],
+      "gaps": [
+        "Storage/in-band cages retain unknown connector and per-port speeds where exact official evidence was insufficient."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": [
+        "dgx-h200"
+      ]
+    },
+    {
+      "platform": "B200",
+      "hardware_source_keys": [
+        "dgx-b200",
+        "hgx-h100-h200-b200-impl"
+      ],
+      "deployment_source_keys": [
+        "b200-b300-nmc-deploy",
+        "mission-control-2-3-install"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig",
+        "mission-control-2-3-install"
+      ],
+      "power_cooling_source_keys": [
+        "dgx-b200"
+      ],
+      "gaps": [
+        "Storage/in-band cages retain unknown connector and per-port speeds where exact official evidence was insufficient."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": [
+        "b200-sxm",
+        "dgx-b200"
+      ]
+    },
+    {
+      "platform": "B300",
+      "hardware_source_keys": [
+        "dgx-b300",
+        "hgx-implementation"
+      ],
+      "deployment_source_keys": [
+        "b200-b300-nmc-deploy",
+        "mission-control-2-3-install"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig",
+        "mission-control-2-3-install"
+      ],
+      "power_cooling_source_keys": [
+        "dgx-b300"
+      ],
+      "gaps": [
+        "Storage/in-band cages retain unknown connector and per-port speeds where exact official evidence was insufficient."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": [
+        "dgx-b300"
+      ]
+    },
+    {
+      "platform": "GB200",
+      "hardware_source_keys": [
+        "dgx-gb-rack"
+      ],
+      "deployment_source_keys": [
+        "dgx-gb-rack",
+        "gb200-superpod-ra",
+        "mission-control-2-3-install"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig",
+        "mission-control-2-3-install"
+      ],
+      "power_cooling_source_keys": [
+        "dgx-gb-rack",
+        "gb200-superpod-ra"
+      ],
+      "gaps": [
+        "Only explicit documented DGX configuration scope; no universal OEM rack geometry, power or nested actual-device hierarchy."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": []
+    },
+    {
+      "platform": "GB300",
+      "hardware_source_keys": [
+        "dgx-gb-rack"
+      ],
+      "deployment_source_keys": [
+        "dgx-gb-rack",
+        "gb300-nvl72-enterprise-ra",
+        "mission-control-2-3-install"
+      ],
+      "network_source_keys": [
+        "spectrum-sn5000",
+        "cumulus-roce-518",
+        "connectx7",
+        "sn2201-hardware",
+        "quantum2",
+        "quantum3"
+      ],
+      "software_source_keys": [
+        "dgx-os7",
+        "cuda-linux-13",
+        "bcm-ofed",
+        "mig",
+        "mission-control-2-3-install"
+      ],
+      "power_cooling_source_keys": [
+        "dgx-gb-rack",
+        "gb300-nvl72-enterprise-ra"
+      ],
+      "gaps": [
+        "Only explicit documented DGX configuration scope; no universal OEM rack geometry, power or nested actual-device hierarchy."
+      ],
+      "applicability_note": "Only exact documented platform/configuration/software versions apply; no blanket certification from shared sources.",
+      "network_applicability_note": "Sources are available for platform-specific selection, not all switches or protocols apply to every platform. Quantum-2 NDR and Quantum-3 XDR remain distinct.",
+      "published_model_expansion_keys": [
+        "dgx-gb300-nvl72"
+      ]
+    }
+  ],
+  "priority_catalog_gaps": [
+    "MFP7E30 bare family +25m has no verified exact vendor ordering SKU; N025 is not published.",
+    "Generic CAT.6A colors / MPO12 MM UPC / LC-LC SM have no verified manufacturer SKU.",
+    "MMS1X00-NS400 reach remains unasserted because official overview and ordering table conflict."
+  ],
+  "contract_limits": [
+    "No optic/cable/adapter model_type; existing other + immutable closed extension schema can preserve exact product facts, not automatic component realization.",
+    "Component templates have no parent component reference; nested tray->superchip->GPU/CPU structure cannot be represented as true hierarchy.",
+    "No generic model identity update endpoint; explicit DGX model/configuration must be introduced without overwriting a published generic-scoped revision."
+  ],
+  "active_pack_revision": "01a1ce65-be97-7748-bcfb-a6db61f86195",
+  "active_approved_sources": 32,
+  "regression_result_counts": {
+    "LABELED_RETRIEVAL": 10,
+    "APPROVED_CONTENT_READY": 22
+  },
+  "confirmed_unknowns": [
+    "MFP7E30 official list lacks N025;25m bare family labels do not establish an exact vendor SKU.",
+    "MMS1X00-NS400 official overview500m conflicts with ordering100m;reach unasserted.",
+    "MFM1T02A-LR and-LR-F are distinct vendor entries;bare-LR only known identifier/SFP+/10GBASE-LR facts are approved.",
+    "GenericCAT6A colors/MPO12MMUPC/LC-LCSM have no exact manufacturer SKU evidence.",
+    "GB300 Enterprise RA is MGX-based certified reference architecture, not a substitute for exact DGX or OEM rack BOM."
+  ],
+  "updated_at": "2026-11-12T06:22:00.099610+00:00",
+  "model_publication": {
+    "record": "keel-v2-master-spec/04-cmdb/catalog-seed/implementation-model-publication.json",
+    "published_configuration_count": 25,
+    "new_configurations": 21,
+    "existing_dgx_revisions": 3,
+    "explicit_dgx_gb300_configuration": 1,
+    "port_templates": 335,
+    "component_templates": 54,
+    "approved_evidence_count": 975,
+    "old_published_revisions_changed": 0,
+    "asset_bindings_changed": 0,
+    "configurations": [
+      {
+        "key": "h100-sxm",
+        "model_id": "f749a40d-f413-4304-9a94-36ed7dd28e86",
+        "revision_id": "654e82e4-6a70-465e-a605-a0e03558c0cf",
+        "state": "published"
+      },
+      {
+        "key": "b200-sxm",
+        "model_id": "1e9e925e-0e67-488b-ad26-924c2d1add34",
+        "revision_id": "655464da-2624-458f-a1f1-1f684f7ace10",
+        "state": "published"
+      },
+      {
+        "key": "hgx-h100",
+        "model_id": "9b54e061-f975-41b9-b398-1663eff3de82",
+        "revision_id": "90f9d81f-0b5e-4573-b929-22fee618c944",
+        "state": "published"
+      },
+      {
+        "key": "dgx-h100",
+        "model_id": "eb439d87-7169-4498-ae58-5515862b98db",
+        "revision_id": "89daefda-6398-4e13-ae7d-ac2b5859f9a3",
+        "state": "published"
+      },
+      {
+        "key": "sn5400",
+        "model_id": "a540e1c6-03c1-43d2-81aa-2138206b05f6",
+        "revision_id": "1eec0d1c-5056-4566-be66-11c2871924f2",
+        "state": "published"
+      },
+      {
+        "key": "sn5600",
+        "model_id": "a0763012-020e-4787-b5e4-9807868f30f2",
+        "revision_id": "2392b8fe-5f9e-46f8-bbe3-73b9eb244bcc",
+        "state": "published"
+      },
+      {
+        "key": "sn2201",
+        "model_id": "cc5b7a47-cf62-46fd-9dc9-06332f6edb3a",
+        "revision_id": "3427cace-975f-45e3-a808-c601b5e577b7",
+        "state": "published"
+      },
+      {
+        "key": "qm9700",
+        "model_id": "7a412224-759b-48f5-8a12-9dd712e7fda1",
+        "revision_id": "5dec76ab-5857-41b8-8dd0-f86830e5eb64",
+        "state": "published"
+      },
+      {
+        "key": "q3400-ra",
+        "model_id": "48d7a054-7a7d-4b5a-8b50-3a583238a579",
+        "revision_id": "cf9c6fb7-51af-4704-92ee-5451b8770e3f",
+        "state": "published"
+      },
+      {
+        "key": "mms4x00-nm-t",
+        "model_id": "4213ed0e-84dc-4581-86d4-dd627d8b0d11",
+        "revision_id": "b2156123-0de3-4502-ab17-10b15e1eafb0",
+        "state": "published"
+      },
+      {
+        "key": "mms4x00-nm-flt",
+        "model_id": "b8122444-e31f-4f93-9720-e2ceb991ea99",
+        "revision_id": "a0bff594-3e5e-435a-8654-342a5151eb6e",
+        "state": "published"
+      },
+      {
+        "key": "mms1x00-ns400",
+        "model_id": "50479577-0dc3-4540-aa8f-1ba9a98df95c",
+        "revision_id": "a8cec8db-0c9c-472e-b6ab-0772d4e771fd",
+        "state": "published"
+      },
+      {
+        "key": "mms1v00-wm",
+        "model_id": "db91c133-0b2e-4bbc-9eb3-93c2710a280f",
+        "revision_id": "55df5ec8-683b-41b2-a47b-7a008cfe6ff9",
+        "state": "published"
+      },
+      {
+        "key": "mma1b00-c100d",
+        "model_id": "b9bcc30c-f237-44b5-a768-2ebc42e9a54c",
+        "revision_id": "6d91215b-9e8e-4001-87e0-6c953a844b97",
+        "state": "published"
+      },
+      {
+        "key": "mam1q00a-qsa",
+        "model_id": "8dcfe90b-7ecd-431e-892b-5e18c8471904",
+        "revision_id": "1cb05eb4-d28a-4e4e-a1f5-a23fb6982e84",
+        "state": "published"
+      },
+      {
+        "key": "mfm1t02a-lr",
+        "model_id": "e00fa425-f2c7-4d9c-af25-0d4727b68963",
+        "revision_id": "12d231e8-173f-47e2-bc27-e0a4fe33a31a",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n005",
+        "model_id": "8d8643d6-6a26-467e-b32f-920fd77973b2",
+        "revision_id": "5b288b69-c9fb-4d83-bea4-a91de83d4e24",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n010",
+        "model_id": "08458860-aab4-4854-a258-3b47224f34e6",
+        "revision_id": "bb71824e-850f-4644-a17c-490feb9ca868",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n015",
+        "model_id": "65fad309-28ab-4b1f-b94b-8bdc3d6d3726",
+        "revision_id": "9ece2575-1fe9-4ab2-b0d0-003f284b55ce",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n020",
+        "model_id": "16dfc6a5-46da-4c40-8ebb-5fd46676efef",
+        "revision_id": "04f56734-def8-4ba9-8120-6bacabe3671d",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n030",
+        "model_id": "e45ca35b-27f0-43ac-9037-299448d51ffa",
+        "revision_id": "e1c1ed15-a087-45f7-b217-d578dd507bab",
+        "state": "published"
+      },
+      {
+        "key": "dgx-h200",
+        "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+        "revision_id": "162bd3f8-a6ee-4da6-aa62-24a1f3e2e686",
+        "state": "published"
+      },
+      {
+        "key": "dgx-b200",
+        "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+        "revision_id": "5a1c2288-1b62-468c-985d-b37dfafe19f8",
+        "state": "published"
+      },
+      {
+        "key": "dgx-b300",
+        "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+        "revision_id": "6e454a03-20e2-42d5-9fe5-ada35b1b70e4",
+        "state": "published"
+      },
+      {
+        "key": "dgx-gb300-nvl72",
+        "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+        "revision_id": "aae6992e-b6ac-42d2-9608-b96313198872",
+        "state": "published"
+      }
+    ]
+  }
+}

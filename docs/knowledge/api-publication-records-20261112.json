@@ -1,0 +1,761 @@
+{
+  "recorded_at": "2026-11-12T06:18:41.909650+00:00",
+  "active_pack": {
+    "revision_id": "01a1ce65-be97-7748-bcfb-a6db61f86195",
+    "display_name": "NVIDIA 六平台实施与精确器件参考包 · 32源 · 2026-11-12",
+    "content_hash": "b3ad6003ccd8c997293493e777b7ccb97446ef0c4f2e9910a8a2c1b9535db150",
+    "state": "passed",
+    "active": true,
+    "created_at": "2026-11-12T06:15:36.848776+00:00",
+    "source_count": 32,
+    "regression_result_counts": {
+      "LABELED_RETRIEVAL": 10,
+      "APPROVED_CONTENT_READY": 22
+    },
+    "regression_results": [
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "power supply redundancy",
+        "passed": true,
+        "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "network ports",
+        "passed": true,
+        "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "SXM NVL",
+        "passed": true,
+        "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "SN5610 ports",
+        "passed": true,
+        "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "GUID MAC",
+        "passed": true,
+        "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "power supply redundancy",
+        "passed": true,
+        "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "NVLink compute tray",
+        "passed": true,
+        "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "cooling airflow",
+        "passed": true,
+        "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "800 ports",
+        "passed": true,
+        "source_revision_id": "b91c09ee-b269-4745-b1dd-5ddfb19cb972"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "2eaa84ca-c882-435d-a4e2-f6877ebd13dd",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3677c7db-9c9b-46f8-a25d-2edb44f8bb83",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "7ba48f4b-4fa6-49ef-a825-d10f32d9818f",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "df1bf5ed-9dac-4b45-b6f3-94ef24bd203c",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "8247b81f-65ba-4a9a-a983-db72379ee7fc",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "e3583149-344d-4cff-b346-c6f136c65e60",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "0aad6f07-9aa6-46f1-9bdd-aaf4492e761e",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "OSFP ports",
+        "passed": true,
+        "source_revision_id": "798c5a86-b62e-4d28-bbfe-69b5584aa99e"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "608a33c3-ba13-49ab-be5f-da344437392e",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "fcca0d40-c45b-4004-bf51-ac3b8b482972",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b3814c20-cecb-4a8b-ac4f-820abeeba1db",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3b5dba21-a22d-4419-a2a2-1730163a1983",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "12728956-1bfa-44f8-a100-47fa4057b36f",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "d735a82f-b8e3-405a-931e-2a4c092d3b28",
+        "semantic_probe_covered": false
+      }
+    ],
+    "note": "32 exact approved official source revisions, no project files.10 labeled retrieval probes and22 content-readiness checks; the latter explicitly have no preset semantic probe coverage. Historical imports remain pinned to their original pack."
+  },
+  "sources": [
+    {
+      "key": "dgx-b300",
+      "title": "NVIDIA DGX B300 User Guide",
+      "source_id": "01a1ce1e-8ac0-7653-bc80-f48539814daa",
+      "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/dgxb300-user-guide.pdf",
+      "document_version": "2026-11-04",
+      "checksum": "e7c63583f0741a9814577ced187b2bda660f6ed797d977cd36a49e84b96c83d3",
+      "reviewed_at": "2026-11-12T04:59:49.441899+00:00",
+      "extracted_chunk_count": 194
+    },
+    {
+      "key": "dgx-b200",
+      "title": "NVIDIA DGX B200 User Guide",
+      "source_id": "01a1ce1e-8ba9-7028-8bf4-aace0fc858eb",
+      "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/dgxb200-user-guide.pdf",
+      "document_version": "2026-10-17",
+      "checksum": "1127bbbae2d2be782400cd2da900104718b2869b9c0b84d0ad6410c2dc234509",
+      "reviewed_at": "2026-11-12T04:59:49.466302+00:00",
+      "extracted_chunk_count": 175
+    },
+    {
+      "key": "dgx-h100-h200",
+      "title": "NVIDIA DGX H100/H200 User Guide",
+      "source_id": "01a1ce1e-8d69-788c-b19b-82377e0633bb",
+      "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/dgxh100-user-guide.pdf",
+      "document_version": "2026-10-17",
+      "checksum": "239ad6be941b81e6b9cad1ca9c727c14347c5696ebd9e4d6cc4ed647c12b0918",
+      "reviewed_at": "2026-11-12T04:59:49.490704+00:00",
+      "extracted_chunk_count": 180
+    },
+    {
+      "key": "dgx-gb-rack",
+      "title": "NVIDIA DGX GB Rack Scale Systems User Guide",
+      "source_id": "01a1ce1e-8fdf-71e8-9e9e-18ef59415c3f",
+      "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/dgxgb200-user-guide.pdf",
+      "document_version": "2026-09-17",
+      "checksum": "b248c2d2198da22f0160c9fdea71a9bba7f86551c0715903b98f0c5525690578",
+      "reviewed_at": "2026-11-12T04:59:49.514903+00:00",
+      "extracted_chunk_count": 103
+    },
+    {
+      "key": "spectrum-sn5000",
+      "title": "NVIDIA Spectrum-4 SN5000 2U Switch Systems Hardware User Manual",
+      "source_id": "01a1ce1e-9399-7535-a59a-f5a6914cd1bf",
+      "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d",
+      "canonical_url": "https://networking-docs.nvidia.com/sn5000hw",
+      "document_version": "Rev. 1.0",
+      "checksum": "ecdc34ac8c3befff7fac7ce8ca6cbd5941dbb7730f5c6a8d5b0b20a098090092",
+      "reviewed_at": "2026-11-12T04:59:49.539492+00:00",
+      "extracted_chunk_count": 137
+    },
+    {
+      "key": "connectx7",
+      "title": "NVIDIA ConnectX-7 Adapter Cards User Manual",
+      "source_id": "01a1ce1e-9740-7df7-ad23-6c370dbb3351",
+      "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d",
+      "canonical_url": "https://networking-docs.nvidia.com/connectx7hw",
+      "document_version": "unverified: review original publication/version",
+      "checksum": "65bbf07d1f71d50c5d7975fd6fc154f8c53951e73e248f06490aa80e73949c23",
+      "reviewed_at": "2026-11-12T04:59:49.573025+00:00",
+      "extracted_chunk_count": 194
+    },
+    {
+      "key": "quantum2",
+      "title": "QM97XX 1U NDR 400Gbps InfiniBand Switch Systems User Manual",
+      "source_id": "01a1ce5a-e3fc-7331-9d53-bb3cb8b8c0d5",
+      "source_revision_id": "798c5a86-b62e-4d28-bbfe-69b5584aa99e",
+      "canonical_url": "https://docs.nvidia.com/networking/display/qm97xx-1u-ndr-400gbps-infiniband-switch-systems-user-manual.pdf",
+      "document_version": "Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page",
+      "checksum": "c6bb88f3d8ee4fbe779b8993aa534111c8579261b794863fc81f9f5c25067e76",
+      "reviewed_at": "2026-11-12T06:07:52.784288+00:00",
+      "extracted_chunk_count": 173
+    },
+    {
+      "key": "quantum3",
+      "title": "NVIDIA Q32xx and Q34xx XDR 800Gb/s InfiniBand Switch Systems User Manual",
+      "source_id": "01a1ce5a-e724-7bea-a639-5eff8ba0807a",
+      "source_revision_id": "b91c09ee-b269-4745-b1dd-5ddfb19cb972",
+      "canonical_url": "https://docs.nvidia.com/networking/display/nvidia-q32xx-and-q34xx-xdr-800gb-s-infiniband-switch-systems-user-manual.pdf",
+      "document_version": "Official manual snapshot acquired 2026-11-10; exact publication revision not specified on title page",
+      "checksum": "d18cf05197542e2bd8ef03139346289d69c3808bfb0e292577142e3178775240",
+      "reviewed_at": "2026-11-12T06:07:52.819803+00:00",
+      "extracted_chunk_count": 196
+    },
+    {
+      "key": "mig",
+      "title": "NVIDIA Multi-Instance GPU User Guide",
+      "source_id": "01a1ce1e-9860-70d1-b31b-bdec9ea59187",
+      "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+      "canonical_url": "https://docs.nvidia.com/datacenter/tesla/pdf/MIG_User_Guide.pdf",
+      "document_version": "Release 620 / 2026-11-04",
+      "checksum": "cb06fb38db8903b6b4c9879c8c6efbcbcea56cd36dc65c4eb967ae8a4f0c4bfc",
+      "reviewed_at": "2026-11-12T04:59:49.593446+00:00",
+      "extracted_chunk_count": 132
+    },
+    {
+      "key": "h100-datacenter",
+      "title": "NVIDIA DGX SuperPOD Data Center Design DGX H100",
+      "source_id": "01a1ce1e-98d4-7f31-aa27-9a161d54c6a9",
+      "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74",
+      "canonical_url": "https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
+      "document_version": "DG-11301-001 v4 / May 2023",
+      "checksum": "c3602b42cfbb6772ae83d762420755ce4d5c04686256dd37f24d0699fd286bb1",
+      "reviewed_at": "2026-11-12T04:59:49.609465+00:00",
+      "extracted_chunk_count": 75
+    },
+    {
+      "key": "h200-sxm-nvl",
+      "title": "NVIDIA H200 Tensor Core GPU Datasheet (SXM / NVL)",
+      "source_id": "01a1ce1e-9956-7154-95f4-12363e78c505",
+      "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049",
+      "canonical_url": "https://www.nvidia.com/en-us/data-center/h200/",
+      "document_version": "3512650 / Nov24; preliminary specifications",
+      "checksum": "ccfeaf25d4dfcd1981d7a02f19355559fa9715ad32cf8f2b14dcf75eb6e0ac6f",
+      "reviewed_at": "2026-11-12T04:59:49.621265+00:00",
+      "extracted_chunk_count": 7
+    },
+    {
+      "key": "superpod-deployment",
+      "title": "NVIDIA DGX SuperPOD Deployment Guide A100 H100",
+      "source_id": "01a1ce1f-fad1-7942-b30a-dd5efd344cf5",
+      "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+      "canonical_url": "https://docs.nvidia.com/dgx-superpod/deployment-guide-dgx-superpod/latest/_downloads/ff59328d8c61034b77f09afd38f93c6f/TEMD007-DG11251001-DSPAH100-DeploymentGuide.pdf",
+      "document_version": "DG-11251-001 V15 / 2024-09-26",
+      "checksum": "5c731b4ebaf14f0a457b7fed2d8b25dcc64e3b38ef46825f4cafb1e059f645b9",
+      "reviewed_at": "2026-11-12T04:59:49.693294+00:00",
+      "extracted_chunk_count": 60
+    },
+    {
+      "key": "cumulus-roce-518",
+      "title": "NVIDIA Cumulus Linux 5.18 RoCE Configuration",
+      "source_id": "01a1ce1e-dfad-7119-b5c7-57dc3291616f",
+      "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+      "canonical_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/",
+      "document_version": "5.18; retrieved 2026-11-12",
+      "checksum": "ea8ad88d469470d4bc7d9e40d7b618467f281325d18727cce6bfa3310f5d928c",
+      "reviewed_at": "2026-11-12T04:59:49.633755+00:00",
+      "extracted_chunk_count": 17
+    },
+    {
+      "key": "cuda-linux-13",
+      "title": "NVIDIA CUDA Installation Guide for Linux",
+      "source_id": "01a1ce1e-dfcf-7d54-acba-b7c6ac159259",
+      "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+      "canonical_url": "https://docs.nvidia.com/cuda/archive/13.0.0/pdf/CUDA_Installation_Guide_Linux.pdf",
+      "document_version": "Release 13.0 / Aug 13 2025",
+      "checksum": "05c10f898d0aea3351986a8cecc34fdcdc2abcebf6f787126b8446a2a85dc191",
+      "reviewed_at": "2026-11-12T04:59:49.652116+00:00",
+      "extracted_chunk_count": 97
+    },
+    {
+      "key": "dgx-os7",
+      "title": "NVIDIA DGX OS 7 User Guide",
+      "source_id": "01a1ce1f-fb59-7ae6-842b-c24188bbf25f",
+      "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/dgx-os-7-user-guide.pdf",
+      "document_version": "DGX OS 7 / Oct 27 2026",
+      "checksum": "dd94114280e48517632ff455e651b2472815eea8cd0378f5e1ee0c437f3fa251",
+      "reviewed_at": "2026-11-12T04:59:49.732341+00:00",
+      "extracted_chunk_count": 300
+    },
+    {
+      "key": "bcm-ofed",
+      "title": "NVIDIA Base Command Manager OFED Software Stack Installation",
+      "source_id": "01a1ce1e-e087-7c32-9838-4ec1469a6dc6",
+      "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+      "canonical_url": "https://docs.nvidia.com/base-command-manager/product-manuals/10/installation/nvidiamlnxofed",
+      "document_version": "BCM 10; retrieved 2026-11-12 snapshot",
+      "checksum": "ee6277533eef10516717c555da32cacd20a737813c88220d605446dd5ec6ace9",
+      "reviewed_at": "2026-11-12T04:59:49.664782+00:00",
+      "extracted_chunk_count": 11
+    },
+    {
+      "key": "hgx-implementation",
+      "title": "NVIDIA HGX AI Factory Implementation Reference",
+      "source_id": "01a1ce1e-e09f-7dc1-a0d1-817989dcfda4",
+      "source_revision_id": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+      "document_version": "Retrieved 2026-11-12; latest snapshot; no stable revision shown",
+      "checksum": "8bf51a754010b32ec9387970ba340d6935e71bdc30c49ab661b62fbc9a5ef823",
+      "reviewed_at": "2026-11-12T04:59:49.678861+00:00",
+      "extracted_chunk_count": 23
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference",
+      "source_id": "01a1ce5a-ea10-73b2-9ae3-c6219d074e9b",
+      "source_revision_id": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "checksum": "199fc8a1cb2faeb8a7bc17f325b5f92a4f8c21aa04ef90946293c13f8ddbb801",
+      "reviewed_at": "2026-11-12T06:07:52.838905+00:00",
+      "extracted_chunk_count": 27
+    },
+    {
+      "key": "b200-b300-nmc-deploy",
+      "title": "NVIDIA DGX B200 B300 BasePOD SuperPOD Deployment and Networking Guides",
+      "source_id": "01a1ce5a-ea35-7897-a38a-c2d361c18de6",
+      "source_revision_id": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+      "canonical_url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+      "document_version": "Snapshot 2026-11-12; deployment collection updated Sep 10 2026",
+      "checksum": "e7674a70b223eee00632759691185c7b02ffe789e40f02e61a028243ffae4c66",
+      "reviewed_at": "2026-11-12T06:07:52.930819+00:00",
+      "extracted_chunk_count": 510
+    },
+    {
+      "key": "mission-control-2-3-install",
+      "title": "NVIDIA Mission Control 2.3 Installation and Feature Support Matrix",
+      "source_id": "01a1ce5a-ea69-7f2e-a389-34589c7095d5",
+      "source_revision_id": "0aad6f07-9aa6-46f1-9bdd-aaf4492e761e",
+      "canonical_url": "https://docs.nvidia.com/mission-control/docs/nmc-software-installation-guide/2.3.0/nmc-introduction.html",
+      "document_version": "2.3.0; snapshot 2026-11-12",
+      "checksum": "abb3248dd3c9aa1ef8ea263ed335585187f51deaa10bb1ce411507cc45f2bee5",
+      "reviewed_at": "2026-11-12T06:07:52.949739+00:00",
+      "extracted_chunk_count": 15
+    },
+    {
+      "key": "gb200-superpod-ra",
+      "title": "NVIDIA DGX GB200 SuperPOD Reference Architecture",
+      "source_id": "01a1ce5a-eaca-7e01-8a28-a32f2df01d34",
+      "source_revision_id": "608a33c3-ba13-49ab-be5f-da344437392e",
+      "canonical_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/_downloads/238ab33ee345a7241fc2f15eedc2ff6c/RA11338001-DSPGB200-ReferenceArch.pdf",
+      "document_version": "Sep 03 2025; Release latest snapshot",
+      "checksum": "9976935adfc1b343a89d250f0be8881a092f9d459f554b58f67aad29a0d6861a",
+      "reviewed_at": "2026-11-12T06:07:52.96831+00:00",
+      "extracted_chunk_count": 51
+    },
+    {
+      "key": "sn2201-hardware",
+      "title": "NVIDIA SN2201 and SN2201_M Hardware Reference",
+      "source_id": "01a1ce5a-eb3d-77e6-bd52-b7b5f81195df",
+      "source_revision_id": "2eaa84ca-c882-435d-a4e2-f6877ebd13dd",
+      "canonical_url": "https://networking-docs.nvidia.com/sn2201hw/introduction",
+      "document_version": "Snapshot 2026-11-12; exact page updates retained",
+      "checksum": "8cef7892598edfffa611a5ad7976db33e9a13ddad2513b90d5832c4867fe0ba3",
+      "reviewed_at": "2026-11-12T06:07:53.006364+00:00",
+      "extracted_chunk_count": 7
+    },
+    {
+      "key": "linkx-mms4x00-nm-t",
+      "title": "NVIDIA MMS4X00-NM-T Product and Ordering Specifications",
+      "source_id": "01a1ce5a-eb5a-79ff-8775-9415362c78a1",
+      "source_revision_id": "3677c7db-9c9b-46f8-a25d-2edb44f8bb83",
+      "canonical_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+      "document_version": "Snapshot 2026-11-12; ordering updated Apr03 2025",
+      "checksum": "00c6b97ff12fd6f56e4c1f6ee7e07ba81810326fe7284d0a018bedb14d368821",
+      "reviewed_at": "2026-11-12T06:07:53.032683+00:00",
+      "extracted_chunk_count": 18
+    },
+    {
+      "key": "gb300-nvl72-enterprise-ra",
+      "title": "NVIDIA GB300 NVL72 AI Factory Enterprise Reference Architecture",
+      "source_id": "01a1ce5a-ebde-780c-aac4-12d3fc39cda1",
+      "source_revision_id": "fcca0d40-c45b-4004-bf51-ac3b8b482972",
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf",
+      "document_version": "2026 March",
+      "checksum": "9c9b807be9cc7d0a34e5857638692fa2dd23b55435c70bd5f0fd680e5ff0f96c",
+      "reviewed_at": "2026-11-12T06:07:52.988788+00:00",
+      "extracted_chunk_count": 57
+    },
+    {
+      "key": "linkx-mms4x00-nm-flt",
+      "title": "NVIDIA MMS4X00-NM Flat-top Variant and Firmware-listed Product Facts",
+      "source_id": "01a1ce5a-ec5b-7eb4-9cc8-5e40b1f80505",
+      "source_revision_id": "7ba48f4b-4fa6-49ef-a825-d10f32d9818f",
+      "canonical_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+      "document_version": "Family snapshot 2026-11-12; ConnectX-7 firmware 28.48.1000 table",
+      "checksum": "48fe2dec3f15ac823af8ee1365f10ca69dd531436c50be5896227b509dc7d567",
+      "reviewed_at": "2026-11-12T06:07:53.059445+00:00",
+      "extracted_chunk_count": 106
+    },
+    {
+      "key": "linkx-mms1x00-ns400",
+      "title": "NVIDIA MMS1X00-NS400 Product and Ordering Specifications",
+      "source_id": "01a1ce5a-ec7f-757a-9050-ce7455039021",
+      "source_revision_id": "df1bf5ed-9dac-4b45-b6f3-94ef24bd203c",
+      "canonical_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+      "document_version": "Snapshot 2026-11-12; ordering Sep17 2025",
+      "checksum": "52cd656e6633419024b71fdf1e1330418aa3941968e8bf5bf520e2eea530a1f2",
+      "reviewed_at": "2026-11-12T06:07:53.075743+00:00",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "linkx-mms1v00-wm",
+      "title": "NVIDIA MMS1V00-WM Product Specifications",
+      "source_id": "01a1ce5a-ec99-7639-a9f5-b3b94352622d",
+      "source_revision_id": "b3814c20-cecb-4a8b-ac4f-820abeeba1db",
+      "canonical_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "checksum": "8cdd96e18cd9373827af165246b9ff8af746023da387c42f4e9fd4323fd515ce",
+      "reviewed_at": "2026-11-12T06:07:53.094792+00:00",
+      "extracted_chunk_count": 2
+    },
+    {
+      "key": "linkx-mma1b00-c100d",
+      "title": "NVIDIA MMA1B00-C100D Product and Ordering Specifications",
+      "source_id": "01a1ce5a-ecb1-71e7-aeb0-6bfe5954644b",
+      "source_revision_id": "3b5dba21-a22d-4419-a2a2-1730163a1983",
+      "canonical_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "checksum": "e3eafb3e9b3372aea9c4a8ea418278804d98092dc762b6fdca1bd830b85188c5",
+      "reviewed_at": "2026-11-12T06:07:53.121985+00:00",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "basepod-h100-h200-deploy",
+      "title": "NVIDIA DGX BasePOD H100 H200 Deployment Guide",
+      "source_id": "01a1ce5a-eda4-7438-b5bc-16569d72f951",
+      "source_revision_id": "8247b81f-65ba-4a9a-a983-db72379ee7fc",
+      "canonical_url": "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/_downloads/c632d64dbf70bf7b63ad34d5017b3bf3/DG11192005-Deployment-Guide.pdf",
+      "document_version": "Jun 16 2025; PDF title-page after ClamAV",
+      "checksum": "fe8383a996094ef0c7bf389bd9feb839839bb400267ff49b3f6582af1783cbc3",
+      "reviewed_at": "2026-11-12T06:07:52.868788+00:00",
+      "extracted_chunk_count": 193
+    },
+    {
+      "key": "linkx-mam1q00a-qsa",
+      "title": "NVIDIA MAM1Q00A-QSA Adapter Product Specifications",
+      "source_id": "01a1ce5a-eeb7-7441-a9b0-644d9c18fe30",
+      "source_revision_id": "e3583149-344d-4cff-b346-c6f136c65e60",
+      "canonical_url": "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+      "document_version": "Snapshot 2026-11-12; page updated Oct26 2026",
+      "checksum": "797fb74af33452f091a4d20b5e0827c133338d5236bc800e837625581135dfc2",
+      "reviewed_at": "2026-11-12T06:07:53.147561+00:00",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "linkx-mfp7e30",
+      "title": "NVIDIA MFP7E30 Optical Fiber Cable Product and Ordering Specifications",
+      "source_id": "01a1ce5a-eed4-72bc-9be2-1fef24bee276",
+      "source_revision_id": "12728956-1bfa-44f8-a100-47fa4057b36f",
+      "canonical_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+      "document_version": "Snapshot 2026-11-12; ordering Jun03 2023",
+      "checksum": "773939d2626d04c449fe9d15a73183f992c7e72c8bef7e89e9d22f5a486e5ef7",
+      "reviewed_at": "2026-11-12T06:07:53.173753+00:00",
+      "extracted_chunk_count": 9
+    },
+    {
+      "key": "linkx-mfm1t02a-lr-identifiers",
+      "title": "NVIDIA BlueField BSP 4.5.2 Validated Module Identifiers",
+      "source_id": "01a1ce5a-eef6-7c26-8e43-41f27ada774a",
+      "source_revision_id": "d735a82f-b8e3-405a-931e-2a4c092d3b28",
+      "canonical_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+      "document_version": "BlueField BSP 4.5.2; snapshot 2026-11-12",
+      "checksum": "a23124f5983d15bb5df22212b8a5aa332df10ae7a121b7d879fc1becb3d0cf4d",
+      "reviewed_at": "2026-11-12T06:07:53.203688+00:00",
+      "extracted_chunk_count": 101
+    }
+  ],
+  "test_import_unchanged": {
+    "project_id": "df564b47-b18d-4890-98f4-4c70a1d7dc99",
+    "import_id": "01a1ce29-28b2-753e-b9b6-d6320af2676c",
+    "pinned_pack_revision_id": "01a1ce28-d5ef-744e-b004-4467510f2ec0",
+    "committed_devices": 967,
+    "committed_connections": 7150,
+    "ports": 14300,
+    "cables": 7150,
+    "unresolved_external_endpoints": [
+      "ISP-1",
+      "ISP-2",
+      "ISP-3",
+      "ISP-4"
+    ],
+    "note": "No recognition rerun or model binding upgrade after new pack activation.",
+    "final_review_lanes": {
+      "reference": {
+        "count": 46,
+        "by_entity_type": {
+          "material_summary": 32,
+          "physical_connection": 14
+        },
+        "has_more": false
+      },
+      "attention": {
+        "count": 0,
+        "by_entity_type": {},
+        "has_more": false
+      }
+    },
+    "group_titles_classified_as_reference": 14
+  },
+  "model_publication": {
+    "record": "keel-v2-master-spec/04-cmdb/catalog-seed/implementation-model-publication.json",
+    "published_configuration_count": 25,
+    "new_configurations": 21,
+    "existing_dgx_revisions": 3,
+    "explicit_dgx_gb300_configuration": 1,
+    "port_templates": 335,
+    "component_templates": 54,
+    "approved_evidence_count": 975,
+    "old_published_revisions_changed": 0,
+    "asset_bindings_changed": 0,
+    "configurations": [
+      {
+        "key": "h100-sxm",
+        "model_id": "f749a40d-f413-4304-9a94-36ed7dd28e86",
+        "revision_id": "654e82e4-6a70-465e-a605-a0e03558c0cf",
+        "state": "published"
+      },
+      {
+        "key": "b200-sxm",
+        "model_id": "1e9e925e-0e67-488b-ad26-924c2d1add34",
+        "revision_id": "655464da-2624-458f-a1f1-1f684f7ace10",
+        "state": "published"
+      },
+      {
+        "key": "hgx-h100",
+        "model_id": "9b54e061-f975-41b9-b398-1663eff3de82",
+        "revision_id": "90f9d81f-0b5e-4573-b929-22fee618c944",
+        "state": "published"
+      },
+      {
+        "key": "dgx-h100",
+        "model_id": "eb439d87-7169-4498-ae58-5515862b98db",
+        "revision_id": "89daefda-6398-4e13-ae7d-ac2b5859f9a3",
+        "state": "published"
+      },
+      {
+        "key": "sn5400",
+        "model_id": "a540e1c6-03c1-43d2-81aa-2138206b05f6",
+        "revision_id": "1eec0d1c-5056-4566-be66-11c2871924f2",
+        "state": "published"
+      },
+      {
+        "key": "sn5600",
+        "model_id": "a0763012-020e-4787-b5e4-9807868f30f2",
+        "revision_id": "2392b8fe-5f9e-46f8-bbe3-73b9eb244bcc",
+        "state": "published"
+      },
+      {
+        "key": "sn2201",
+        "model_id": "cc5b7a47-cf62-46fd-9dc9-06332f6edb3a",
+        "revision_id": "3427cace-975f-45e3-a808-c601b5e577b7",
+        "state": "published"
+      },
+      {
+        "key": "qm9700",
+        "model_id": "7a412224-759b-48f5-8a12-9dd712e7fda1",
+        "revision_id": "5dec76ab-5857-41b8-8dd0-f86830e5eb64",
+        "state": "published"
+      },
+      {
+        "key": "q3400-ra",
+        "model_id": "48d7a054-7a7d-4b5a-8b50-3a583238a579",
+        "revision_id": "cf9c6fb7-51af-4704-92ee-5451b8770e3f",
+        "state": "published"
+      },
+      {
+        "key": "mms4x00-nm-t",
+        "model_id": "4213ed0e-84dc-4581-86d4-dd627d8b0d11",
+        "revision_id": "b2156123-0de3-4502-ab17-10b15e1eafb0",
+        "state": "published"
+      },
+      {
+        "key": "mms4x00-nm-flt",
+        "model_id": "b8122444-e31f-4f93-9720-e2ceb991ea99",
+        "revision_id": "a0bff594-3e5e-435a-8654-342a5151eb6e",
+        "state": "published"
+      },
+      {
+        "key": "mms1x00-ns400",
+        "model_id": "50479577-0dc3-4540-aa8f-1ba9a98df95c",
+        "revision_id": "a8cec8db-0c9c-472e-b6ab-0772d4e771fd",
+        "state": "published"
+      },
+      {
+        "key": "mms1v00-wm",
+        "model_id": "db91c133-0b2e-4bbc-9eb3-93c2710a280f",
+        "revision_id": "55df5ec8-683b-41b2-a47b-7a008cfe6ff9",
+        "state": "published"
+      },
+      {
+        "key": "mma1b00-c100d",
+        "model_id": "b9bcc30c-f237-44b5-a768-2ebc42e9a54c",
+        "revision_id": "6d91215b-9e8e-4001-87e0-6c953a844b97",
+        "state": "published"
+      },
+      {
+        "key": "mam1q00a-qsa",
+        "model_id": "8dcfe90b-7ecd-431e-892b-5e18c8471904",
+        "revision_id": "1cb05eb4-d28a-4e4e-a1f5-a23fb6982e84",
+        "state": "published"
+      },
+      {
+        "key": "mfm1t02a-lr",
+        "model_id": "e00fa425-f2c7-4d9c-af25-0d4727b68963",
+        "revision_id": "12d231e8-173f-47e2-bc27-e0a4fe33a31a",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n005",
+        "model_id": "8d8643d6-6a26-467e-b32f-920fd77973b2",
+        "revision_id": "5b288b69-c9fb-4d83-bea4-a91de83d4e24",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n010",
+        "model_id": "08458860-aab4-4854-a258-3b47224f34e6",
+        "revision_id": "bb71824e-850f-4644-a17c-490feb9ca868",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n015",
+        "model_id": "65fad309-28ab-4b1f-b94b-8bdc3d6d3726",
+        "revision_id": "9ece2575-1fe9-4ab2-b0d0-003f284b55ce",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n020",
+        "model_id": "16dfc6a5-46da-4c40-8ebb-5fd46676efef",
+        "revision_id": "04f56734-def8-4ba9-8120-6bacabe3671d",
+        "state": "published"
+      },
+      {
+        "key": "mfp7e30-n030",
+        "model_id": "e45ca35b-27f0-43ac-9037-299448d51ffa",
+        "revision_id": "e1c1ed15-a087-45f7-b217-d578dd507bab",
+        "state": "published"
+      },
+      {
+        "key": "dgx-h200",
+        "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+        "revision_id": "162bd3f8-a6ee-4da6-aa62-24a1f3e2e686",
+        "state": "published"
+      },
+      {
+        "key": "dgx-b200",
+        "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+        "revision_id": "5a1c2288-1b62-468c-985d-b37dfafe19f8",
+        "state": "published"
+      },
+      {
+        "key": "dgx-b300",
+        "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+        "revision_id": "6e454a03-20e2-42d5-9fe5-ada35b1b70e4",
+        "state": "published"
+      },
+      {
+        "key": "dgx-gb300-nvl72",
+        "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+        "revision_id": "aae6992e-b6ac-42d2-9608-b96313198872",
+        "state": "published"
+      }
+    ]
+  }
+}

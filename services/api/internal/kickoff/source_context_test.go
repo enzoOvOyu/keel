@@ -11,4 +11,14 @@ func TestSourceContextKeepsIncompleteConnectionsActionable(t *testing.T) {
 	if auxiliaryContext(v) {
 		t.Fatal("partial real connection hidden as reference")
 	}
+	delete(attributes(v), "endpoint_a_device")
+	attributes(v)["engineering"] = map[string]any{"source.sequence": "OOB network"}
+	if !auxiliaryContext(v) {
+		t.Fatal("textual section caption treated as a connection")
+	}
+	attributes(v)["engineering"] = map[string]any{"source.sequence": "12"}
+	if auxiliaryContext(v) {
+		t.Fatal("numeric row without endpoints silently hidden")
+	}
+
 }

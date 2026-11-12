@@ -1,0 +1,161 @@
+[
+  {
+    "key": "nvidia-product-profile",
+    "name": "NVIDIA exact product reference facts",
+    "version": "1.0.0",
+    "catalog_scope": "global",
+    "definition": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "product_kind": {
+          "type": "string",
+          "enum": [
+            "switch",
+            "optic",
+            "adapter",
+            "cable"
+          ]
+        },
+        "manufacturer_part_number": {
+          "type": "string",
+          "minLength": 1
+        },
+        "airflow": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supply_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle_phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "legacy_opn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_voltage_ranges_v": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "min_v": {
+                "type": "number",
+                "minimum": 0
+              },
+              "max_v": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "min_v",
+              "max_v"
+            ]
+          }
+        },
+        "data_cage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logical_link_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "electrical_connector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "optical_connector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aggregate_speed_bps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "optical_port_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_optical_port_speed_bps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fiber_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wavelength_nm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reach_m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cooling_shell": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Ethernet",
+              "InfiniBand"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "reach_condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "standard": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_a": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_b": {
+          "type": "string",
+          "minLength": 1
+        },
+        "length_m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_fiber_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fiber_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "polarity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jacket": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "product_kind"
+      ]
+    },
+    "source_ref": "https://networking-docs.nvidia.com/",
+    "schema_id": "9d57a413-582f-4a4c-8b87-9c41a5ebc3eb"
+  }
+]

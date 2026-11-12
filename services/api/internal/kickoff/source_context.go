@@ -1,5 +1,7 @@
 package kickoff
 
+import "strconv"
+
 func auxiliaryContext(v reviewCandidate) bool {
 	a := attributes(v)
 	if a["source_context"] == true || textField(v.Content, "entity_type") == "engineering_evidence" {
@@ -14,5 +16,12 @@ func auxiliaryContext(v reviewCandidate) bool {
 		}
 	}
 	engineering, _ := a["engineering"].(map[string]any)
-	return textField(engineering, "source.group") != ""
+	if textField(engineering, "source.group") != "" {
+		return true
+	}
+	// A textual sequence cell can be a section caption; a numeric row number
+	// alone is not enough to hide an incomplete connection.
+	sequence := textField(engineering, "source.sequence")
+	_, numeric := strconv.ParseFloat(sequence, 64)
+	return sequence != "" && sequence != "-" && numeric != nil
 }
