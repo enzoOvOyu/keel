@@ -9,7 +9,7 @@ import { Button } from "@keel/ui/components/button";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 export const activeAdoption = (state: string) =>
-  ["preparing", "ready", "running", "committing"].includes(state);
+  ["preparing", "ready", "running", "frozen", "committing"].includes(state);
 export function useAdoption(importId: string) {
   return useQuery({
     queryKey: ["kickoff-review-tasks", importId],
@@ -51,7 +51,7 @@ export function ReviewTasks({
     }
   }, [signature, cache, queryKey]);
   const command = useMutation({
-    mutationFn: async (action: "prepare" | "accept" | "cancel") => {
+    mutationFn: async (action: "prepare" | "accept" | "cancel" | "commit") => {
       if (action === "prepare")
         return unwrap(
           await api.POST("/kickoff/imports/{importId}/review-tasks", {
@@ -71,7 +71,10 @@ export function ReviewTasks({
             path: { taskId: task!.task_id },
             header: {
               ...csrfHeaders(),
-              "Idempotency-Key": task!.task_id + ":" + action,
+              "Idempotency-Key":
+                action === "commit"
+                  ? crypto.randomUUID()
+                  : task!.task_id + ":" + action,
             },
           },
           body: {
@@ -79,7 +82,9 @@ export function ReviewTasks({
             reason:
               action === "cancel"
                 ? "Cancel pending adoption selection"
-                : "Adopt reviewed engineering candidates and commit eligible groups with source provenance",
+                : action === "commit"
+                  ? "Commit the explicitly frozen candidate batch to CMDB"
+                  : "Freeze the confirmed candidate results, matches and source evidence",
           },
         }),
       );
@@ -88,11 +93,40 @@ export function ReviewTasks({
       void tasks.refetch();
     },
   });
-  const allowed =
-    scope.data?.permissions.includes("kickoff.review.approve") &&
-    scope.data?.permissions.includes("cmdb.assets.update");
+  const allowed = scope.data?.permissions.includes("kickoff.review.approve");
+  const canCommit =
+    allowed && scope.data?.permissions.includes("cmdb.assets.update");
+  const step = task
+    ? task.state === "preparing"
+      ? 0
+      : ["ready", "running"].includes(task.state)
+        ? 1
+        : 2
+    : last?.state === "succeeded"
+      ? 3
+      : 0;
   return (
     <div className="space-y-3" aria-label={w("采用操作", "Adoption action")}>
+      <ol className="grid grid-cols-3 gap-3 border-b pb-3 text-xs sm:text-sm">
+        {[
+          w("候选确认与匹配", "Confirm & match"),
+          w("采用冻结", "Freeze adoption"),
+          w("写入 CMDB", "Commit to CMDB"),
+        ].map((name, i) => (
+          <li
+            key={name}
+            aria-current={i === step ? "step" : undefined}
+            className={
+              i === step
+                ? "font-medium text-foreground"
+                : "text-muted-foreground"
+            }
+          >
+            <span className="mr-1.5">{i < step ? "✓" : i + 1}</span>
+            {name}
+          </li>
+        ))}
+      </ol>
       <div className="flex flex-wrap items-center gap-3">
         {!task && (
           <Button
@@ -100,19 +134,20 @@ export function ReviewTasks({
             onClick={() => command.mutate("prepare")}
           >
             {command.isPending && <Loader2 className="size-4 animate-spin" />}
-            {label || w("预览并采用", "Preview & adopt")}
+            {label || w("确认候选并匹配", "Confirm candidates & match")}
           </Button>
         )}
-        {task && task.state !== "ready" && (
-          <span role="status" className="flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin" />
-            {task.state === "preparing"
-              ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
-              : task.state === "committing"
-                ? w("正在写入 CMDB…", "Committing to CMDB…")
-                : `${w("正在采用", "Adopting")} ${task.processed}/${task.total}`}
-          </span>
-        )}
+        {task &&
+          ["preparing", "running", "committing"].includes(task.state) && (
+            <span role="status" className="flex items-center gap-2 text-sm">
+              <Loader2 className="size-4 animate-spin" />
+              {task.state === "preparing"
+                ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
+                : task.state === "committing"
+                  ? w("正在写入 CMDB…", "Committing to CMDB…")
+                  : `${w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
+            </span>
+          )}
         {!task && (
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">
@@ -139,20 +174,42 @@ export function ReviewTasks({
               disabled={!allowed || !task.ready || command.isPending}
               onClick={() => command.mutate("accept")}
             >
-              {w("确认采用并入库", "Adopt & commit")}
+              {w("确认采用", "Confirm adoption")}
             </Button>
           </>
         )}
-        {task && ["preparing", "ready"].includes(task.state) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={command.isPending}
-            onClick={() => command.mutate("cancel")}
-          >
-            {w("取消本次选择", "Cancel selection")}
-          </Button>
+        {task?.state === "frozen" && (
+          <>
+            <span className="text-sm">
+              {w("已冻结", "Frozen")} {task.accepted} ·{" "}
+              {w("待入库", "Pending commit")} {task.accepted - task.committed}
+            </span>
+            <Button
+              disabled={
+                !canCommit ||
+                command.isPending ||
+                task.accepted <= task.committed
+              }
+              onClick={() => command.mutate("commit")}
+            >
+              {w("入库 CMDB", "Commit to CMDB")}
+            </Button>
+          </>
         )}
+        {allowed &&
+          task &&
+          ["preparing", "ready", "frozen"].includes(task.state) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={command.isPending}
+              onClick={() => command.mutate("cancel")}
+            >
+              {task?.state === "frozen"
+                ? w("取消待入库批次", "Cancel frozen batch")
+                : w("取消本次选择", "Cancel selection")}
+            </Button>
+          )}
         <Button variant="link" size="sm" asChild>
           <Link to={`/kickoff/tasks?import=${importId}`}>
             {w("查看任务记录", "Task history")}
@@ -162,9 +219,20 @@ export function ReviewTasks({
       {task?.state === "ready" && (
         <p className="text-xs text-muted-foreground">
           {w(
-            "已匹配的型号配置自动复用；未匹配型号可后补。真实异常与未就绪关系保留，其余数据继续入库。",
-            "Matched model configurations are reused. Missing models remain optional; exceptions and unresolved relationships are retained.",
+            "已匹配的型号配置自动复用；未匹配型号可后补。本步只冻结采用结果，下一步再写入 CMDB。真实异常与未就绪关系保留。",
+            "Matched model configurations are reused. Missing models remain optional. This step freezes results; CMDB is written only in the next step.",
           )}
+        </p>
+      )}
+      {task?.state === "frozen" && (
+        <p className="text-xs text-muted-foreground">
+          {w(
+            task.committed > 0
+              ? "批次已部分入库，剩余冻结记录可继续提交。"
+              : "结果、匹配信息和来源证据已冻结，尚未写入 CMDB。",
+            "Results, matches and source evidence are frozen; this batch has not yet been committed.",
+          )}{" "}
+          {task.frozen_at ? new Date(task.frozen_at).toLocaleString() : ""}
         </p>
       )}
       {!task && last?.state === "succeeded" && (

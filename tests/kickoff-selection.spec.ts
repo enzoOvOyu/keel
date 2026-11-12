@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-test("adoption is exclusive, inline, cancellable and commits without a second confirmation", async ({
+test("adoption is exclusive, inline, cancellable and respects separate freeze and commit steps", async ({
   page,
   context,
 }) => {
@@ -32,10 +32,10 @@ test("adoption is exclusive, inline, cancellable and commits without a second co
   const root = `${base}/projects/${f.project}/kickoff`,
     url = `${root}/results/${f.import_id}`;
   await page.goto(url);
-  await page.getByRole("button", { name: "预览并采用", exact: true }).click();
   await page
-    .getByRole("button", { name: "确认采用并入库", exact: true })
-    .waitFor();
+    .getByRole("button", { name: "确认候选并匹配", exact: true })
+    .click();
+  await page.getByRole("button", { name: "确认采用", exact: true }).waitFor();
   const duplicate = await context.request.post(
     `${apiBase}/api/v1/kickoff/imports/${f.import_id}/review-tasks`,
     {
@@ -52,10 +52,27 @@ test("adoption is exclusive, inline, cancellable and commits without a second co
   expect(duplicate.status()).toBe(409);
   expect((await duplicate.json()).code).toBe("ADOPTION_IN_PROGRESS");
   await page.getByRole("button", { name: "取消本次选择", exact: true }).click();
-  await page.getByRole("button", { name: "预览并采用", exact: true }).click();
   await page
-    .getByRole("button", { name: "确认采用并入库", exact: true })
+    .getByRole("button", { name: "确认候选并匹配", exact: true })
     .click();
+  await page.getByRole("button", { name: "确认采用", exact: true }).click();
+  await page.getByRole("button", { name: "入库 CMDB", exact: true }).waitFor();
+  const frozen = await context.request.get(
+    `${apiBase}/api/v1/kickoff/imports/${f.import_id}/review-tasks`,
+    { headers: { Host: "keel.test", "X-Project-ID": f.project } },
+  );
+  const batch = (await frozen.json()).items[0];
+  expect(batch.state).toBe("frozen");
+  expect(batch.committed).toBe(0);
+  expect(batch.frozen_at).toBeTruthy();
+  const candidates = await context.request.get(
+    `${apiBase}/api/v1/kickoff/imports/${f.import_id}/candidates`,
+    { headers: { Host: "keel.test", "X-Project-ID": f.project } },
+  );
+  const row = (await candidates.json()).items[0];
+  expect(row.review_state).toBe("accepted");
+  expect(row.committed_at).toBeNull();
+  await page.getByRole("button", { name: "入库 CMDB", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "识别概览", exact: true }),
   ).toHaveAttribute("data-state", "active");

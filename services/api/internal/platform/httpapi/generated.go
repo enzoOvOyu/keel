@@ -4413,6 +4413,7 @@ const (
 	KickoffReviewTaskStateCancelled  KickoffReviewTaskState = "cancelled"
 	KickoffReviewTaskStateCommitting KickoffReviewTaskState = "committing"
 	KickoffReviewTaskStateFailed     KickoffReviewTaskState = "failed"
+	KickoffReviewTaskStateFrozen     KickoffReviewTaskState = "frozen"
 	KickoffReviewTaskStatePreparing  KickoffReviewTaskState = "preparing"
 	KickoffReviewTaskStateReady      KickoffReviewTaskState = "ready"
 	KickoffReviewTaskStateRunning    KickoffReviewTaskState = "running"
@@ -4427,6 +4428,8 @@ func (e KickoffReviewTaskState) Valid() bool {
 	case KickoffReviewTaskStateCommitting:
 		return true
 	case KickoffReviewTaskStateFailed:
+		return true
+	case KickoffReviewTaskStateFrozen:
 		return true
 	case KickoffReviewTaskStatePreparing:
 		return true
@@ -5762,6 +5765,7 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 const (
 	KickoffRunReviewTaskJSONBodyActionAccept KickoffRunReviewTaskJSONBodyAction = "accept"
 	KickoffRunReviewTaskJSONBodyActionCancel KickoffRunReviewTaskJSONBodyAction = "cancel"
+	KickoffRunReviewTaskJSONBodyActionCommit KickoffRunReviewTaskJSONBodyAction = "commit"
 	KickoffRunReviewTaskJSONBodyActionReject KickoffRunReviewTaskJSONBodyAction = "reject"
 )
 
@@ -5771,6 +5775,8 @@ func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	case KickoffRunReviewTaskJSONBodyActionAccept:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionCancel:
+		return true
+	case KickoffRunReviewTaskJSONBodyActionCommit:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionReject:
 		return true
@@ -10459,6 +10465,8 @@ type KickoffReviewTask struct {
 	Committed      int                         `json:"committed"`
 	CreatedAt      time.Time                   `json:"created_at"`
 	ErrorCode      *string                     `json:"error_code"`
+	FrozenAt       *time.Time                  `json:"frozen_at,omitempty"`
+	FrozenBy       *openapi_types.UUID         `json:"frozen_by,omitempty"`
 	ImportId       openapi_types.UUID          `json:"import_id"`
 	ModelMatched   int                         `json:"model_matched"`
 	ModelUnmatched int                         `json:"model_unmatched"`

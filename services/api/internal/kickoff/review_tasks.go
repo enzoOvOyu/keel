@@ -25,7 +25,7 @@ type reviewTaskInput struct {
 	} `json:"items"`
 }
 
-const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb))`
+const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb))`
 
 func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -51,7 +51,7 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 
 		var active bool
-		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&active); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&active); e != nil {
 			return task, nil, e
 		}
 		if active {
@@ -66,7 +66,7 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 		filter := strings.Split(candidateFilterSQL, " AND ($5=''")[0]
 		// Freeze IDs and revisions in PostgreSQL; selection never depends on a mounted browser.
-		query := `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('accepted','rejected','superseded')`
+		query := `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded')`
 		args := []any{id, in.Filters.State, in.Filters.Group, in.Filters.Lane, task}
 		if len(in.Items) > 0 {
 			query += ` AND EXISTS(SELECT 1 FROM jsonb_to_recordset($6::jsonb) AS x(candidate_id uuid,expected_revision bigint) WHERE x.candidate_id=c.candidate_id AND x.expected_revision=c.revision)`
@@ -93,7 +93,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 		Action string `json:"action"`
 		Reason string `json:"reason"`
 	}
-	if iam.Decode(r, &in) != nil || (in.Action != "accept" && in.Action != "reject" && in.Action != "cancel") || strings.TrimSpace(in.Reason) == "" {
+	if iam.Decode(r, &in) != nil || (in.Action != "accept" && in.Action != "reject" && in.Action != "cancel" && in.Action != "commit") || strings.TrimSpace(in.Reason) == "" {
 		return iam.Invalid
 	}
 	task, e := iam.ID(r, "taskId")
@@ -123,7 +123,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 		}
 
 		if in.Action == "cancel" {
-			if state != "ready" && state != "preparing" {
+			if state != "ready" && state != "preparing" && state != "frozen" {
 				return task, nil, iam.Conflict
 			}
 			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.job SET cancel_requested=true,status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END WHERE job_id=(SELECT worker_job_id FROM kickoff.review_task WHERE task_id=$1)`, task); e != nil {
@@ -137,16 +137,37 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 			return task, raw, e
 		}
 		var other bool
-		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.task_id<>$2 AND t.state IN('preparing','ready','running','committing') AND w.status NOT IN('failed','cancelled'))`, importID, task).Scan(&other); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.task_id<>$2 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, importID, task).Scan(&other); e != nil {
 			return task, nil, e
 		}
 		if other {
 			return task, nil, &iam.Failure{Status: 409, Code: "ADOPTION_IN_PROGRESS", Message: "当前导入已有采用操作，请等待完成或取消待确认的选择。"}
 		}
-		if in.Action == "accept" {
+		if in.Action == "commit" {
 			if e := s.scope(r, tx, project, dep, "cmdb.assets.update"); e != nil {
 				return task, nil, e
 			}
+		}
+		if in.Action == "commit" {
+			if state != "frozen" {
+				return task, nil, iam.Conflict
+			}
+			var changed bool
+			if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=$1 AND i.state='done' AND (i.snapshot IS NULL OR (c.committed_at IS NULL AND c.revision<>i.candidate_revision)))`, task).Scan(&changed); e != nil {
+				return task, nil, e
+			}
+			if changed {
+				return task, nil, &iam.Failure{Status: 409, Code: "FROZEN_BATCH_CHANGED", Message: "冻结后的候选已变化，请取消此批次并重新确认变更。"}
+			}
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET actor_id=$2 WHERE task_id=$1`, task, iam.Current(r).UserID); e != nil {
+				return task, nil, e
+			}
+			if _, e := s.queueTaskCommit(r, tx, task, importID, project, dep, true); e != nil {
+				return task, nil, e
+			}
+			var raw json.RawMessage
+			e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+			return task, raw, e
 		}
 		if state != "ready" {
 			return task, nil, iam.Conflict
@@ -210,7 +231,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 	if e = tx.QueryRow(ctx, `SELECT t.state,coalesce(t.action,''),t.reason,j.deployment_id FROM kickoff.review_task t JOIN kickoff.import_job j USING(import_id) WHERE t.task_id=$1 AND t.worker_job_id=$2 AND j.tenant_id=$3 AND j.project_id=$4 FOR UPDATE OF t`, in.TaskID, j.ID, j.TenantID, j.ProjectID).Scan(&state, &action, &reason, &dep); e != nil {
 		return false, e
 	}
-	if state == "ready" || state == "succeeded" || state == "cancelled" || state == "committing" {
+	if state == "ready" || state == "succeeded" || state == "cancelled" || state == "committing" || state == "frozen" {
 		return true, tx.Commit(ctx)
 	}
 	itemState := "pending"
@@ -239,17 +260,15 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		return false, e
 	}
 	if len(ids) == 0 {
-		if state == "running" && action == "accept" {
-			if _, e = s.queueTaskCommit(r, tx, in.TaskID, in.ImportID, j.ProjectID, dep); e != nil {
-				return false, e
-			}
-			return true, tx.Commit(ctx)
-		}
+
 		next := "ready"
 		if state == "running" {
 			next = "succeeded"
+			if action == "accept" {
+				next = "frozen"
+			}
 		}
-		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state=$2,updated_at=now() WHERE task_id=$1`, in.TaskID, next)
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state=$2,frozen_at=CASE WHEN $2='frozen' THEN now() ELSE frozen_at END,frozen_by=CASE WHEN $2='frozen' THEN actor_id ELSE frozen_by END,updated_at=now() WHERE task_id=$1`, in.TaskID, next)
 		if e != nil {
 			return false, e
 		}
@@ -267,7 +286,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			rows.Close()
 			return false, err
 		}
-		if v.Revision != expected[v.ID] || v.Committed || v.State == "accepted" || v.State == "rejected" || v.State == "superseded" {
+		if v.Revision != expected[v.ID] || v.Committed || v.State == "rejected" || v.State == "superseded" {
 			skipped++
 			continue
 		}
@@ -284,22 +303,37 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 	}
 	ready, matched, unmatched, accepted := 0, 0, 0, 0
 	if state == "preparing" {
-		if e = s.resolveCandidates(ctx, *p, j.ProjectID, dep, vs); e != nil {
-			return false, e
+		fresh := []reviewCandidate{}
+		positions := []int{}
+		for i, v := range vs {
+			if v.State != "accepted" {
+				fresh = append(fresh, v)
+				positions = append(positions, i)
+			}
+		}
+		if len(fresh) > 0 {
+			if e = s.resolveCandidates(ctx, *p, j.ProjectID, dep, fresh); e != nil {
+				return false, e
+			}
+		}
+		for i, pos := range positions {
+			vs[pos] = fresh[i]
 		}
 	}
 	for _, v := range vs {
 		next := "done"
 		if state == "preparing" {
-			if e = saveResolution(ctx, tx, v); e != nil {
-				return false, e
+			if v.State != "accepted" {
+				if e = saveResolution(ctx, tx, v); e != nil {
+					return false, e
+				}
+				if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET revision=revision+1 WHERE candidate_id=$1`, v.ID); e != nil {
+					return false, e
+				}
+				v.Revision++
 			}
-			if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET revision=revision+1 WHERE candidate_id=$1`, v.ID); e != nil {
-				return false, e
-			}
-			v.Revision++
 			next = "prepared"
-			if v.State == "suggested" {
+			if v.State == "suggested" || v.State == "accepted" {
 				ready++
 			}
 			if len(v.Enrichment) > 0 {
@@ -307,6 +341,8 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			} else if textField(attributes(v), "model_name") != "" && textField(v.Content, "entity_type") == "device" {
 				unmatched++
 			}
+		} else if v.State == "accepted" && action == "accept" {
+			accepted++
 		} else if action == "reject" || v.State == "suggested" {
 			decision, err := recordDecision(r, tx, v, action, reason)
 			if err != nil {
@@ -321,11 +357,12 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state=$2,decision_id=$3,revision=revision+1 WHERE candidate_id=$1`, v.ID, reviewState, decision); e != nil {
 				return false, e
 			}
+			v.Revision++
 		} else {
 			next = "skipped"
 			skipped++
 		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state=$3,candidate_revision=$4 WHERE task_id=$1 AND candidate_id=$2`, in.TaskID, v.ID, next, v.Revision); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state=$3,candidate_revision=$4,snapshot=CASE WHEN $3='done' THEN coalesce(snapshot,(SELECT jsonb_build_object('snapshot_version','1','candidate_revision',c.revision,'candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'source_checksum',(SELECT checksum FROM kickoff.source_document WHERE source_document_id=c.source_document_id),'content',c.content,'resolution',c.resolution,'diff',c.diff,'model_revision_id',c.model_revision_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_enrichment',c.model_enrichment,'identity_plan',c.identity_plan,'domain_plan',c.domain_plan,'decision_id',c.decision_id) FROM kickoff.candidate c WHERE c.candidate_id=$2)) ELSE snapshot END WHERE task_id=$1 AND candidate_id=$2`, in.TaskID, v.ID, next, v.Revision); e != nil {
 			return false, e
 		}
 	}
@@ -343,8 +380,12 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 	return false, tx.Commit(ctx)
 }
 
-func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project uuid.UUID, dep *uuid.UUID) (bool, error) {
-	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state='pending' AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state NOT IN('accepted','rejected','superseded')) ORDER BY k.chunk_id LIMIT 200`, id, task)
+func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project uuid.UUID, dep *uuid.UUID, retry ...bool) (bool, error) {
+	states := []string{"pending"}
+	if len(retry) > 0 && retry[0] {
+		states = append(states, "failed")
+	}
+	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state NOT IN('accepted','rejected','superseded')) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
 	if e != nil {
 		return false, e
 	}
@@ -363,7 +404,15 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 		return false, e
 	}
 	if len(ids) == 0 {
-		_, e = tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='succeeded',updated_at=now() WHERE task_id=$1`, task)
+		var remaining int
+		if e = tx.QueryRow(r.Context(), `SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=$1 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL`, task).Scan(&remaining); e != nil {
+			return false, e
+		}
+		state := "succeeded"
+		if remaining > 0 {
+			state = "frozen"
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state=$2,updated_at=now() WHERE task_id=$1`, task, state)
 		return false, e
 	}
 	var in c.KickoffCommit
@@ -371,7 +420,9 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 	if e = tx.QueryRow(r.Context(), `SELECT revision,review_revision,(versions->>'base_cmdb_revision_id')::uuid FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&in.ExpectedRevision, &in.ReviewRevision, &in.BaseCmdbRevisionId); e != nil {
 		return false, e
 	}
-	r.Header.Set("Idempotency-Key", task.String())
+	if r.Header.Get("Idempotency-Key") == "" {
+		r.Header.Set("Idempotency-Key", task.String()+":"+uuid.NewString())
+	}
 	if _, _, e = s.queueCommit(r, tx, id, project, dep, in); e != nil {
 		return false, e
 	}
@@ -381,7 +432,7 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 
 func (s *Service) reviewIdle(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 	var busy bool
-	if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&busy); e != nil {
+	if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&busy); e != nil {
 		return e
 	}
 	if busy {

@@ -500,7 +500,7 @@ export interface paths {
         put?: never;
         /**
          * Snapshot selection and prepare automatic model enrichment in background
-         * @description Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+         * @description Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
          */
         post: operations["kickoffCreateReviewTask"];
         delete?: never;
@@ -520,7 +520,7 @@ export interface paths {
         put?: never;
         /**
          * Execute the reviewed selection independently of the browser
-         * @description Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+         * @description Accept freezes ready candidate results and their evidence without writing CMDB. Commit explicitly queues the frozen batch using the existing domain commit transaction. Already-approved uncommitted records retain their decisions and can be resumed without another approval. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
          */
         post: operations["kickoffRunReviewTask"];
         delete?: never;
@@ -5719,12 +5719,16 @@ export interface components {
             has_more: boolean;
         };
         KickoffReviewTask: {
+            /** Format: date-time */
+            frozen_at?: string | null;
+            /** Format: uuid */
+            frozen_by?: string | null;
             /** Format: uuid */
             task_id: string;
             /** Format: uuid */
             import_id: string;
             /** @enum {string} */
-            state: "preparing" | "ready" | "running" | "committing" | "succeeded" | "failed" | "cancelled";
+            state: "preparing" | "ready" | "running" | "frozen" | "committing" | "succeeded" | "failed" | "cancelled";
             committed: number;
             total: number;
             prepared: number;
@@ -10758,7 +10762,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    action: "accept" | "reject" | "cancel";
+                    action: "accept" | "reject" | "cancel" | "commit";
                     reason: string;
                 };
             };

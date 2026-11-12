@@ -5,7 +5,6 @@ import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { CommitPanel } from "./Review";
 import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
@@ -82,7 +81,8 @@ export function KickoffTaskHistory() {
     ({
       preparing: w("整理中", "Preparing"),
       ready: w("等待确认", "Awaiting confirmation"),
-      running: w("执行中", "Running"),
+      running: w("冻结中", "Freezing"),
+      frozen: w("已冻结 · 待入库", "Frozen · awaiting commit"),
       committing: w("入库中", "Committing"),
       succeeded: w("已完成", "Completed"),
       failed: w("失败", "Failed"),
@@ -247,27 +247,6 @@ export function KickoffTaskHistory() {
                   </Button>
                 )}
               </section>
-              {job.data &&
-                chunks.data?.pages.some((p) =>
-                  p.items.some(
-                    (c) => c.ready_for_commit || c.commit_state === "failed",
-                  ),
-                ) && (
-                  <details className="rounded-xl border bg-card p-5">
-                    <summary className="cursor-pointer text-sm font-medium">
-                      {w(
-                        "继续或重试已有入库操作",
-                        "Continue or retry a previous commit",
-                      )}
-                    </summary>
-                    <div className="mt-4">
-                      <CommitPanel
-                        job={job.data}
-                        queryKey={["kickoff-task-history", id]}
-                      />
-                    </div>
-                  </details>
-                )}
             </>
           )}
         </div>

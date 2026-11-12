@@ -404,10 +404,13 @@ export function ReviewRows({
           label={
             selected.length
               ? w(
-                  `预览并采用所选 ${selected.length} 条`,
-                  `Preview & adopt ${selected.length} selected`,
+                  `确认所选 ${selected.length} 条候选并匹配`,
+                  `Confirm & match ${selected.length} selected`,
                 )
-              : w("预览并采用当前筛选结果", "Preview & adopt filtered results")
+              : w(
+                  "确认当前筛选候选并匹配",
+                  "Confirm & match filtered candidates",
+                )
           }
         />
       </div>
