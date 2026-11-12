@@ -483,3 +483,11 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 尚未完成：五类 Topology 服务端投影 DTO/分页聚合、生产画布 Adapter、Release/ConsumerReceipt、后续实际观测对照和规模 SLO；`contracts/openapi/topology.yaml` 仍是空路径预留。本轮没有修改 API/schema 或 CMDB事实规则，不能据此宣称正式 Topology 后端已完成。正式消费者接入依次推进这些已记录事项，不再反复重审 GPU 身份模型。
 
 本轮验证：3项领域用例及五视图定向浏览器交互通过；TS/Vite build通过，Topology lazy chunk约251.54kB/gzip77.76kB。固定版本入口在独立临时数据库/当前Go服务上验证了manifest/hash、资产/端口/端接空页和404不回退；没有以空页读取冒充非空生产投影/规模性能验收。临时库、服务、测试登录状态均已清理。保留既有TanStack Compiler warning和主chunk体积提示。
+
+## 2026-11-12 — Planning consumption completeness and read projection
+
+- Cursor pages are transport units, not graph scope. The live workspace automatically continues node/connection cursors for the same pinned Revision; rack details, port inventory and matrix cells also continue automatically. Do not render missing-location conclusions from an incomplete node stream. Member tables can still paginate their visible rows.
+- Preserve intra-group connections as selectable bundles, including same-rack connections. A connection cannot disappear solely because its endpoint devices share a presentation group. Initial fit must include the rendered graph extent.
+- `detail=summary` is an additive Topology read projection: stable identities, typed model specifications and engineering facts remain; source details/template collections and additional evidence are deferred. `details_deferred`/context `detail_level` declare this. Selecting an object retrieves `detail=full` at the same Revision; connections support exact `connection_id`. Default remains full. No frozen CMDB schema or fact mutation.
+- Planning facts can render before Fabric/Provision delivery. Unpublished pinned data is labelled planning with fixed version; it does not claim a published Release or actual implementation.
+- Current implementation assembles the summary scope client-side with sequential cursor requests per stream. This fixes current scope completeness; it is not a claim that arbitrary large projects have server-side aggregate graph queries or have passed large-scale performance acceptance.

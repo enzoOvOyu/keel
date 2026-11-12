@@ -80,6 +80,20 @@
         "description": "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Bounded pinned asset nodes with placement and model evidence. Hierarchy clustering and bundle edges are not yet provided by this response.",
         "parameters": [
           {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
+          },
+          {
             "name": "project_id",
             "in": "query",
             "required": true,
@@ -249,6 +263,20 @@
         "description": "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Bounded nonzero connection cells with exact member selectors. Coverage reports excluded links. This version does not enumerate disconnected axes or implement independent row/column windows.",
         "parameters": [
           {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
+          },
+          {
             "name": "project_id",
             "in": "query",
             "required": true,
@@ -416,6 +444,30 @@
         "summary": "topologyGetConnections",
         "description": "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Exact captured connection members; cable may be null. Endpoint termination-point IDs remain distinct from resolved physical-port IDs.",
         "parameters": [
+          {
+            "name": "connection_id",
+            "in": "query",
+            "required": false,
+            "description": "Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
+          },
           {
             "name": "project_id",
             "in": "query",
@@ -609,6 +661,20 @@
         "description": "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Pinned rack model, bounded placed devices and full-revision occupied-U union. Unknown geometry is not defaulted. Power connection observations are unavailable; model ratings remain in the model specification.",
         "parameters": [
           {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
+          },
+          {
             "name": "project_id",
             "in": "query",
             "required": true,
@@ -752,6 +818,20 @@
         "summary": "topologyTrace",
         "description": "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns UNSUPPORTED.",
         "parameters": [
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
+          },
           {
             "name": "project_id",
             "in": "query",
@@ -23775,6 +23855,14 @@
           "installed"
         ],
         "properties": {
+          "detail_level": {
+            "type": "string",
+            "enum": [
+              "full",
+              "summary"
+            ],
+            "description": "Summary evidence/template collections are deferred, not known absent. Full remains the default."
+          },
           "cmdb_revision": {
             "$ref": "#/components/schemas/CmdbRevisionRef"
           },
@@ -25074,6 +25162,11 @@
           "expected_gpu_count"
         ],
         "properties": {
+          "details_deferred": {
+            "type": "boolean",
+            "default": false,
+            "description": "True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection."
+          },
           "asset": {
             "$ref": "#/components/schemas/CmdbAsset"
           },
@@ -25730,6 +25823,11 @@
           "integrity"
         ],
         "properties": {
+          "details_deferred": {
+            "type": "boolean",
+            "default": false,
+            "description": "True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection."
+          },
           "connection": {
             "$ref": "#/components/schemas/CmdbConnection"
           },

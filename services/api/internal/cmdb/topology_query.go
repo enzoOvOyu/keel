@@ -9,31 +9,33 @@ import (
 	"keel/services/api/internal/iam"
 	api "keel/services/api/internal/platform/httpapi"
 	"net/http"
+	"strings"
 )
 
 // 所有来源由不可变成员 FK 选择；不重新查询当前 effective period。
-const topologyCTE = `WITH members AS MATERIALIZED (
+// Selection/aggregation carries only identities and scalar engineering fields.
+// Wide evidence and JSON are expanded after the cursor page has been selected.
+const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
-), placements AS (
- SELECT p.*,to_jsonb(p)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN p.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END) body
+), placements AS MATERIALIZED (
+ SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
-), assets AS (
- SELECT v.ci_id,v.display_name,v.asset_type,CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id,
- to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'source_details',v.attributes->'reviewed_import','model_revision_id',b.model_revision_id,'device_role',CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END) body
+), assets AS MATERIALIZED (
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,
+ CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
  LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets'
-), ports AS (
- SELECT p.ci_id,p.owner_asset_id,p.name,to_jsonb(p)||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL) body
+), ports AS MATERIALIZED (
+ SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
  FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
 ), links AS (
- SELECT p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,
  aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,
+ aa.asset_revision a_revision,bb.asset_revision b_revision,aa.model_revision_id a_model_revision_id,bb.model_revision_id b_model_revision_id,
+ ap.period_id a_port_period_id,bp.period_id b_port_period_id,ap.name a_port_name,bp.name b_port_name,cp.period_id cable_period_id,
  pa.rack_id a_rack,pb.rack_id b_rack,coalesce(cp.media_type,'unknown') media,
- jsonb_build_object('connection',to_jsonb(c)||to_jsonb(p)||jsonb_build_object('recorded_to',NULL,'verification_state','unverified','endpoint_a_name',ap.name,'endpoint_b_name',bp.name,'asset_a_name',aa.display_name,'asset_b_name',bb.display_name),
- 'cable',CASE WHEN cp.cable_id IS NULL THEN NULL ELSE to_jsonb(cp)||jsonb_build_object('ci_id',cp.cable_id,'recorded_to',NULL) END,
- 'endpoint_a',ap.body,'endpoint_b',bp.body,'asset_a',aa.body,'asset_b',bb.body,
- 'integrity',CASE WHEN ap.ci_id IS NULL OR bp.ci_id IS NULL THEN 'incomplete' ELSE 'complete' END) body
+ CASE WHEN ap.ci_id IS NULL OR bp.ci_id IS NULL THEN 'incomplete' ELSE 'complete' END integrity
  FROM members r JOIN cmdb.connection_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.connections_ref
  JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
  JOIN assets aa ON aa.ci_id=p.owner_asset_a_id JOIN assets bb ON bb.ci_id=p.owner_asset_b_id
@@ -45,11 +47,52 @@ const topologyCTE = `WITH members AS MATERIALIZED (
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
  AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5)
 ) `
-const topologyNodeJSON = `jsonb_build_object('asset',a.body,'placement',p.body,'expected_gpu_count',
- (SELECT sum(t.quantity) FROM members mr JOIN cmdb.component_template t ON t.model_revision_id=mr.models_ref WHERE mr.section='models' AND mr.models_ref=a.model_revision_id AND t.component_type='gpu'),
- 'model',(SELECT (` + revisionJSON + `)-'state' FROM members mr JOIN cmdb.model_revision m ON m.model_revision_id=mr.models_ref WHERE mr.section='models' AND mr.models_ref=a.model_revision_id))`
+
+// Preserve the public asset contract, without serializing the raw attributes a
+// second time alongside source_details (the raw attributes are not wire fields).
+func topologyAssetBody(alias, model, role string, summary bool) string {
+	body := `jsonb_build_object('ci_id',v.ci_id,'asset_id',v.ci_id,'tenant_id',v.tenant_id,'display_name',v.display_name,'asset_type',v.asset_type,'device_subtype',v.device_subtype,'fact_state',v.fact_state,'lifecycle_state',v.lifecycle_state,'revision',v.revision,'provenance',v.provenance,'created_at',v.created_at,'updated_at',v.updated_at,'source_details',v.attributes->'reviewed_import','model_revision_id',MODEL_REF,'device_role',ROLE_REF)`
+	if summary {
+		body = strings.ReplaceAll(body, "v.provenance", topologyFirstEvidence("v.provenance"))
+		body = strings.ReplaceAll(body, "v.attributes->'reviewed_import'", "NULL")
+	}
+	return strings.NewReplacer("v.", alias+".", "MODEL_REF", model, "ROLE_REF", role).Replace(body)
+}
+
+const topologyPlacementBody = `CASE WHEN pp.period_id IS NULL THEN NULL ELSE to_jsonb(pp)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN pp.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END) END`
+
+func topologyMemberBody(summary bool) string {
+	body := `jsonb_build_object('connection',to_jsonb(c)||to_jsonb(cp)||jsonb_build_object('recorded_to',NULL,'verification_state','unverified','endpoint_a_name',page.a_port_name,'endpoint_b_name',page.b_port_name,'asset_a_name',page.a_name,'asset_b_name',page.b_name),
+ 'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL) END,
+ 'endpoint_a',CASE WHEN ap.period_id IS NULL THEN NULL ELSE to_jsonb(ap)||jsonb_build_object('port_id',ap.ci_id,'recorded_to',NULL) END,
+ 'endpoint_b',CASE WHEN bp.period_id IS NULL THEN NULL ELSE to_jsonb(bp)||jsonb_build_object('port_id',bp.ci_id,'recorded_to',NULL) END,
+ 'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_role", summary) + `,'integrity',page.integrity)`
+	if summary {
+		for _, alias := range []string{"cp", "cable", "ap", "bp"} {
+			body = strings.ReplaceAll(body, "to_jsonb("+alias+")", "(to_jsonb("+alias+")||jsonb_build_object('provenance',"+topologyFirstEvidence(alias+".provenance")+"))")
+		}
+	}
+	return body + "||jsonb_build_object('details_deferred'," + map[bool]string{true: "true", false: "false"}[summary] + ")"
+
+}
+
+const topologyMemberJoins = ` FROM page
+ JOIN cmdb.physical_connection c ON c.tenant_id=page.tenant_id AND c.ci_id=page.connection_id
+ JOIN cmdb.connection_period cp ON cp.tenant_id=page.tenant_id AND cp.period_id=page.connection_period_id
+ JOIN cmdb.asset_version av ON av.tenant_id=page.tenant_id AND av.ci_id=page.owner_asset_a_id AND av.revision=page.a_revision
+ JOIN cmdb.asset_version bv ON bv.tenant_id=page.tenant_id AND bv.ci_id=page.owner_asset_b_id AND bv.revision=page.b_revision
+ LEFT JOIN cmdb.network_port_period ap ON ap.tenant_id=page.tenant_id AND ap.period_id=page.a_port_period_id
+ LEFT JOIN cmdb.network_port_period bp ON bp.tenant_id=page.tenant_id AND bp.period_id=page.b_port_period_id
+ LEFT JOIN cmdb.cable_period cable ON cable.tenant_id=page.tenant_id AND cable.period_id=page.cable_period_id`
+
+func topologyFirstEvidence(expression string) string {
+	return "CASE WHEN jsonb_array_length(" + expression + ")>0 THEN jsonb_build_array(" + expression + "->0) ELSE '[]'::jsonb END"
+}
+
+const topologyModelSummaryJSON = `jsonb_build_object('model_revision_id',m.model_revision_id,'model_id',m.model_id,'variant_id',m.variant_id,'revision_label',m.revision_label,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'created_at',m.created_at,'origin_project_id',m.origin_project_id,'based_on_revision_id',m.based_on_revision_id,'specification',` + modelSpecificationJSON + `,'source_evidence',coalesce((SELECT jsonb_agg(e.body) FROM (SELECT to_jsonb(e)-'evidence_id'-'model_revision_id' body FROM cmdb.model_source_evidence e WHERE model_revision_id=m.model_revision_id ORDER BY field_path,evidence_id LIMIT 1) e),'[]'))`
 
 type topologyRead struct {
+	Summary  bool
 	Manifest c.CmdbRevisionManifest
 	Context  api.TopologyContext
 	Args     []any
@@ -60,6 +103,15 @@ type topologyRead struct {
 
 func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) {
 	q := r.URL.Query()
+	detail := q.Get("detail")
+	if detail == "" {
+		detail = "full"
+	}
+	if detail != "full" && detail != "summary" {
+		return out, iam.Invalid
+	}
+	out.Summary = detail == "summary"
+
 	id, e := uuid.Parse(q.Get("cmdb_revision_id"))
 	if e != nil || id == uuid.Nil {
 		return out, iam.Invalid
@@ -110,8 +162,9 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if e = json.Unmarshal(b, &reference); e != nil {
 		return out, e
 	}
+	detailLevel := api.TopologyContextDetailLevel(detail)
 	out.Manifest = m
-	out.Context = api.TopologyContext{CmdbRevision: reference, ProjectId: project, DeploymentId: m.DeploymentId, ValidAt: m.ValidAt, KnownAt: m.KnownAt, DeliveryState: "preparation", NetworkImplementation: "unavailable", Installed: "unavailable"}
+	out.Context = api.TopologyContext{DetailLevel: &detailLevel, CmdbRevision: reference, ProjectId: project, DeploymentId: m.DeploymentId, ValidAt: m.ValidAt, KnownAt: m.KnownAt, DeliveryState: "preparation", NetworkImplementation: "unavailable", Installed: "unavailable"}
 	if q.Get("release_id") != "" {
 		release, e := uuid.Parse(q.Get("release_id"))
 		if e != nil {
@@ -148,11 +201,26 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	args := append([]any{}, t.Args...)
 	args[3] = root
 	args = append(args, t.Cursor.ID, t.Limit+1, assetType, r.URL.Query().Get("unplaced") == "true", assetType == "!rack")
+	modelBody := "(" + revisionJSON + ")-'state'"
+	placementBody := topologyPlacementBody
+	if t.Summary {
+		modelBody = topologyModelSummaryJSON
+		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
+	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
-	query := topologyCTE + `, eligible AS (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+	query := topologyCTE + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
- page AS (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7)
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyNodeJSON + ` ORDER BY a.ci_id) FROM page JOIN assets a USING(ci_id) LEFT JOIN placements p ON p.asset_id=a.ci_id),'[]'::jsonb)`
+ page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
+ page_models AS MATERIALIZED (SELECT m.model_revision_id,` + modelBody + ` body,
+ (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
+ FROM cmdb.model_revision m JOIN members mr ON mr.section='models' AND mr.models_ref=m.model_revision_id
+ WHERE m.model_revision_id IN(SELECT a.model_revision_id FROM page JOIN assets a USING(ci_id)))
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
+ FROM page JOIN assets a USING(ci_id)
+ JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
+ LEFT JOIN placements p ON p.asset_id=a.ci_id
+ LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=p.period_id
+ LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id),'[]'::jsonb)`
 	var raw []byte
 	var total int
 	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
@@ -213,7 +281,7 @@ func topologyMatrixSQL(axes string) (string, error) {
 	default:
 		return "", iam.Invalid
 	}
-	return `, matrix_members AS (SELECT *,` + left + ` row_id,` + right + ` column_id FROM links WHERE body->>'integrity'='complete' AND ` + valid + `)`, nil
+	return `, matrix_members AS (SELECT *,` + left + ` row_id,` + right + ` column_id FROM links WHERE integrity='complete' AND ` + valid + `)`, nil
 }
 func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 	t, e := s.topologyAccess(r)
@@ -280,11 +348,13 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
 	}
 	if q.Get("status") == "incomplete" {
-		suffix += ` AND body->>'integrity'='incomplete'`
+		suffix += ` AND integrity='incomplete'`
 	} else if q.Get("status") != "" && q.Get("status") != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}
-	query := topologyCTE + extra + `, eligible AS (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `) SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(body ORDER BY connection_id) FROM (SELECT body,connection_id FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7) page),'[]'::jsonb)`
+	query := topologyCTE + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
+ page AS MATERIALIZED (SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
 	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
@@ -327,7 +397,11 @@ func (s *Service) topologyConnections(w http.ResponseWriter, r *http.Request) er
 	if e != nil {
 		return e
 	}
-	items, total, more, next, e := s.topologyMembers(r, t, port, asset, uuid.Nil)
+	connection, e := queryUUID(r, "connection_id")
+	if e != nil {
+		return e
+	}
+	items, total, more, next, e := s.topologyMembers(r, t, port, asset, connection)
 	if e != nil {
 		return e
 	}

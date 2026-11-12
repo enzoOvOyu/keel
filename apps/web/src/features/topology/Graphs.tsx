@@ -292,12 +292,13 @@ export function GraphView({
         );
         for (const d of ds) nodeFor.set(d.asset_id, key);
       }
+      const portsById = new Map(s.ports.map((p) => [p.port_id, p]));
       for (const c of s.cables) {
-        const a = s.ports.find((p) => p.port_id === c.a),
-          b = s.ports.find((p) => p.port_id === c.b);
+        const a = portsById.get(c.a),
+          b = c.b ? portsById.get(c.b) : undefined;
         const x = a && nodeFor.get(a.owner_asset_id),
           y = b && nodeFor.get(b.owner_asset_id);
-        if (!x || !y || x === y || c.integrity !== "complete") continue;
+        if (!x || !y || c.integrity !== "complete") continue;
         const [from, to] = [x, y].sort();
         const id = [from, to, c.fact_state, c.fabric_id, c.media_type].join(
           ":",
@@ -306,8 +307,8 @@ export function GraphView({
       }
       for (const [id, cs] of Object.entries(bundles)) {
         const c = cs[0],
-          a = s.ports.find((p) => p.port_id === c.a)!,
-          b = s.ports.find((p) => p.port_id === c.b)!;
+          a = portsById.get(c.a)!,
+          b = portsById.get(c.b!)!;
         const [source, target] = [
           nodeFor.get(a.owner_asset_id)!,
           nodeFor.get(b.owner_asset_id)!,
@@ -537,6 +538,10 @@ export function GraphView({
         <div
           className={fabric ? "h-[760px]" : "h-[620px]"}
           data-testid="topology-graph"
+          data-connection-count={Object.values(bundles).reduce(
+            (n, cs) => n + cs.length,
+            0,
+          )}
         >
           <ReactFlow
             key={`${fabric}-${pod}`}
@@ -544,8 +549,8 @@ export function GraphView({
             edges={edges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ padding: 0.08, maxZoom: 1, minZoom: 0.85 }}
-            minZoom={0.2}
+            fitViewOptions={{ padding: 0.08, maxZoom: 1, minZoom: 0.1 }}
+            minZoom={0.1}
             maxZoom={1.7}
             nodesDraggable={false}
             nodesConnectable={false}

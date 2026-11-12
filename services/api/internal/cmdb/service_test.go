@@ -474,6 +474,19 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		if members["items"].([]any)[0].(map[string]any)["connection"].(map[string]any)["connection_id"] != connection {
 			t.Fatal("matrix member identity changed", members)
 		}
+		summary := call(owner, "GET", "/topology/subgraph"+query+"&detail=summary", nil, "", 0, 200)
+		if summary["context"].(map[string]any)["detail_level"] != "summary" || summary["nodes"].([]any)[0].(map[string]any)["details_deferred"] != true || !reflect.DeepEqual(summary["coverage"], graph["coverage"]) {
+			t.Fatal("summary changed pinned scope or failed to declare deferred detail", summary)
+		}
+		fullMember := call(owner, "GET", "/topology/connections"+query+"&connection_id="+connection+"&detail=full", nil, "", 0, 200)
+		if !reflect.DeepEqual(fullMember["items"], members["items"]) {
+			t.Fatal("lazy detail changed canonical connection", fullMember)
+		}
+		previewMember := call(owner, "GET", memberPath+"&detail=summary", nil, "", 0, 200)
+		if previewMember["items"].([]any)[0].(map[string]any)["connection"].(map[string]any)["connection_id"] != connection || previewMember["items"].([]any)[0].(map[string]any)["details_deferred"] != true {
+			t.Fatal("summary lost stable member identity")
+		}
+		call(owner, "GET", "/topology/subgraph"+query+"&detail=invalid", nil, "", 0, 400)
 		call(owner, "GET", memberPath+"&fact_state=observed", nil, "", 0, 409)
 		trace := call(owner, "POST", "/topology/trace"+query, map[string]any{"from_port_id": peerPort, "mode": "physical"}, "", 0, 200)
 		if trace["reason"] != "endpoint_boundary" || len(trace["items"].([]any)) != 1 {

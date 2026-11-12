@@ -4681,6 +4681,11 @@ export interface components {
             created_at: string;
         };
         TopologyContext: {
+            /**
+             * @description Summary evidence/template collections are deferred, not known absent. Full remains the default.
+             * @enum {string}
+             */
+            detail_level?: "full" | "summary";
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             /** Format: uuid */
             project_id: string;
@@ -4958,6 +4963,11 @@ export interface components {
             based_on_revision_id?: string;
         };
         TopologyNode: {
+            /**
+             * @description True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
+             * @default false
+             */
+            details_deferred: boolean;
             asset: components["schemas"]["CmdbAsset"];
             placement: components["schemas"]["CmdbPlacement"] | null;
             model: components["schemas"]["CmdbPinnedModelRevision"] | null;
@@ -5110,6 +5120,11 @@ export interface components {
             ib_port_guid?: string | null;
         };
         TopologyConnectionMember: {
+            /**
+             * @description True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
+             * @default false
+             */
+            details_deferred: boolean;
             connection: components["schemas"]["CmdbConnection"];
             cable: components["schemas"]["CmdbCable"] | null;
             endpoint_a: components["schemas"]["CmdbPort"] | null;
@@ -9868,6 +9883,8 @@ export interface operations {
     topologyGetSubgraph: {
         parameters: {
             query: {
+                /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
+                detail?: "full" | "summary";
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";
@@ -9917,6 +9934,8 @@ export interface operations {
     topologyGetMatrix: {
         parameters: {
             query: {
+                /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
+                detail?: "full" | "summary";
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";
@@ -9965,6 +9984,10 @@ export interface operations {
     topologyGetConnections: {
         parameters: {
             query: {
+                /** @description Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision. */
+                connection_id?: string;
+                /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
+                detail?: "full" | "summary";
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";
@@ -10016,6 +10039,8 @@ export interface operations {
     topologyGetRackDetail: {
         parameters: {
             query: {
+                /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
+                detail?: "full" | "summary";
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";
@@ -10063,6 +10088,8 @@ export interface operations {
     topologyTrace: {
         parameters: {
             query: {
+                /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
+                detail?: "full" | "summary";
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";

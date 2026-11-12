@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@keel/api-client/index";
@@ -49,6 +49,10 @@ export function LiveMatrix({
       p.has_more ? (p.next_cursor ?? undefined) : undefined,
     retry: false,
   });
+  useEffect(() => {
+    if (matrix.hasNextPage && !matrix.isFetching && !matrix.isError)
+      void matrix.fetchNextPage();
+  }, [matrix]);
   const records = useInfiniteQuery({
     queryKey: [...cacheKey, "members", member],
     enabled: !!member,

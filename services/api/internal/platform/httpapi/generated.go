@@ -5104,6 +5104,24 @@ func (e TopologyContextDeliveryState) Valid() bool {
 	}
 }
 
+// Defines values for TopologyContextDetailLevel.
+const (
+	TopologyContextDetailLevelFull    TopologyContextDetailLevel = "full"
+	TopologyContextDetailLevelSummary TopologyContextDetailLevel = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyContextDetailLevel enum.
+func (e TopologyContextDetailLevel) Valid() bool {
+	switch e {
+	case TopologyContextDetailLevelFull:
+		return true
+	case TopologyContextDetailLevelSummary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyContextInstalled.
 const (
 	TopologyContextInstalledUnavailable TopologyContextInstalled = "unavailable"
@@ -5986,6 +6004,24 @@ func (e ListProjectsParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetConnectionsParamsDetail.
+const (
+	TopologyGetConnectionsParamsDetailFull    TopologyGetConnectionsParamsDetail = "full"
+	TopologyGetConnectionsParamsDetailSummary TopologyGetConnectionsParamsDetail = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsDetail enum.
+func (e TopologyGetConnectionsParamsDetail) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsParamsDetailFull:
+		return true
+	case TopologyGetConnectionsParamsDetailSummary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetConnectionsParamsScopeType.
 const (
 	TopologyGetConnectionsParamsScopeTypeDeployment TopologyGetConnectionsParamsScopeType = "deployment"
@@ -6034,6 +6070,24 @@ func (e TopologyGetConnectionsParamsStatus) Valid() bool {
 	case TopologyGetConnectionsParamsStatusAll:
 		return true
 	case TopologyGetConnectionsParamsStatusIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetMatrixParamsDetail.
+const (
+	TopologyGetMatrixParamsDetailFull    TopologyGetMatrixParamsDetail = "full"
+	TopologyGetMatrixParamsDetailSummary TopologyGetMatrixParamsDetail = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsDetail enum.
+func (e TopologyGetMatrixParamsDetail) Valid() bool {
+	switch e {
+	case TopologyGetMatrixParamsDetailFull:
+		return true
+	case TopologyGetMatrixParamsDetailSummary:
 		return true
 	default:
 		return false
@@ -6100,6 +6154,24 @@ func (e TopologyGetMatrixParamsAxes) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetRackDetailParamsDetail.
+const (
+	TopologyGetRackDetailParamsDetailFull    TopologyGetRackDetailParamsDetail = "full"
+	TopologyGetRackDetailParamsDetailSummary TopologyGetRackDetailParamsDetail = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetRackDetailParamsDetail enum.
+func (e TopologyGetRackDetailParamsDetail) Valid() bool {
+	switch e {
+	case TopologyGetRackDetailParamsDetailFull:
+		return true
+	case TopologyGetRackDetailParamsDetailSummary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetRackDetailParamsScopeType.
 const (
 	TopologyGetRackDetailParamsScopeTypeDeployment TopologyGetRackDetailParamsScopeType = "deployment"
@@ -6136,6 +6208,24 @@ func (e TopologyGetRackDetailParamsFactState) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetSubgraphParamsDetail.
+const (
+	TopologyGetSubgraphParamsDetailFull    TopologyGetSubgraphParamsDetail = "full"
+	TopologyGetSubgraphParamsDetailSummary TopologyGetSubgraphParamsDetail = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsDetail enum.
+func (e TopologyGetSubgraphParamsDetail) Valid() bool {
+	switch e {
+	case TopologyGetSubgraphParamsDetailFull:
+		return true
+	case TopologyGetSubgraphParamsDetailSummary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetSubgraphParamsScopeType.
 const (
 	TopologyGetSubgraphParamsScopeTypeDeployment TopologyGetSubgraphParamsScopeType = "deployment"
@@ -6166,6 +6256,24 @@ func (e TopologyGetSubgraphParamsFactState) Valid() bool {
 	case TopologyGetSubgraphParamsFactStateObserved:
 		return true
 	case TopologyGetSubgraphParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceParamsDetail.
+const (
+	TopologyTraceParamsDetailFull    TopologyTraceParamsDetail = "full"
+	TopologyTraceParamsDetailSummary TopologyTraceParamsDetail = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceParamsDetail enum.
+func (e TopologyTraceParamsDetail) Valid() bool {
+	switch e {
+	case TopologyTraceParamsDetailFull:
+		return true
+	case TopologyTraceParamsDetailSummary:
 		return true
 	default:
 		return false
@@ -11441,13 +11549,16 @@ type TenantWrite struct {
 
 // TopologyConnectionMember defines model for TopologyConnectionMember.
 type TopologyConnectionMember struct {
-	AssetA     *CmdbAsset                        `json:"asset_a"`
-	AssetB     *CmdbAsset                        `json:"asset_b"`
-	Cable      *CmdbCable                        `json:"cable"`
-	Connection CmdbConnection                    `json:"connection"`
-	EndpointA  *CmdbPort                         `json:"endpoint_a"`
-	EndpointB  *CmdbPort                         `json:"endpoint_b"`
-	Integrity  TopologyConnectionMemberIntegrity `json:"integrity"`
+	AssetA     *CmdbAsset     `json:"asset_a"`
+	AssetB     *CmdbAsset     `json:"asset_b"`
+	Cable      *CmdbCable     `json:"cable"`
+	Connection CmdbConnection `json:"connection"`
+
+	// DetailsDeferred True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
+	DetailsDeferred *bool                             `json:"details_deferred,omitempty"`
+	EndpointA       *CmdbPort                         `json:"endpoint_a"`
+	EndpointB       *CmdbPort                         `json:"endpoint_b"`
+	Integrity       TopologyConnectionMemberIntegrity `json:"integrity"`
 }
 
 // TopologyConnectionMemberIntegrity defines model for TopologyConnectionMember.Integrity.
@@ -11464,9 +11575,12 @@ type TopologyConnections struct {
 
 // TopologyContext defines model for TopologyContext.
 type TopologyContext struct {
-	CmdbRevision          CmdbRevisionRef                      `json:"cmdb_revision"`
-	DeliveryState         TopologyContextDeliveryState         `json:"delivery_state"`
-	DeploymentId          *openapi_types.UUID                  `json:"deployment_id"`
+	CmdbRevision  CmdbRevisionRef              `json:"cmdb_revision"`
+	DeliveryState TopologyContextDeliveryState `json:"delivery_state"`
+	DeploymentId  *openapi_types.UUID          `json:"deployment_id"`
+
+	// DetailLevel Summary evidence/template collections are deferred, not known absent. Full remains the default.
+	DetailLevel           *TopologyContextDetailLevel          `json:"detail_level,omitempty"`
 	Installed             TopologyContextInstalled             `json:"installed"`
 	KnownAt               time.Time                            `json:"known_at"`
 	NetworkImplementation TopologyContextNetworkImplementation `json:"network_implementation"`
@@ -11477,6 +11591,9 @@ type TopologyContext struct {
 
 // TopologyContextDeliveryState defines model for TopologyContext.DeliveryState.
 type TopologyContextDeliveryState string
+
+// TopologyContextDetailLevel Summary evidence/template collections are deferred, not known absent. Full remains the default.
+type TopologyContextDetailLevel string
 
 // TopologyContextInstalled defines model for TopologyContext.Installed.
 type TopologyContextInstalled string
@@ -11515,7 +11632,10 @@ type TopologyMatrixCell struct {
 
 // TopologyNode defines model for TopologyNode.
 type TopologyNode struct {
-	Asset            CmdbAsset                `json:"asset"`
+	Asset CmdbAsset `json:"asset"`
+
+	// DetailsDeferred True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
+	DetailsDeferred  *bool                    `json:"details_deferred,omitempty"`
 	ExpectedGpuCount *int                     `json:"expected_gpu_count"`
 	Model            *CmdbPinnedModelRevision `json:"model"`
 	Placement        *CmdbPlacement           `json:"placement"`
@@ -13805,6 +13925,11 @@ type RevokeTenantRoleParams struct {
 
 // TopologyGetConnectionsParams defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParams struct {
+	// ConnectionId Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision.
+	ConnectionId *openapi_types.UUID `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+
+	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
+	Detail         *TopologyGetConnectionsParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID                     `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID                     `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyGetConnectionsParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -13821,6 +13946,9 @@ type TopologyGetConnectionsParams struct {
 	Status         *TopologyGetConnectionsParamsStatus    `form:"status,omitempty" json:"status,omitempty"`
 }
 
+// TopologyGetConnectionsParamsDetail defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsDetail string
+
 // TopologyGetConnectionsParamsScopeType defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsScopeType string
 
@@ -13832,6 +13960,8 @@ type TopologyGetConnectionsParamsStatus string
 
 // TopologyGetMatrixParams defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParams struct {
+	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
+	Detail         *TopologyGetMatrixParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID                `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID                `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyGetMatrixParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -13845,6 +13975,9 @@ type TopologyGetMatrixParams struct {
 	Axes           *TopologyGetMatrixParamsAxes      `form:"axes,omitempty" json:"axes,omitempty"`
 }
 
+// TopologyGetMatrixParamsDetail defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsDetail string
+
 // TopologyGetMatrixParamsScopeType defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParamsScopeType string
 
@@ -13856,6 +13989,8 @@ type TopologyGetMatrixParamsAxes string
 
 // TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParams struct {
+	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
+	Detail         *TopologyGetRackDetailParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID                    `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID                    `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyGetRackDetailParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -13866,6 +14001,9 @@ type TopologyGetRackDetailParams struct {
 	Limit          *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// TopologyGetRackDetailParamsDetail defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParamsDetail string
+
 // TopologyGetRackDetailParamsScopeType defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParamsScopeType string
 
@@ -13874,6 +14012,8 @@ type TopologyGetRackDetailParamsFactState string
 
 // TopologyGetSubgraphParams defines parameters for TopologyGetSubgraph.
 type TopologyGetSubgraphParams struct {
+	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
+	Detail         *TopologyGetSubgraphParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID                  `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID                  `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyGetSubgraphParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -13887,6 +14027,9 @@ type TopologyGetSubgraphParams struct {
 	AssetType      *string                             `form:"asset_type,omitempty" json:"asset_type,omitempty"`
 	Unplaced       *bool                               `form:"unplaced,omitempty" json:"unplaced,omitempty"`
 }
+
+// TopologyGetSubgraphParamsDetail defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsDetail string
 
 // TopologyGetSubgraphParamsScopeType defines parameters for TopologyGetSubgraph.
 type TopologyGetSubgraphParamsScopeType string
@@ -13903,6 +14046,8 @@ type TopologyTraceJSONBody struct {
 
 // TopologyTraceParams defines parameters for TopologyTrace.
 type TopologyTraceParams struct {
+	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
+	Detail         *TopologyTraceParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID            `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID            `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyTraceParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -13913,6 +14058,9 @@ type TopologyTraceParams struct {
 	Limit          *int                          `form:"limit,omitempty" json:"limit,omitempty"`
 	XCSRFToken     string                        `json:"X-CSRF-Token"`
 }
+
+// TopologyTraceParamsDetail defines parameters for TopologyTrace.
+type TopologyTraceParamsDetail string
 
 // TopologyTraceParamsScopeType defines parameters for TopologyTrace.
 type TopologyTraceParamsScopeType string
@@ -36834,6 +36982,32 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetConnectionsParams
 
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "detail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "detail", r.URL.Query(), &params.Detail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
+
 	// ------------- Required query parameter "project_id" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
@@ -37036,6 +37210,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetMatrixParams
 
+	// ------------- Optional query parameter "detail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "detail", r.URL.Query(), &params.Detail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
+
 	// ------------- Required query parameter "project_id" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
@@ -37208,6 +37395,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetRackDetail(w http.ResponseWriter, 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetRackDetailParams
 
+	// ------------- Optional query parameter "detail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "detail", r.URL.Query(), &params.Detail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
+
 	// ------------- Required query parameter "project_id" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
@@ -37331,6 +37531,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetSubgraph(w http.ResponseWriter, r 
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetSubgraphParams
+
+	// ------------- Optional query parameter "detail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "detail", r.URL.Query(), &params.Detail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
 
 	// ------------- Required query parameter "project_id" -------------
 
@@ -37507,6 +37720,19 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyTraceParams
+
+	// ------------- Optional query parameter "detail" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "detail", r.URL.Query(), &params.Detail, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
 
 	// ------------- Required query parameter "project_id" -------------
 

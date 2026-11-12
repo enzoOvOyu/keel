@@ -116,7 +116,8 @@ export function LiveTopologyWorkspace() {
     cmdb_revision_id: revision,
     release_id: params.get("release_id") ?? undefined,
     fact_state: "planned",
-    limit: 50,
+    limit: 200,
+    detail: "summary",
     q: q || undefined,
     root_id: params.get("root") ?? undefined,
   };
@@ -131,6 +132,7 @@ export function LiveTopologyWorkspace() {
   const nodes = useInfiniteQuery({
     queryKey: [...key, "nodes"],
     enabled,
+    staleTime: 60_000,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ signal, pageParam }) =>
       unwrap(
@@ -145,6 +147,7 @@ export function LiveTopologyWorkspace() {
   const links = useInfiniteQuery({
     queryKey: [...key, "links", params.get("member")],
     enabled,
+    staleTime: 60_000,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ signal, pageParam }) =>
       unwrap(
@@ -171,7 +174,7 @@ export function LiveTopologyWorkspace() {
         await api.GET("/topology/racks/{rack_id}/detail", {
           params: {
             path: { rack_id: rack },
-            query: { ...query, cursor: pageParam },
+            query: { ...query, detail: "full", cursor: pageParam },
           },
           signal,
         }),
@@ -188,7 +191,7 @@ export function LiveTopologyWorkspace() {
         await api.GET("/cmdb/revisions/{revisionId}/engineering", {
           params: {
             path: { revisionId: revision },
-            query: { section: "ports", limit: 50, cursor: pageParam },
+            query: { section: "ports", limit: 200, cursor: pageParam },
           },
           signal,
         }),
@@ -196,6 +199,24 @@ export function LiveTopologyWorkspace() {
     getNextPageParam: nextPage,
     retry: false,
   });
+  // Cursor pagination is transport, never a user-managed graph boundary.
+  // Keep one request per stream in flight and retain the pinned revision throughout.
+  useEffect(() => {
+    if (nodes.hasNextPage && !nodes.isFetching && !nodes.isError)
+      void nodes.fetchNextPage();
+  }, [nodes]);
+  useEffect(() => {
+    if (links.hasNextPage && !links.isFetching && !links.isError)
+      void links.fetchNextPage();
+  }, [links]);
+  useEffect(() => {
+    if (rackData.hasNextPage && !rackData.isFetching && !rackData.isError)
+      void rackData.fetchNextPage();
+  }, [rackData]);
+  useEffect(() => {
+    if (ports.hasNextPage && !ports.isFetching && !ports.isError)
+      void ports.fetchNextPage();
+  }, [ports]);
   const members = links.data?.pages.flatMap((p) => p.items) ?? [];
   const chosen = members.find(
     (m) => m.connection.connection_id === params.get("trace"),
@@ -206,7 +227,10 @@ export function LiveTopologyWorkspace() {
     queryFn: async ({ signal }) =>
       unwrap(
         await api.POST("/topology/trace", {
-          params: { query, header: csrfHeaders() },
+          params: {
+            query: { ...query, detail: "full" },
+            header: csrfHeaders(),
+          },
           body: {
             from_port_id:
               chosen!.connection.physical_port_a_id ??
@@ -301,14 +325,79 @@ export function LiveTopologyWorkspace() {
     capture.error;
   const source = nodes.data?.pages[0]?.context;
   const partial = !!nodes.hasNextPage || !!links.hasNextPage;
-  const selectedNode = nodes.data?.pages
+  const loadedNode = nodes.data?.pages
     .flatMap((p) => p.nodes)
     .concat(rackData.data?.pages.flatMap((p) => p.devices) ?? [])
     .find((n) => n.asset.asset_id === selected);
-  const selectedMember = members.find(
+  const loadedMember = members.find(
     (m) => m.connection.connection_id === selected,
   );
-  const selectedPort = s.ports.find((p) => p.port_id === selected);
+  const loadedPort = s.ports.find((p) => p.port_id === selected);
+  const portMember = loadedPort
+    ? members.find(
+        (m) =>
+          m.endpoint_a?.port_id === selected ||
+          m.endpoint_b?.port_id === selected,
+      )
+    : undefined;
+  const detailMember = loadedMember || portMember;
+  const nodeDetail = useQuery({
+    queryKey: [...key, "node-detail", selected],
+    enabled: !!loadedNode?.details_deferred,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/topology/subgraph", {
+          params: {
+            query: {
+              ...query,
+              detail: "full",
+              q: undefined,
+              root_id: selected,
+              asset_type:
+                loadedNode?.asset.asset_type === "rack" ? "rack" : undefined,
+              limit: 1,
+            },
+          },
+          signal,
+        }),
+      ),
+    retry: false,
+  });
+  const memberDetail = useQuery({
+    queryKey: [...key, "member-detail", detailMember?.connection.connection_id],
+    enabled: !!detailMember?.details_deferred,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/topology/connections", {
+          params: {
+            query: {
+              ...query,
+              detail: "full",
+              q: undefined,
+              root_id: undefined,
+              connection_id: detailMember!.connection.connection_id,
+              limit: 1,
+            },
+          },
+          signal,
+        }),
+      ),
+    retry: false,
+  });
+  const selectedNode =
+    nodeDetail.data?.nodes.find((n) => n.asset.asset_id === selected) ||
+    loadedNode;
+  const fullMember = memberDetail.data?.items[0];
+  const selectedMember = loadedMember ? fullMember || loadedMember : undefined;
+  const detailedPort =
+    fullMember?.endpoint_a?.port_id === selected
+      ? fullMember.endpoint_a
+      : fullMember?.endpoint_b?.port_id === selected
+        ? fullMember.endpoint_b
+        : undefined;
+  const selectedPort = detailedPort || loadedPort;
   const exportNeeds = () => {
     const requirements = s.devices.map((d) => ({
       asset_id: d.asset_id,
@@ -326,6 +415,7 @@ export function LiveTopologyWorkspace() {
     }));
     const payload = {
       schema_version: "1.0.0",
+      details_deferred: source?.detail_level === "summary",
       context: source,
       coverage: {
         loaded_assets: s.devices.length,
@@ -507,11 +597,15 @@ export function LiveTopologyWorkspace() {
                 · {partial ? t("topo.partialScope") : t("topo.loadedComplete")}
               </span>
             </div>
-            {nodes.isPending || links.isPending ? (
+            {(links.isPending || links.hasNextPage) && (
+              <p role="status" className="mb-3 text-xs text-muted-foreground">
+                {t("topo.loadingConnections")}
+              </p>
+            )}
+            {(nodes.isPending || nodes.hasNextPage) && !nodes.isError ? (
               <Skeleton className="h-96" />
             ) : (
-              !nodes.isError &&
-              !links.isError && (
+              (!!nodes.data || !!links.data) && (
                 <>
                   <EngineeringEvidence rows={s.cables} view={view} set={set} />
                   {(view === "global" || view === "fabric") &&
@@ -735,6 +829,19 @@ export function LiveTopologyWorkspace() {
           </SheetHeader>
           <div className="space-y-4 p-6">
             <CopyValue value={selected} />
+            <ErrorNotice
+              error={nodeDetail.error || memberDetail.error}
+              retry={() => {
+                if (loadedNode?.details_deferred) void nodeDetail.refetch();
+                if (detailMember?.details_deferred) void memberDetail.refetch();
+              }}
+            />
+            {(nodeDetail.isFetching || memberDetail.isFetching) && (
+              <p role="status" className="text-xs text-muted-foreground">
+                {t("topo.loadingEvidence")}
+              </p>
+            )}
+
             {selectedNode && (
               <>
                 <Badge variant="outline">{selectedNode.asset.fact_state}</Badge>
@@ -831,6 +938,7 @@ export function LiveTopologyWorkspace() {
               {(
                 selectedNode?.asset.provenance ??
                 selectedMember?.connection.provenance ??
+                detailedPort?.provenance ??
                 []
               ).map((p, i) => (
                 <div key={i} className="mb-3 space-y-1 text-xs">

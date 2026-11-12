@@ -1,5 +1,13 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  loadingConnections: [
+    "设备已可查看，正在加载端接关系…",
+    "Devices are available; loading connections…",
+  ],
+  loadingEvidence: [
+    "正在读取同一固定版本的完整证据…",
+    "Loading complete evidence from the same pinned revision…",
+  ],
   advancedSource: [
     "高级：读取指定历史版本",
     "Advanced: read a specific historical revision",
@@ -13,7 +21,7 @@ const copy: Record<string, [string, string]> = {
   ],
   unplacedScope: ["位置层级未登记", "Location hierarchy not recorded"],
   exportNeeds: ["导出补录需求", "Export data needs"],
-  preparation: ["工程准备 · 固定版本", "Preparation · pinned revision"],
+  preparation: ["规划拓扑 · 固定版本", "Planning topology · pinned revision"],
   waitDeliveries: [
     "Network Implementation 等待 Fabric · Installed 等待 Provision",
     "Network Implementation awaits Fabric · Installed awaits Provision",
@@ -27,7 +35,7 @@ const copy: Record<string, [string, string]> = {
     "已载入 {{assets}} 个对象 / {{connections}} 条端接",
     "Loaded {{assets}} objects / {{connections}} connections",
   ],
-  partialScope: ["部分结果 · 可继续载入", "Partial results · load more"],
+  partialScope: ["正在自动载入完整范围", "Automatically loading full scope"],
   loadedComplete: ["当前查询已载入", "Current query loaded"],
   selectTrace: [
     "选择明确端接开始追踪；同设备其他连线不是下一跳。",

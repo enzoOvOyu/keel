@@ -25,6 +25,7 @@ export function liveSnapshot(
       if (a && !assets.has(a.asset_id))
         assets.set(a.asset_id, {
           asset: a,
+          details_deferred: m.details_deferred,
           model: null,
           placement: null,
           expected_gpu_count: null,
