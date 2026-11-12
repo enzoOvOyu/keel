@@ -96,10 +96,37 @@ const topologyScopedAssets = `, scoped_assets AS MATERIALIZED (
  AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
 
-func topologyGrouping(view, expand string) string {
+func topologyFabricOptions(view, groupBy, relationship string) (string, string, error) {
+	if groupBy == "" {
+		groupBy = "device"
+	}
+	if relationship == "" {
+		relationship = "all"
+	}
+	if (groupBy != "device" && groupBy != "role") || (relationship != "all" && relationship != "leaf_spine" && relationship != "server_leaf") || (view != "fabric" && (groupBy != "device" || relationship != "all")) {
+		return "", "", iam.Invalid
+	}
+	return groupBy, relationship, nil
+}
+
+func topologyRelationshipPredicate(relationship string) string {
+	switch relationship {
+	case "server_leaf":
+		return `((a_type='server' AND b_type='switch' AND b_role='leaf') OR (b_type='server' AND a_type='switch' AND a_role='leaf'))`
+	case "leaf_spine":
+		return `(a_type='switch' AND b_type='switch' AND ((a_role='leaf' AND b_role='spine') OR (a_role='spine' AND b_role='leaf')))`
+	default:
+		return "true"
+	}
+}
+
+func topologyGrouping(view, expand, groupBy, relationship string) string {
 	base := `CASE WHEN a.asset_type='rack' THEN 'rack:'||a.ci_id::text WHEN a.rack_id IS NOT NULL THEN 'rack:'||a.rack_id::text ELSE 'unplaced' END`
 	if view == "fabric" {
 		base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') ELSE 'device:'||a.ci_id::text END`
+		if groupBy == "role" {
+			base = `CASE WHEN a.asset_type='server' THEN 'role:host' WHEN a.role<>'' THEN 'role:'||a.role ELSE 'role:unclassified' END`
+		}
 	}
 	where := ""
 	if view == "fabric" {
@@ -114,7 +141,7 @@ func topologyGrouping(view, expand string) string {
 	return topologyScopedAssets + `, grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM scoped_assets a WHERE true` + where + `),
  groups AS MATERIALIZED (
  SELECT group_id,
- CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
+ CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id LIKE 'role:%' AND group_id<>'role:host' THEN 'role_group' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
  CASE WHEN group_id LIKE 'rack:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 6)::uuid),'Rack') WHEN group_id LIKE 'device:%' THEN min(display_name) WHEN group_id='unplaced' THEN '未落位 / Unplaced' WHEN group_id='unclassified' THEN '未分类 / Unclassified' WHEN group_id='hosts:unplaced' THEN '未落位主机 / Unplaced hosts' WHEN group_id LIKE 'hosts:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 7)::uuid),'Hosts') ELSE substring(group_id from 6) END label,
  CASE WHEN group_id LIKE 'rack:%' THEN substring(group_id from 6)::uuid WHEN group_id LIKE 'device:%' THEN substring(group_id from 8)::uuid END ci_id,
  CASE WHEN group_id LIKE 'role:%' THEN substring(group_id from 6) WHEN group_id LIKE 'device:%' THEN nullif(min(role),'') WHEN group_id LIKE 'hosts:%' THEN 'host' END role,
@@ -123,9 +150,9 @@ func topologyGrouping(view, expand string) string {
  CASE WHEN group_id LIKE 'rack:%' THEN 'rack_only' WHEN group_id IN('unplaced','hosts:unplaced') THEN 'unknown' WHEN group_id LIKE 'hosts:%' THEN 'rack_only' WHEN group_id LIKE 'device:%' AND count(rack_id)>0 THEN 'rack_only' ELSE 'not_applicable' END location_state,
  group_id NOT LIKE 'device:%' expandable,min(group_parent_id) parent_group_id
  FROM grouped_assets GROUP BY group_id
-), grouped_links AS MATERIALIZED(
+), filtered_links AS MATERIALIZED(SELECT * FROM links WHERE ` + topologyRelationshipPredicate(relationship) + `), grouped_links AS MATERIALIZED(
  SELECT l.*,least(a.group_id,b.group_id) source_group_id,greatest(a.group_id,b.group_id) target_group_id
- FROM links l JOIN grouped_assets a ON a.ci_id=l.owner_asset_a_id JOIN grouped_assets b ON b.ci_id=l.owner_asset_b_id WHERE l.integrity='complete'
+ FROM filtered_links l JOIN grouped_assets a ON a.ci_id=l.owner_asset_a_id JOIN grouped_assets b ON b.ci_id=l.owner_asset_b_id WHERE l.integrity='complete'
 ), bundles AS MATERIALIZED(
  SELECT source_group_id,target_group_id,source_group_id=target_group_id internal,coalesce(network_scope,'unclassified') network_scope,media,technology,count(*)::integer connection_count,count(DISTINCT cable_id)::integer cable_count,
  source_group_id||'|'||target_group_id||'|'||coalesce(network_scope,'unclassified')||'|'||media||'|'||technology key
@@ -143,6 +170,10 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 		return iam.Invalid
 	}
 	expand := r.URL.Query().Get("group_id")
+	groupBy, relationship, e := topologyFabricOptions(view, r.URL.Query().Get("group_by"), r.URL.Query().Get("relationship"))
+	if e != nil {
+		return e
+	}
 	limit, e := topologyLimit(r, "bundle_limit", 200, 500)
 	if e != nil {
 		return e
@@ -154,8 +185,8 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	args := append([]any{}, t.Args...)
 	groupLimit := min(t.Limit, 100)
 	args = append(args, t.Cursor.Key, groupLimit+1, cur.Key, limit+1)
-	sql := topologyQueryCTE(t) + topologyGrouping(view, expand) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
- SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets),(SELECT count(*) FROM links),(SELECT count(*) FROM grouped_links),
+	sql := topologyQueryCTE(t) + topologyGrouping(view, expand, groupBy, relationship) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
+ SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets),(SELECT count(*) FROM filtered_links),(SELECT count(*) FROM grouped_links),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',internal,'fact_state',$3,'network_scope',network_scope,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]')`
@@ -213,7 +244,7 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	for i := range bundles {
 		b := &bundles[i]
 		visible += b.ConnectionCount
-		ref := topologyMemberRef{Binding: topologyMemberBinding(r, t), View: view, Group: expand, Row: b.SourceGroupId, Column: b.TargetGroupId, Media: b.MediaType}
+		ref := topologyMemberRef{Binding: topologyMemberBinding(r, t), View: view, Group: expand, GroupBy: groupBy, Relationship: relationship, Row: b.SourceGroupId, Column: b.TargetGroupId, Media: b.MediaType}
 		if b.NetworkScope != nil {
 			ref.Network = *b.NetworkScope
 		}
@@ -379,6 +410,15 @@ func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref top
 	if ref.View != "hierarchy" && ref.View != "fabric" {
 		return nil, 0, false, nil, iam.Invalid
 	}
+	groupBy, relationship, e := topologyFabricOptions(ref.View, ref.GroupBy, ref.Relationship)
+	if e != nil {
+		return nil, 0, false, nil, e
+	}
+	for key, value := range map[string]string{"group_by": groupBy, "relationship": relationship, "group_id": ref.Group} {
+		if requested := r.URL.Query().Get(key); requested != "" && requested != value {
+			return nil, 0, false, nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member selector conflicts with requested graph filters")
+		}
+	}
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
 	filter := ""
@@ -387,7 +427,7 @@ func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref top
 	} else if status != "" && status != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}
-	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
+	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
  AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))
  AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `),page AS MATERIALIZED(SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)

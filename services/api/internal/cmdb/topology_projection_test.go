@@ -149,6 +149,21 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 		}
 		call(actor, "POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": ports[1], "z_termination_point_ci_id": ports[0], "fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "fixture:role-search"}, "search-connection-"+role, 0, 201)
 	}
+	for _, state := range []string{"planned", "observed"} {
+		ports := []string{}
+		for _, owner := range ids[1:3] {
+			root := call(actor, "GET", "/cmdb/assets/"+owner, nil, "", 0, 200)["data"].(map[string]any)
+			p := call(actor, "POST", "/cmdb/assets/"+owner+"/ports", map[string]any{"name": "uplink-" + state, "port_kind": "ethernet", "supported_speed_bps": []int64{100000000000}, "fact_state": state, "valid_from": time.Now().UTC(), "evidence_ref": "fixture:role-uplink"}, "uplink-port-"+state+owner, root["revision"], 201)["data"].(map[string]any)
+			ports = append(ports, p["ci_id"].(string))
+		}
+		call(actor, "POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": ports[1], "z_termination_point_ci_id": ports[0], "fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "fixture:role-uplink"}, "uplink-connection-"+state, 0, 201)
+	}
+	for _, name := range []string{"Unclassified A", "Unclassified B"} {
+		a := call(actor, "POST", "/cmdb/assets", map[string]any{"display_name": name, "asset_type": "switch", "fact_state": "planned", "provenance": provenance}, "unknown-role-"+name, 0, 201)["data"].(map[string]any)
+		id := a["ci_id"].(string)
+		ids = append(ids, id)
+		call(actor, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": project, "valid_from": time.Now().UTC()}, "unknown-assign-"+name, 0, 201)
+	}
 	addAlias := func(kind, value, provider string) {
 		exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at,manufacturer_id) VALUES($1,$2,$3,$4,'server',$5,$6,$6,now(),now(),now(),CASE WHEN $5='serial_number' THEN (SELECT manufacturer_id FROM cmdb.manufacturer ORDER BY manufacturer_id LIMIT 1) END)`, uuid.New(), tenant, host, provider, kind, value)
 	}
@@ -158,6 +173,7 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 	addAlias("hostname", "captured-host-search-874", "fixture-a")
 	manifest := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"search-leaf-fixture"}}, "search-leaf-capture", 0, 201)["data"].(map[string]any)
 	query := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+	verifyTopologyRoleSkeleton(t, call, actor, query, ids)
 	for _, q := range []string{"CAPTURED-SN-SEARCH-874", "CAPTURED-HOST-SEARCH-874", host} {
 		out := call(actor, "GET", "/topology/subgraph"+query+"&q="+url.QueryEscape(q), nil, "", 0, 200)
 		if len(out["nodes"].([]any)) != 1 || out["nodes"].([]any)[0].(map[string]any)["asset"].(map[string]any)["ci_id"] != host {
@@ -187,4 +203,86 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 	if len(broad["cells"].([]any)) != 2 {
 		t.Fatal("server_switch compatibility changed", broad)
 	}
+}
+
+func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.UUID, query string, ids []string) {
+	t.Helper()
+	path := "/topology/subgraph" + query + "&view=fabric&group_by=role"
+	all := call(actor, "GET", path, nil, "", 0, 200)
+	coverage := all["connection_coverage"].(map[string]any)
+	if coverage["total"] != float64(5) || coverage["included"] != float64(4) || coverage["excluded"] != float64(1) {
+		t.Fatal("role graph relationship denominator or incomplete classification", all)
+	}
+	groups := map[string]map[string]any{}
+	for _, raw := range all["groups"].([]any) {
+		g := raw.(map[string]any)
+		groups[g["group_id"].(string)] = g
+		if g["ci_id"] != nil {
+			t.Fatal("role aggregate invented a CI", g)
+		}
+	}
+	if len(groups) != 4 || groups["role:host"]["asset_count"] != float64(1) || groups["role:unclassified"]["asset_count"] != float64(2) || groups["role:leaf"]["kind"] != "role_group" {
+		t.Fatal("role skeleton failed to aggregate explicit/unknown roles", groups)
+	}
+	expanded := call(actor, "GET", path+"&group_id=role:unclassified", nil, "", 0, 200)
+	expandedIDs := map[string]bool{}
+	for _, raw := range expanded["groups"].([]any) {
+		g := raw.(map[string]any)
+		expandedIDs[g["group_id"].(string)] = true
+	}
+	if !expandedIDs["device:"+ids[3]] || !expandedIDs["device:"+ids[4]] || !expandedIDs["role:host"] || !expandedIDs["role:leaf"] || expandedIDs["role:unclassified"] {
+		t.Fatal("role expansion discarded other roles or lost devices", expandedIDs)
+	}
+	seen := map[string]bool{}
+	cursor := ""
+	for {
+		page := call(actor, "GET", path+"&bundle_limit=1"+cursor, nil, "", 0, 200)
+		if page["connection_coverage"].(map[string]any)["total"] != float64(5) {
+			t.Fatal("bundle pagination changed denominator", page)
+		}
+		for _, raw := range page["bundles"].([]any) {
+			b := raw.(map[string]any)
+			members := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+url.QueryEscape(b["member_query_ref"].(string)), nil, "", 0, 200)
+			if members["coverage"].(map[string]any)["total"] != b["connection_count"] {
+				t.Fatal("role bundle exact count", b, members)
+			}
+			for _, m := range members["items"].([]any) {
+				id := m.(map[string]any)["connection"].(map[string]any)["connection_id"].(string)
+				if seen[id] {
+					t.Fatal("connection counted in multiple role bundles", id)
+				}
+				seen[id] = true
+			}
+		}
+		if page["bundle_has_more"] != true {
+			break
+		}
+		cursor = "&bundle_cursor=" + url.QueryEscape(page["bundle_next_cursor"].(string))
+	}
+	if len(seen) != 4 {
+		t.Fatal("role bundle pages lost complete connections", seen)
+	}
+	for _, relationship := range []string{"server_leaf", "leaf_spine"} {
+		out := call(actor, "GET", path+"&relationship="+relationship, nil, "", 0, 200)
+		c := out["connection_coverage"].(map[string]any)
+		wantTotal := float64(1)
+		if relationship == "leaf_spine" {
+			wantTotal = 2
+		}
+		if c["total"] != wantTotal || c["included"] != float64(1) || len(out["bundles"].([]any)) != 1 {
+			t.Fatal("role relationship filter used unrelated edges", relationship, out)
+		}
+		b := out["bundles"].([]any)[0].(map[string]any)
+		ref := url.QueryEscape(b["member_query_ref"].(string))
+		members := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref, nil, "", 0, 200)
+		if len(members["items"].([]any)) != 1 {
+			t.Fatal("filtered selector did not recompute exact relation", members)
+		}
+		call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref+"&relationship=all", nil, "", 0, 409)
+	}
+	inventory := call(actor, "GET", "/topology/connections"+query+"&status=incomplete", nil, "", 0, 200)
+	if inventory["coverage"].(map[string]any)["total"] != float64(1) {
+		t.Fatal("excluded incomplete relation vanished from Inventory", inventory)
+	}
+	call(actor, "GET", path+"&relationship=guessed", nil, "", 0, 400)
 }

@@ -295,7 +295,7 @@ func (s *Service) topologySubgraph(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-type topologyMemberRef struct{ Binding, Axes, Row, Column, Media, Network, Technology, View, Group string }
+type topologyMemberRef struct{ Binding, Axes, Row, Column, Media, Network, Technology, View, Group, GroupBy, Relationship string }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
 	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope})
