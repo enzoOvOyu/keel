@@ -163,3 +163,53 @@ test("network device lanes retain OOB roles and route through empty row gaps", a
   ]);
   expect(model.positioned).toHaveLength(3);
 });
+
+test("typed network planes adapt roles without renaming canonical devices", async () => {
+  const { networkViewModel, networkOverviewLayout } =
+    await import("../apps/web/src/features/topology/network-view-model");
+  type G = Parameters<typeof networkViewModel>[0]["groups"];
+  const groups = [
+    {
+      group_id: "switch",
+      ci_id: "switch",
+      label: "do-not-infer-roce-from-name",
+      role: "leaf switch",
+      kind: "device",
+      parent_group_id: null,
+      asset_count: 1,
+      rack_count: 0,
+      location_state: "recorded",
+      expandable: false,
+    },
+    {
+      group_id: "host",
+      ci_id: "host",
+      label: "host",
+      role: "GPU compute server",
+      kind: "device",
+      parent_group_id: null,
+      asset_count: 1,
+      rack_count: 0,
+      location_state: "recorded",
+      expandable: false,
+    },
+  ] as NonNullable<G>;
+  type N = Parameters<typeof networkViewModel>[1];
+  const inventory = [
+    { asset: { ci_id: "switch", asset_type: "switch" } },
+    { asset: { ci_id: "host", asset_type: "server" } },
+  ] as N;
+  const data = { groups, boundary_groups: [], bundles: [] };
+  expect(
+    networkViewModel(data, inventory, "infiniband").columns.map((v) => v.role),
+  ).toEqual(["ib_switch", "ib_host"]);
+  expect(
+    networkViewModel(data, inventory, "out_of_band_management").columns.map(
+      (v) => v.role,
+    ),
+  ).toEqual(["managed_endpoint"]);
+  expect(groups[0].role).toBe("leaf switch");
+  const a = networkOverviewLayout(groups, [], "unknown"),
+    b = networkOverviewLayout([...groups].reverse(), [], "unknown");
+  expect([...a.placements]).toEqual([...b.placements]);
+});

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.1.0
+  version: 1.2.0
   description: Five engineering read projections over immutable CMDB facts. Full-scope aggregates with
     bounded visual windows and exact members; no frontend full-project scan. Planning is readable without
     later producer deliveries.
@@ -1149,7 +1149,7 @@ components:
         visible: &id002
           type: integer
           minimum: 0
-          description: Distinct actual rack CIs represented in this group.
+          description: Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
         exclusions:
           type: array
           items:
@@ -1718,27 +1718,45 @@ components:
     TopologyNetworkScope:
       type: object
       additionalProperties: false
-      required:
-      - key
-      - label
-      - state
-      - source_refs
+      required: [key, label, state, source_refs, plane_type, classification_basis, support, fabric_id, missing_fields]
       properties:
         key: *id001
         label: *id001
         state:
           type: string
-          enum:
-          - recorded
-          - unclassified
-          x-enum-varnames:
-          - TopologyNetworkScopePropertiesStateRecorded
-          - TopologyNetworkScopePropertiesStateUnclassified
+          enum: [recorded, unclassified]
         source_refs:
           type: array
           items: *id001
-      description: Network grouping from explicit approved facts only. Key is a read projection identifier,
-        not a fabricated Fabric CI. Technology/protocol/purpose must not be conflated.
+        plane_type:
+          type: string
+          enum: [ethernet, infiniband, nvlink, out_of_band_management, in_band_management, storage, other, unknown]
+        classification_basis:
+          type: string
+          enum: [interface_purpose, connection_technology, hardware_relationship, reviewed_role, unclassified]
+        support:
+          type: string
+          enum: [available, partial, unsupported]
+          x-enum-varnames: [TopologyScopeAvailable, TopologyScopePartial, TopologyScopeUnsupported]
+        fabric_id:
+          type: [string, 'null']
+          format: uuid
+          description: Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
+        technology:
+          type: [string, 'null']
+        protocol:
+          type: [string, 'null']
+        purpose:
+          type: [string, 'null']
+        missing_fields:
+          type: array
+          items: *id001
+      description: >-
+        Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors,
+        never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware
+        relationship is preserved as classification_basis; reviewed_role is partial and does not establish
+        Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and
+        purpose are independent. Same CI may participate in multiple scopes through its actual endpoints.
     TopologyGroup:
       type: object
       additionalProperties: false
@@ -1754,6 +1772,19 @@ components:
       - location_state
       - expandable
       properties:
+        parent_ci_id:
+          type: [string, 'null']
+          format: uuid
+          description: Actual captured rack CI for a host container; never the presentation group identity.
+        member_preview:
+          type: array
+          maxItems: 16
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+          description: Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
+        members_has_more:
+          type: boolean
+          description: More assets exist than preview; expand group_id to page through exact devices. Never infer total from preview length.
         group_id: *id001
         kind:
           type: string

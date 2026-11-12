@@ -18,6 +18,9 @@ func topologyQueryCTE(t topologyRead) string {
 	if t.NetworkScope == "" {
 		return topologyCTE
 	}
+	if t.NetworkScope == "multi_purpose" {
+		return strings.Replace(topologyCTE, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE network_scope LIKE 'multi-purpose:%') "
+	}
 	return strings.Replace(topologyCTE, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ") "
 }
 func topologyCoverage(total, included, visible int, unit string, partial bool) api.TopologyCoverage {
@@ -65,7 +68,12 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	stages := []api.TopologyStageAvailability{{Stage: "planning", State: "available", Sources: sources}, {Stage: "network_implementation", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}, {Stage: "installed", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}}
 	t.Context.StageAvailability = &stages
 	scopes := []api.TopologyNetworkScope{}
-	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT 'purpose:'||network_purpose,ARRAY['cmdb_revision:'||$2::text||':interfaces'] FROM interfaces WHERE network_purpose<>'' GROUP BY network_purpose ORDER BY network_purpose`, iam.Current(r).TenantID, t.Manifest.CmdbRevision.RevisionId, "planned", uuid.Nil, "")
+	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT key,ARRAY['cmdb_revision:'||$2::text||':'||section] FROM (
+ SELECT DISTINCT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'conflict' ELSE network_scope END key,'connections' section FROM links WHERE network_scope IS NOT NULL
+ UNION SELECT DISTINCT 'purpose:'||network_purpose,'interfaces' FROM interfaces WHERE network_purpose<>''
+ UNION SELECT 'role:oob','assets' FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
+ UNION SELECT 'hardware:nvlink','hardware_relations' FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
+ ) scopes ORDER BY key,section`, iam.Current(r).TenantID, t.Manifest.CmdbRevision.RevisionId, "planned", uuid.Nil, "")
 	if e != nil {
 		return e
 	}
@@ -76,12 +84,16 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 		if e = rows.Scan(&key, &refs); e != nil {
 			return e
 		}
-		scopes = append(scopes, api.TopologyNetworkScope{Key: key, Label: "用途 / Purpose: " + strings.TrimPrefix(key, "purpose:"), State: "recorded", SourceRefs: refs})
+		if len(scopes) > 0 && scopes[len(scopes)-1].Key == key {
+			scopes[len(scopes)-1].SourceRefs = append(scopes[len(scopes)-1].SourceRefs, refs...)
+		} else {
+			scopes = append(scopes, topologyNetworkDescriptor(key, refs))
+		}
 	}
 	if e = rows.Err(); e != nil {
 		return e
 	}
-	scopes = append(scopes, api.TopologyNetworkScope{Key: "unclassified", Label: "未分类 / Unclassified", State: "unclassified", SourceRefs: []string{}})
+	scopes = append(scopes, topologyNetworkDescriptor("unclassified", []string{}))
 	t.Context.NetworkScopes = &scopes
 	gaps := []api.TopologyRequirementGap{{RequirementIds: []string{"D07"}, Kind: "producer_pending", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "racks"}, AffectedCapability: "actual_lifecycle", Message: unavailable, Action: "await_producer", Count: 1}, {RequirementIds: []string{"G01"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"global"}, AffectedCapability: "upper_location_hierarchy", Message: "This captured revision has no canonical upper-location hierarchy section; known rack placements remain available", Action: "implementation", Count: 1}}
 	gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"N02"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "cabling"}, AffectedCapability: "fabric_rail_mapping", Message: "Captured interface purpose groups do not establish Fabric or Rail identity; the canonical mapping projection is not available", Action: "implementation", Count: 1})
@@ -120,7 +132,28 @@ func topologyRelationshipPredicate(relationship string) string {
 	}
 }
 
-func topologyGrouping(view, expand, groupBy, relationship string) string {
+// Scope membership comes from captured endpoints/purpose/roles, never display names.
+func topologyNetworkAssetPredicate(networkScope, alias string, racks bool) string {
+	if networkScope == "" {
+		return "true"
+	}
+	p := alias + `.ci_id IN(SELECT owner_asset_a_id FROM links UNION SELECT owner_asset_b_id FROM links)`
+	if networkScope == "role:oob" {
+		p += ` OR lower(` + alias + `.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')`
+	}
+	if networkScope == "hardware:nvlink" {
+		p += ` OR ` + alias + `.ci_id IN(SELECT component.root_asset_id FROM members rm JOIN cmdb.hardware_relation_period relation ON relation.tenant_id=rm.tenant_id AND relation.period_id=rm.hardware_relations_ref JOIN members cm ON cm.section='components' AND cm.object_id IN(relation.from_ci_id,relation.to_ci_id) JOIN cmdb.hardware_component_period component ON component.tenant_id=cm.tenant_id AND component.period_id=cm.components_ref WHERE rm.section='hardware_relations' AND relation.technology='nvlink' AND relation.fact_state=$3)`
+	}
+	if strings.HasPrefix(networkScope, "purpose:") {
+		p += ` OR ` + alias + `.ci_id IN(SELECT owner_asset_id FROM interfaces WHERE network_purpose=` + topologyLiteral(strings.TrimPrefix(networkScope, "purpose:")) + `)`
+	}
+	if racks {
+		p = `(` + p + `) OR (` + alias + `.asset_type='rack' AND ` + alias + `.ci_id IN(SELECT pl.rack_id FROM placements pl JOIN assets member ON member.ci_id=pl.asset_id WHERE (` + topologyNetworkAssetPredicate(networkScope, "member", false) + `)))`
+	}
+	return p
+}
+
+func topologyGrouping(view, expand, groupBy, relationship, networkScope string) string {
 	base := `CASE WHEN a.asset_type='rack' THEN 'rack:'||a.ci_id::text WHEN a.rack_id IS NOT NULL THEN 'rack:'||a.rack_id::text ELSE 'unplaced' END`
 	if view == "fabric" {
 		base = `'device:'||a.ci_id::text`
@@ -138,13 +171,14 @@ func topologyGrouping(view, expand, groupBy, relationship string) string {
 		parent = "CASE WHEN " + condition + " THEN " + topologyLiteral(expand) + " ELSE NULL::text END"
 		base = "CASE WHEN " + condition + " THEN 'device:'||a.ci_id::text ELSE (" + base + ") END"
 	}
+	scopePredicate := topologyNetworkAssetPredicate(networkScope, "a", view == "hierarchy")
 	return topologyScopedAssets + `, filtered_links AS MATERIALIZED(SELECT * FROM links WHERE ` + topologyRelationshipPredicate(relationship) + `),
  display_assets AS MATERIALIZED (
  SELECT a.*,p.rack_id,EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id) is_primary
  FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
  WHERE EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id)
  OR a.ci_id IN(SELECT owner_asset_a_id FROM filtered_links UNION SELECT owner_asset_b_id FROM filtered_links)
- ), grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM display_assets a WHERE true` + where + `),
+ ), grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM display_assets a WHERE (` + scopePredicate + `)` + where + `),
  groups AS MATERIALIZED (
  SELECT group_id,
  CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id LIKE 'role:%' THEN 'role_group' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
@@ -191,10 +225,20 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	args := append([]any{}, t.Args...)
 	groupLimit := min(t.Limit, 100)
 	args = append(args, t.Cursor.Key, groupLimit+1, cur.Key, limit+1)
-	sql := topologyQueryCTE(t) + topologyGrouping(view, expand, groupBy, relationship) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE is_primary AND group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
- SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets WHERE is_primary),(SELECT count(*) FROM filtered_links),(SELECT count(*) FROM grouped_links),
- coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
- coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
+	previewCTE := ""
+	groupBody := topologyGroupBody
+	if view == "fabric" && groupBy == "role" {
+		previewCTE = `, preview_candidates AS (SELECT ga.*,row_number() OVER(PARTITION BY group_id ORDER BY ci_id) preview_rank FROM grouped_assets ga WHERE asset_type<>'rack' AND group_id IN(SELECT group_id FROM gp UNION SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp)), preview_budget AS MATERIALIZED(SELECT * FROM preview_candidates WHERE preview_rank<=16 ORDER BY preview_rank,group_id,ci_id LIMIT greatest(0,200-(SELECT count(DISTINCT group_id) FROM (SELECT group_id FROM gp UNION SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) ids)))`
+		groupBody += `||jsonb_build_object('parent_ci_id',CASE WHEN g.group_id LIKE 'hosts:%' AND g.group_id<>'hosts:unplaced' THEN substring(g.group_id from 7)::uuid END,'member_preview',coalesce((SELECT jsonb_agg(` + topologyAssetBody("mv", "ma.model_revision_id", "ma.source_role", true) + ` ORDER BY ma.ci_id) FROM preview_budget ma JOIN cmdb.asset_version mv ON mv.tenant_id=ma.tenant_id AND mv.ci_id=ma.ci_id AND mv.revision=ma.asset_revision WHERE ma.group_id=g.group_id),'[]'),'members_has_more',g.asset_count>(SELECT count(*) FROM preview_budget ma WHERE ma.group_id=g.group_id))`
+	}
+	assetDenominator := "true"
+	if view == "fabric" {
+		assetDenominator = "asset_type<>'rack'"
+	}
+	sql := topologyQueryCTE(t) + topologyGrouping(view, expand, groupBy, relationship, t.NetworkScope) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE is_primary AND group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)` + previewCTE + `
+ SELECT (SELECT count(*) FROM scoped_assets WHERE ` + assetDenominator + `),(SELECT count(*) FROM grouped_assets WHERE is_primary),(SELECT count(*) FROM filtered_links),(SELECT count(*) FROM grouped_links),
+ coalesce((SELECT jsonb_agg(` + groupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
+ coalesce((SELECT jsonb_agg(` + groupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',internal,'fact_state',$3,'network_scope',network_scope,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]')`
 	var assetTotal, assetIncluded, total, included int
 	var gr, br, lr []byte
@@ -440,7 +484,7 @@ func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref top
 	} else if status != "" && status != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}
-	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
+	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship, t.NetworkScope) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
  AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))
  AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `),page AS MATERIALIZED(SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)

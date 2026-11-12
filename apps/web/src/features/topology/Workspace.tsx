@@ -34,6 +34,7 @@ import {
   useTopologySource,
   useSubgraph,
   useConnections,
+  useRevisionSection,
   type S,
 } from "./query";
 const views = [
@@ -175,39 +176,41 @@ export function TopologyWorkspace() {
           <>
             <QueryState query={context} />
             <div className="flex flex-wrap gap-3">
-              <Choice
-                label={t("topo.networkScope")}
-                value={p.get("network") ?? "all"}
-                options={[
-                  { id: "all", label: t("topo.allNetworkScopes") },
-                  ...(c?.network_scopes ?? []).map((n) => ({
-                    id: n.key,
-                    label: n.label,
-                  })),
-                ]}
-                onChange={(network) =>
-                  set({
-                    network: network === "all" ? null : network,
-                    selected: null,
-                    selected_kind: null,
-                    scope: null,
-                    graph_device: null,
-                    network_asset: null,
-                    network_tier: null,
-                    device_cursor: null,
-                    bundle: null,
-                    global_uplink_cursor: null,
-                    global_group_cursor: null,
-                    cursor: null,
-                    bundle_cursor: null,
-                    member: null,
-                    member_cursor: null,
-                    row_cursor: null,
-                    column_cursor: null,
-                  })
-                }
-              />
-              {(view === "fabric" || view === "cabling") && (
+              {view !== "fabric" && (
+                <Choice
+                  label={t("topo.networkScope")}
+                  value={p.get("network") ?? "all"}
+                  options={[
+                    { id: "all", label: t("topo.allNetworkScopes") },
+                    ...(c?.network_scopes ?? []).map((n) => ({
+                      id: n.key,
+                      label: n.label,
+                    })),
+                  ]}
+                  onChange={(network) =>
+                    set({
+                      network: network === "all" ? null : network,
+                      selected: null,
+                      selected_kind: null,
+                      scope: null,
+                      graph_device: null,
+                      network_asset: null,
+                      network_tier: null,
+                      device_cursor: null,
+                      bundle: null,
+                      global_uplink_cursor: null,
+                      global_group_cursor: null,
+                      cursor: null,
+                      bundle_cursor: null,
+                      member: null,
+                      member_cursor: null,
+                      row_cursor: null,
+                      column_cursor: null,
+                    })
+                  }
+                />
+              )}
+              {view === "cabling" && (
                 <Input
                   className="h-9 max-w-sm bg-surface"
                   aria-label={t("topo.searchPinned")}
@@ -305,13 +308,84 @@ function Evidence({
     { view: "assets", root_id: id, q: id, detail: "full", limit: 1 },
     kind === "asset",
   );
-  const records = useConnections(source, {
-    connection_id: kind === "connection" ? id : undefined,
-    asset_id: kind === "asset" ? id : undefined,
-    port_id: kind === "port" ? id : undefined,
-    detail: kind === "asset" ? "summary" : "full",
-    limit: kind === "asset" ? 1 : 12,
-  });
+  const hardwareKind = kind === "component" || kind === "relationship";
+  const hardware = useRevisionSection(
+    source,
+    kind === "relationship" ? "relationships" : "components",
+    hardwareKind,
+  );
+  const records = useConnections(
+    source,
+    {
+      connection_id: kind === "connection" ? id : undefined,
+      asset_id: kind === "asset" ? id : undefined,
+      port_id: kind === "port" ? id : undefined,
+      detail: kind === "asset" ? "summary" : "full",
+      limit: kind === "asset" ? 1 : 12,
+    },
+    !hardwareKind,
+  );
+  if (hardwareKind) {
+    const value =
+      hardware.data?.section === "components"
+        ? hardware.data.items.find((v) => v.ci_id === id)
+        : hardware.data?.section === "relationships"
+          ? hardware.data.items.find((v) => v.relationship_id === id)
+          : undefined;
+    return (
+      <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
+        <Heading
+          title={t(
+            kind === "component"
+              ? "network.hardwareComponent"
+              : "network.hardwareRelationship",
+          )}
+          action={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("topo.close")}
+              onClick={() => set({ selected: null })}
+            >
+              <X />
+            </Button>
+          }
+        />
+        <QueryState query={hardware} />
+        {value ? (
+          <div className="space-y-4 p-4">
+            <h2 className="text-sm font-semibold">
+              {"display_name" in value
+                ? value.display_name
+                : value.relationship_type}
+            </h2>
+            <div className="break-all font-mono text-xs">
+              {id}
+              <CopyValue value={id} />
+            </div>
+            <span className="topo-label">{t("topo." + value.fact_state)}</span>
+            {"from_ci_id" in value && (
+              <dl className="topo-definition">
+                <dt>A</dt>
+                <dd>{value.from_display_name ?? value.from_ci_id}</dd>
+                <dt>B</dt>
+                <dd>{value.to_display_name ?? value.to_ci_id}</dd>
+                <dt>{t("topo.technology")}</dt>
+                <dd>NVLink</dd>
+              </dl>
+            )}
+            <SourceEvidence items={value.provenance} />
+          </div>
+        ) : (
+          hardware.data && (
+            <p className="p-4 text-sm text-muted-foreground">
+              {t("network.hardwareMissing")}
+            </p>
+          )
+        )}
+      </aside>
+    );
+  }
   const node = asset.data?.nodes[0];
   return (
     <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">

@@ -4702,13 +4702,28 @@ export interface components {
             reason: string | null;
             sources: components["schemas"]["TopologyStageSource"][];
         };
-        /** @description Network grouping from explicit approved facts only. Key is a read projection identifier, not a fabricated Fabric CI. Technology/protocol/purpose must not be conflated. */
+        /** @description Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors, never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same CI may participate in multiple scopes through its actual endpoints. */
         TopologyNetworkScope: {
             key: string;
             label: string;
             /** @enum {string} */
             state: "recorded" | "unclassified";
             source_refs: string[];
+            /** @enum {string} */
+            plane_type: "ethernet" | "infiniband" | "nvlink" | "out_of_band_management" | "in_band_management" | "storage" | "other" | "unknown";
+            /** @enum {string} */
+            classification_basis: "interface_purpose" | "connection_technology" | "hardware_relationship" | "reviewed_role" | "unclassified";
+            /** @enum {string} */
+            support: "available" | "partial" | "unsupported";
+            /**
+             * Format: uuid
+             * @description Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
+             */
+            fabric_id: string | null;
+            technology?: string | null;
+            protocol?: string | null;
+            purpose?: string | null;
+            missing_fields: string[];
         };
         /** @description Requirement IDs refer to the existing data-contract G/N/C/L/R/H/D tables. Only source-backed actual data gaps go to Kickoff supplementation; unavailable query implementation is not missing customer data. No global readiness gate. */
         TopologyRequirementGap: {
@@ -4723,7 +4738,7 @@ export interface components {
             message: string;
             /** @enum {string} */
             action: "supplement" | "review" | "implementation" | "await_producer" | "none";
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             count: number;
         } & (unknown & unknown & unknown & unknown & unknown);
         TopologyContext: {
@@ -4763,11 +4778,11 @@ export interface components {
             partial: boolean;
             /** @enum {string} */
             unit?: "asset" | "connection" | "rack" | "segment" | "port" | "component" | "expectation" | "slot" | "realization";
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             visible?: number;
             exclusions?: {
                 reason: string;
-                /** @description Distinct actual rack CIs represented in this group. */
+                /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
                 count: number;
             }[];
         };
@@ -5036,6 +5051,15 @@ export interface components {
         };
         /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
         TopologyGroup: {
+            /**
+             * Format: uuid
+             * @description Actual captured rack CI for a host container; never the presentation group identity.
+             */
+            parent_ci_id?: string | null;
+            /** @description Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly. */
+            member_preview?: components["schemas"]["CmdbAsset"][];
+            /** @description More assets exist than preview; expand group_id to page through exact devices. Never infer total from preview length. */
+            members_has_more?: boolean;
             group_id: string;
             /** @enum {string} */
             kind: "location" | "rack" | "device" | "host_group" | "role_group" | "unplaced" | "unclassified";
@@ -5049,9 +5073,9 @@ export interface components {
              */
             location_level?: "site" | "datacenter" | "region" | "pod" | "room" | "row" | "rack" | "unknown";
             role: string | null;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             asset_count: number;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             rack_count: number;
             /** @enum {string} */
             location_state: "recorded" | "rack_only" | "unknown" | "not_applicable";
@@ -5067,9 +5091,9 @@ export interface components {
             network_scope: string | null;
             media_type: string;
             technology: string | null;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             connection_count: number;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             cable_count: number;
             member_query_ref: string;
         };
@@ -5092,16 +5116,16 @@ export interface components {
             model_revision_id: string | null;
             rack_height_u: number | null;
             occupied_u: number | null;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             device_count: number;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             server_count: number;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             switch_count: number;
             expected_gpu_count: number | null;
             placement_preview: components["schemas"]["TopologyRackPlacementPreview"][];
             preview_partial: boolean;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             placement_count: number;
         };
         /** @description Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes. */
@@ -5170,7 +5194,7 @@ export interface components {
             media_type: string;
             connection_count: number;
             member_query_ref: string;
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             cable_count?: number;
             network_scope?: string | null;
             technology?: string | null;
@@ -5186,7 +5210,7 @@ export interface components {
         /** @description Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis. */
         TopologyAxisWindow: {
             items: components["schemas"]["TopologyAxisItem"][];
-            /** @description Distinct actual rack CIs represented in this group. */
+            /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             total: number;
             has_more: boolean;
             next_cursor: string | null;

@@ -5338,18 +5338,102 @@ func (e TopologyGroupLocationState) Valid() bool {
 	}
 }
 
+// Defines values for TopologyNetworkScopeClassificationBasis.
+const (
+	TopologyNetworkScopeClassificationBasisConnectionTechnology TopologyNetworkScopeClassificationBasis = "connection_technology"
+	TopologyNetworkScopeClassificationBasisHardwareRelationship TopologyNetworkScopeClassificationBasis = "hardware_relationship"
+	TopologyNetworkScopeClassificationBasisInterfacePurpose     TopologyNetworkScopeClassificationBasis = "interface_purpose"
+	TopologyNetworkScopeClassificationBasisReviewedRole         TopologyNetworkScopeClassificationBasis = "reviewed_role"
+	TopologyNetworkScopeClassificationBasisUnclassified         TopologyNetworkScopeClassificationBasis = "unclassified"
+)
+
+// Valid indicates whether the value is a known member of the TopologyNetworkScopeClassificationBasis enum.
+func (e TopologyNetworkScopeClassificationBasis) Valid() bool {
+	switch e {
+	case TopologyNetworkScopeClassificationBasisConnectionTechnology:
+		return true
+	case TopologyNetworkScopeClassificationBasisHardwareRelationship:
+		return true
+	case TopologyNetworkScopeClassificationBasisInterfacePurpose:
+		return true
+	case TopologyNetworkScopeClassificationBasisReviewedRole:
+		return true
+	case TopologyNetworkScopeClassificationBasisUnclassified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyNetworkScopePlaneType.
+const (
+	TopologyNetworkScopePlaneTypeEthernet            TopologyNetworkScopePlaneType = "ethernet"
+	TopologyNetworkScopePlaneTypeInBandManagement    TopologyNetworkScopePlaneType = "in_band_management"
+	TopologyNetworkScopePlaneTypeInfiniband          TopologyNetworkScopePlaneType = "infiniband"
+	TopologyNetworkScopePlaneTypeNvlink              TopologyNetworkScopePlaneType = "nvlink"
+	TopologyNetworkScopePlaneTypeOther               TopologyNetworkScopePlaneType = "other"
+	TopologyNetworkScopePlaneTypeOutOfBandManagement TopologyNetworkScopePlaneType = "out_of_band_management"
+	TopologyNetworkScopePlaneTypeStorage             TopologyNetworkScopePlaneType = "storage"
+	TopologyNetworkScopePlaneTypeUnknown             TopologyNetworkScopePlaneType = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TopologyNetworkScopePlaneType enum.
+func (e TopologyNetworkScopePlaneType) Valid() bool {
+	switch e {
+	case TopologyNetworkScopePlaneTypeEthernet:
+		return true
+	case TopologyNetworkScopePlaneTypeInBandManagement:
+		return true
+	case TopologyNetworkScopePlaneTypeInfiniband:
+		return true
+	case TopologyNetworkScopePlaneTypeNvlink:
+		return true
+	case TopologyNetworkScopePlaneTypeOther:
+		return true
+	case TopologyNetworkScopePlaneTypeOutOfBandManagement:
+		return true
+	case TopologyNetworkScopePlaneTypeStorage:
+		return true
+	case TopologyNetworkScopePlaneTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyNetworkScopeState.
 const (
-	TopologyNetworkScopePropertiesStateRecorded     TopologyNetworkScopeState = "recorded"
-	TopologyNetworkScopePropertiesStateUnclassified TopologyNetworkScopeState = "unclassified"
+	TopologyNetworkScopeStateRecorded     TopologyNetworkScopeState = "recorded"
+	TopologyNetworkScopeStateUnclassified TopologyNetworkScopeState = "unclassified"
 )
 
 // Valid indicates whether the value is a known member of the TopologyNetworkScopeState enum.
 func (e TopologyNetworkScopeState) Valid() bool {
 	switch e {
-	case TopologyNetworkScopePropertiesStateRecorded:
+	case TopologyNetworkScopeStateRecorded:
 		return true
-	case TopologyNetworkScopePropertiesStateUnclassified:
+	case TopologyNetworkScopeStateUnclassified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyNetworkScopeSupport.
+const (
+	TopologyScopeAvailable   TopologyNetworkScopeSupport = "available"
+	TopologyScopePartial     TopologyNetworkScopeSupport = "partial"
+	TopologyScopeUnsupported TopologyNetworkScopeSupport = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the TopologyNetworkScopeSupport enum.
+func (e TopologyNetworkScopeSupport) Valid() bool {
+	switch e {
+	case TopologyScopeAvailable:
+		return true
+	case TopologyScopePartial:
+		return true
+	case TopologyScopeUnsupported:
 		return true
 	default:
 		return false
@@ -12176,7 +12260,7 @@ type TopologyAxisWindow struct {
 	Items      []TopologyAxisItem `json:"items"`
 	NextCursor *string            `json:"next_cursor"`
 
-	// Total Distinct actual rack CIs represented in this group.
+	// Total Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	Total int `json:"total"`
 }
 
@@ -12184,10 +12268,10 @@ type TopologyAxisWindow struct {
 type TopologyBundle struct {
 	BundleId string `json:"bundle_id"`
 
-	// CableCount Distinct actual rack CIs represented in this group.
+	// CableCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	CableCount int `json:"cable_count"`
 
-	// ConnectionCount Distinct actual rack CIs represented in this group.
+	// ConnectionCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	ConnectionCount int           `json:"connection_count"`
 	FactState       CmdbFactState `json:"fact_state"`
 	Internal        bool          `json:"internal"`
@@ -12274,7 +12358,7 @@ type TopologyContextStage string
 type TopologyCoverage struct {
 	Excluded   int `json:"excluded"`
 	Exclusions *[]struct {
-		// Count Distinct actual rack CIs represented in this group.
+		// Count Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 		Count  int    `json:"count"`
 		Reason string `json:"reason"`
 	} `json:"exclusions,omitempty"`
@@ -12283,7 +12367,7 @@ type TopologyCoverage struct {
 	Total    int                   `json:"total"`
 	Unit     *TopologyCoverageUnit `json:"unit,omitempty"`
 
-	// Visible Distinct actual rack CIs represented in this group.
+	// Visible Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	Visible *int `json:"visible,omitempty"`
 }
 
@@ -12302,7 +12386,7 @@ type TopologyEndpointLocation struct {
 
 // TopologyGroup Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets.
 type TopologyGroup struct {
-	// AssetCount Distinct actual rack CIs represented in this group.
+	// AssetCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	AssetCount int                 `json:"asset_count"`
 	CiId       *openapi_types.UUID `json:"ci_id"`
 	Expandable bool                `json:"expandable"`
@@ -12313,9 +12397,18 @@ type TopologyGroup struct {
 	// LocationLevel Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
 	LocationLevel *TopologyGroupLocationLevel `json:"location_level,omitempty"`
 	LocationState TopologyGroupLocationState  `json:"location_state"`
-	ParentGroupId *string                     `json:"parent_group_id"`
 
-	// RackCount Distinct actual rack CIs represented in this group.
+	// MemberPreview Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
+	MemberPreview *[]CmdbAsset `json:"member_preview,omitempty"`
+
+	// MembersHasMore More assets exist than preview; expand group_id to page through exact devices. Never infer total from preview length.
+	MembersHasMore *bool `json:"members_has_more,omitempty"`
+
+	// ParentCiId Actual captured rack CI for a host container; never the presentation group identity.
+	ParentCiId    *openapi_types.UUID `json:"parent_ci_id,omitempty"`
+	ParentGroupId *string             `json:"parent_group_id"`
+
+	// RackCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	RackCount int     `json:"rack_count"`
 	Role      *string `json:"role"`
 }
@@ -12352,7 +12445,7 @@ type TopologyMatrix struct {
 
 // TopologyMatrixCell defines model for TopologyMatrixCell.
 type TopologyMatrixCell struct {
-	// CableCount Distinct actual rack CIs represented in this group.
+	// CableCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	CableCount      *int               `json:"cable_count,omitempty"`
 	ColumnId        openapi_types.UUID `json:"column_id"`
 	ColumnLabel     string             `json:"column_label"`
@@ -12366,16 +12459,35 @@ type TopologyMatrixCell struct {
 	Technology      *string            `json:"technology,omitempty"`
 }
 
-// TopologyNetworkScope Network grouping from explicit approved facts only. Key is a read projection identifier, not a fabricated Fabric CI. Technology/protocol/purpose must not be conflated.
+// TopologyNetworkScope Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors, never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same CI may participate in multiple scopes through its actual endpoints.
 type TopologyNetworkScope struct {
-	Key        string                    `json:"key"`
-	Label      string                    `json:"label"`
-	SourceRefs []string                  `json:"source_refs"`
-	State      TopologyNetworkScopeState `json:"state"`
+	ClassificationBasis TopologyNetworkScopeClassificationBasis `json:"classification_basis"`
+
+	// FabricId Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
+	FabricId      *openapi_types.UUID           `json:"fabric_id"`
+	Key           string                        `json:"key"`
+	Label         string                        `json:"label"`
+	MissingFields []string                      `json:"missing_fields"`
+	PlaneType     TopologyNetworkScopePlaneType `json:"plane_type"`
+	Protocol      *string                       `json:"protocol,omitempty"`
+	Purpose       *string                       `json:"purpose,omitempty"`
+	SourceRefs    []string                      `json:"source_refs"`
+	State         TopologyNetworkScopeState     `json:"state"`
+	Support       TopologyNetworkScopeSupport   `json:"support"`
+	Technology    *string                       `json:"technology,omitempty"`
 }
+
+// TopologyNetworkScopeClassificationBasis defines model for TopologyNetworkScope.ClassificationBasis.
+type TopologyNetworkScopeClassificationBasis string
+
+// TopologyNetworkScopePlaneType defines model for TopologyNetworkScope.PlaneType.
+type TopologyNetworkScopePlaneType string
 
 // TopologyNetworkScopeState defines model for TopologyNetworkScope.State.
 type TopologyNetworkScopeState string
+
+// TopologyNetworkScopeSupport defines model for TopologyNetworkScope.Support.
+type TopologyNetworkScopeSupport string
 
 // TopologyNode defines model for TopologyNode.
 type TopologyNode struct {
@@ -12438,24 +12550,24 @@ type TopologyRackPlacementPreview struct {
 
 // TopologyRackSummary Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default.
 type TopologyRackSummary struct {
-	// DeviceCount Distinct actual rack CIs represented in this group.
+	// DeviceCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	DeviceCount      int                 `json:"device_count"`
 	ExpectedGpuCount *int                `json:"expected_gpu_count"`
 	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id"`
 	Name             string              `json:"name"`
 	OccupiedU        *float32            `json:"occupied_u"`
 
-	// PlacementCount Distinct actual rack CIs represented in this group.
+	// PlacementCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	PlacementCount   int                            `json:"placement_count"`
 	PlacementPreview []TopologyRackPlacementPreview `json:"placement_preview"`
 	PreviewPartial   bool                           `json:"preview_partial"`
 	RackHeightU      *float32                       `json:"rack_height_u"`
 	RackId           openapi_types.UUID             `json:"rack_id"`
 
-	// ServerCount Distinct actual rack CIs represented in this group.
+	// ServerCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	ServerCount int `json:"server_count"`
 
-	// SwitchCount Distinct actual rack CIs represented in this group.
+	// SwitchCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	SwitchCount int `json:"switch_count"`
 }
 
@@ -12465,7 +12577,7 @@ type TopologyRequirementGap struct {
 	AffectedCapability string                                `json:"affected_capability"`
 	AffectedViews      []TopologyRequirementGapAffectedViews `json:"affected_views"`
 
-	// Count Distinct actual rack CIs represented in this group.
+	// Count Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	Count          int                        `json:"count"`
 	FieldPath      *string                    `json:"field_path"`
 	Kind           TopologyRequirementGapKind `json:"kind"`

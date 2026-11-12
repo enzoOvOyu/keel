@@ -90,6 +90,7 @@ export function useTopologySource() {
     source.deployment_id,
     authorization,
     source,
+    "topology.v1.2.network-overview",
   ]);
   const key = useMemo<unknown[]>(() => JSON.parse(keyJSON), [keyJSON]);
   const previous = useRef({ authorization, key });
@@ -218,6 +219,29 @@ export function useTopologyTrace(
             header: { "X-CSRF-Token": session?.csrf_token ?? "" },
           },
           body,
+          signal,
+        }),
+      ),
+    retry: false,
+  });
+}
+
+export function useRevisionSection(
+  source: ReturnType<typeof useTopologySource>,
+  section: "components" | "relationships",
+  enabled = true,
+) {
+  const cursor = source.params.get(`hardware_${section}_cursor`) ?? undefined;
+  return useQuery({
+    queryKey: [...source.key, "canonical-engineering", section, cursor],
+    enabled: source.enabled && enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cmdb/revisions/{revisionId}/engineering", {
+          params: {
+            path: { revisionId: source.source.cmdb_revision_id },
+            query: { section, limit: 100, cursor },
+          },
           signal,
         }),
       ),
