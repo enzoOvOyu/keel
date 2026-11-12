@@ -834,3 +834,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - /projects/:projectId/kickoff/scenarios恢复为Topology/Fabric/Provision统一入口，Topology原工作台迁到其/topology子路径，功能/API不变。Fabric/Provision按真实阶段显示尚未开放，不新增业务或伪造状态。
 - 新增KickoffLayout复用原Workspace的页头、1440px内容宽度、导航与标记。场景入口、Topology工作台及原开局/上传/识别页面共用，场景导航在子路径保持选中；Topology用轻量面包屑回入口。复用共享Card/Button/Badge，不增加侧栏层级。
 - TS、目标ESLint通过；真实浏览器检查三场景入口、Topology子页点击/刷新/返回、原资料导入页和390px无溢出。仅前端路由/布局调整，无API/schema/数据库变更。现有UX权威规范同步，用户未提交内容保持独立。
+
+### 2026-11-12 — 采用互斥、内联进度与统一任务记录
+
+- 根因：同一导入可创建多个改写候选版本的选择快照，后续任务因版本被另一任务推进而跳过记录。创建/执行采用在原import行锁内检查互斥，范围包括preparing/ready/running/committing；相关手工审核/型号/关联刷新及旧手工提交同时受互斥保护。取消使用原run operation的cancel动作，采用一致的worker→import加锁顺序，避免取消与执行互等。
+- 00039扩展committing/cancelled状态，保留历史并取消既有重叠旧选择。只有未失败/未取消的有效任务占用流程；不删除来源、候选、决定或已写入事实。
+- 确认采用后复用从原commitWithInput提取的queueCommit事务，后台连续提交所选候选中满足既有组条件的分组，每次至多200组并续接。保留版本、CMDB授权、证据、原子组规则。committed由实际候选committed_at计算，区别于accepted；未满足真实依赖的分组保留，不声称全部入库。
+- 前端三个标签：识别概览/工程数据/来源与修正。采用位置内联显示唯一当前流程、预览数量、确认/取消和进度；删除顶部任务堆叠及采用Dialog，入库不再强制切到来源标签。型号/忽略/重新匹配降为次要操作，摘要重复浏览/来源按钮移除。
+- 新增项目内/kickoff/tasks统一查看处理阶段、采用历史、入库分组和真实失败信息，集合有游标加载更多；旧可提交或失败分组在日志页保留继续/重试入口。共用KickoffLayout与导航，无新全局视觉体系。
+- OpenAPI更新原run动作、任务状态和真实committed计数，Go/TS生成同步。目标lint无错误（既有TanStack warning），TS与Go构建通过。一次集中浏览器闭环验证：重复请求409→取消→重新选择→一次确认→自动CMDB入库、无Dialog/顶部任务卡、任务记录保留取消历史、390px无溢出。隔离测试库已清理；未在用户真实123项目自动采用数据。初次空库迁移发现排序字段歧义已修正，迁移39随后通过。
+- 真实项目既有重叠任务会在迁移时保留一个有效尝试，其余标记取消；如保留的是旧待确认选择，可在采用位置取消后重新选择。后续继续P5补录，不增加型号门禁。

@@ -74,6 +74,9 @@ func (s *Service) reviewBatch(w http.ResponseWriter, r *http.Request) error {
 		if _, _, e := s.lockReview(r, tx, in.ImportId); e != nil {
 			return id, nil, e
 		}
+		if e := s.reviewIdle(r, tx, in.ImportId); e != nil {
+			return id, nil, e
+		}
 		out := c.KickoffBatchResult{CommandId: id, Status: "succeeded", Items: []c.KickoffItemResult{}}
 
 		ids := make([]uuid.UUID, 0, len(in.Items))
@@ -171,6 +174,9 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 	}
 	_, response, e := s.writeResponse(r, "resolve", map[string]any{"id": id, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		if _, _, e := s.lockReview(r, tx, importID); e != nil {
+			return id, nil, e
+		}
+		if e := s.reviewIdle(r, tx, importID); e != nil {
 			return id, nil, e
 		}
 		v, e := scanReview(tx.QueryRow(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE candidate_id=$1 FOR UPDATE`, id))
@@ -301,6 +307,9 @@ func (s *Service) resolveModelBatch(w http.ResponseWriter, r *http.Request) erro
 	_, response, e := s.writeResponse(r, "resolve_model_batch", in, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		command := uuid.New()
 		if _, _, e := s.lockReview(r, tx, in.ImportId); e != nil {
+			return command, nil, e
+		}
+		if e := s.reviewIdle(r, tx, in.ImportId); e != nil {
 			return command, nil, e
 		}
 		rows, e := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id=ANY($2::uuid[]) ORDER BY candidate_id FOR UPDATE`, in.ImportId, ids)

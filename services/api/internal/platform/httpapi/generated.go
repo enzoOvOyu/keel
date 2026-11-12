@@ -4410,16 +4410,22 @@ func (e KickoffReviewState) Valid() bool {
 
 // Defines values for KickoffReviewTaskState.
 const (
-	KickoffReviewTaskStateFailed    KickoffReviewTaskState = "failed"
-	KickoffReviewTaskStatePreparing KickoffReviewTaskState = "preparing"
-	KickoffReviewTaskStateReady     KickoffReviewTaskState = "ready"
-	KickoffReviewTaskStateRunning   KickoffReviewTaskState = "running"
-	KickoffReviewTaskStateSucceeded KickoffReviewTaskState = "succeeded"
+	KickoffReviewTaskStateCancelled  KickoffReviewTaskState = "cancelled"
+	KickoffReviewTaskStateCommitting KickoffReviewTaskState = "committing"
+	KickoffReviewTaskStateFailed     KickoffReviewTaskState = "failed"
+	KickoffReviewTaskStatePreparing  KickoffReviewTaskState = "preparing"
+	KickoffReviewTaskStateReady      KickoffReviewTaskState = "ready"
+	KickoffReviewTaskStateRunning    KickoffReviewTaskState = "running"
+	KickoffReviewTaskStateSucceeded  KickoffReviewTaskState = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the KickoffReviewTaskState enum.
 func (e KickoffReviewTaskState) Valid() bool {
 	switch e {
+	case KickoffReviewTaskStateCancelled:
+		return true
+	case KickoffReviewTaskStateCommitting:
+		return true
 	case KickoffReviewTaskStateFailed:
 		return true
 	case KickoffReviewTaskStatePreparing:
@@ -5755,6 +5761,7 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 // Defines values for KickoffRunReviewTaskJSONBodyAction.
 const (
 	KickoffRunReviewTaskJSONBodyActionAccept KickoffRunReviewTaskJSONBodyAction = "accept"
+	KickoffRunReviewTaskJSONBodyActionCancel KickoffRunReviewTaskJSONBodyAction = "cancel"
 	KickoffRunReviewTaskJSONBodyActionReject KickoffRunReviewTaskJSONBodyAction = "reject"
 )
 
@@ -5762,6 +5769,8 @@ const (
 func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	switch e {
 	case KickoffRunReviewTaskJSONBodyActionAccept:
+		return true
+	case KickoffRunReviewTaskJSONBodyActionCancel:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionReject:
 		return true
@@ -10447,6 +10456,7 @@ type KickoffReviewState string
 // KickoffReviewTask defines model for KickoffReviewTask.
 type KickoffReviewTask struct {
 	Accepted       int                         `json:"accepted"`
+	Committed      int                         `json:"committed"`
 	CreatedAt      time.Time                   `json:"created_at"`
 	ErrorCode      *string                     `json:"error_code"`
 	ImportId       openapi_types.UUID          `json:"import_id"`

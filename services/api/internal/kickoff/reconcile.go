@@ -47,6 +47,9 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		if _, _, e := s.lockReview(r, tx, id); e != nil {
 			return command, nil, e
 		}
+		if e := s.reviewIdle(r, tx, id); e != nil {
+			return command, nil, e
+		}
 		var revision int64
 		if e := tx.QueryRow(r.Context(), `SELECT review_revision FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&revision); e != nil {
 			return command, nil, e

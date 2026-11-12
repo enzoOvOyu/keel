@@ -21,6 +21,7 @@ export function KickoffLayout({
     ["/kickoff/imports", w("资料导入", "Source imports")],
     ["/kickoff/results", w("识别工作区", "Recognition workspace")],
     ["/kickoff/scenarios", w("场景准备", "Scenarios")],
+    ["/kickoff/tasks", w("任务记录", "Task history")],
   ];
   return (
     <div className="mx-auto max-w-[1440px] space-y-7">

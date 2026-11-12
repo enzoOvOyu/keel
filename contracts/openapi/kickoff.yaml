@@ -1062,7 +1062,7 @@ paths:
     post:
       operationId: kickoffCreateReviewTask
       summary: Snapshot selection and prepare automatic model enrichment in background
-      description: Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+      description: Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
       security: [{ sessionCookie: [] }]
       x-permission: kickoff.review.approve
       parameters:
@@ -1097,7 +1097,7 @@ paths:
     post:
       operationId: kickoffRunReviewTask
       summary: Execute the reviewed selection independently of the browser
-      description: Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+      description: Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
       security: [{ sessionCookie: [] }]
       x-permission: kickoff.review.approve
       parameters:
@@ -1118,7 +1118,7 @@ paths:
               additionalProperties: false
               required: [action, reason]
               properties:
-                action: { type: string, enum: [accept, reject] }
+                action: { type: string, enum: [accept, reject, cancel] }
                 reason: { type: string, minLength: 1 }
       responses:
         "202":
@@ -5327,6 +5327,7 @@ components:
       additionalProperties: false
       required:
         [
+          committed,
           task_id,
           import_id,
           state,
@@ -5347,7 +5348,20 @@ components:
         task_id: { type: string, format: uuid }
         import_id: { type: string, format: uuid }
         state:
-          { type: string, enum: [preparing, ready, running, succeeded, failed] }
+          {
+            type: string,
+            enum:
+              [
+                preparing,
+                ready,
+                running,
+                committing,
+                succeeded,
+                failed,
+                cancelled,
+              ],
+          }
+        committed: { type: integer, minimum: 0 }
         total: { type: integer, minimum: 0 }
         prepared: { type: integer, minimum: 0 }
         processed: { type: integer, minimum: 0 }

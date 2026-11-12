@@ -1,3 +1,4 @@
+import { KickoffTaskHistory } from "./features/kickoff/TaskHistory";
 import { KickoffScenarios } from "./features/kickoff/Scenarios";
 import { TopologyPreparation } from "./features/kickoff/TopologyPreparation";
 import { lazy, Suspense } from "react";
@@ -114,6 +115,10 @@ export function App() {
         <Route
           path="/projects/:workspaceProjectId/kickoff/scenarios/topology"
           element={<TopologyPreparation />}
+        />
+        <Route
+          path="/projects/:workspaceProjectId/kickoff/tasks"
+          element={<KickoffTaskHistory />}
         />
         <Route
           path="/projects/:workspaceProjectId/kickoff/scenarios"

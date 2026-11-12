@@ -25,14 +25,12 @@ export function ImportOutcome({
   loading,
   more,
   inspect,
-  sources,
 }: {
   job: S["KickoffImport"];
   groups: S["KickoffReviewGroup"][];
   loading: boolean;
   more: boolean;
   inspect: (lane?: ReviewLane, group?: string) => void;
-  sources: () => void;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -74,7 +72,7 @@ export function ImportOutcome({
         return [
           w("设备与机柜关联", "Device and rack associations"),
           w(
-            "先建立设备、机柜及型号几何，再处理落位。",
+            "先关联设备与机柜；型号几何在有匹配配置时复用。",
             "Establish devices, racks and model geometry before placement.",
           ),
         ];
@@ -192,15 +190,6 @@ export function ImportOutcome({
             </div>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => inspect()}>
-            {w("浏览识别结果", "Browse extracted results")}
-            <ArrowRight />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={sources}>
-            {w("查看处理过程与来源", "Processing & sources")}
-          </Button>
-        </div>
       </div>
       <section
         className="space-y-3"
@@ -282,7 +271,7 @@ export function ImportOutcome({
               {w("入库前的依赖", "Before committing")}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {w("按型号与依赖集中处理", "Grouped by model and dependency")}
+              {w("关联信息与可选增强", "Associations and optional enrichment")}
             </span>
           </div>
           <div className="divide-y rounded-xl border bg-card">
@@ -301,8 +290,8 @@ export function ImportOutcome({
                 </summary>
                 <p className="my-3 text-xs leading-5 text-muted-foreground">
                   {w(
-                    "同型号设备集中选择已发布配置，没有可用配置时先在型号目录补齐。选择不会自动批准入库。",
-                    "Choose a published configuration for compatible devices together. Create missing configurations in the catalog. Selection does not automatically approve commit.",
+                    "型号配置自动匹配并复用。这里只用于手工调整；未匹配型号不影响采用，可在后续补录时补充。",
+                    "Model configurations are matched and reused automatically. This optional control adjusts a group manually; unmatched models can be completed later without blocking adoption.",
                   )}
                 </p>
                 <Button variant="outline" size="sm" asChild>
@@ -389,9 +378,8 @@ export function ImportOutcome({
       )}
       <div className="flex flex-wrap gap-3">
         {!!counts?.ready && (
-          <Button onClick={() => inspect("ready")}>
-            {w("批量审阅可入库变更", "Review prepared changes")} ·{" "}
-            {counts.ready}
+          <Button variant="outline" onClick={() => inspect("ready")}>
+            {w("查看可采用数据", "View ready records")} · {counts.ready}
           </Button>
         )}
         {!!counts?.reference && (

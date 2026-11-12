@@ -1,3 +1,4 @@
+import { ReviewTasks, useAdoption, activeAdoption } from "./ReviewTasks";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { useState } from "react";
 import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
@@ -15,7 +16,7 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from "@tanstack/react-table";
-import { ArrowRight, Check, Loader2, Search } from "lucide-react";
+import { ArrowRight, Loader2, Search } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -110,6 +111,8 @@ export function ReviewRows({
   queryKey: unknown[];
 }) {
   const w = useWords();
+  const adoption = useAdoption(job.import_id);
+  const locked = !!adoption.data?.items.some((t) => activeAdoption(t.state));
   const cache = useQueryClient();
   const engineering = useEngineering();
   const can =
@@ -163,7 +166,7 @@ export function ReviewRows({
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
           }
-          disabled={!can || selectAll.isPending}
+          disabled={!can || locked}
           onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
         />
       ),
@@ -171,7 +174,7 @@ export function ReviewRows({
         <Checkbox
           aria-label={w("选择 ", "Select ") + display(row.original)}
           checked={row.getIsSelected()}
-          disabled={!row.getCanSelect() || selectAll.isPending}
+          disabled={!row.getCanSelect() || locked}
           onCheckedChange={(v) => row.toggleSelected(!!v)}
         />
       ),
@@ -280,31 +283,12 @@ export function ReviewRows({
     getRowId: (r) => r.candidate_id,
     state: { rowSelection: selection },
     onRowSelectionChange: setSelection,
-    enableRowSelection: (r) => can && selectable(selectionItem(r.original)),
+    enableRowSelection: (r) =>
+      can && !locked && selectable(selectionItem(r.original)),
   });
   const selected = table
     .getSelectedRowModel()
     .rows.map((r) => selectionItem(r.original));
-  const selectAll = useMutation({
-    mutationFn: async (
-      input: components["schemas"]["KickoffReviewTaskCreate"],
-    ) =>
-      unwrap(
-        await api.POST("/kickoff/imports/{importId}/review-tasks", {
-          params: {
-            path: { importId: job.import_id },
-            header: headers(crypto.randomUUID()),
-          },
-          body: input,
-        }),
-      ),
-    onSuccess: () => {
-      setSelection({});
-      void cache.invalidateQueries({
-        queryKey: ["kickoff-review-tasks", job.import_id],
-      });
-    },
-  });
   const modelType = String(
     (action ? actionItems : selected)[0]?.asset_type || "",
   );
@@ -385,7 +369,7 @@ export function ReviewRows({
         <Button
           variant="outline"
           size="sm"
-          disabled={!can || selectAll.isPending}
+          disabled={!can || locked}
           onClick={() => {
             table.toggleAllRowsSelected(true);
           }}
@@ -393,20 +377,9 @@ export function ReviewRows({
           {w("全选已加载", "Select loaded")}
         </Button>
         <Button
-          variant="outline"
-          size="sm"
-          disabled={!can || selectAll.isPending}
-          onClick={() => selectAll.mutate({ filters })}
-        >
-          {selectAll.isPending ? <Loader2 className="animate-spin" /> : null}
-          {selectAll.isPending
-            ? w("正在保存任务", "Saving task")
-            : w("全选当前筛选结果", "Select all matching results")}
-        </Button>
-        <Button
           variant="ghost"
           size="sm"
-          disabled={!selected.length || selectAll.isPending}
+          disabled={!selected.length || locked}
           onClick={() => {
             setSelection({});
           }}
@@ -414,31 +387,30 @@ export function ReviewRows({
           {w("取消选择", "Clear selection")}
         </Button>
       </div>
-      <ErrorNotice error={selectAll.error} />
-      {selectAll.data && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm"
-        >
-          <span>
-            {w(
-              "已保存后台任务，离开页面后仍会继续。",
-              "Background task saved; it continues after leaving this page.",
-            )}
-          </span>
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() =>
-              document
-                .getElementById("kickoff-review-tasks")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          >
-            {w("查看任务进度", "View task progress")}
-          </Button>
-        </div>
-      )}
+      <div className="border-b px-4 py-3">
+        <ReviewTasks
+          importId={job.import_id}
+          queryKey={queryKey}
+          input={
+            selected.length
+              ? {
+                  items: selected.map((c) => ({
+                    candidate_id: c.candidate_id,
+                    expected_revision: c.revision,
+                  })),
+                }
+              : { filters }
+          }
+          label={
+            selected.length
+              ? w(
+                  `预览并采用所选 ${selected.length} 条`,
+                  `Preview & adopt ${selected.length} selected`,
+                )
+              : w("预览并采用当前筛选结果", "Preview & adopt filtered results")
+          }
+        />
+      </div>
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3">
           <span className="mr-auto text-sm">
@@ -446,39 +418,31 @@ export function ReviewRows({
             {selected.length}
             {w(" 条", " records")}
           </span>
-          {canSelectModel && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={selectAll.isPending}
-              onClick={() => begin("model")}
-            >
-              {w("统一型号配置", "Set shared configuration")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={selectAll.isPending}
-            onClick={() => begin("reject")}
-          >
-            {w("忽略本次候选", "Reject candidates")}
-          </Button>
-          <Button
-            size="sm"
-            disabled={selectAll.isPending}
-            onClick={() =>
-              selectAll.mutate({
-                items: selected.map((c) => ({
-                  candidate_id: c.candidate_id,
-                  expected_revision: c.revision,
-                })),
-              })
-            }
-          >
-            <Check className="size-4" />
-            {w("预览并确认", "Preview & approve")}
-          </Button>
+          <details>
+            <summary className="cursor-pointer text-xs text-muted-foreground">
+              {w("更多操作", "More actions")}
+            </summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {canSelectModel && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={locked}
+                  onClick={() => begin("model")}
+                >
+                  {w("统一型号配置", "Set shared configuration")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={locked}
+                onClick={() => begin("reject")}
+              >
+                {w("忽略本次候选", "Reject candidates")}
+              </Button>
+            </div>
+          </details>
         </div>
       )}
       <Table>

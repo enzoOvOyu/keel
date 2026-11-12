@@ -1005,16 +1005,22 @@ func (e KickoffReviewState) Valid() bool {
 
 // Defines values for KickoffReviewTaskState.
 const (
-	KickoffReviewTaskStateFailed    KickoffReviewTaskState = "failed"
-	KickoffReviewTaskStatePreparing KickoffReviewTaskState = "preparing"
-	KickoffReviewTaskStateReady     KickoffReviewTaskState = "ready"
-	KickoffReviewTaskStateRunning   KickoffReviewTaskState = "running"
-	KickoffReviewTaskStateSucceeded KickoffReviewTaskState = "succeeded"
+	KickoffReviewTaskStateCancelled  KickoffReviewTaskState = "cancelled"
+	KickoffReviewTaskStateCommitting KickoffReviewTaskState = "committing"
+	KickoffReviewTaskStateFailed     KickoffReviewTaskState = "failed"
+	KickoffReviewTaskStatePreparing  KickoffReviewTaskState = "preparing"
+	KickoffReviewTaskStateReady      KickoffReviewTaskState = "ready"
+	KickoffReviewTaskStateRunning    KickoffReviewTaskState = "running"
+	KickoffReviewTaskStateSucceeded  KickoffReviewTaskState = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the KickoffReviewTaskState enum.
 func (e KickoffReviewTaskState) Valid() bool {
 	switch e {
+	case KickoffReviewTaskStateCancelled:
+		return true
+	case KickoffReviewTaskStateCommitting:
+		return true
 	case KickoffReviewTaskStateFailed:
 		return true
 	case KickoffReviewTaskStatePreparing:
@@ -1573,6 +1579,7 @@ func (e TopologyInputSourceModule) Valid() bool {
 // Defines values for KickoffRunReviewTaskJSONBodyAction.
 const (
 	Accept KickoffRunReviewTaskJSONBodyAction = "accept"
+	Cancel KickoffRunReviewTaskJSONBodyAction = "cancel"
 	Reject KickoffRunReviewTaskJSONBodyAction = "reject"
 )
 
@@ -1580,6 +1587,8 @@ const (
 func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	switch e {
 	case Accept:
+		return true
+	case Cancel:
 		return true
 	case Reject:
 		return true
@@ -2527,6 +2536,7 @@ type KickoffReviewState string
 // KickoffReviewTask defines model for KickoffReviewTask.
 type KickoffReviewTask struct {
 	Accepted       int                         `json:"accepted"`
+	Committed      int                         `json:"committed"`
 	CreatedAt      time.Time                   `json:"created_at"`
 	ErrorCode      *string                     `json:"error_code"`
 	ImportId       openapi_types.UUID          `json:"import_id"`
@@ -4143,7 +4153,7 @@ type ClientInterface interface {
 
 	// KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4152,7 +4162,7 @@ type ClientInterface interface {
 
 	// KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4285,7 +4295,7 @@ type ClientInterface interface {
 
 	// KickoffRunReviewTaskWithBody Execute the reviewed selection independently of the browser
 	//
-	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4294,7 +4304,7 @@ type ClientInterface interface {
 
 	// KickoffRunReviewTask Execute the reviewed selection independently of the browser
 	//
-	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5249,7 +5259,7 @@ func (c *Client) KickoffListReviewTasks(ctx context.Context, importId openapi_ty
 
 // KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
 //
-// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes any type of body and a specified content type.
 //
@@ -5268,7 +5278,7 @@ func (c *Client) KickoffCreateReviewTaskWithBody(ctx context.Context, importId o
 
 // KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
 //
-// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -5571,7 +5581,7 @@ func (c *Client) KickoffListReviewQueues(ctx context.Context, params *KickoffLis
 
 // KickoffRunReviewTaskWithBody Execute the reviewed selection independently of the browser
 //
-// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 //
 // Takes any type of body and a specified content type.
 //
@@ -5590,7 +5600,7 @@ func (c *Client) KickoffRunReviewTaskWithBody(ctx context.Context, taskId openap
 
 // KickoffRunReviewTask Execute the reviewed selection independently of the browser
 //
-// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10179,7 +10189,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10188,7 +10198,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10341,7 +10351,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffRunReviewTaskWithBodyWithResponse Execute the reviewed selection independently of the browser
 	//
-	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10350,7 +10360,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffRunReviewTaskWithResponse Execute the reviewed selection independently of the browser
 	//
-	// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+	// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -16231,7 +16241,7 @@ func (c *ClientWithResponses) KickoffListReviewTasksWithResponse(ctx context.Con
 
 // KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
 //
-// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -16246,7 +16256,7 @@ func (c *ClientWithResponses) KickoffCreateReviewTaskWithBodyWithResponse(ctx co
 
 // KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
 //
-// Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -16501,7 +16511,7 @@ func (c *ClientWithResponses) KickoffListReviewQueuesWithResponse(ctx context.Co
 
 // KickoffRunReviewTaskWithBodyWithResponse Execute the reviewed selection independently of the browser
 //
-// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -16516,7 +16526,7 @@ func (c *ClientWithResponses) KickoffRunReviewTaskWithBodyWithResponse(ctx conte
 
 // KickoffRunReviewTaskWithResponse Execute the reviewed selection independently of the browser
 //
-// Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+// Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

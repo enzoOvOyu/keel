@@ -500,7 +500,7 @@ export interface paths {
         put?: never;
         /**
          * Snapshot selection and prepare automatic model enrichment in background
-         * @description Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+         * @description Only one active adoption selection per import is allowed, including an awaiting-confirmation selection. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
          */
         post: operations["kickoffCreateReviewTask"];
         delete?: never;
@@ -520,7 +520,7 @@ export interface paths {
         put?: never;
         /**
          * Execute the reviewed selection independently of the browser
-         * @description Approves ready records or rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
+         * @description Accept approves ready records and queues eligible existing commit groups using the same domain commit transaction. Cancel releases a pending preparation/selection without deleting its history. Reject rejects selected candidates in checkpointed transactions. Non-ready or concurrently changed records remain unchanged and are counted as skipped. Approval is a review decision; formal CMDB commit uses the existing commit command.
          */
         post: operations["kickoffRunReviewTask"];
         delete?: never;
@@ -5724,7 +5724,8 @@ export interface components {
             /** Format: uuid */
             import_id: string;
             /** @enum {string} */
-            state: "preparing" | "ready" | "running" | "succeeded" | "failed";
+            state: "preparing" | "ready" | "running" | "committing" | "succeeded" | "failed" | "cancelled";
+            committed: number;
             total: number;
             prepared: number;
             processed: number;
@@ -10757,7 +10758,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    action: "accept" | "reject";
+                    action: "accept" | "reject" | "cancel";
                     reason: string;
                 };
             };

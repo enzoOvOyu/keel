@@ -45,52 +45,10 @@ func (s *Service) commitWithInput(w http.ResponseWriter, r *http.Request, in c.K
 		if _, _, e := s.lockReview(r, tx, id); e != nil {
 			return id, nil, e
 		}
-		if e := s.scope(r, tx, project, dep, "cmdb.assets.update"); e != nil {
+		if e := s.reviewIdle(r, tx, id); e != nil {
 			return id, nil, e
 		}
-		var rev, review int64
-		var base *uuid.UUID
-		if e := tx.QueryRow(r.Context(), `SELECT revision,review_revision,(versions->>'base_cmdb_revision_id')::uuid FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&rev, &review, &base); e != nil {
-			return id, nil, e
-		}
-		if rev != in.ExpectedRevision || review != in.ReviewRevision || !sameUUID(base, in.BaseCmdbRevisionId) {
-			return id, nil, iam.Conflict
-		}
-		for _, chunk := range in.ChunkIds {
-			var ready bool
-			e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state NOT IN('accepted','rejected','superseded')) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
-			if e != nil || !ready {
-				return id, nil, failure("CHUNK_REVIEW_REQUIRED")
-			}
-		}
-		if base == nil {
-			adapter, ok := s.CMDB.(ports.CMDBImportBaseline)
-			if !ok {
-				return id, nil, iam.Unavailable
-			}
-			captured, err := adapter.CaptureImportBaseline(r.Context(), tx, *iam.Current(r), project, dep)
-			if err != nil {
-				return id, nil, err
-			}
-			base = &captured
-			if _, err = tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=jsonb_set(versions,'{base_cmdb_revision_id}',to_jsonb($2::uuid)) WHERE import_id=$1`, id, captured); err != nil {
-				return id, nil, err
-			}
-		}
-		job := uuid.New()
-		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "commit", "review_revision": review, "base_cmdb_revision_id": base})
-		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "commit:"+id.String()+":"+fmt.Sprint(review)+":"+r.Header.Get("Idempotency-Key"), payload); e != nil {
-			return id, nil, e
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.chunk_run SET commit_state='queued',commit_failure=NULL WHERE chunk_id=ANY($1::uuid[])`, in.ChunkIds); e != nil {
-			return id, nil, e
-		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='committing',active_stage='commit',worker_job_id=$2,failure=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, job); e != nil {
-			return id, nil, e
-		}
-		var raw json.RawMessage
-		e := tx.QueryRow(r.Context(), `SELECT `+jobJSON+` FROM kickoff.import_job j WHERE import_id=$1`, id).Scan(&raw)
-		return id, raw, e
+		return s.queueCommit(r, tx, id, project, dep, in)
 	})
 	if e != nil {
 		return e
@@ -98,6 +56,58 @@ func (s *Service) commitWithInput(w http.ResponseWriter, r *http.Request, in c.K
 	// Replays report current progress, never replay an obsolete completion state.
 	iam.JSON(w, 202, json.RawMessage(response))
 	return nil
+}
+func (s *Service) queueCommit(r *http.Request, tx pgx.Tx, id, project uuid.UUID, dep *uuid.UUID, in c.KickoffCommit) (uuid.UUID, json.RawMessage, error) {
+
+	if _, _, e := s.lockReview(r, tx, id); e != nil {
+		return id, nil, e
+	}
+	if e := s.scope(r, tx, project, dep, "cmdb.assets.update"); e != nil {
+		return id, nil, e
+	}
+	var rev, review int64
+	var base *uuid.UUID
+	if e := tx.QueryRow(r.Context(), `SELECT revision,review_revision,(versions->>'base_cmdb_revision_id')::uuid FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&rev, &review, &base); e != nil {
+		return id, nil, e
+	}
+	if rev != in.ExpectedRevision || review != in.ReviewRevision || !sameUUID(base, in.BaseCmdbRevisionId) {
+		return id, nil, iam.Conflict
+	}
+	for _, chunk := range in.ChunkIds {
+		var ready bool
+		e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state NOT IN('accepted','rejected','superseded')) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
+		if e != nil || !ready {
+			return id, nil, failure("CHUNK_REVIEW_REQUIRED")
+		}
+	}
+	if base == nil {
+		adapter, ok := s.CMDB.(ports.CMDBImportBaseline)
+		if !ok {
+			return id, nil, iam.Unavailable
+		}
+		captured, err := adapter.CaptureImportBaseline(r.Context(), tx, *iam.Current(r), project, dep)
+		if err != nil {
+			return id, nil, err
+		}
+		base = &captured
+		if _, err = tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=jsonb_set(versions,'{base_cmdb_revision_id}',to_jsonb($2::uuid)) WHERE import_id=$1`, id, captured); err != nil {
+			return id, nil, err
+		}
+	}
+	job := uuid.New()
+	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "commit", "review_revision": review, "base_cmdb_revision_id": base})
+	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "commit:"+id.String()+":"+fmt.Sprint(review)+":"+r.Header.Get("Idempotency-Key"), payload); e != nil {
+		return id, nil, e
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.chunk_run SET commit_state='queued',commit_failure=NULL WHERE chunk_id=ANY($1::uuid[])`, in.ChunkIds); e != nil {
+		return id, nil, e
+	}
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='committing',active_stage='commit',worker_job_id=$2,failure=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, job); e != nil {
+		return id, nil, e
+	}
+	var raw json.RawMessage
+	e := tx.QueryRow(r.Context(), `SELECT `+jobJSON+` FROM kickoff.import_job j WHERE import_id=$1`, id).Scan(&raw)
+	return id, raw, e
 }
 func sameUUID(a, b *uuid.UUID) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
 
@@ -319,6 +329,20 @@ func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	}
 	if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state=$2,active_stage=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, state); e != nil {
 		return e
+	}
+	var task uuid.UUID
+	var actor uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT task_id,actor_id FROM kickoff.review_task WHERE worker_job_id=$1 AND state='committing'`, j.ID).Scan(&task, &actor); err == nil {
+		r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, &iam.Principal{UserID: actor, TenantID: &j.TenantID}), http.MethodPost, "http://keel.internal/adopt", nil)
+		var dep *uuid.UUID
+		if e = tx.QueryRow(ctx, `SELECT deployment_id FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&dep); e != nil {
+			return e
+		}
+		if _, e = s.queueTaskCommit(r, tx, task, id, j.ProjectID, dep); e != nil {
+			return e
+		}
+	} else if err != pgx.ErrNoRows {
+		return err
 	}
 	return tx.Commit(ctx)
 }

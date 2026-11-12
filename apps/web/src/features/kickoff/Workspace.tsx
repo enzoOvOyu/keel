@@ -1,6 +1,5 @@
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
-import { RefreshAssociations } from "./RefreshAssociations";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
 import {
   Tabs,
@@ -9,7 +8,7 @@ import {
   TabsContent,
 } from "@keel/ui/components/tabs";
 import { useRef, useState } from "react";
-import { ReviewRows, CommitPanel, CandidateReview } from "./Review";
+import { ReviewRows, CandidateReview } from "./Review";
 import {
   Link,
   useSearchParams,
@@ -680,7 +679,10 @@ function ImportDetail({
     "all" | "needs_input" | "suggested" | "accepted"
   >("all");
   const [detailParams, setDetailParams] = useSearchParams();
-  const requestedPanel = detailParams.get("view") || "outcome";
+  const requestedPanel =
+    detailParams.get("view") === "commit"
+      ? "records"
+      : detailParams.get("view") || "outcome";
   const panel = ["outcome", "records", "processing", "commit"].includes(
     requestedPanel,
   )
@@ -989,33 +991,36 @@ function ImportDetail({
           </div>
         </div>
       )}
-      <ReviewTasks importId={id} queryKey={queryKey} />
       <Tabs
         activationMode="manual"
-        value={running || data.state === "uploaded" ? "processing" : panel}
+        value={
+          (running && data.state !== "committing") || data.state === "uploaded"
+            ? "processing"
+            : panel
+        }
         onValueChange={setPanel}
       >
         <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger
             value="outcome"
-            disabled={running || data.state === "uploaded"}
+            disabled={
+              (running && data.state !== "committing") ||
+              data.state === "uploaded"
+            }
           >
-            {w("识别摘要", "Summary")}
+            {w("识别概览", "Overview")}
           </TabsTrigger>
           <TabsTrigger
             value="records"
-            disabled={running || data.state === "uploaded"}
+            disabled={
+              (running && data.state !== "committing") ||
+              data.state === "uploaded"
+            }
           >
-            {w("识别结果", "Results")}
+            {w("工程数据", "Engineering data")}
           </TabsTrigger>
           <TabsTrigger value="processing">
-            {w("处理过程与来源", "Processing & sources")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="commit"
-            disabled={running || data.state === "uploaded"}
-          >
-            {w("审阅与入库", "Review & commit")}
+            {w("来源与修正", "Sources & corrections")}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="outcome">
@@ -1023,18 +1028,15 @@ function ImportDetail({
             error={groups.error}
             retry={() => void groups.refetch()}
           />
-          <RefreshAssociations
-            job={data}
-            queryKey={queryKey}
-            allowed={can("kickoff.review.approve")}
-          />
+          <div className="mb-5 rounded-xl border bg-card p-4">
+            <ReviewTasks importId={id} queryKey={queryKey} />
+          </div>
           <ImportOutcome
             job={data}
             groups={groups.data?.items || []}
             loading={groups.isLoading}
             more={!!groups.data?.next_cursor}
             inspect={inspect}
-            sources={() => setPanel("processing")}
           />
         </TabsContent>
         <TabsContent value="processing" className="space-y-5">
@@ -1056,54 +1058,6 @@ function ImportDetail({
                   )}
             </p>
           </div>
-          {(data.stage_runs?.length || 0) > 0 && (
-            <div
-              className="divide-y rounded-xl border bg-card"
-              aria-live="polite"
-            >
-              {data.stage_runs?.map((stage) => (
-                <div
-                  key={stage.stage_run_id}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3"
-                >
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                    {stage.state === "running" ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : stage.state === "succeeded" ? (
-                      <Check className="size-4" />
-                    ) : (
-                      <FileText className="size-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">
-                      {stage.stage === "scanning"
-                        ? w("文件安全检查", "File safety check")
-                        : w("提取与标准化", "Extract & normalize")}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {files.data?.items.find(
-                        (f) =>
-                          f.source_document_id === stage.source_document_id,
-                      )?.filename || data.display_name}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {stage.output_rows ?? 0} {w("行", "rows")}
-                  </span>
-                  <Badge variant="outline">
-                    {stage.state === "succeeded"
-                      ? w("完成", "Completed")
-                      : stage.state === "running"
-                        ? w("处理中", "Processing")
-                        : stage.state === "failed"
-                          ? w("处理失败", "Failed")
-                          : stage.state}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          )}
           <div className="space-y-3">
             <h3 className="px-1 text-xs font-medium text-muted-foreground">
               {w("项目资料", "Project sources")}
@@ -1359,30 +1313,6 @@ function ImportDetail({
               </Button>
             )}
           </div>
-        </TabsContent>
-        <TabsContent value="commit">
-          <div className="mb-5 rounded-lg border bg-card p-4">
-            <h3 className="text-sm font-semibold">
-              {w(
-                "把准备好的变更提交到 CMDB",
-                "Commit prepared changes to CMDB",
-              )}
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {w(
-                "先在识别结果中批量审阅可入库变更，再预览提交范围。未解决的型号与对象依赖不会因页面分类而被自动批准。",
-                "Review prepared changes in batches, then preview the commit scope. Classifying a dependency never approves unresolved models or identities.",
-              )}
-            </p>
-            <Button
-              className="mt-3"
-              variant="outline"
-              onClick={() => inspect("ready")}
-            >
-              {w("查看可批量审阅的变更", "Review prepared changes")}
-            </Button>
-          </div>
-          <CommitPanel job={data} queryKey={queryKey} />
         </TabsContent>
       </Tabs>
       <Evidence
