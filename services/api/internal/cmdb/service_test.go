@@ -464,6 +464,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
 		query := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid
 		verifyTopologyProjectionWindows(t, call, owner, query, host, connection)
+		verifyTopologySearchAndLeaf(t, call, exec, owner, tenant, pr, host, query, body["provenance"])
 		graph := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
 		if len(graph["nodes"].([]any)) != 1 {
 			t.Fatal("missing pinned graph node", graph)

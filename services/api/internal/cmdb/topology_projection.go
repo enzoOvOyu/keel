@@ -93,7 +93,7 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 const topologyScopedAssets = `, scoped_assets AS MATERIALIZED (
  SELECT a.*,p.rack_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
- AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5)
+ AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
 
 func topologyGrouping(view, expand string) string {
@@ -133,7 +133,7 @@ func topologyGrouping(view, expand string) string {
 )`
 }
 
-const topologyGroupBody = `jsonb_build_object('group_id',g.group_id,'kind',g.kind,'label',g.label,'ci_id',g.ci_id,'parent_group_id',g.parent_group_id,'role',g.role,'asset_count',g.asset_count,'rack_count',g.rack_count,'location_state',g.location_state,'expandable',g.expandable)`
+const topologyGroupBody = `jsonb_build_object('group_id',g.group_id,'kind',g.kind,'label',g.label,'ci_id',g.ci_id,'parent_group_id',g.parent_group_id,'role',g.role,'asset_count',g.asset_count,'rack_count',g.rack_count,'location_state',g.location_state,'location_level',CASE WHEN g.kind='rack' THEN 'rack' ELSE 'unknown' END,'expandable',g.expandable)`
 
 func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t topologyRead, view string) error {
 	if view == "racks" {
@@ -279,7 +279,10 @@ func topologyEncodeMember(ref topologyMemberRef) string {
 func topologyAxisSQL(axes string, row bool) string {
 	kind, filter := "asset", "a.asset_type='switch'"
 	switch axes {
-	case "server_switch":
+	case "server_switch", "server_leaf":
+		if !row && axes == "server_leaf" {
+			filter = "a.asset_type='switch' AND a.role='leaf'"
+		}
 		if row {
 			filter = "a.asset_type='server'"
 		}

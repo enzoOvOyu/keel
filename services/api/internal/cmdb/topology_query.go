@@ -26,6 +26,10 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
  LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets'
+), aliases AS MATERIALIZED (
+ SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
+ JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
+ WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
 ), ports AS MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
  FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
@@ -50,7 +54,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  LEFT JOIN LATERAL(SELECT CASE WHEN count(DISTINCT network_purpose)=1 THEN 'purpose:'||min(network_purpose) END network_scope FROM interfaces i WHERE i.network_purpose<>'' AND (i.ci_id IN(c.endpoint_a_id,c.endpoint_b_id) OR i.port_id IN(c.physical_port_a_id,c.physical_port_b_id))) ns ON true
  WHERE r.section='connections' AND p.fact_state=$3
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
- AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5)
+ AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5 OR aa.ci_id::text=$5 OR bb.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id IN(aa.ci_id,bb.ci_id) AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 ) `
 
 // Preserve the public asset contract, without serializing the raw attributes a
@@ -244,7 +248,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
- WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
+ WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
  page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
  page_models AS MATERIALIZED (SELECT m.model_revision_id,` + modelBody + ` body,
  (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
@@ -303,12 +307,14 @@ func memberRef(r *http.Request, t topologyRead, axes, row, col, media string) st
 func topologyMatrixSQL(axes string) (string, error) {
 	left, right, valid := `least(physical_port_a_id,physical_port_b_id)`, `greatest(physical_port_a_id,physical_port_b_id)`, `true`
 	switch axes {
-	case "server_switch", "rack_leaf":
+	case "server_switch", "server_leaf", "rack_leaf":
 		left = `CASE WHEN a_type='server' THEN owner_asset_a_id ELSE owner_asset_b_id END`
 		right = `CASE WHEN a_type='server' THEN owner_asset_b_id ELSE owner_asset_a_id END`
 		valid = `((a_type='server' AND b_type='switch') OR (b_type='server' AND a_type='switch'))`
-		if axes == "rack_leaf" {
-			left = `CASE WHEN a_type='server' THEN a_rack ELSE b_rack END`
+		if axes == "rack_leaf" || axes == "server_leaf" {
+			if axes == "rack_leaf" {
+				left = `CASE WHEN a_type='server' THEN a_rack ELSE b_rack END`
+			}
 			valid += ` AND ((a_type='switch' AND a_role='leaf') OR (b_type='switch' AND b_role='leaf'))`
 		}
 	case "leaf_spine":

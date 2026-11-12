@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 type topologyTestCall func(uuid.UUID, string, string, any, string, any, int) map[string]any
@@ -129,4 +130,61 @@ func verifyTopologyMappingWindow(t *testing.T, call topologyTestCall, owner uuid
 	call(owner, "GET", strings.Replace(path, "view=components", "view=slots", 1)+"&cursor="+cursor, nil, "", 0, 409)
 	call(owner, "GET", "/topology/racks/"+rack+"/detail"+query+"&view=components&asset_id="+outsider, nil, "", 0, 404)
 	call(owner, "GET", "/topology/racks/"+rack+"/detail"+query+"&view=components", nil, "", 0, 400)
+}
+
+func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(string, ...any), actor, tenant, project uuid.UUID, host, oldQuery string, provenance any) {
+	t.Helper()
+	var ids = []string{host}
+	for _, role := range []string{"leaf", "spine"} {
+		asset := call(actor, "POST", "/cmdb/assets", map[string]any{"display_name": "Explicit " + role, "asset_type": "switch", "fact_state": "planned", "provenance": provenance}, "search-leaf-"+role, 0, 201)["data"].(map[string]any)
+		id := asset["ci_id"].(string)
+		ids = append(ids, id)
+		call(actor, "PATCH", "/cmdb/assets/"+id, map[string]any{"device_role": role}, "search-role-"+role, asset["revision"], 200)
+		call(actor, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": project, "valid_from": time.Now().UTC()}, "search-assign-"+role, 0, 201)
+		ports := []string{}
+		for _, owner := range []string{host, id} {
+			root := call(actor, "GET", "/cmdb/assets/"+owner, nil, "", 0, 200)["data"].(map[string]any)
+			p := call(actor, "POST", "/cmdb/assets/"+owner+"/ports", map[string]any{"name": "search-" + role, "port_kind": "ethernet", "supported_speed_bps": []int64{100000000000}, "fact_state": "planned", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:role-search"}, "search-port-"+role+owner, root["revision"], 201)["data"].(map[string]any)
+			ports = append(ports, p["ci_id"].(string))
+		}
+		call(actor, "POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": ports[1], "z_termination_point_ci_id": ports[0], "fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "fixture:role-search"}, "search-connection-"+role, 0, 201)
+	}
+	addAlias := func(kind, value, provider string) {
+		exec(`INSERT INTO cmdb.external_ref(external_ref_id,tenant_id,ci_id,provider,entity_family,identifier_type,normalized_value,raw_value,valid_from,first_seen_at,last_seen_at,manufacturer_id) VALUES($1,$2,$3,$4,'server',$5,$6,$6,now(),now(),now(),CASE WHEN $5='serial_number' THEN (SELECT manufacturer_id FROM cmdb.manufacturer ORDER BY manufacturer_id LIMIT 1) END)`, uuid.New(), tenant, host, provider, kind, value)
+	}
+	for _, p := range []string{"fixture-a", "fixture-b"} {
+		addAlias("serial_number", "captured-sn-search-874", p)
+	}
+	addAlias("hostname", "captured-host-search-874", "fixture-a")
+	manifest := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"search-leaf-fixture"}}, "search-leaf-capture", 0, 201)["data"].(map[string]any)
+	query := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+	for _, q := range []string{"CAPTURED-SN-SEARCH-874", "CAPTURED-HOST-SEARCH-874", host} {
+		out := call(actor, "GET", "/topology/subgraph"+query+"&q="+url.QueryEscape(q), nil, "", 0, 200)
+		if len(out["nodes"].([]any)) != 1 || out["nodes"].([]any)[0].(map[string]any)["asset"].(map[string]any)["ci_id"] != host {
+			t.Fatal("captured alias search failed or duplicated", q, out)
+		}
+	}
+	old := call(actor, "GET", "/topology/subgraph"+oldQuery+"&q=captured-sn-search-874", nil, "", 0, 200)
+	if len(old["nodes"].([]any)) != 0 {
+		t.Fatal("later alias leaked into fixed revision", old)
+	}
+	addAlias("hostname", "later-host-search-901", "fixture-a")
+	frozen := call(actor, "GET", "/topology/subgraph"+query+"&q=later-host-search-901", nil, "", 0, 200)
+	if len(frozen["nodes"].([]any)) != 0 {
+		t.Fatal("uncaptured current hostname leaked", frozen)
+	}
+	matrix := call(actor, "GET", "/topology/matrix"+query+"&axes=server_leaf&row_limit=10&column_limit=10", nil, "", 0, 200)
+	cells := matrix["cells"].([]any)
+	if len(cells) != 1 || matrix["columns"].(map[string]any)["total"] != float64(1) || cells[0].(map[string]any)["row_id"] != host || cells[0].(map[string]any)["column_id"] != ids[1] {
+		t.Fatal("server_leaf included a nonleaf or reversed endpoints", matrix)
+	}
+	ref := cells[0].(map[string]any)["member_query_ref"].(string)
+	members := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+url.QueryEscape(ref), nil, "", 0, 200)
+	if len(members["items"].([]any)) != 1 {
+		t.Fatal("server_leaf exact members", members)
+	}
+	broad := call(actor, "GET", "/topology/matrix"+query+"&axes=server_switch&row_limit=10&column_limit=10", nil, "", 0, 200)
+	if len(broad["cells"].([]any)) != 2 {
+		t.Fatal("server_switch compatibility changed", broad)
+	}
 }
