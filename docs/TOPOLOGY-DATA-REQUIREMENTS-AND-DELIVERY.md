@@ -545,10 +545,15 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 - summary、占用U、free_u_intervals必须先按整柜集合计算，再给设备页；精确立面按单柜逐页取得所需落位，不能把一页设备当整柜。
 - 同柜端接与跨柜对端通过Q3；端口索引从已登记实例读取，未连接端口仍可列出。型号expected端口模板不是已实现物理端口，不生成实际映射。
 - 额定电力存在就显示；无PDU实例/PowerConnection不画实际供电图。布局草稿按项目/Revision/rack隔离，保存不写CMDB。
+- `view=components|expected_components|slots|realizations&asset_id=<柜内设备CI>`按需读取该设备的组成/映射。默认`view=placements`保持兼容；映射模式`devices=[]`，`mapping.section`指定唯一返回的typed数组，外层coverage/游标用于该集合。组件后代依据同Revision已捕获父子关系递归，不依据名称或当前状态。分别复用`CmdbHardwareComponent`、`CmdbComponentExpectationStatus`、`CmdbPhysicalSlot`、`CmdbComponentRealization`，不把预期组件当实物，不要求前端读取整个项目再筛选。
 
 **计数与性能共识**：`TopologyCoverage.unit`声明口径；在同一互斥分类母集合中total=included+excluded；visible是当前窗口实际代表的成员数，不是图元数量。distinct Cable数不能替代Connection数。先窄标量过滤/聚合，再展开当前对象证据，复用现有SQL索引与固定成员引用；不下载全项目连接到浏览器再分组，不用截前50条换取性能。
 
 ### 13.4 实施验收（不得以编译/无控制台错误代替）
+
+**开发完整度与项目数据完整度分开验收。** 五视图能力以 `10-topology` 的完整设计要求为边界，不以当前项目已经录入的字段、角色、层级或数量为边界。现有项目是接入样本，不是功能裁剪依据；有契约但当前没有值的功能仍须实现其适配、展示和交互。缺少生产者实际交付不允许伪造实际事实，但不能省略相应来源和视图支持。不得将尚未实现的查询/投影/交互写成客户补录任务。
+
+后续补录记录沿用本文需求编号，逐项注明：所需字段与稳定对象引用、来源契约、影响视图/具体能力、当前缺的是事实还是实现、可复用型号信息、补齐后预期表现。该记录服务补录开发，不开展与当前展示实现无关的 CMDB 数据审计，也不要求数据先全部补齐才继续 Topology 开发。
 
 | 编号 | 输入/动作 | 可执行断言 |
 | --- | --- | --- |
@@ -568,3 +573,14 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 补充端口面板查询：Q3 `view=ports&asset_id=<设备CI>` 返回同版本该设备登记端口 `ports`（包含未连接端口），`items=[]`，共用游标及`coverage.unit=port`。必须明确设备范围，不能前端扫描全项目ports后筛选。`view=connections`默认行为不变。新增枚举显式命名避免生成Go常量污染既有Readiness枚举。
 
 契约校验：`scripts/check-topology-contract.py` 验证聚合响应的条件必需字段、矩阵窗口成对字段和缺口类别；它只验证wire结构，V1–V10领域/浏览器验收仍须由实际服务证明。
+
+### 13.5 数据来源边界与开发责任（不能作为功能裁剪理由）
+
+| 需求 | 当前准确边界 | 后续动作归属 |
+| --- | --- | --- |
+| G01真实DC/Region/Pod/Rack层级 | Canonical已有`CmdbRackHierarchyNode`，但固定Revision缺少对应层级捕获来源；当前真实Rack/Placement不等于完整上层层级 | 记录为固定来源实现缺口，不让客户重复填写已有信息；前端按契约支持location/parent_group_id与逐级展开，不硬编码仅Rack |
+| R05/H01–H03组成与映射 | 固定Revision已有组件、预期、槽位、realization事实；此前五视图缺按设备读取 | 本次补Q5按设备分页投影与Mapping展示；不是客户数据补录任务 |
+| R06型号几何与额定配电 | 固定型号Revision已有规格、infrastructure字段 | 本次完整展示；实例已有值优先，缺失规格按型号Revision记入后续补录材料，不能把VA当W或额定当实测 |
+| R07实际供电连接 | 尚无已冻结PowerConnection消费DTO/完整来源，网络Connection不可代替 | 保留明确来源能力缺口；不能要求用户填一个尚不存在的输入能力，也不能伪造供电图。型号配电展示不受影响 |
+
+以上记录不是本项目数据审计结果；实现完成情况应附实际交付证据，不能由接口定义或空状态替代。未来符合契约的数据进入后，应直接驱动对应视图，而非为每一种新项目重新编写画图逻辑。

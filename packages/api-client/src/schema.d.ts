@@ -4762,7 +4762,7 @@ export interface components {
             excluded: number;
             partial: boolean;
             /** @enum {string} */
-            unit?: "asset" | "connection" | "rack" | "segment" | "port";
+            unit?: "asset" | "connection" | "rack" | "segment" | "port" | "component" | "expectation" | "slot" | "realization";
             /** @description Distinct actual rack CIs represented in this group. */
             visible?: number;
             exclusions?: {
@@ -5321,6 +5321,84 @@ export interface components {
             start_u: number;
             end_u: number;
         };
+        CmdbHardwareComponent: {
+            parent_display_name?: string;
+            slot_name?: string | null;
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            component_id: string;
+            /** Format: uuid */
+            parent_ci_id: string;
+            /** @enum {string} */
+            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
+            display_name: string;
+            model_revision_id: string | null;
+            slot_id: string | null;
+            /** @enum {string} */
+            fact_state: "observed" | "verified";
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbComponentExpectationStatus: {
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            binding_id: string;
+            /** Format: uuid */
+            source_model_revision_id: string;
+            template_path: string;
+            component_type: string;
+            component_model_revision_id: string | null;
+            quantity: number;
+            realized_count: number;
+            unlinked_count: number;
+        };
+        CmdbPhysicalSlot: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            parent_asset_id: string;
+            /** Format: uuid */
+            parent_ci_id: string;
+            slot_name: string;
+            slot_type: string;
+            position: string;
+            supported_component_types: string[];
+            /** @constant */
+            capacity: 1;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        CmdbComponentRealization: {
+            /** @description Authorized human-readable component name; identity remains component_id. */
+            component_display_name?: string;
+            /** Format: uuid */
+            realization_id: string;
+            /** Format: uuid */
+            expectation_id: string;
+            /** Format: uuid */
+            component_id: string;
+            /** Format: date-time */
+            valid_from: string;
+            valid_to: string | null;
+            /** Format: date-time */
+            recorded_from: string;
+            recorded_to: string | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        /** @description One cursor-paginated typed section for the selected asset and captured component descendants. Use the outer response coverage, has_more and next_cursor. Expected objects are never physical instances; realization links are explicit. Only the array named by section is returned, including an empty array. */
+        TopologyRackMapping: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            section: "components" | "expected_components" | "slots" | "realizations";
+            components?: components["schemas"]["CmdbHardwareComponent"][];
+            expected_components?: components["schemas"]["CmdbComponentExpectationStatus"][];
+            slots?: components["schemas"]["CmdbPhysicalSlot"][];
+            realizations?: components["schemas"]["CmdbComponentRealization"][];
+        } & (unknown & unknown & unknown & unknown);
         /** @description Q5: summary, occupancy and free intervals derive from the full rack placement set, independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest. Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for detailed elevations; do not fetch all project ports. */
         TopologyRack: {
             context: components["schemas"]["TopologyContext"];
@@ -5335,6 +5413,7 @@ export interface components {
             summary?: components["schemas"]["TopologyRackSummary"];
             free_u_intervals?: components["schemas"]["TopologyUInterval"][];
             gaps?: components["schemas"]["TopologyRequirementGap"][];
+            mapping?: components["schemas"]["TopologyRackMapping"];
         };
         /** @description Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS. */
         TopologyTrace: {
@@ -6495,24 +6574,6 @@ export interface components {
             /** Format: uuid */
             expected_active_revision_id: string | null;
         };
-        CmdbHardwareComponent: {
-            parent_display_name?: string;
-            slot_name?: string | null;
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            component_id: string;
-            /** Format: uuid */
-            parent_ci_id: string;
-            /** @enum {string} */
-            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
-            display_name: string;
-            model_revision_id: string | null;
-            slot_id: string | null;
-            /** @enum {string} */
-            fact_state: "observed" | "verified";
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-        };
         CmdbRevisionComponentsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             /**
@@ -6523,24 +6584,6 @@ export interface components {
             items: components["schemas"]["CmdbHardwareComponent"][];
             has_more: boolean;
             next_cursor: string | null;
-        };
-        CmdbComponentRealization: {
-            /** @description Authorized human-readable component name; identity remains component_id. */
-            component_display_name?: string;
-            /** Format: uuid */
-            realization_id: string;
-            /** Format: uuid */
-            expectation_id: string;
-            /** Format: uuid */
-            component_id: string;
-            /** Format: date-time */
-            valid_from: string;
-            valid_to: string | null;
-            /** Format: date-time */
-            recorded_from: string;
-            recorded_to: string | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbRevisionRealizationsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
@@ -6669,22 +6712,6 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        CmdbComponentExpectationStatus: {
-            /** Format: uuid */
-            expectation_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            binding_id: string;
-            /** Format: uuid */
-            source_model_revision_id: string;
-            template_path: string;
-            component_type: string;
-            component_model_revision_id: string | null;
-            quantity: number;
-            realized_count: number;
-            unlinked_count: number;
-        };
         CmdbRevisionExpectedComponentsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
             /**
@@ -6695,21 +6722,6 @@ export interface components {
             items: components["schemas"]["CmdbComponentExpectationStatus"][];
             has_more: boolean;
             next_cursor: string | null;
-        };
-        CmdbPhysicalSlot: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            parent_asset_id: string;
-            /** Format: uuid */
-            parent_ci_id: string;
-            slot_name: string;
-            slot_type: string;
-            position: string;
-            supported_component_types: string[];
-            /** @constant */
-            capacity: 1;
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbRevisionSlotsPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
@@ -10254,6 +10266,10 @@ export interface operations {
     topologyGetRackDetail: {
         parameters: {
             query: {
+                /** @description Placements is the default rack view. Other views return one typed mapping page for asset_id at this same Revision; devices is empty and coverage counts mapping records. The asset must belong to this rack at the pinned Revision. Component descendants are resolved from captured parent identities, never from names or current state. */
+                view?: "placements" | "components" | "expected_components" | "slots" | "realizations";
+                /** @description Required for mapping views; stable owner asset CI in the selected rack. */
+                asset_id?: string;
                 /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
                 detail?: "full" | "summary";
                 project_id: string;

@@ -594,6 +594,28 @@ paths:
         status are independent: missing publication does not prevent a preparation planning drawing. Future
         producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.'
       parameters:
+      - name: view
+        in: query
+        description: Placements is the default rack view. Other views return one typed mapping page for
+          asset_id at this same Revision; devices is empty and coverage counts mapping records. The asset
+          must belong to this rack at the pinned Revision. Component descendants are resolved from captured
+          parent identities, never from names or current state.
+        schema:
+          type: string
+          enum: [placements, components, expected_components, slots, realizations]
+          default: placements
+          x-enum-varnames:
+          - TopologyRackViewPlacements
+          - TopologyRackViewComponents
+          - TopologyRackViewExpectedComponents
+          - TopologyRackViewSlots
+          - TopologyRackViewRealizations
+      - name: asset_id
+        in: query
+        description: Required for mapping views; stable owner asset CI in the selected rack.
+        schema:
+          type: string
+          format: uuid
       - name: detail
         in: query
         required: false
@@ -1090,12 +1112,20 @@ components:
           - rack
           - segment
           - port
+          - component
+          - expectation
+          - slot
+          - realization
           x-enum-varnames:
           - TopologyCoverageUnitAsset
           - TopologyCoverageUnitConnection
           - TopologyCoverageUnitRack
           - TopologyCoverageUnitSegment
           - TopologyCoverageUnitPort
+          - TopologyCoverageUnitComponent
+          - TopologyCoverageUnitExpectation
+          - TopologyCoverageUnitSlot
+          - TopologyCoverageUnitRealization
         visible: &id002
           type: integer
           minimum: 0
@@ -1404,10 +1434,68 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TopologyRequirementGap'
+        mapping:
+          $ref: '#/components/schemas/TopologyRackMapping'
       description: 'Q5: summary, occupancy and free intervals derive from the full rack placement set,
         independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest.
         Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for
         detailed elevations; do not fetch all project ports.'
+    TopologyRackMapping:
+      type: object
+      additionalProperties: false
+      required: [asset_id, section]
+      allOf:
+      - if:
+          properties:
+            section: {const: components}
+        then:
+          required: [components]
+      - if:
+          properties:
+            section: {const: expected_components}
+        then:
+          required: [expected_components]
+      - if:
+          properties:
+            section: {const: slots}
+        then:
+          required: [slots]
+      - if:
+          properties:
+            section: {const: realizations}
+        then:
+          required: [realizations]
+      description: One cursor-paginated typed section for the selected asset and captured component descendants.
+        Use the outer response coverage, has_more and next_cursor. Expected objects are never physical instances;
+        realization links are explicit. Only the array named by section is returned, including an empty array.
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        section:
+          type: string
+          enum: [components, expected_components, slots, realizations]
+          x-enum-varnames:
+          - TopologyRackMappingComponents
+          - TopologyRackMappingExpectedComponents
+          - TopologyRackMappingSlots
+          - TopologyRackMappingRealizations
+        components:
+          type: array
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbHardwareComponent
+        expected_components:
+          type: array
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbComponentExpectationStatus
+        slots:
+          type: array
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPhysicalSlot
+        realizations:
+          type: array
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbComponentRealization
     TopologyStageSource:
       type: object
       additionalProperties: false

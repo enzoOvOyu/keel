@@ -46,4 +46,10 @@ gap = {'requirement_ids': ['N02'], 'kind': 'projection_unavailable', 'object_id'
        'message': 'Source mapping not implemented', 'action': 'implementation', 'count': 1}
 validate('TopologyRequirementGap', gap)
 validate('TopologyRequirementGap', gap | {'kind': 'anything_missing'}, False)
-print('Topology projection contract: 14 positive/negative examples passed')
+validate('TopologyRequirementGap', gap | {'action': 'supplement'}, False)
+for section in ['components', 'expected_components', 'slots', 'realizations']:
+    mapping = {'asset_id': uid, 'section': section, section: []}
+    validate('TopologyRackMapping', mapping)
+    del mapping[section]
+    validate('TopologyRackMapping', mapping, False)
+print('Topology projection contract: 23 positive/negative examples passed')

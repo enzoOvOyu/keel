@@ -5208,11 +5208,15 @@ func (e TopologyContextStage) Valid() bool {
 
 // Defines values for TopologyCoverageUnit.
 const (
-	TopologyCoverageUnitAsset      TopologyCoverageUnit = "asset"
-	TopologyCoverageUnitConnection TopologyCoverageUnit = "connection"
-	TopologyCoverageUnitPort       TopologyCoverageUnit = "port"
-	TopologyCoverageUnitRack       TopologyCoverageUnit = "rack"
-	TopologyCoverageUnitSegment    TopologyCoverageUnit = "segment"
+	TopologyCoverageUnitAsset       TopologyCoverageUnit = "asset"
+	TopologyCoverageUnitComponent   TopologyCoverageUnit = "component"
+	TopologyCoverageUnitConnection  TopologyCoverageUnit = "connection"
+	TopologyCoverageUnitExpectation TopologyCoverageUnit = "expectation"
+	TopologyCoverageUnitPort        TopologyCoverageUnit = "port"
+	TopologyCoverageUnitRack        TopologyCoverageUnit = "rack"
+	TopologyCoverageUnitRealization TopologyCoverageUnit = "realization"
+	TopologyCoverageUnitSegment     TopologyCoverageUnit = "segment"
+	TopologyCoverageUnitSlot        TopologyCoverageUnit = "slot"
 )
 
 // Valid indicates whether the value is a known member of the TopologyCoverageUnit enum.
@@ -5220,13 +5224,21 @@ func (e TopologyCoverageUnit) Valid() bool {
 	switch e {
 	case TopologyCoverageUnitAsset:
 		return true
+	case TopologyCoverageUnitComponent:
+		return true
 	case TopologyCoverageUnitConnection:
+		return true
+	case TopologyCoverageUnitExpectation:
 		return true
 	case TopologyCoverageUnitPort:
 		return true
 	case TopologyCoverageUnitRack:
 		return true
+	case TopologyCoverageUnitRealization:
+		return true
 	case TopologyCoverageUnitSegment:
+		return true
+	case TopologyCoverageUnitSlot:
 		return true
 	default:
 		return false
@@ -5314,6 +5326,30 @@ const (
 func (e TopologyRackPowerConnectionState) Valid() bool {
 	switch e {
 	case TopologyRackPowerConnectionStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRackMappingSection.
+const (
+	TopologyRackMappingComponents         TopologyRackMappingSection = "components"
+	TopologyRackMappingExpectedComponents TopologyRackMappingSection = "expected_components"
+	TopologyRackMappingRealizations       TopologyRackMappingSection = "realizations"
+	TopologyRackMappingSlots              TopologyRackMappingSection = "slots"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRackMappingSection enum.
+func (e TopologyRackMappingSection) Valid() bool {
+	switch e {
+	case TopologyRackMappingComponents:
+		return true
+	case TopologyRackMappingExpectedComponents:
+		return true
+	case TopologyRackMappingRealizations:
+		return true
+	case TopologyRackMappingSlots:
 		return true
 	default:
 		return false
@@ -6529,6 +6565,33 @@ func (e TopologyGetMatrixParamsStage) Valid() bool {
 	case TopologyGetMatrixStageSchemaNetworkImplementation:
 		return true
 	case TopologyGetMatrixStageSchemaPlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetRackDetailParamsView.
+const (
+	TopologyRackViewComponents         TopologyGetRackDetailParamsView = "components"
+	TopologyRackViewExpectedComponents TopologyGetRackDetailParamsView = "expected_components"
+	TopologyRackViewPlacements         TopologyGetRackDetailParamsView = "placements"
+	TopologyRackViewRealizations       TopologyGetRackDetailParamsView = "realizations"
+	TopologyRackViewSlots              TopologyGetRackDetailParamsView = "slots"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetRackDetailParamsView enum.
+func (e TopologyGetRackDetailParamsView) Valid() bool {
+	switch e {
+	case TopologyRackViewComponents:
+		return true
+	case TopologyRackViewExpectedComponents:
+		return true
+	case TopologyRackViewPlacements:
+		return true
+	case TopologyRackViewRealizations:
+		return true
+	case TopologyRackViewSlots:
 		return true
 	default:
 		return false
@@ -12240,11 +12303,14 @@ type TopologyRack struct {
 	Context TopologyContext `json:"context"`
 
 	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
-	Coverage             TopologyCoverage                 `json:"coverage"`
-	Devices              []TopologyNode                   `json:"devices"`
-	FreeUIntervals       *[]TopologyUInterval             `json:"free_u_intervals,omitempty"`
-	Gaps                 *[]TopologyRequirementGap        `json:"gaps,omitempty"`
-	HasMore              bool                             `json:"has_more"`
+	Coverage       TopologyCoverage          `json:"coverage"`
+	Devices        []TopologyNode            `json:"devices"`
+	FreeUIntervals *[]TopologyUInterval      `json:"free_u_intervals,omitempty"`
+	Gaps           *[]TopologyRequirementGap `json:"gaps,omitempty"`
+	HasMore        bool                      `json:"has_more"`
+
+	// Mapping One cursor-paginated typed section for the selected asset and captured component descendants. Use the outer response coverage, has_more and next_cursor. Expected objects are never physical instances; realization links are explicit. Only the array named by section is returned, including an empty array.
+	Mapping              *TopologyRackMapping             `json:"mapping,omitempty"`
 	NextCursor           *string                          `json:"next_cursor"`
 	OccupiedU            *float32                         `json:"occupied_u"`
 	PowerConnectionState TopologyRackPowerConnectionState `json:"power_connection_state"`
@@ -12256,6 +12322,19 @@ type TopologyRack struct {
 
 // TopologyRackPowerConnectionState defines model for TopologyRack.PowerConnectionState.
 type TopologyRackPowerConnectionState string
+
+// TopologyRackMapping One cursor-paginated typed section for the selected asset and captured component descendants. Use the outer response coverage, has_more and next_cursor. Expected objects are never physical instances; realization links are explicit. Only the array named by section is returned, including an empty array.
+type TopologyRackMapping struct {
+	AssetId            openapi_types.UUID                `json:"asset_id"`
+	Components         *[]CmdbHardwareComponent          `json:"components,omitempty"`
+	ExpectedComponents *[]CmdbComponentExpectationStatus `json:"expected_components,omitempty"`
+	Realizations       *[]CmdbComponentRealization       `json:"realizations,omitempty"`
+	Section            TopologyRackMappingSection        `json:"section"`
+	Slots              *[]CmdbPhysicalSlot               `json:"slots,omitempty"`
+}
+
+// TopologyRackMappingSection defines model for TopologyRackMapping.Section.
+type TopologyRackMappingSection string
 
 // TopologyRackPlacementPreview Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never fabricated from device names.
 type TopologyRackPlacementPreview struct {
@@ -14733,6 +14812,12 @@ type TopologyGetMatrixParamsStage string
 
 // TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParams struct {
+	// View Placements is the default rack view. Other views return one typed mapping page for asset_id at this same Revision; devices is empty and coverage counts mapping records. The asset must belong to this rack at the pinned Revision. Component descendants are resolved from captured parent identities, never from names or current state.
+	View *TopologyGetRackDetailParamsView `form:"view,omitempty" json:"view,omitempty"`
+
+	// AssetId Required for mapping views; stable owner asset CI in the selected rack.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+
 	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
 	Detail         *TopologyGetRackDetailParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
 	ProjectId      openapi_types.UUID                    `form:"project_id" json:"project_id"`
@@ -14750,6 +14835,9 @@ type TopologyGetRackDetailParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 }
+
+// TopologyGetRackDetailParamsView defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParamsView string
 
 // TopologyGetRackDetailParamsDetail defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParamsDetail string
@@ -38297,6 +38385,32 @@ func (siw *ServerInterfaceWrapper) TopologyGetRackDetail(w http.ResponseWriter, 
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetRackDetailParams
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "detail" -------------
 
