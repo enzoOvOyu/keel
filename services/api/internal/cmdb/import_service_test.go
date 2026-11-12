@@ -198,6 +198,57 @@ func TestImportDomainTransaction(t *testing.T) {
 		if e = pool.QueryRow(ctx, `SELECT provenance->0->>'source_system' FROM cmdb.connection_period WHERE connection_id=$1`, link.CIID).Scan(&source); e != nil || source != "kickoff" {
 			t.Fatal("connection origin", source, e)
 		}
+
+		t.Run("reviewed details survive optional model and geometry gaps", func(t *testing.T) {
+			tx, e := pool.Begin(ctx)
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer tx.Rollback(ctx)
+			details := ports.ReviewedImportDetails{EntityType: "device", ModelName: "unpublished-source-model", RackName: "source-rack", UStart: 27, DeviceRole: "leaf", Engineering: map[string]string{"device.alias": "source-name"}}
+			enriched, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, result, details)
+			if e != nil {
+				t.Fatal(e)
+			}
+			var model, role string
+			var position float64
+			if e = tx.QueryRow(ctx, `SELECT attributes->'reviewed_import'->>'model_name',attributes->>'device_role',(attributes->'reviewed_import'->>'u_start')::float FROM cmdb.asset WHERE ci_id=$1`, result.CIID).Scan(&model, &role, &position); e != nil || model != details.ModelName || role != "leaf" || position != 27 {
+				t.Fatal(model, role, position, e)
+			}
+			again, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, enriched, details)
+			if e != nil || again.Revision != enriched.Revision {
+				t.Fatal("duplicate enrichment", again, e)
+			}
+			cableDetails := ports.ReviewedImportDetails{EntityType: "physical_connection", Engineering: map[string]string{"cable.model": "reviewed-cable", "cable.length": "15m", "cable.speed": "400G", "endpoint_a.module.model": "reviewed-module"}}
+			connected, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, link, cableDetails)
+			if e != nil {
+				t.Fatal(e)
+			}
+			var length, speed int64
+			var origin, module string
+			if e = tx.QueryRow(ctx, `SELECT p.length_mm,p.rated_speed_bps,p.provenance->0->>'source_system',a.attributes->'reviewed_import'->'engineering'->>'endpoint_a.module.model' FROM cmdb.physical_connection l JOIN cmdb.cable_period p ON p.cable_id=l.cable_id JOIN cmdb.asset a ON a.ci_id=l.cable_id WHERE l.ci_id=$1 AND p.recorded_to IS NULL`, connected.CIID).Scan(&length, &speed, &origin, &module); e != nil || length != 15000 || speed != 400000000000 || origin != "kickoff" || module != "reviewed-module" {
+				t.Fatal(length, speed, origin, module, e)
+			}
+			replay, e := svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, connected, cableDetails)
+			if e != nil || replay.CIID != connected.CIID {
+				t.Fatal("connection duplicated", replay, e)
+			}
+
+			var rackID uuid.UUID
+			if e = tx.QueryRow(ctx, `SELECT (attributes->'reviewed_import'->>'rack_id')::uuid FROM cmdb.asset WHERE ci_id=$1`, result.CIID).Scan(&rackID); e != nil {
+				t.Fatal(e)
+			}
+			details.UHeight = 2
+			details.MountingFace = "front"
+			if _, e = svc.ApplyImportDetails(ctx, tx, p, evidence, pr, nil, enriched, details); e != nil {
+				t.Fatal("optional rack catalog blocked known planned position", e)
+			}
+
+			var old int
+			if e = tx.QueryRow(ctx, `SELECT count(*) FROM cmdb.connection_period WHERE connection_id=$1`, link.CIID).Scan(&old); e != nil || old == 0 {
+				t.Fatal("history lost", e)
+			}
+		})
 		applyRelation(ports.ImportRelationQuery{ItemID: "placement", Kind: "rack_placement", AssetID: &result.CIID, RackID: &rack.CIID, UStart: 1, UHeight: 2, MountingFace: "front"})
 		if e = pool.QueryRow(ctx, `SELECT provenance->0->>'source_system' FROM cmdb.rack_placement_period WHERE asset_id=$1 AND recorded_to IS NULL`, result.CIID).Scan(&source); e != nil || source != "kickoff" {
 			t.Fatal("placement origin", source, e)

@@ -27,7 +27,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		return nil, e
 	}
 	// Only stable, already resolved candidate-to-CI associations can prefill a gap.
-	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT coalesce(c.result_ci_id,c.target_ci_id),c.candidate_id,c.import_id,c.revision,c.content FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[]) AND c.review_state NOT IN('rejected','superseded') AND c.content->>'entity_type'='device' ORDER BY c.candidate_id`, iam.Current(r).TenantID, p, d, targets)
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT coalesce(c.result_ci_id,c.target_ci_id),c.candidate_id,c.import_id,c.revision,c.content FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND coalesce(c.result_ci_id,c.target_ci_id)=ANY($4::uuid[]) AND c.review_state='accepted' AND c.committed_at IS NOT NULL AND c.content->>'entity_type'='device' ORDER BY c.committed_at DESC,c.candidate_id`, iam.Current(r).TenantID, p, d, targets)
 	if e != nil {
 		return nil, e
 	}
@@ -129,7 +129,17 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 			c["recognized_ports"] = []map[string]any{}
 		}
 		values := map[string]any{}
-		if v, ok := c["model_u_height"].(float64); ok {
+		pinned := map[string]bool{}
+		if details, ok := c["source_details"].(map[string]any); ok {
+			for _, key := range []string{"model_name", "rack_id", "rack_name", "u_start", "u_height", "mounting_face", "device_role"} {
+				if value, ok := details[key]; ok && value != nil && fmt.Sprint(value) != "" {
+					values[key] = value
+					pinned[key] = true
+				}
+			}
+		}
+		delete(c, "source_details")
+		if v, ok := c["model_u_height"].(float64); ok && !pinned["u_height"] {
 			values["u_height"] = v
 		}
 		refs := []map[string]any{}
@@ -137,6 +147,9 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		for _, src := range sources[id] {
 			refs = append(refs, src.ref)
 			for _, key := range []string{"model_name", "rack_name", "u_start", "u_height", "mounting_face", "device_role"} {
+				if pinned[key] {
+					continue
+				}
 				if value, ok := src.attrs[key]; ok && value != nil && fmt.Sprint(value) != "" {
 					if key == "u_start" || key == "u_height" {
 						number, err := strconv.ParseFloat(strings.TrimSpace(fmt.Sprint(value)), 64)

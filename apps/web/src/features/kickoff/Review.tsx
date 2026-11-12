@@ -130,19 +130,21 @@ export function ReviewRows({
   const stateName = (c: Candidate) =>
     c.committed_at
       ? w("已入库", "Committed")
-      : c.review_lane === "dependency"
-        ? w("等待关联", "Awaiting association")
-        : c.review_lane === "reference"
-          ? w("来源资料", "Source reference")
-          : {
-              suggested: w("待确认", "Ready for review"),
-              needs_input: w("待处理", "Needs input"),
-              accepted: w("已确认", "Approved"),
-              rejected: w("已忽略", "Rejected"),
-              blocked: w("已阻断", "Blocked"),
-              unresolved: w("待识别", "Unresolved"),
-              superseded: w("已替代", "Superseded"),
-            }[c.review_state] || c.review_state;
+      : c.review_lane === "processing"
+        ? w("尚未识别", "Not yet interpreted")
+        : c.review_lane === "dependency"
+          ? w("等待关联", "Awaiting association")
+          : c.review_lane === "reference"
+            ? w("来源资料", "Source reference")
+            : {
+                suggested: w("待确认", "Ready for review"),
+                needs_input: w("待处理", "Needs input"),
+                accepted: w("已确认", "Approved"),
+                rejected: w("已忽略", "Rejected"),
+                blocked: w("已阻断", "Blocked"),
+                unresolved: w("待识别", "Unresolved"),
+                superseded: w("已替代", "Superseded"),
+              }[c.review_state] || c.review_state;
   const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
       create: w("创建规划资产", "Create planned asset"),
@@ -204,7 +206,7 @@ export function ReviewRows({
         <div>
           <span>{kindName(row.original)}</span>
           {row.original.rule_results[0] &&
-            !["dependency", "reference"].includes(
+            !["dependency", "reference", "processing"].includes(
               row.original.review_lane || "",
             ) && (
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
@@ -906,6 +908,23 @@ export function CandidateReview({
               "Inspect the specific issue and evidence below. Correct only missing or misinterpreted information; do not re-enter valid fields.",
             );
   const touch = () => setKey(crypto.randomUUID());
+  if (candidate.review_lane === "processing")
+    return (
+      <div className="rounded-lg border bg-muted/20 p-4 space-y-2">
+        <h3 className="text-sm font-semibold">
+          {w(
+            "原文已保留，等待系统识别",
+            "Source retained, awaiting recognition",
+          )}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "这条记录尚未完成语义识别，不是需要你判断的工程冲突。可以查看原文和来源位置；在识别概览恢复处理后，系统会重新提取并关联，不需要逐条填写。",
+            "This record has not been semantically interpreted; it is not an engineering conflict for you to decide. Inspect the source and its location here, then rerun recognition from the overview to extract and associate the data.",
+          )}
+        </p>
+      </div>
+    );
   return (
     <div className="space-y-4">
       <div className="rounded-lg border bg-muted/20 p-4">

@@ -25,7 +25,7 @@ type reviewTaskInput struct {
 	} `json:"items"`
 }
 
-const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+const reviewTaskJSON = `jsonb_build_object('inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
 
 func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -93,7 +93,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 		Action string `json:"action"`
 		Reason string `json:"reason"`
 	}
-	if iam.Decode(r, &in) != nil || (in.Action != "accept" && in.Action != "reject" && in.Action != "cancel" && in.Action != "commit") || strings.TrimSpace(in.Reason) == "" {
+	if iam.Decode(r, &in) != nil || (in.Action != "accept" && in.Action != "reject" && in.Action != "cancel" && in.Action != "commit" && in.Action != "confirm_inferences") || strings.TrimSpace(in.Reason) == "" {
 		return iam.Invalid
 	}
 	task, e := iam.ID(r, "taskId")
@@ -174,10 +174,10 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 		}
 		job := uuid.New()
 		payload := marsh(map[string]any{"import_id": importID, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task})
-		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-run:"+task.String(), payload); e != nil {
+		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-run:"+task.String()+":"+in.Action, payload); e != nil {
 			return task, nil, e
 		}
-		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='running',action=$2,reason=$3,actor_id=$4,worker_job_id=$5,updated_at=now() WHERE task_id=$1`, task, in.Action, in.Reason, iam.Current(r).UserID, job); e != nil {
+		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='running',processed=0,action=$2,reason=$3,actor_id=$4,worker_job_id=$5,updated_at=now() WHERE task_id=$1`, task, in.Action, in.Reason, iam.Current(r).UserID, job); e != nil {
 			return task, nil, e
 		}
 		var raw json.RawMessage
@@ -267,6 +267,12 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			if action == "accept" {
 				next = "frozen"
 			}
+			if action == "confirm_inferences" {
+				next = "ready"
+				if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state='prepared' WHERE task_id=$1 AND state='done'`, in.TaskID); e != nil {
+					return false, e
+				}
+			}
 		}
 		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state=$2,frozen_at=CASE WHEN $2='frozen' THEN now() ELSE frozen_at END,frozen_by=CASE WHEN $2='frozen' THEN actor_id ELSE frozen_by END,updated_at=now() WHERE task_id=$1`, in.TaskID, next)
 		if e != nil {
@@ -302,6 +308,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		return false, e
 	}
 	ready, matched, unmatched, accepted := 0, 0, 0, 0
+	inferenceCount, confirmed := 0, 0
 	if state == "preparing" {
 		fresh := []reviewCandidate{}
 		positions := []int{}
@@ -320,9 +327,35 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			vs[pos] = fresh[i]
 		}
 	}
+	confirmedIDs := map[uuid.UUID]bool{}
+	if state == "running" && action == "confirm_inferences" {
+		fresh := []reviewCandidate{}
+		positions := []int{}
+		for i := range vs {
+			if vs[i].State != "accepted" && pendingNamingInference(vs[i]) {
+				confirmNamingInference(&vs[i])
+				confirmed++
+				confirmedIDs[vs[i].ID] = true
+				positions = append(positions, i)
+				fresh = append(fresh, vs[i])
+			}
+		}
+		if len(fresh) > 0 {
+			if e = s.resolveCandidates(ctx, *p, j.ProjectID, dep, fresh); e != nil {
+				return false, e
+			}
+		}
+		for i, pos := range positions {
+			vs[pos] = fresh[i]
+		}
+	}
+
 	for _, v := range vs {
 		next := "done"
 		if state == "preparing" {
+			if pendingNamingInference(v) {
+				inferenceCount++
+			}
 			if v.State != "accepted" {
 				if e = saveResolution(ctx, tx, v); e != nil {
 					return false, e
@@ -340,6 +373,22 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 				matched++
 			} else if textField(attributes(v), "model_name") != "" && textField(v.Content, "entity_type") == "device" {
 				unmatched++
+			}
+		} else if action == "confirm_inferences" {
+			if confirmedIDs[v.ID] {
+				if e = saveResolution(ctx, tx, v); e != nil {
+					return false, e
+				}
+				if _, e = recordDecision(r, tx, v, "correct", reason); e != nil {
+					return false, e
+				}
+				if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET content=$2,resolution=$3,revision=revision+1 WHERE candidate_id=$1`, v.ID, marsh(v.Content), marsh(v.Resolution)); e != nil {
+					return false, e
+				}
+				v.Revision++
+				if adoptableCandidate(v) {
+					ready++
+				}
 			}
 		} else if v.State == "accepted" && action == "accept" {
 			accepted++
@@ -362,7 +411,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			next = "skipped"
 			skipped++
 		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state=$3,candidate_revision=$4,snapshot=CASE WHEN $3='done' THEN coalesce(snapshot,(SELECT jsonb_build_object('snapshot_version','1','candidate_revision',c.revision,'candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'source_checksum',(SELECT checksum FROM kickoff.source_document WHERE source_document_id=c.source_document_id),'content',c.content,'resolution',c.resolution,'diff',c.diff,'model_revision_id',c.model_revision_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_enrichment',c.model_enrichment,'identity_plan',c.identity_plan,'domain_plan',c.domain_plan,'decision_id',c.decision_id) FROM kickoff.candidate c WHERE c.candidate_id=$2)) ELSE snapshot END WHERE task_id=$1 AND candidate_id=$2`, in.TaskID, v.ID, next, v.Revision); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.review_task_item SET state=$3,candidate_revision=$4,snapshot=CASE WHEN $3='done' AND $5='accept' THEN coalesce(snapshot,(SELECT jsonb_build_object('snapshot_version','1','candidate_revision',c.revision,'candidate_id',c.candidate_id,'import_id',c.import_id,'source_document_id',c.source_document_id,'source_checksum',(SELECT checksum FROM kickoff.source_document WHERE source_document_id=c.source_document_id),'content',c.content,'resolution',c.resolution,'diff',c.diff,'model_revision_id',c.model_revision_id,'target_ci_id',c.target_ci_id,'target_revision',c.target_revision,'model_enrichment',c.model_enrichment,'identity_plan',c.identity_plan,'domain_plan',c.domain_plan,'decision_id',c.decision_id) FROM kickoff.candidate c WHERE c.candidate_id=$2)) ELSE snapshot END WHERE task_id=$1 AND candidate_id=$2`, in.TaskID, v.ID, next, v.Revision, action); e != nil {
 			return false, e
 		}
 	}
@@ -370,9 +419,9 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		return false, e
 	}
 	if state == "preparing" {
-		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped)
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,inference_count=inference_count+$7,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped, inferenceCount)
 	} else {
-		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET processed=processed+$2,accepted=accepted+$3,skipped=skipped+$4,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), accepted, skipped)
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET processed=processed+$2,accepted=accepted+$3,skipped=skipped+$4,ready=ready+$5,inference_count=greatest(0,inference_count-$6),updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), accepted, skipped, ready, confirmed)
 	}
 	if e != nil {
 		return false, e

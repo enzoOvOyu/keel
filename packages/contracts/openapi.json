@@ -2778,7 +2778,8 @@
                       "accept",
                       "reject",
                       "cancel",
-                      "commit"
+                      "commit",
+                      "confirm_inferences"
                     ]
                   },
                   "reason": {
@@ -23849,6 +23850,56 @@
           }
         }
       },
+      "CmdbReviewedImportDetails": {
+        "type": "object",
+        "description": "Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.",
+        "additionalProperties": false,
+        "required": [
+          "entity_type"
+        ],
+        "properties": {
+          "entity_type": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "device_role": {
+            "type": "string"
+          },
+          "rack_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_name": {
+            "type": "string"
+          },
+          "u_start": {
+            "type": "number"
+          },
+          "u_height": {
+            "type": "number"
+          },
+          "mounting_face": {
+            "type": "string"
+          },
+          "engineering": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "units": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CmdbFactState": {
         "type": "string",
         "enum": [
@@ -23938,6 +23989,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "source_details": {
+            "$ref": "#/components/schemas/CmdbReviewedImportDetails"
+          },
           "model_name": {
             "type": [
               "string",
@@ -24184,7 +24238,10 @@
             "type": "string"
           },
           "rack_model_revision_id": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "asset_model_revision_id": {
@@ -24199,7 +24256,10 @@
             ]
           },
           "rack_height_u": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "height_exception_reason": {
             "type": [
@@ -24213,7 +24273,10 @@
           },
           "u_validation": {
             "type": "string",
-            "const": "passed"
+            "enum": [
+              "passed",
+              "not_evaluable"
+            ]
           }
         },
         "required": [
@@ -26882,6 +26945,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "processing": {
+                "description": "Source records not yet semantically interpreted. System work, not human ambiguity.",
+                "type": "integer",
+                "minimum": 0
+              },
               "attention": {
                 "type": "integer",
                 "minimum": 0
@@ -27309,7 +27377,8 @@
           "dependency",
           "reference",
           "ready",
-          "closed"
+          "closed",
+          "processing"
         ],
         "x-enum-varnames": [
           "ReviewAttention",
@@ -27706,6 +27775,10 @@
             "properties": {
               "model_name": {
                 "type": "string"
+              },
+              "rack_id": {
+                "type": "string",
+                "format": "uuid"
               },
               "rack_name": {
                 "type": "string"
@@ -28119,6 +28192,51 @@
           "has_more"
         ]
       },
+      "KickoffNamingInference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_path",
+          "value",
+          "source_value",
+          "rule_ref",
+          "description",
+          "evidence_ref"
+        ],
+        "properties": {
+          "field_path": {
+            "type": "string",
+            "enum": [
+              "rack_name",
+              "u_start",
+              "u_height"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "source_value": {
+            "type": "string"
+          },
+          "rule_ref": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "KickoffCandidateSelection": {
         "type": "object",
         "additionalProperties": false,
@@ -28136,6 +28254,12 @@
           "committed"
         ],
         "properties": {
+          "inferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffNamingInference"
+            }
+          },
           "candidate_id": {
             "type": "string",
             "format": "uuid"
@@ -28689,6 +28813,22 @@
           "samples"
         ],
         "properties": {
+          "inference_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "accept",
+              "reject",
+              "confirm_inferences",
+              null
+            ]
+          },
           "frozen_at": {
             "type": [
               "string",

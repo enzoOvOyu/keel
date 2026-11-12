@@ -21,6 +21,13 @@ func assetValue(c database.CmdbCi, a database.CmdbAsset) contract.CmdbAsset {
 		out.DeviceSubtype = &a.DeviceSubtype.String
 	}
 	_ = json.Unmarshal(a.Provenance, &out.Provenance)
+	var details struct {
+		Source *contract.CmdbReviewedImportDetails `json:"reviewed_import"`
+		Role   *string                             `json:"device_role"`
+	}
+	_ = json.Unmarshal(a.Attributes, &details)
+	out.SourceDetails = details.Source
+	out.DeviceRole = details.Role
 	return out
 }
 func (s *Service) asset(r *http.Request, db database.DBTX, id uuid.UUID) (contract.CmdbAsset, error) {
@@ -229,7 +236,7 @@ type listCursor struct {
 	ID    uuid.UUID `json:"id"`
 }
 
-const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
+const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'source_details',a.attributes->'reviewed_import','device_role',a.attributes->>'device_role','device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
 
 func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	scope, e := s.scope(r, "cmdb.assets.read")

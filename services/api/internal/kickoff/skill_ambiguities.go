@@ -16,13 +16,6 @@ func (s *Service) explainAmbiguities(ctx context.Context, j jobs.Job, id uuid.UU
 	if !s.SkillEnabled || s.Skill == nil {
 		return nil
 	}
-	var allowed bool
-	if err := s.IAM.Pool.QueryRow(ctx, `SELECT COALESCE((SELECT ai_processing_enabled AND 'project_evidence'=ANY(allowed_data_classes) FROM iam.ai_policy WHERE tenant_id=$1),false)`, j.TenantID).Scan(&allowed); err != nil {
-		return err
-	}
-	if !allowed {
-		return nil
-	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND review_state='needs_input' AND issue_type IN('IDENTITY_REVIEW_REQUIRED','MODEL_REVISION_REQUIRED','DUPLICATE_PLANNED_IDENTITY') AND semantic_suggestion IS NULL AND issue_type=(SELECT issue_type FROM kickoff.candidate WHERE import_id=$1 AND review_state='needs_input' AND issue_type IN('IDENTITY_REVIEW_REQUIRED','MODEL_REVISION_REQUIRED','DUPLICATE_PLANNED_IDENTITY') AND semantic_suggestion IS NULL ORDER BY candidate_id LIMIT 1) ORDER BY candidate_id LIMIT 16`, id)
 	if err != nil {
 		return err

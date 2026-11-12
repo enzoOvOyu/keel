@@ -385,8 +385,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 					plan.Summary = "Remove planned connection: " + plan.Summary
 					plan.Connection = nil
 				} else {
-					owner := a[0].owner
-					plan.NoChangeCIID = &owner
+					plan.NoChangeCIID = &previous.id
 				}
 			} else if q.Action == "remove" {
 				owner := a[0].owner

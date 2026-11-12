@@ -27,7 +27,9 @@
         "operationId": "kickoffGetOverview",
         "summary": "kickoffGetOverview / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -95,7 +97,9 @@
         "operationId": "kickoffUploadFile",
         "summary": "kickoffUploadFile / 命令",
         "description": "上传至隔离对象；不绕过扫描，不接受任意 S3 key。/ Upload scoped quarantined bytes; not arbitrary storage references.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -174,7 +178,9 @@
         "operationId": "kickoffGetFile",
         "summary": "kickoffGetFile / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -233,7 +239,9 @@
         "operationId": "kickoffListImports",
         "summary": "kickoffListImports / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -318,7 +326,9 @@
         "operationId": "kickoffCreateImport",
         "summary": "kickoffCreateImport / 命令",
         "description": "Checksum + project/deployment + mode deduplicates files. reprocess_of_import_id explicitly creates a new run of the same scoped sources. Commands remain idempotent per key.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -397,7 +407,9 @@
         "operationId": "kickoffGetImport",
         "summary": "kickoffGetImport / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -456,7 +468,9 @@
         "operationId": "kickoffListImportFiles",
         "summary": "kickoffListImportFiles / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -534,7 +548,9 @@
         "operationId": "kickoffListImportChunks",
         "summary": "kickoffListImportChunks / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -612,7 +628,9 @@
         "operationId": "kickoffListImportCandidates",
         "summary": "kickoffListImportCandidates / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -715,7 +733,9 @@
         "operationId": "kickoffListCandidateSelection",
         "summary": "kickoffListCandidateSelection / 查询",
         "description": "Lightweight review selection using the same AND-combined filters and scope as candidates. Omits evidence, diffs and AI payloads; read candidate details on demand. Revisions are checked again on command submission.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -818,7 +838,9 @@
         "operationId": "kickoffStartImport",
         "summary": "kickoffStartImport / 命令",
         "description": "异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -906,7 +928,9 @@
         "operationId": "kickoffReconcileImport",
         "summary": "Refresh existing candidate bindings without parsing or AI",
         "description": "Deterministically resolve up to 200 undecided engineering candidates against the current authorized CMDB catalog and project objects. Does not approve, commit, parse files or invoke AI. Continue with next_cursor and the returned review_revision; retry identical commands with the same idempotency key. Accepted, rejected, deferred and committed candidates are unchanged.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -990,7 +1014,9 @@
         "operationId": "kickoffCancelImport",
         "summary": "kickoffCancelImport / 命令",
         "description": "异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1078,7 +1104,9 @@
         "operationId": "kickoffRetryImport",
         "summary": "kickoffRetryImport / 命令",
         "description": "异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1166,7 +1194,9 @@
         "operationId": "kickoffCommitImport",
         "summary": "kickoffCommitImport / 命令",
         "description": "异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1254,7 +1284,9 @@
         "operationId": "kickoffGetCandidate",
         "summary": "kickoffGetCandidate / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1313,7 +1345,9 @@
         "operationId": "kickoffGetEvidence",
         "summary": "kickoffGetEvidence / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1372,7 +1406,9 @@
         "operationId": "kickoffListReviewQueues",
         "summary": "kickoffListReviewQueues / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1387,7 +1423,10 @@
             "description": "Optional source-model grouping is independent of blocking issues and includes confirmed device records. Returned group IDs can filter the candidates and candidate-selection endpoints.",
             "schema": {
               "type": "string",
-              "enum": ["issue", "source_model"],
+              "enum": [
+                "issue",
+                "source_model"
+              ],
               "default": "issue"
             }
           },
@@ -1478,7 +1517,9 @@
         "operationId": "kickoffBulkResolveModel",
         "summary": "Resolve one published model configuration for a reviewed candidate group",
         "description": "只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1717,11 +1758,20 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["action", "reason"],
+                "required": [
+                  "action",
+                  "reason"
+                ],
                 "properties": {
                   "action": {
                     "type": "string",
-                    "enum": ["accept", "reject", "cancel", "commit"]
+                    "enum": [
+                      "accept",
+                      "reject",
+                      "cancel",
+                      "commit",
+                      "confirm_inferences"
+                    ]
                   },
                   "reason": {
                     "type": "string",
@@ -1763,7 +1813,9 @@
         "operationId": "kickoffBulkConfirm",
         "summary": "kickoffBulkConfirm / 命令",
         "description": "只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1842,7 +1894,9 @@
         "operationId": "kickoffBulkReject",
         "summary": "kickoffBulkReject / 命令",
         "description": "只记录审核决定；逐项版本冲突返回 partial，不写正式事实。/ Review only, item-level conflicts; no canonical writes.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -1921,7 +1975,9 @@
         "operationId": "kickoffResolveCandidate",
         "summary": "kickoffResolveCandidate / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2009,7 +2065,9 @@
         "operationId": "kickoffListMappingProfiles",
         "summary": "kickoffListMappingProfiles / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2094,7 +2152,9 @@
         "operationId": "kickoffCreateMappingProfile",
         "summary": "kickoffCreateMappingProfile / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2173,7 +2233,9 @@
         "operationId": "kickoffGetMappingProfile",
         "summary": "kickoffGetMappingProfile / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2232,7 +2294,9 @@
         "operationId": "kickoffListMappingRevisions",
         "summary": "kickoffListMappingRevisions / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2308,7 +2372,9 @@
         "operationId": "kickoffCreateMappingRevision",
         "summary": "kickoffCreateMappingRevision / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2396,7 +2462,9 @@
         "operationId": "kickoffGetMappingRevision",
         "summary": "kickoffGetMappingRevision / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2464,7 +2532,9 @@
         "operationId": "kickoffGetScenario",
         "summary": "kickoffGetScenario / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2539,7 +2609,9 @@
         "operationId": "kickoffUpdateScenario",
         "summary": "kickoffUpdateScenario / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2645,7 +2717,9 @@
         "operationId": "kickoffValidateScenario",
         "summary": "kickoffValidateScenario / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2751,7 +2825,9 @@
         "operationId": "kickoffGetReadiness",
         "summary": "kickoffGetReadiness / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2837,7 +2913,9 @@
         "operationId": "kickoffListReadinessResults",
         "summary": "kickoffListReadinessResults / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -2942,7 +3020,9 @@
         "operationId": "kickoffListReleases",
         "summary": "kickoffListReleases / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3035,7 +3115,9 @@
         "operationId": "kickoffPublishScenario",
         "summary": "kickoffPublishScenario / 命令",
         "description": "固定 readiness、CMDB/IPAM 与源版本，幂等发布。失败保留已提交 IPAM revision，禁止重新分配。/ Pin exact dependencies; publication retry never reallocates addresses.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3140,7 +3222,9 @@
         "operationId": "kickoffGetRelease",
         "summary": "kickoffGetRelease / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3199,7 +3283,9 @@
         "operationId": "kickoffGetReleaseStatus",
         "summary": "kickoffGetReleaseStatus / 查询",
         "description": "可变 freshness 与不可变发布内容分离 / Mutable freshness separate from immutable release.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3258,7 +3344,9 @@
         "operationId": "kickoffListConsumers",
         "summary": "kickoffListConsumers / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3336,7 +3424,9 @@
         "operationId": "kickoffListKnowledgeSources",
         "summary": "kickoffListKnowledgeSources / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3403,7 +3493,9 @@
         "operationId": "kickoffUploadKnowledgeSource",
         "summary": "kickoffUploadKnowledgeSource / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3482,7 +3574,9 @@
         "operationId": "kickoffGetKnowledgeSource",
         "summary": "kickoffGetKnowledgeSource / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3541,7 +3635,9 @@
         "operationId": "kickoffIngestKnowledgeSource",
         "summary": "kickoffIngestKnowledgeSource / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3629,7 +3725,9 @@
         "operationId": "kickoffApproveKnowledgeSource",
         "summary": "kickoffApproveKnowledgeSource / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3717,7 +3815,9 @@
         "operationId": "kickoffRejectKnowledgeSource",
         "summary": "kickoffRejectKnowledgeSource / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3805,7 +3905,9 @@
         "operationId": "kickoffWithdrawKnowledgeSource",
         "summary": "kickoffWithdrawKnowledgeSource / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3893,7 +3995,9 @@
         "operationId": "kickoffListKnowledgePacks",
         "summary": "kickoffListKnowledgePacks / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -3960,7 +4064,9 @@
         "operationId": "kickoffCreateKnowledgePack",
         "summary": "kickoffCreateKnowledgePack / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4039,7 +4145,9 @@
         "operationId": "kickoffGetActiveKnowledgePack",
         "summary": "kickoffGetActiveKnowledgePack / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4088,7 +4196,9 @@
         "operationId": "kickoffGetKnowledgePack",
         "summary": "kickoffGetKnowledgePack / 查询",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4147,7 +4257,9 @@
         "operationId": "kickoffActivateKnowledgePack",
         "summary": "kickoffActivateKnowledgePack / 命令",
         "description": "服务端授权、版本检查与幂等执行 / Server-authorized revision checked idempotent command.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4235,7 +4347,9 @@
         "operationId": "kickoffListPreparation",
         "summary": "读取准备草稿 / Read preparation draft",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4339,7 +4453,9 @@
         "operationId": "kickoffListKnowledgeChunks",
         "summary": "查看提取内容 / Review extracted source chunks",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4424,7 +4540,9 @@
         "operationId": "kickoffListSections",
         "summary": "List parsed source sections / 读取原始分区",
         "description": "读取授权范围的版本化数据 / Read authorized versioned data.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4502,7 +4620,9 @@
         "operationId": "kickoffApplyMapping",
         "summary": "Apply immutable mappings and normalize again / 应用映射并重新标准化",
         "description": "异步受理，非完成回执；取消只在安全边界生效；提交需领域写入授权及已批准候选。/ Async acceptance, not completion; safe cancellation; commit rechecks domain permissions and approved candidates.",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4589,7 +4709,9 @@
       "get": {
         "operationId": "kickoffListPreparationTasks",
         "summary": "List Topology preparation tasks",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4648,7 +4770,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["items", "has_more"],
+                  "required": [
+                    "items",
+                    "has_more"
+                  ],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -4660,7 +4785,10 @@
                       "type": "boolean"
                     },
                     "next_cursor": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 }
@@ -4690,7 +4818,9 @@
       "post": {
         "operationId": "kickoffCreatePreparationTask",
         "summary": "Calculate Topology gaps in the background",
-        "tags": ["kickoff"],
+        "tags": [
+          "kickoff"
+        ],
         "security": [
           {
             "sessionCookie": []
@@ -4750,7 +4880,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["view_scope"],
+                "required": [
+                  "view_scope"
+                ],
                 "properties": {
                   "view_scope": {
                     "type": "array",
@@ -4815,7 +4947,11 @@
     "schemas": {
       "KickoffScenarioKey": {
         "type": "string",
-        "enum": ["topology", "fabric", "provisioning"],
+        "enum": [
+          "topology",
+          "fabric",
+          "provisioning"
+        ],
         "x-enum-varnames": [
           "KickoffScenarioKeyTopology",
           "KickoffScenarioKeyFabric",
@@ -4824,7 +4960,12 @@
       },
       "KickoffImportMode": {
         "type": "string",
-        "enum": ["initial", "incremental", "reconcile", "correction"],
+        "enum": [
+          "initial",
+          "incremental",
+          "reconcile",
+          "correction"
+        ],
         "x-enum-varnames": [
           "KickoffImportModeInitial",
           "KickoffImportModeIncremental",
@@ -4941,11 +5082,17 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         },
-        "required": ["project_id", "deployment_id"]
+        "required": [
+          "project_id",
+          "deployment_id"
+        ]
       },
       "KickoffVersions": {
         "type": "object",
@@ -4969,11 +5116,17 @@
             }
           },
           "knowledge_pack_revision": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "base_cmdb_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "rule_revision": {
@@ -4994,7 +5147,10 @@
         "additionalProperties": false,
         "properties": {
           "total": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "processed": {
@@ -5067,7 +5223,10 @@
             "minLength": 1
           },
           "chunk_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "evidence_refs": {
@@ -5198,7 +5357,10 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "file": {
@@ -5206,7 +5368,10 @@
             "format": "binary"
           }
         },
-        "required": ["project_id", "file"]
+        "required": [
+          "project_id",
+          "file"
+        ]
       },
       "KickoffImportCreate": {
         "type": "object",
@@ -5217,7 +5382,10 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "display_name": {
@@ -5251,7 +5419,10 @@
             }
           },
           "reprocess_of_import_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         },
@@ -5271,6 +5442,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "processing": {
+                "description": "Source records not yet semantically interpreted. System work, not human ambiguity.",
+                "type": "integer",
+                "minimum": 0
+              },
               "attention": {
                 "type": "integer",
                 "minimum": 0
@@ -5295,7 +5471,10 @@
           },
           "engineering_summary": {
             "description": "Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result.",
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true
           },
           "review_revision": {
@@ -5334,7 +5513,12 @@
           },
           "ai_state": {
             "type": "string",
-            "enum": ["disabled", "available", "unavailable", "partial"],
+            "enum": [
+              "disabled",
+              "available",
+              "unavailable",
+              "partial"
+            ],
             "x-enum-varnames": [
               "KickoffImportAi_stateDisabled",
               "KickoffImportAi_stateAvailable",
@@ -5343,7 +5527,10 @@
             ]
           },
           "active_stage": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "failure": {
             "oneOf": [
@@ -5396,7 +5583,9 @@
             "minimum": 1
           }
         },
-        "required": ["expected_revision"]
+        "required": [
+          "expected_revision"
+        ]
       },
       "KickoffRetry": {
         "type": "object",
@@ -5416,7 +5605,9 @@
             "maxItems": 200
           }
         },
-        "required": ["expected_revision"]
+        "required": [
+          "expected_revision"
+        ]
       },
       "KickoffChunk": {
         "type": "object",
@@ -5428,7 +5619,12 @@
           },
           "commit_state": {
             "type": "string",
-            "enum": ["pending", "queued", "succeeded", "failed"]
+            "enum": [
+              "pending",
+              "queued",
+              "succeeded",
+              "failed"
+            ]
           },
           "commit_failure": {
             "oneOf": [
@@ -5488,7 +5684,10 @@
             "minimum": 1
           },
           "change_set_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "failure": {
@@ -5550,7 +5749,10 @@
           "raw_value": {},
           "normalized_value": {},
           "normalization_rule_revision": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -5569,7 +5771,13 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["spreadsheet", "csv", "pdf", "json", "yaml"],
+            "enum": [
+              "spreadsheet",
+              "csv",
+              "pdf",
+              "json",
+              "yaml"
+            ],
             "x-enum-varnames": [
               "KickoffLocatorKindSpreadsheet",
               "KickoffLocatorKindCsv",
@@ -5599,7 +5807,9 @@
             "type": "string"
           }
         },
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "allOf": [
           {
             "if": {
@@ -5608,10 +5818,15 @@
                   "const": "spreadsheet"
                 }
               },
-              "required": ["kind"]
+              "required": [
+                "kind"
+              ]
             },
             "then": {
-              "required": ["sheet", "cell_range"],
+              "required": [
+                "sheet",
+                "cell_range"
+              ],
               "properties": {
                 "sheet": {
                   "type": "string"
@@ -5629,10 +5844,15 @@
                   "const": "csv"
                 }
               },
-              "required": ["kind"]
+              "required": [
+                "kind"
+              ]
             },
             "then": {
-              "required": ["row", "column"],
+              "required": [
+                "row",
+                "column"
+              ],
               "properties": {
                 "row": {
                   "type": "integer",
@@ -5651,10 +5871,14 @@
                   "const": "pdf"
                 }
               },
-              "required": ["kind"]
+              "required": [
+                "kind"
+              ]
             },
             "then": {
-              "required": ["page"],
+              "required": [
+                "page"
+              ],
               "properties": {
                 "page": {
                   "type": "integer",
@@ -5670,10 +5894,14 @@
                   "const": "json"
                 }
               },
-              "required": ["kind"]
+              "required": [
+                "kind"
+              ]
             },
             "then": {
-              "required": ["path"],
+              "required": [
+                "path"
+              ],
               "properties": {
                 "path": {
                   "type": "string"
@@ -5688,10 +5916,14 @@
                   "const": "yaml"
                 }
               },
-              "required": ["kind"]
+              "required": [
+                "kind"
+              ]
             },
             "then": {
-              "required": ["path"],
+              "required": [
+                "path"
+              ],
               "properties": {
                 "path": {
                   "type": "string"
@@ -5706,10 +5938,16 @@
         "additionalProperties": false,
         "properties": {
           "model_enrichment": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
             "description": "Server-owned snapshot of the uniquely matched published model. Supplements source information without overwriting it or creating observed hardware facts.",
-            "required": ["fact_state", "model_revision"],
+            "required": [
+              "fact_state",
+              "model_revision"
+            ],
             "properties": {
               "fact_state": {
                 "type": "string",
@@ -5724,13 +5962,25 @@
             "$ref": "#/components/schemas/KickoffReviewLane"
           },
           "semantic_suggestion": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
-            "required": ["state", "message", "evidence_refs", "skill_version"],
+            "required": [
+              "state",
+              "message",
+              "evidence_refs",
+              "skill_version"
+            ],
             "properties": {
               "state": {
                 "type": "string",
-                "enum": ["awaiting_review", "unavailable", "disabled"],
+                "enum": [
+                  "awaiting_review",
+                  "unavailable",
+                  "disabled"
+                ],
                 "x-enum-varnames": [
                   "SemanticAwaitingReview",
                   "SemanticUnavailable",
@@ -5775,19 +6025,31 @@
             "format": "uuid"
           },
           "target_revision": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int64"
           },
           "model_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "result_ci_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "committed_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "diff": {
@@ -5847,12 +6109,18 @@
             "$ref": "#/components/schemas/persisted_candidate"
           },
           "target_ci_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "risk": {
             "type": "string",
-            "enum": ["low", "high"],
+            "enum": [
+              "low",
+              "high"
+            ],
             "x-enum-varnames": [
               "KickoffCandidateRiskLow",
               "KickoffCandidateRiskHigh"
@@ -5907,7 +6175,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["pass", "fail", "unknown", "not_applicable"],
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable"
+            ],
             "x-enum-varnames": [
               "KickoffRuleResultStatusPass",
               "KickoffRuleResultStatusFail",
@@ -5917,7 +6190,12 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["critical", "error", "warning", "info"],
+            "enum": [
+              "critical",
+              "error",
+              "warning",
+              "info"
+            ],
             "x-enum-varnames": [
               "KickoffRuleResultSeverityCritical",
               "KickoffRuleResultSeverityError",
@@ -5989,7 +6267,12 @@
           },
           "severity": {
             "type": "string",
-            "enum": ["critical", "error", "warning", "info"],
+            "enum": [
+              "critical",
+              "error",
+              "warning",
+              "info"
+            ],
             "x-enum-varnames": [
               "KickoffReviewGroupSeverityCritical",
               "KickoffReviewGroupSeverityError",
@@ -6019,7 +6302,12 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["accept", "reject", "resolve", "defer"],
+              "enum": [
+                "accept",
+                "reject",
+                "resolve",
+                "defer"
+              ],
               "x-enum-varnames": [
                 "KickoffReviewGroupAllowed_actionsAccept",
                 "KickoffReviewGroupAllowed_actionsReject",
@@ -6054,7 +6342,10 @@
             "minimum": 1
           }
         },
-        "required": ["candidate_id", "expected_revision"]
+        "required": [
+          "candidate_id",
+          "expected_revision"
+        ]
       },
       "KickoffReviewBatch": {
         "type": "object",
@@ -6081,7 +6372,11 @@
             "minLength": 1
           }
         },
-        "required": ["import_id", "items", "reason"]
+        "required": [
+          "import_id",
+          "items",
+          "reason"
+        ]
       },
       "KickoffItemResult": {
         "type": "object",
@@ -6093,7 +6388,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["succeeded", "failed", "skipped"],
+            "enum": [
+              "succeeded",
+              "failed",
+              "skipped"
+            ],
             "x-enum-varnames": [
               "KickoffItemResultStatusSucceeded",
               "KickoffItemResultStatusFailed",
@@ -6101,17 +6400,32 @@
             ]
           },
           "revision": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1
           },
           "code": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "message": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["item_id", "status", "revision", "code", "message"]
+        "required": [
+          "item_id",
+          "status",
+          "revision",
+          "code",
+          "message"
+        ]
       },
       "KickoffBatchResult": {
         "type": "object",
@@ -6123,7 +6437,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["succeeded", "partial", "failed"],
+            "enum": [
+              "succeeded",
+              "partial",
+              "failed"
+            ],
             "x-enum-varnames": [
               "KickoffBatchResultStatusSucceeded",
               "KickoffBatchResultStatusPartial",
@@ -6138,7 +6456,11 @@
             "maxItems": 200
           }
         },
-        "required": ["command_id", "status", "items"]
+        "required": [
+          "command_id",
+          "status",
+          "items"
+        ]
       },
       "KickoffFieldCorrection": {
         "type": "object",
@@ -6158,7 +6480,11 @@
             "minItems": 1
           }
         },
-        "required": ["field_path", "value", "evidence_refs"]
+        "required": [
+          "field_path",
+          "value",
+          "evidence_refs"
+        ]
       },
       "KickoffResolve": {
         "type": "object",
@@ -6211,7 +6537,11 @@
             "minLength": 1
           }
         },
-        "required": ["expected_revision", "action", "reason"],
+        "required": [
+          "expected_revision",
+          "action",
+          "reason"
+        ],
         "allOf": [
           {
             "if": {
@@ -6220,10 +6550,14 @@
                   "const": "select_existing"
                 }
               },
-              "required": ["action"]
+              "required": [
+                "action"
+              ]
             },
             "then": {
-              "required": ["target_ci_id"],
+              "required": [
+                "target_ci_id"
+              ],
               "properties": {
                 "target_ci_id": {
                   "type": "string",
@@ -6239,10 +6573,14 @@
                   "const": "apply_mapping"
                 }
               },
-              "required": ["action"]
+              "required": [
+                "action"
+              ]
             },
             "then": {
-              "required": ["mapping_revision_id"],
+              "required": [
+                "mapping_revision_id"
+              ],
               "properties": {
                 "mapping_revision_id": {
                   "type": "string",
@@ -6258,10 +6596,14 @@
                   "const": "correct"
                 }
               },
-              "required": ["action"]
+              "required": [
+                "action"
+              ]
             },
             "then": {
-              "required": ["corrections"],
+              "required": [
+                "corrections"
+              ],
               "properties": {
                 "corrections": {
                   "type": "array",
@@ -6291,7 +6633,10 @@
             "minimum": 1
           },
           "base_cmdb_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "chunk_ids": {
@@ -6376,7 +6721,14 @@
           },
           "normalizer": {
             "type": "string",
-            "enum": ["identity", "trim", "integer", "decimal", "unit", "enum"],
+            "enum": [
+              "identity",
+              "trim",
+              "integer",
+              "decimal",
+              "unit",
+              "enum"
+            ],
             "x-enum-varnames": [
               "KickoffMappingFieldNormalizerIdentity",
               "KickoffMappingFieldNormalizerTrim",
@@ -6399,7 +6751,11 @@
             }
           }
         },
-        "required": ["source_column", "target_field_path", "normalizer"]
+        "required": [
+          "source_column",
+          "target_field_path",
+          "normalizer"
+        ]
       },
       "KickoffMappingCreate": {
         "type": "object",
@@ -6428,7 +6784,12 @@
             "minItems": 1
           }
         },
-        "required": ["project_id", "display_name", "intent", "fields"]
+        "required": [
+          "project_id",
+          "display_name",
+          "intent",
+          "fields"
+        ]
       },
       "KickoffMappingRevisionCreate": {
         "type": "object",
@@ -6458,7 +6819,12 @@
             "minLength": 1
           }
         },
-        "required": ["expected_revision", "intent", "fields", "reason"]
+        "required": [
+          "expected_revision",
+          "intent",
+          "fields",
+          "reason"
+        ]
       },
       "KickoffMappingProfile": {
         "type": "object",
@@ -6519,7 +6885,9 @@
         "properties": {
           "scenario_key": {
             "type": "string",
-            "enum": ["topology"],
+            "enum": [
+              "topology"
+            ],
             "x-enum-varnames": [
               "KickoffTopologyPreparationScenario_keyTopology"
             ]
@@ -6554,7 +6922,11 @@
             }
           }
         },
-        "required": ["scenario_key", "asset_ids", "view_scope"]
+        "required": [
+          "scenario_key",
+          "asset_ids",
+          "view_scope"
+        ]
       },
       "KickoffFabricPreparation": {
         "type": "object",
@@ -6562,8 +6934,12 @@
         "properties": {
           "scenario_key": {
             "type": "string",
-            "enum": ["fabric"],
-            "x-enum-varnames": ["KickoffFabricPreparationScenario_keyFabric"]
+            "enum": [
+              "fabric"
+            ],
+            "x-enum-varnames": [
+              "KickoffFabricPreparationScenario_keyFabric"
+            ]
           },
           "device_ids": {
             "type": "array",
@@ -6575,7 +6951,10 @@
             "uniqueItems": true
           },
           "network_profile_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "address_domain_ids": {
@@ -6587,7 +6966,10 @@
             "maxItems": 200
           },
           "ip_plan_draft_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "source_network_fact_refs": {
@@ -6621,7 +7003,10 @@
             "format": "uuid"
           }
         },
-        "required": ["group_id", "profile_revision_id"]
+        "required": [
+          "group_id",
+          "profile_revision_id"
+        ]
       },
       "KickoffOverride": {
         "type": "object",
@@ -6662,7 +7047,9 @@
         "properties": {
           "scenario_key": {
             "type": "string",
-            "enum": ["provisioning"],
+            "enum": [
+              "provisioning"
+            ],
             "x-enum-varnames": [
               "KickoffProvisionPreparationScenario_keyProvisioning"
             ]
@@ -6677,7 +7064,10 @@
             "uniqueItems": true
           },
           "project_profile_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "group_bindings": {
@@ -6757,7 +7147,10 @@
             "description": "仅移出场景目标集，不删除/退役 CMDB CI；同时更新依赖和 readiness。/ Remove from scenario membership only, never delete CI."
           }
         },
-        "required": ["expected_revision", "preparation"]
+        "required": [
+          "expected_revision",
+          "preparation"
+        ]
       },
       "KickoffScenario": {
         "type": "object",
@@ -6797,15 +7190,24 @@
             "$ref": "#/components/schemas/KickoffScenarioState"
           },
           "cmdb_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "current_release_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "readiness_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "publication_state": {
@@ -6828,7 +7230,10 @@
             ]
           },
           "ip_plan_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "updated_at": {
@@ -6864,7 +7269,10 @@
             "format": "uuid"
           }
         },
-        "required": ["expected_revision", "cmdb_revision_id"]
+        "required": [
+          "expected_revision",
+          "cmdb_revision_id"
+        ]
       },
       "KickoffReadiness": {
         "type": "object",
@@ -6990,7 +7398,10 @@
             "format": "uuid"
           },
           "ip_plan_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "acknowledged_warning_ids": {
@@ -7060,7 +7471,11 @@
           },
           "freshness": {
             "type": "string",
-            "enum": ["current", "stale", "unknown"],
+            "enum": [
+              "current",
+              "stale",
+              "unknown"
+            ],
             "x-enum-varnames": [
               "KickoffReleaseStatusFreshnessCurrent",
               "KickoffReleaseStatusFreshnessStale",
@@ -7102,19 +7517,31 @@
             "$ref": "#/components/schemas/KickoffScope"
           },
           "planned_assets": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "observed_assets": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "rack_count": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "connection_count": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           },
           "scenario_summaries": {
@@ -7125,7 +7552,10 @@
             "maxItems": 3
           },
           "recent_import_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "blocking_count": {
@@ -7291,11 +7721,17 @@
             ]
           },
           "reviewed_by": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "reviewed_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -7313,13 +7749,22 @@
             "format": "int64"
           },
           "failure_code": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "review_reason": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "supersedes_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         },
@@ -7355,7 +7800,10 @@
             "minLength": 1
           }
         },
-        "required": ["expected_revision", "reason"]
+        "required": [
+          "expected_revision",
+          "reason"
+        ]
       },
       "KickoffKnowledgePackCreate": {
         "type": "object",
@@ -7463,7 +7911,12 @@
           },
           "state": {
             "type": "string",
-            "enum": ["building", "regressing", "passed", "failed"],
+            "enum": [
+              "building",
+              "regressing",
+              "passed",
+              "failed"
+            ],
             "x-enum-varnames": [
               "KickoffKnowledgePackStateBuilding",
               "KickoffKnowledgePackStateRegressing",
@@ -7498,7 +7951,10 @@
                   "type": "boolean"
                 }
               },
-              "required": ["code", "passed"]
+              "required": [
+                "code",
+                "passed"
+              ]
             }
           }
         },
@@ -7522,11 +7978,16 @@
         "additionalProperties": false,
         "properties": {
           "expected_active_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         },
-        "required": ["expected_active_revision_id"]
+        "required": [
+          "expected_active_revision_id"
+        ]
       },
       "KickoffImportPage": {
         "type": "object",
@@ -7539,13 +8000,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffFilePage": {
         "type": "object",
@@ -7558,13 +8026,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffChunkPage": {
         "type": "object",
@@ -7577,13 +8052,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffReviewTaskCreate": {
         "type": "object",
@@ -7610,7 +8092,10 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["candidate_id", "expected_revision"],
+              "required": [
+                "candidate_id",
+                "expected_revision"
+              ],
               "properties": {
                 "candidate_id": {
                   "type": "string",
@@ -7649,12 +8134,34 @@
           "samples"
         ],
         "properties": {
+          "inference_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "accept",
+              "reject",
+              "confirm_inferences",
+              null
+            ]
+          },
           "frozen_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "frozen_by": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "task_id": {
@@ -7715,7 +8222,10 @@
             "minimum": 0
           },
           "error_code": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -7736,7 +8246,11 @@
       "KickoffReviewTaskPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["items", "next_cursor", "has_more"],
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
         "properties": {
           "items": {
             "type": "array",
@@ -7745,7 +8259,10 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
@@ -7769,6 +8286,12 @@
           "committed"
         ],
         "properties": {
+          "inferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffNamingInference"
+            }
+          },
           "candidate_id": {
             "type": "string",
             "format": "uuid"
@@ -7821,7 +8344,11 @@
       "KickoffCandidateSelectionPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["items", "next_cursor", "has_more"],
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
         "properties": {
           "items": {
             "type": "array",
@@ -7830,7 +8357,10 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
@@ -7848,13 +8378,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffReviewGroupPage": {
         "type": "object",
@@ -7867,13 +8404,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffMappingPage": {
         "type": "object",
@@ -7886,13 +8430,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffRulePage": {
         "type": "object",
@@ -7905,13 +8456,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffReleasePage": {
         "type": "object",
@@ -7924,13 +8482,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffReceiptPage": {
         "type": "object",
@@ -7943,13 +8508,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffKnowledgeSourcePage": {
         "type": "object",
@@ -7962,13 +8534,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffKnowledgePackPage": {
         "type": "object",
@@ -7981,13 +8560,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffPreparationPage": {
         "type": "object",
@@ -8004,13 +8590,21 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["scenario_revision_id", "items", "next_cursor", "has_more"]
+        "required": [
+          "scenario_revision_id",
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffKnowledgeChunk": {
         "type": "object",
@@ -8028,11 +8622,17 @@
             "type": "string"
           },
           "page": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1
           },
           "section": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "content_hash": {
             "type": "string",
@@ -8059,18 +8659,28 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KickoffApplyMapping": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expected_revision", "mapping_revision_ids"],
+        "required": [
+          "expected_revision",
+          "mapping_revision_ids"
+        ],
         "properties": {
           "expected_revision": {
             "type": "integer",
@@ -8172,7 +8782,10 @@
             "type": "string"
           },
           "intent": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "headers": {
             "type": "array",
@@ -8199,7 +8812,11 @@
       "KickoffSectionPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["items", "next_cursor", "has_more"],
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
         "properties": {
           "items": {
             "type": "array",
@@ -8208,7 +8825,10 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
@@ -8244,7 +8864,12 @@
           },
           "state": {
             "type": "string",
-            "enum": ["running", "succeeded", "failed", "cancelled"],
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
             "x-enum-varnames": [
               "KickoffStageRunning",
               "KickoffStageSucceeded",
@@ -8270,7 +8895,10 @@
             "format": "date-time"
           },
           "finished_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "failure": {
@@ -8296,7 +8924,12 @@
           "proposed_value": {},
           "fact_state": {
             "type": "string",
-            "enum": ["planned", "expected", "observed", "verified"]
+            "enum": [
+              "planned",
+              "expected",
+              "observed",
+              "verified"
+            ]
           },
           "evidence_refs": {
             "type": "array",
@@ -8324,7 +8957,10 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["asset", "model_revision"]
+            "enum": [
+              "asset",
+              "model_revision"
+            ]
           },
           "display_name": {
             "type": "string"
@@ -8333,7 +8969,12 @@
             "type": "string"
           }
         },
-        "required": ["id", "kind", "display_name", "description"]
+        "required": [
+          "id",
+          "kind",
+          "display_name",
+          "description"
+        ]
       },
       "KickoffModelResolutionBatch": {
         "type": "object",
@@ -8360,13 +9001,21 @@
             "minLength": 1
           }
         },
-        "required": ["import_id", "items", "model_revision_id", "reason"]
+        "required": [
+          "import_id",
+          "items",
+          "model_revision_id",
+          "reason"
+        ]
       },
       "KickoffEngineeringPlan": {
         "description": "Candidate extraction plan applied by Go to persisted source rows. It does not confirm assets, relationships or role inference.",
         "type": "object",
         "additionalProperties": false,
-        "required": ["regions", "warnings"],
+        "required": [
+          "regions",
+          "warnings"
+        ],
         "properties": {
           "regions": {
             "type": "array",
@@ -8432,7 +9081,10 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["column", "path"],
+                    "required": [
+                      "column",
+                      "path"
+                    ],
                     "properties": {
                       "column": {
                         "type": "integer",
@@ -8462,7 +9114,14 @@
       "KickoffReviewLane": {
         "type": "string",
         "description": "Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.",
-        "enum": ["attention", "dependency", "reference", "ready", "closed"],
+        "enum": [
+          "attention",
+          "dependency",
+          "reference",
+          "ready",
+          "closed",
+          "processing"
+        ],
         "x-enum-varnames": [
           "ReviewAttention",
           "ReviewDependency",
@@ -8474,7 +9133,9 @@
       "KickoffReconcileRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expected_review_revision"],
+        "required": [
+          "expected_review_revision"
+        ],
         "properties": {
           "expected_review_revision": {
             "type": "integer",
@@ -8482,7 +9143,10 @@
             "minimum": 1
           },
           "cursor": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Opaque continuation returned by this operation."
           }
         }
@@ -8516,7 +9180,10 @@
             "minimum": 0
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "review_revision": {
             "type": "integer",
@@ -8573,11 +9240,17 @@
             ]
           },
           "model_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "model_u_height": {
-            "type": ["number", "null"]
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "expected_port_count": {
             "type": "integer",
@@ -8595,6 +9268,10 @@
             "properties": {
               "model_name": {
                 "type": "string"
+              },
+              "rack_id": {
+                "type": "string",
+                "format": "uuid"
               },
               "rack_name": {
                 "type": "string"
@@ -8619,7 +9296,10 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["name", "evidence_refs"],
+              "required": [
+                "name",
+                "evidence_refs"
+              ],
               "properties": {
                 "name": {
                   "type": "string"
@@ -8688,7 +9368,13 @@
           },
           "state": {
             "type": "string",
-            "enum": ["queued", "running", "succeeded", "failed", "cancelled"]
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
           },
           "stage": {
             "type": "string"
@@ -8700,15 +9386,24 @@
             "type": "integer"
           },
           "cmdb_revision_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "readiness_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "failure": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "code": {
                 "type": "string"
@@ -8734,9 +9429,59 @@
           }
         }
       },
+      "KickoffNamingInference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_path",
+          "value",
+          "source_value",
+          "rule_ref",
+          "description",
+          "evidence_ref"
+        ],
+        "properties": {
+          "field_path": {
+            "type": "string",
+            "enum": [
+              "rack_name",
+              "u_start",
+              "u_height"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "source_value": {
+            "type": "string"
+          },
+          "rule_ref": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Error": {
         "type": "object",
-        "required": ["code", "message", "details", "request_id"],
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
         "properties": {
           "code": {
             "type": "string"
@@ -8765,7 +9510,9 @@
         "properties": {
           "schema_version": {
             "type": "string",
-            "enum": ["cmdb.infrastructure.v1"]
+            "enum": [
+              "cmdb.infrastructure.v1"
+            ]
           },
           "category": {
             "type": "string",
@@ -8808,7 +9555,10 @@
           "phase_count": {
             "type": "integer",
             "minimum": 1,
-            "enum": [1, 3]
+            "enum": [
+              1,
+              3
+            ]
           },
           "outlet_count": {
             "type": "integer",
@@ -8875,27 +9625,38 @@
             "description": "w"
           }
         },
-        "required": ["schema_version", "category"],
+        "required": [
+          "schema_version",
+          "category"
+        ],
         "allOf": [
           {
             "if": {
               "properties": {
                 "category": {
                   "not": {
-                    "enum": ["switch"]
+                    "enum": [
+                      "switch"
+                    ]
                   }
                 }
               },
-              "required": ["category"]
+              "required": [
+                "category"
+              ]
             },
             "then": {
               "not": {
                 "anyOf": [
                   {
-                    "required": ["switch_asic"]
+                    "required": [
+                      "switch_asic"
+                    ]
                   },
                   {
-                    "required": ["switch_capacity_bps"]
+                    "required": [
+                      "switch_capacity_bps"
+                    ]
                   }
                 ]
               }
@@ -8906,35 +9667,53 @@
               "properties": {
                 "category": {
                   "not": {
-                    "enum": ["rack"]
+                    "enum": [
+                      "rack"
+                    ]
                   }
                 }
               },
-              "required": ["category"]
+              "required": [
+                "category"
+              ]
             },
             "then": {
               "not": {
                 "anyOf": [
                   {
-                    "required": ["rack_height_u"]
+                    "required": [
+                      "rack_height_u"
+                    ]
                   },
                   {
-                    "required": ["mounting_width_inches"]
+                    "required": [
+                      "mounting_width_inches"
+                    ]
                   },
                   {
-                    "required": ["usable_depth_mm"]
+                    "required": [
+                      "usable_depth_mm"
+                    ]
                   },
                   {
-                    "required": ["rail_depth_min_mm"]
+                    "required": [
+                      "rail_depth_min_mm"
+                    ]
                   },
                   {
-                    "required": ["rail_depth_max_mm"]
+                    "required": [
+                      "rail_depth_max_mm"
+                    ]
                   },
                   {
-                    "required": ["static_load_kg"]
+                    "required": [
+                      "static_load_kg"
+                    ]
                   },
                   {
-                    "required": ["dynamic_load_kg"]
+                    "required": [
+                      "dynamic_load_kg"
+                    ]
                   }
                 ]
               }
@@ -8945,29 +9724,44 @@
               "properties": {
                 "category": {
                   "not": {
-                    "enum": ["pdu", "ups"]
+                    "enum": [
+                      "pdu",
+                      "ups"
+                    ]
                   }
                 }
               },
-              "required": ["category"]
+              "required": [
+                "category"
+              ]
             },
             "then": {
               "not": {
                 "anyOf": [
                   {
-                    "required": ["phase_count"]
+                    "required": [
+                      "phase_count"
+                    ]
                   },
                   {
-                    "required": ["rated_power_va"]
+                    "required": [
+                      "rated_power_va"
+                    ]
                   },
                   {
-                    "required": ["output_power_w"]
+                    "required": [
+                      "output_power_w"
+                    ]
                   },
                   {
-                    "required": ["outlet_count"]
+                    "required": [
+                      "outlet_count"
+                    ]
                   },
                   {
-                    "required": ["outlet_type"]
+                    "required": [
+                      "outlet_type"
+                    ]
                   }
                 ]
               }
@@ -9061,7 +9855,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["sxm", "pcie", "other"]
+                "enum": [
+                  "sxm",
+                  "pcie",
+                  "other"
+                ]
               },
               {
                 "type": "null"
@@ -9119,7 +9917,12 @@
           },
           "review_state": {
             "type": "string",
-            "enum": ["draft", "pending_review", "approved", "rejected"]
+            "enum": [
+              "draft",
+              "pending_review",
+              "approved",
+              "rejected"
+            ]
           },
           "unit": {
             "anyOf": [
@@ -9381,7 +10184,10 @@
           },
           "catalog_scope": {
             "type": "string",
-            "enum": ["global", "tenant"]
+            "enum": [
+              "global",
+              "tenant"
+            ]
           },
           "tenant_id": {
             "anyOf": [
@@ -9468,7 +10274,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["identifier_type", "value"],
+        "required": [
+          "identifier_type",
+          "value"
+        ],
         "properties": {
           "identifier_type": {
             "type": "string"
@@ -9523,7 +10332,11 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["field_path", "source_kind", "resolved_locator"],
+              "required": [
+                "field_path",
+                "source_kind",
+                "resolved_locator"
+              ],
               "properties": {
                 "field_path": {
                   "type": "string"
@@ -9538,11 +10351,17 @@
                   ]
                 },
                 "project_evidence_ref": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "format": "uuid"
                 },
                 "knowledge_evidence_ref": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "format": "uuid"
                 },
                 "resolved_locator": {
@@ -9552,10 +10371,16 @@
                 "raw_value": {},
                 "normalized_value": {},
                 "resolution_rule_ref": {
-                  "type": ["string", "null"]
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "decision_ref": {
-                  "type": ["string", "null"]
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
@@ -9665,7 +10490,10 @@
             "properties": {
               "state": {
                 "type": "string",
-                "enum": ["ready", "ready_with_warnings"]
+                "enum": [
+                  "ready",
+                  "ready_with_warnings"
+                ]
               },
               "warning_refs": {
                 "type": "array",
@@ -9674,7 +10502,10 @@
                 }
               }
             },
-            "required": ["state", "warning_refs"]
+            "required": [
+              "state",
+              "warning_refs"
+            ]
           },
           "payload": {
             "type": "object",
@@ -9685,7 +10516,9 @@
                 "pattern": "^[a-f0-9]{64}$"
               }
             },
-            "required": ["asset_set_hash"]
+            "required": [
+              "asset_set_hash"
+            ]
           }
         },
         "required": [
@@ -9786,7 +10619,10 @@
             "properties": {
               "state": {
                 "type": "string",
-                "enum": ["ready", "ready_with_warnings"]
+                "enum": [
+                  "ready",
+                  "ready_with_warnings"
+                ]
               },
               "warning_refs": {
                 "type": "array",
@@ -9795,7 +10631,10 @@
                 }
               }
             },
-            "required": ["state", "warning_refs"]
+            "required": [
+              "state",
+              "warning_refs"
+            ]
           },
           "payload": {
             "type": "object",
@@ -9951,7 +10790,10 @@
             "properties": {
               "state": {
                 "type": "string",
-                "enum": ["ready", "ready_with_warnings"]
+                "enum": [
+                  "ready",
+                  "ready_with_warnings"
+                ]
               },
               "warning_refs": {
                 "type": "array",
@@ -9960,7 +10802,10 @@
                 }
               }
             },
-            "required": ["state", "warning_refs"]
+            "required": [
+              "state",
+              "warning_refs"
+            ]
           },
           "payload": {
             "type": "object",
@@ -10084,7 +10929,11 @@
         "properties": {
           "consumer_module": {
             "type": "string",
-            "enum": ["topology", "fabric", "provision"]
+            "enum": [
+              "topology",
+              "fabric",
+              "provision"
+            ]
           },
           "release_id": {
             "type": "string",
@@ -10100,7 +10949,12 @@
           },
           "consumption_status": {
             "type": "string",
-            "enum": ["accepted", "rejected", "stale", "partially_accepted"]
+            "enum": [
+              "accepted",
+              "rejected",
+              "stale",
+              "partially_accepted"
+            ]
           },
           "rejection_reasons": {
             "type": "array",
@@ -10137,7 +10991,10 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["identifier_type", "value"],
+              "required": [
+                "identifier_type",
+                "value"
+              ],
               "properties": {
                 "identifier_type": {
                   "type": "string"
@@ -10167,22 +11024,34 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["field_path", "source_kind"],
+              "required": [
+                "field_path",
+                "source_kind"
+              ],
               "properties": {
                 "field_path": {
                   "type": "string"
                 },
                 "source_kind": {
                   "type": "string",
-                  "enum": ["project_file", "knowledge_pack"]
+                  "enum": [
+                    "project_file",
+                    "knowledge_pack"
+                  ]
                 },
                 "project_evidence_ref": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "format": "uuid",
                   "description": "Server-issued reference to parsed project evidence; model may only echo a reference in its input context."
                 },
                 "knowledge_evidence_ref": {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "format": "uuid",
                   "description": "Server-issued reference to an approved Knowledge Pack chunk; model may only echo a reference in its input context."
                 }
@@ -10201,7 +11070,10 @@
                       "type": "null"
                     }
                   },
-                  "required": ["project_evidence_ref", "source_kind"]
+                  "required": [
+                    "project_evidence_ref",
+                    "source_kind"
+                  ]
                 },
                 {
                   "properties": {
@@ -10216,7 +11088,10 @@
                       "type": "null"
                     }
                   },
-                  "required": ["knowledge_evidence_ref", "source_kind"]
+                  "required": [
+                    "knowledge_evidence_ref",
+                    "source_kind"
+                  ]
                 }
               ]
             }
@@ -10250,7 +11125,10 @@
       "model_output": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["candidates", "warnings"],
+        "required": [
+          "candidates",
+          "warnings"
+        ],
         "properties": {
           "candidates": {
             "type": "array",

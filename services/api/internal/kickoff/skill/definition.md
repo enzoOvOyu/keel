@@ -55,6 +55,24 @@ values as provenance; external workbook references are not verified calculations
 One region can have multiple rows and heterogeneous optional attributes. An entire
 sheet need not be rejected because it contains both inventory and placement.
 
+## Device naming conventions
+
+Inspect device names together with explicit location columns and cross-sheet
+inventory. Names often encode a rack token and U position (letter/digit rack tokens,
+`u18`, `18u`, separators, site prefixes, etc.). Learn the document's conventions;
+never assume every file follows one name format. Explain ambiguities when multiple
+tokens could denote the rack or position.
+For device regions, return optional `naming_rules`: each rule has `source_column`,
+a Go/RE2 `pattern` with named captures `rack`, `u_start` and/or `u_height`, and a
+human-readable `description` explaining the tokens and the supporting examples.
+Use explicit column values to check the interpretation. Go applies the rule in
+bulk; values read from explicit columns take precedence. Missing values obtained
+only from the name are hypotheses requiring one cohort confirmation, not facts.
+Do not require manual confirmation for directly evidenced endpoint names, ports or
+connections just because their source format is nonstandard. A topology-derived
+role and a name-derived position have different evidence strength; keep this
+reasoning distinct rather than attaching a blanket source warning to all records.
+
 ## cross_file_resolution / engineering_role
 
 Infer role and purpose from the supplied CONNECTION NEIGHBORHOOD, inventory models,

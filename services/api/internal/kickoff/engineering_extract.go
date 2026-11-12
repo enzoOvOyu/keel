@@ -166,6 +166,7 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 				}
 			}
 		}
+		inferNamedLocation(&n, row, candidateID, region)
 		n.Content["unresolved_fields"] = unresolved
 		n.State, n.Issue = "suggested", "engineering_extracted"
 		if len(unresolved) > 0 {

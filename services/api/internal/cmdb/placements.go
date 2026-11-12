@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const placementJSON = `jsonb_build_object('placement_id',p.placement_id,'asset_id',p.asset_id,'rack_id',p.rack_id,'asset_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.asset_id),'rack_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.rack_id),'u_start',p.u_start,'u_height',p.u_height,'mounting_face',p.mounting_face,'fact_state',p.fact_state,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance,'rack_model_revision_id',p.rack_model_revision_id,'asset_model_revision_id',p.asset_model_revision_id,'rack_height_u',p.rack_height_u,'height_exception_reason',p.height_exception_reason,'dimension_evaluation','not_evaluable','u_validation','passed')`
+const placementJSON = `jsonb_build_object('placement_id',p.placement_id,'asset_id',p.asset_id,'rack_id',p.rack_id,'asset_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.asset_id),'rack_name',(SELECT display_name FROM cmdb.ci WHERE ci_id=p.rack_id),'u_start',p.u_start,'u_height',p.u_height,'mounting_face',p.mounting_face,'fact_state',p.fact_state,'revision',p.revision,'valid_from',p.valid_from,'valid_to',p.valid_to,'recorded_from',p.recorded_from,'recorded_to',p.recorded_to,'provenance',p.provenance,'rack_model_revision_id',p.rack_model_revision_id,'asset_model_revision_id',p.asset_model_revision_id,'rack_height_u',p.rack_height_u,'height_exception_reason',p.height_exception_reason,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN p.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END)`
 
 func (s *Service) listPlacements(w http.ResponseWriter, r *http.Request) error {
 	out, err := s.placementPage(r, s.IAM.Pool)
@@ -315,11 +315,13 @@ func (s *Service) applyPlacement(r *http.Request, tx pgx.Tx, id uuid.UUID, revis
 		}
 	}
 	if !ending {
-		var rackModel uuid.UUID
+		var rackModel *uuid.UUID
 		var assetModel *uuid.UUID
-		var capacity int
+		var capacity *int
 		if e := tx.QueryRow(r.Context(), `SELECT b.model_revision_id,i.rack_height_u FROM cmdb.model_binding_period b JOIN cmdb.infrastructure_profile i USING(model_revision_id) WHERE b.tenant_id=$1 AND b.asset_id=$2 AND i.category='rack' AND tstzrange(b.valid_from,b.valid_to,'[)') @> $3::timestamptz AND tstzrange(b.recorded_from,b.recorded_to,'[)') @> $4::timestamptz`, tenant, rack, valid, known).Scan(&rackModel, &capacity); e == pgx.ErrNoRows {
-			return commandResult{}, failure(422, "RACK_GEOMETRY_REQUIRED", "Bind a published rack model with usable U capacity effective at this time")
+			if state != "planned" {
+				return commandResult{}, failure(422, "RACK_GEOMETRY_REQUIRED", "Observed placement requires known rack geometry")
+			}
 		} else if e != nil {
 			return commandResult{}, e
 		}

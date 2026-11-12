@@ -2004,13 +2004,13 @@ func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
 
 // Defines values for CmdbPlacementDimensionEvaluation.
 const (
-	NotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
+	CmdbPlacementDimensionEvaluationNotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlacementDimensionEvaluation enum.
 func (e CmdbPlacementDimensionEvaluation) Valid() bool {
 	switch e {
-	case NotEvaluable:
+	case CmdbPlacementDimensionEvaluationNotEvaluable:
 		return true
 	default:
 		return false
@@ -2040,13 +2040,16 @@ func (e CmdbPlacementMountingFace) Valid() bool {
 
 // Defines values for CmdbPlacementUValidation.
 const (
-	Passed CmdbPlacementUValidation = "passed"
+	CmdbPlacementUValidationNotEvaluable CmdbPlacementUValidation = "not_evaluable"
+	CmdbPlacementUValidationPassed       CmdbPlacementUValidation = "passed"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlacementUValidation enum.
 func (e CmdbPlacementUValidation) Valid() bool {
 	switch e {
-	case Passed:
+	case CmdbPlacementUValidationNotEvaluable:
+		return true
+	case CmdbPlacementUValidationPassed:
 		return true
 	default:
 		return false
@@ -3963,9 +3966,12 @@ type CmdbAsset struct {
 	Provenance               []CmdbProvenanceRef   `json:"provenance"`
 	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
 	Revision                 int                   `json:"revision"`
-	TenantId                 openapi_types.UUID    `json:"tenant_id"`
-	UpdatedAt                *time.Time            `json:"updated_at,omitempty"`
-	VariantName              *string               `json:"variant_name,omitempty"`
+
+	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`
+	TenantId      openapi_types.UUID         `json:"tenant_id"`
+	UpdatedAt     *time.Time                 `json:"updated_at,omitempty"`
+	VariantName   *string                    `json:"variant_name,omitempty"`
 }
 
 // CmdbAssetIdentityStatus defines model for CmdbAsset.IdentityStatus.
@@ -6544,6 +6550,21 @@ type CmdbRelationshipListResponse struct {
 	HasMore    bool               `json:"has_more"`
 	Items      []CmdbRelationship `json:"items"`
 	NextCursor *string            `json:"next_cursor"`
+}
+
+// CmdbReviewedImportDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+type CmdbReviewedImportDetails struct {
+	DeviceRole   *string             `json:"device_role,omitempty"`
+	Engineering  *map[string]string  `json:"engineering,omitempty"`
+	EntityType   string              `json:"entity_type"`
+	Manufacturer *string             `json:"manufacturer,omitempty"`
+	ModelName    *string             `json:"model_name,omitempty"`
+	MountingFace *string             `json:"mounting_face,omitempty"`
+	RackId       *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName     *string             `json:"rack_name,omitempty"`
+	UHeight      *float32            `json:"u_height,omitempty"`
+	UStart       *float32            `json:"u_start,omitempty"`
+	Units        *map[string]string  `json:"units,omitempty"`
 }
 
 // CmdbRevisionAssetPage defines model for CmdbRevisionAssetPage.

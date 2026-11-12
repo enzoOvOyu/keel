@@ -204,12 +204,8 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		v.State = "suggested"
 		v.Issue = "ready_to_create"
 		v.Risk = "low"
-		if u, ok := v.Content["unresolved_fields"].([]any); ok && len(u) > 0 {
-			v.issue("unmapped_fields", "Map the remaining source columns before confirming", "source")
-		}
-		if w, ok := v.Content["warnings"].([]any); ok && len(w) > 0 && v.Resolution["source_reviewed"] != true {
-			v.issue("source_review", "Source interpretation needs explicit correction", "source")
-		}
+		// Optional unmapped columns and informational extraction warnings do not
+		// invalidate independently evidenced fields. Domain conflicts below still block.
 		entity := textField(v.Content, "entity_type")
 		if plan, ok := relationPlans[v.ID.String()]; ok {
 			v.Plan = &plan
@@ -247,6 +243,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		}
 		v.Kind = "create"
 		selected := idField(v.Resolution, "target_ci_id")
+		if selected == nil && len(match.Assets) == 1 && match.Assets[0].AssetType == textField(a, "asset_type") {
+			selected = &match.Assets[0].CiId
+		}
 		if selected != nil {
 			for _, asset := range match.Assets {
 				if asset.CiId == *selected {
@@ -292,7 +291,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 				v.Model = &match.Models[0]
 			} else {
 				if idField(v.Resolution, "model_revision_id") != nil {
-					v.issue("MODEL_CONFIGURATION_UNAVAILABLE", "The explicitly selected model configuration is unavailable", "model_revision_id")
+					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CONFIGURATION_UNAVAILABLE")), "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "conflict_refs": []uuid.UUID{}, "rule_id": "MODEL_CONFIGURATION_UNAVAILABLE", "status": "unknown", "severity": "info", "message": "所选型号配置当前不可用，保留已确认的来源信息，不阻断入库。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}})
 				} else {
 					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CATALOG_NOTICE")), "rule_id": "MODEL_CATALOG_NOTICE", "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "status": "unknown", "severity": "info", "message": "型号尚未唯一匹配，保留来源型号信息；不影响采用，可在后续补录时关联配置。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []uuid.UUID{}})
 				}
@@ -357,6 +356,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 					break
 				}
 			}
+		}
+		if v.State == "suggested" && pendingNamingInference(*v) {
+			v.issue("NAMING_INFERENCE_CONFIRMATION_REQUIRED", "机柜或 U 位来自设备名称推断，请按命名规律批量确认；明确来源字段无需重复确认。", "inference_proposals")
 		}
 		if v.State == "suggested" {
 			v.Issue = "ready_to_" + v.Kind

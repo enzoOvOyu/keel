@@ -2022,13 +2022,13 @@ func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
 
 // Defines values for CmdbPlacementDimensionEvaluation.
 const (
-	NotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
+	CmdbPlacementDimensionEvaluationNotEvaluable CmdbPlacementDimensionEvaluation = "not_evaluable"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlacementDimensionEvaluation enum.
 func (e CmdbPlacementDimensionEvaluation) Valid() bool {
 	switch e {
-	case NotEvaluable:
+	case CmdbPlacementDimensionEvaluationNotEvaluable:
 		return true
 	default:
 		return false
@@ -2058,13 +2058,16 @@ func (e CmdbPlacementMountingFace) Valid() bool {
 
 // Defines values for CmdbPlacementUValidation.
 const (
-	Passed CmdbPlacementUValidation = "passed"
+	CmdbPlacementUValidationNotEvaluable CmdbPlacementUValidation = "not_evaluable"
+	CmdbPlacementUValidationPassed       CmdbPlacementUValidation = "passed"
 )
 
 // Valid indicates whether the value is a known member of the CmdbPlacementUValidation enum.
 func (e CmdbPlacementUValidation) Valid() bool {
 	switch e {
-	case Passed:
+	case CmdbPlacementUValidationNotEvaluable:
+		return true
+	case CmdbPlacementUValidationPassed:
 		return true
 	default:
 		return false
@@ -4219,6 +4222,27 @@ func (e KickoffMappingFieldNormalizer) Valid() bool {
 	}
 }
 
+// Defines values for KickoffNamingInferenceFieldPath.
+const (
+	RackName KickoffNamingInferenceFieldPath = "rack_name"
+	UHeight  KickoffNamingInferenceFieldPath = "u_height"
+	UStart   KickoffNamingInferenceFieldPath = "u_start"
+)
+
+// Valid indicates whether the value is a known member of the KickoffNamingInferenceFieldPath enum.
+func (e KickoffNamingInferenceFieldPath) Valid() bool {
+	switch e {
+	case RackName:
+		return true
+	case UHeight:
+		return true
+	case UStart:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPreparationTaskState.
 const (
 	KickoffPreparationTaskStateCancelled KickoffPreparationTaskState = "cancelled"
@@ -4377,6 +4401,7 @@ func (e KickoffReviewGroupSeverity) Valid() bool {
 
 // Defines values for KickoffReviewLane.
 const (
+	Processing       KickoffReviewLane = "processing"
 	ReviewAttention  KickoffReviewLane = "attention"
 	ReviewClosed     KickoffReviewLane = "closed"
 	ReviewDependency KickoffReviewLane = "dependency"
@@ -4387,6 +4412,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffReviewLane enum.
 func (e KickoffReviewLane) Valid() bool {
 	switch e {
+	case Processing:
+		return true
 	case ReviewAttention:
 		return true
 	case ReviewClosed:
@@ -4429,6 +4456,30 @@ func (e KickoffReviewState) Valid() bool {
 	case KickoffReviewStateSuperseded:
 		return true
 	case KickoffReviewStateUnresolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffReviewTaskAction.
+const (
+	KickoffReviewTaskActionAccept            KickoffReviewTaskAction = "accept"
+	KickoffReviewTaskActionConfirmInferences KickoffReviewTaskAction = "confirm_inferences"
+	KickoffReviewTaskActionLessThannil       KickoffReviewTaskAction = "<nil>"
+	KickoffReviewTaskActionReject            KickoffReviewTaskAction = "reject"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewTaskAction enum.
+func (e KickoffReviewTaskAction) Valid() bool {
+	switch e {
+	case KickoffReviewTaskActionAccept:
+		return true
+	case KickoffReviewTaskActionConfirmInferences:
+		return true
+	case KickoffReviewTaskActionLessThannil:
+		return true
+	case KickoffReviewTaskActionReject:
 		return true
 	default:
 		return false
@@ -5808,10 +5859,11 @@ func (e KickoffListReviewQueuesParamsGroupBy) Valid() bool {
 
 // Defines values for KickoffRunReviewTaskJSONBodyAction.
 const (
-	KickoffRunReviewTaskJSONBodyActionAccept KickoffRunReviewTaskJSONBodyAction = "accept"
-	KickoffRunReviewTaskJSONBodyActionCancel KickoffRunReviewTaskJSONBodyAction = "cancel"
-	KickoffRunReviewTaskJSONBodyActionCommit KickoffRunReviewTaskJSONBodyAction = "commit"
-	KickoffRunReviewTaskJSONBodyActionReject KickoffRunReviewTaskJSONBodyAction = "reject"
+	KickoffRunReviewTaskJSONBodyActionAccept            KickoffRunReviewTaskJSONBodyAction = "accept"
+	KickoffRunReviewTaskJSONBodyActionCancel            KickoffRunReviewTaskJSONBodyAction = "cancel"
+	KickoffRunReviewTaskJSONBodyActionCommit            KickoffRunReviewTaskJSONBodyAction = "commit"
+	KickoffRunReviewTaskJSONBodyActionConfirmInferences KickoffRunReviewTaskJSONBodyAction = "confirm_inferences"
+	KickoffRunReviewTaskJSONBodyActionReject            KickoffRunReviewTaskJSONBodyAction = "reject"
 )
 
 // Valid indicates whether the value is a known member of the KickoffRunReviewTaskJSONBodyAction enum.
@@ -5822,6 +5874,8 @@ func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	case KickoffRunReviewTaskJSONBodyActionCancel:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionCommit:
+		return true
+	case KickoffRunReviewTaskJSONBodyActionConfirmInferences:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionReject:
 		return true
@@ -6320,9 +6374,12 @@ type CmdbAsset struct {
 	Provenance               []CmdbProvenanceRef   `json:"provenance"`
 	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
 	Revision                 int                   `json:"revision"`
-	TenantId                 openapi_types.UUID    `json:"tenant_id"`
-	UpdatedAt                *time.Time            `json:"updated_at,omitempty"`
-	VariantName              *string               `json:"variant_name,omitempty"`
+
+	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`
+	TenantId      openapi_types.UUID         `json:"tenant_id"`
+	UpdatedAt     *time.Time                 `json:"updated_at,omitempty"`
+	VariantName   *string                    `json:"variant_name,omitempty"`
 }
 
 // CmdbAssetIdentityStatus defines model for CmdbAsset.IdentityStatus.
@@ -8903,6 +8960,21 @@ type CmdbRelationshipListResponse struct {
 	NextCursor *string            `json:"next_cursor"`
 }
 
+// CmdbReviewedImportDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+type CmdbReviewedImportDetails struct {
+	DeviceRole   *string             `json:"device_role,omitempty"`
+	Engineering  *map[string]string  `json:"engineering,omitempty"`
+	EntityType   string              `json:"entity_type"`
+	Manufacturer *string             `json:"manufacturer,omitempty"`
+	ModelName    *string             `json:"model_name,omitempty"`
+	MountingFace *string             `json:"mounting_face,omitempty"`
+	RackId       *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName     *string             `json:"rack_name,omitempty"`
+	UHeight      *float32            `json:"u_height,omitempty"`
+	UStart       *float32            `json:"u_start,omitempty"`
+	Units        *map[string]string  `json:"units,omitempty"`
+}
+
 // CmdbRevisionAssetPage defines model for CmdbRevisionAssetPage.
 type CmdbRevisionAssetPage struct {
 	CmdbRevision CmdbRevisionRef `json:"cmdb_revision"`
@@ -9858,6 +9930,7 @@ type KickoffCandidateSelection struct {
 	Committed   bool                                `json:"committed"`
 	DisplayName string                              `json:"display_name"`
 	EntityType  string                              `json:"entity_type"`
+	Inferences  *[]KickoffNamingInference           `json:"inferences,omitempty"`
 	IssueType   string                              `json:"issue_type"`
 	ModelName   string                              `json:"model_name"`
 
@@ -10046,6 +10119,9 @@ type KickoffImport struct {
 		Attention  *int `json:"attention,omitempty"`
 		Closed     *int `json:"closed,omitempty"`
 		Dependency *int `json:"dependency,omitempty"`
+
+		// Processing Source records not yet semantically interpreted. System work, not human ambiguity.
+		Processing *int `json:"processing,omitempty"`
 		Ready      *int `json:"ready,omitempty"`
 		Reference  *int `json:"reference,omitempty"`
 	} `json:"review_summary,omitempty"`
@@ -10312,6 +10388,30 @@ type KickoffModelResolutionBatch struct {
 	Reason          string              `json:"reason"`
 }
 
+// KickoffNamingInference defines model for KickoffNamingInference.
+type KickoffNamingInference struct {
+	Description string                          `json:"description"`
+	EvidenceRef openapi_types.UUID              `json:"evidence_ref"`
+	FieldPath   KickoffNamingInferenceFieldPath `json:"field_path"`
+	RuleRef     string                          `json:"rule_ref"`
+	SourceValue string                          `json:"source_value"`
+	Value       KickoffNamingInference_Value    `json:"value"`
+}
+
+// KickoffNamingInferenceFieldPath defines model for KickoffNamingInference.FieldPath.
+type KickoffNamingInferenceFieldPath string
+
+// KickoffNamingInferenceValue0 defines model for KickoffNamingInference.Value.0.
+type KickoffNamingInferenceValue0 = string
+
+// KickoffNamingInferenceValue1 defines model for KickoffNamingInference.Value.1.
+type KickoffNamingInferenceValue1 = float32
+
+// KickoffNamingInference_Value defines model for KickoffNamingInference.Value.
+type KickoffNamingInference_Value struct {
+	union json.RawMessage
+}
+
 // KickoffOverride defines model for KickoffOverride.
 type KickoffOverride struct {
 	AssetId      openapi_types.UUID   `json:"asset_id"`
@@ -10556,12 +10656,14 @@ type KickoffReviewState string
 // KickoffReviewTask ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately.
 type KickoffReviewTask struct {
 	Accepted       int                         `json:"accepted"`
+	Action         *KickoffReviewTaskAction    `json:"action,omitempty"`
 	Committed      int                         `json:"committed"`
 	CreatedAt      time.Time                   `json:"created_at"`
 	ErrorCode      *string                     `json:"error_code"`
 	FrozenAt       *time.Time                  `json:"frozen_at,omitempty"`
 	FrozenBy       *openapi_types.UUID         `json:"frozen_by,omitempty"`
 	ImportId       openapi_types.UUID          `json:"import_id"`
+	InferenceCount *int                        `json:"inference_count,omitempty"`
 	ModelMatched   int                         `json:"model_matched"`
 	ModelUnmatched int                         `json:"model_unmatched"`
 	Prepared       int                         `json:"prepared"`
@@ -10574,6 +10676,9 @@ type KickoffReviewTask struct {
 	Total          int                         `json:"total"`
 	UpdatedAt      time.Time                   `json:"updated_at"`
 }
+
+// KickoffReviewTaskAction defines model for KickoffReviewTask.Action.
+type KickoffReviewTaskAction string
 
 // KickoffReviewTaskState defines model for KickoffReviewTask.State.
 type KickoffReviewTaskState string
@@ -10783,12 +10888,13 @@ type KickoffTopologyGapContext struct {
 		Revision     int64                `json:"revision"`
 	} `json:"source_candidates"`
 	SuggestedValues *struct {
-		DeviceRole   *string  `json:"device_role,omitempty"`
-		ModelName    *string  `json:"model_name,omitempty"`
-		MountingFace *string  `json:"mounting_face,omitempty"`
-		RackName     *string  `json:"rack_name,omitempty"`
-		UHeight      *float32 `json:"u_height,omitempty"`
-		UStart       *float32 `json:"u_start,omitempty"`
+		DeviceRole   *string             `json:"device_role,omitempty"`
+		ModelName    *string             `json:"model_name,omitempty"`
+		MountingFace *string             `json:"mounting_face,omitempty"`
+		RackId       *openapi_types.UUID `json:"rack_id,omitempty"`
+		RackName     *string             `json:"rack_name,omitempty"`
+		UHeight      *float32            `json:"u_height,omitempty"`
+		UStart       *float32            `json:"u_start,omitempty"`
 	} `json:"suggested_values,omitempty"`
 }
 
@@ -15997,6 +16103,68 @@ func (t CmdbTopologyInputResponse) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CmdbTopologyInputResponse) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKickoffNamingInferenceValue0 returns the union data inside the KickoffNamingInference_Value as a KickoffNamingInferenceValue0
+func (t KickoffNamingInference_Value) AsKickoffNamingInferenceValue0() (KickoffNamingInferenceValue0, error) {
+	var body KickoffNamingInferenceValue0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKickoffNamingInferenceValue0 overwrites any union data inside the KickoffNamingInference_Value as the provided KickoffNamingInferenceValue0
+func (t *KickoffNamingInference_Value) FromKickoffNamingInferenceValue0(v KickoffNamingInferenceValue0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKickoffNamingInferenceValue0 performs a merge with any union data inside the KickoffNamingInference_Value, using the provided KickoffNamingInferenceValue0
+func (t *KickoffNamingInference_Value) MergeKickoffNamingInferenceValue0(v KickoffNamingInferenceValue0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKickoffNamingInferenceValue1 returns the union data inside the KickoffNamingInference_Value as a KickoffNamingInferenceValue1
+func (t KickoffNamingInference_Value) AsKickoffNamingInferenceValue1() (KickoffNamingInferenceValue1, error) {
+	var body KickoffNamingInferenceValue1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKickoffNamingInferenceValue1 overwrites any union data inside the KickoffNamingInference_Value as the provided KickoffNamingInferenceValue1
+func (t *KickoffNamingInference_Value) FromKickoffNamingInferenceValue1(v KickoffNamingInferenceValue1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKickoffNamingInferenceValue1 performs a merge with any union data inside the KickoffNamingInference_Value, using the provided KickoffNamingInferenceValue1
+func (t *KickoffNamingInference_Value) MergeKickoffNamingInferenceValue1(v KickoffNamingInferenceValue1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KickoffNamingInference_Value) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KickoffNamingInference_Value) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

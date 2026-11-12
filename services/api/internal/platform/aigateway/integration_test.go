@@ -124,9 +124,11 @@ func testScopedGateway(t *testing.T, protocol string) {
 			t.Fatal("policy bypass", e)
 		}
 	}
-	exec(`UPDATE iam.ai_policy SET ai_processing_enabled=false WHERE tenant_id=$1`, tenant)
-	assertBlocked()
-	exec(`UPDATE iam.ai_policy SET ai_processing_enabled=true WHERE tenant_id=$1`, tenant)
+	exec(`DELETE FROM iam.ai_policy WHERE tenant_id=$1`, tenant)
+	exec(`UPDATE platform.ai_provider SET policy_reviewed=false,allowed_tenants='{}',region='',policy_evidence='',retention_terms='',training_terms='' WHERE provider_id=$1`, provider)
+	if _, e = g.GenerateStructured(ctx, req); e != nil {
+		t.Fatal("project permission must not require tenant enrollment", e)
+	}
 	wrong := req
 	wrong.ProjectID = uuid.New()
 	before := calls.Load()
@@ -136,12 +138,15 @@ func testScopedGateway(t *testing.T, protocol string) {
 	exec(`UPDATE platform.ai_provider SET revision=2 WHERE provider_id=$1`, provider)
 	assertBlocked()
 	exec(`UPDATE platform.ai_provider SET revision=1 WHERE provider_id=$1`, provider)
-	exec(`UPDATE iam.ai_policy SET per_import_budget=1 WHERE tenant_id=$1`, tenant)
+	var oldBudget int
+	pool.QueryRow(ctx, `SELECT per_import_budget FROM platform.ai_task_profile WHERE task_profile='kickoff.cross_file_resolution'`).Scan(&oldBudget)
+	exec(`UPDATE platform.ai_task_profile SET per_import_budget=16 WHERE task_profile='kickoff.cross_file_resolution'`)
+	defer pool.Exec(ctx, `UPDATE platform.ai_task_profile SET per_import_budget=$1 WHERE task_profile='kickoff.cross_file_resolution'`, oldBudget)
 	_, e = g.GenerateStructured(ctx, req)
 	if !errors.Is(e, ErrBudget) {
 		t.Fatal(e)
 	}
-	exec(`UPDATE iam.ai_policy SET per_import_budget=20000 WHERE tenant_id=$1`, tenant)
+	exec(`UPDATE platform.ai_task_profile SET per_import_budget=$1 WHERE task_profile='kickoff.cross_file_resolution'`, oldBudget)
 	fail.Store(true)
 	_, e = g.GenerateStructured(ctx, req)
 	if e == nil {

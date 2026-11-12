@@ -88,7 +88,13 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
-function State({ state }: { state: string }) {
+function State({
+  state,
+  incomplete = false,
+}: {
+  state: string;
+  incomplete?: boolean;
+}) {
   const w = useWords();
   const names: Record<string, string> = {
     uploaded: w("待开始", "Ready to start"),
@@ -112,7 +118,9 @@ function State({ state }: { state: string }) {
   return (
     <Badge variant="outline" className="gap-1.5 font-normal">
       {active(state) && <Loader2 className="size-3 animate-spin" />}
-      {names[state] || state}
+      {incomplete && state === "awaiting_review"
+        ? w("部分识别未完成", "Recognition incomplete")
+        : names[state] || state}
     </Badge>
   );
 }
@@ -290,7 +298,13 @@ export function KickoffWorkspace() {
                             {w("条已解析", "records extracted")}
                           </p>
                         </div>
-                        <State state={item.state} />
+                        <State
+                          state={item.state}
+                          incomplete={
+                            !!item.review_summary?.processing ||
+                            item.ai_state === "unavailable"
+                          }
+                        />
                         <ArrowUpRight className="size-4 text-muted-foreground" />
                       </button>
                     ))
@@ -684,6 +698,14 @@ function ImportDetail({
   const groupLabel = (code: string) =>
     (
       ({
+        SCENARIO_INPUT_REQUIRED: w(
+          "待识别或场景参考资料",
+          "Uninterpreted or scenario source",
+        ),
+        NAMING_INFERENCE_CONFIRMATION_REQUIRED: w(
+          "确认设备命名中的位置规律",
+          "Confirm naming-based locations",
+        ),
         ready_to_create: w("新建规划资产", "New planned assets"),
         ready_to_bind: w("关联已有资产", "Existing asset associations"),
         ready_to_enrich: w("补齐已有事实", "Fact enrichment"),
@@ -833,7 +855,13 @@ function ImportDetail({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <State state={data.state} />
+          <State
+            state={data.state}
+            incomplete={
+              !!data.review_summary?.processing ||
+              data.ai_state === "unavailable"
+            }
+          />
           {can("kickoff.import.create") && (
             <>
               {data.state === "awaiting_review" && panel === "processing" && (
@@ -898,12 +926,12 @@ function ImportDetail({
           <p role="status" className="text-sm leading-6 text-muted-foreground">
             {data.ai_state === "disabled"
               ? w(
-                  "AI 语义增强未开启；可继续查看原文、调整字段映射和处理候选。",
-                  "AI enrichment is disabled. Review source evidence, adjust field mappings and continue with candidates.",
+                  "智能识别尚未开启。原文已保存，未识别内容不需要你逐条判断。",
+                  "Recognition is disabled. Source files are retained; uninterpreted rows are not human decisions.",
                 )
               : w(
-                  "AI 语义增强未完整完成；确定性结果已保留，请人工核对待处理项。",
-                  "AI enrichment is incomplete. Deterministic results are retained; review the outstanding items manually.",
+                  "智能识别尚未完成。已提取信息保留，未完成部分需要恢复识别，无需人工逐条核对。",
+                  "Recognition is incomplete. Extracted data is retained; resume recognition instead of reviewing uninterpreted rows manually.",
                 )}
           </p>
         )}
@@ -968,6 +996,11 @@ function ImportDetail({
               loading={groups.isLoading}
               more={!!groups.data?.next_cursor}
               inspect={inspect}
+              recover={() => reprocess.mutate()}
+              recovering={reprocess.isPending}
+              canRecover={
+                can("kickoff.import.create") && !!files.data && !running
+              }
             />
             <aside className="space-y-5 xl:sticky xl:top-5">
               <div className="rounded-xl border bg-card p-5">
@@ -1127,7 +1160,8 @@ function ImportDetail({
               <SelectContent>
                 {[
                   ["all", w("全部识别结果", "All results")],
-                  ["attention", w("需要你判断", "Your decisions")],
+                  ["attention", w("需要你确认", "Your decisions")],
+                  ["processing", w("尚未识别", "Not yet interpreted")],
                   ["dependency", w("入库依赖", "Dependencies")],
                   ["reference", w("场景参考", "Scenario references")],
                   ["ready", w("可批量审阅", "Prepared changes")],
@@ -1148,7 +1182,7 @@ function ImportDetail({
                   size="sm"
                   onClick={() => inspect("attention")}
                 >
-                  {w("需要你判断", "Your decisions")}
+                  {w("需要你确认", "Your decisions")}
                   <span className="ml-1 text-xs text-muted-foreground">
                     {data.review_summary?.attention ?? 0}
                   </span>

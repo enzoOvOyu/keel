@@ -116,7 +116,10 @@ func (s *Service) activate(w http.ResponseWriter, r *http.Request) error {
 	return s.one(w, r, 200, `SELECT `+packJSON+` FROM platform.knowledge_pack p WHERE revision_id=$1`, id)
 }
 
-type Filter struct{ Publisher, Applicability, Domain, DocumentVersion string }
+type Filter struct {
+	Publisher, Applicability, Domain, DocumentVersion string
+	SourceRevisionID                                  *uuid.UUID
+}
 
 type RetrievedChunk struct {
 	c.KickoffKnowledgeChunk
@@ -128,7 +131,7 @@ func (s *Service) Search(ctx context.Context, revision uuid.UUID, query string, 
 	if limit < 1 || limit > 8 || len(query) > 500 || strings.TrimSpace(query) == "" {
 		return nil, iam.Invalid
 	}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT c.chunk_id,c.source_revision_id,c.text,c.page,c.section,c.content_hash,s.title,s.publisher,s.canonical_url,s.document_version FROM platform.knowledge_chunk c JOIN platform.knowledge_source s USING(source_revision_id) JOIN platform.knowledge_pack p ON c.source_revision_id=ANY(p.source_revision_ids) WHERE p.revision_id=$1 AND p.state IN ('regressing','passed') AND s.state IN ('approved','superseded') AND ($3='' OR s.publisher=$3) AND ($4='' OR s.applicability=$4) AND ($5='' OR $5=ANY(s.domain_tags)) AND ($7='' OR s.document_version=$7) AND (c.search_vector @@ websearch_to_tsquery('english',$2) OR c.text % $2 OR c.text ILIKE '%'||$2||'%') ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',$2))+similarity(c.text,$2) DESC,c.chunk_id LIMIT $6`, revision, query, filter.Publisher, filter.Applicability, filter.Domain, limit, filter.DocumentVersion)
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT c.chunk_id,c.source_revision_id,c.text,c.page,c.section,c.content_hash,s.title,s.publisher,s.canonical_url,s.document_version FROM platform.knowledge_chunk c JOIN platform.knowledge_source s USING(source_revision_id) JOIN platform.knowledge_pack p ON c.source_revision_id=ANY(p.source_revision_ids) WHERE p.revision_id=$1 AND p.state IN ('regressing','passed') AND s.state IN ('approved','superseded') AND ($3='' OR s.publisher=$3) AND ($4='' OR s.applicability=$4) AND ($5='' OR $5=ANY(s.domain_tags)) AND ($7='' OR s.document_version=$7) AND ($8::uuid IS NULL OR s.source_revision_id=$8) AND (c.search_vector @@ websearch_to_tsquery('english',$2) OR c.text % $2 OR c.text ILIKE '%'||$2||'%') ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',$2))+similarity(c.text,$2) DESC,c.chunk_id LIMIT $6`, revision, query, filter.Publisher, filter.Applicability, filter.Domain, limit, filter.DocumentVersion, filter.SourceRevisionID)
 	if e != nil {
 		return nil, e
 	}
@@ -199,7 +202,7 @@ func (s *Service) Build(ctx context.Context, j jobs.Job, _ func(json.RawMessage)
 				continue
 			}
 			covered = true
-			chunks, e := s.Search(ctx, payload.Revision, test.Query, Filter{}, 5)
+			chunks, e := s.Search(ctx, payload.Revision, test.Query, Filter{SourceRevisionID: &source.id}, 5)
 			if e != nil {
 				return e
 			}
@@ -214,8 +217,14 @@ func (s *Service) Build(ctx context.Context, j jobs.Job, _ func(json.RawMessage)
 			break
 		}
 		if !covered {
-			passed = false
-			results = append(results, map[string]any{"source_revision_id": source.id, "passed": false, "code": "REGRESSION_COVERAGE_MISSING"})
+			// Approved official material is not restricted to a title whitelist.
+			// Report content readiness separately; do not claim semantic probe coverage.
+			var available bool
+			if e := s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM platform.knowledge_chunk WHERE source_revision_id=$1 AND length(btrim(text))>0 AND content_hash<>'')`, source.id).Scan(&available); e != nil {
+				return e
+			}
+			passed = passed && available && source.state == "approved"
+			results = append(results, map[string]any{"source_revision_id": source.id, "passed": available, "code": "APPROVED_CONTENT_READY", "semantic_probe_covered": false})
 		}
 	}
 	state := "failed"

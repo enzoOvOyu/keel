@@ -239,8 +239,12 @@ func TestKnowledgeLifecycle(t *testing.T) {
 	packBody["source_revision_ids"] = []any{unknown["source_revision_id"]}
 	p2 := call("POST", "/knowledge-packs", packBody, "pack2", 202)
 	p2 = wait("/knowledge-packs/"+p2["revision_id"].(string), "state", "passed", "failed")
-	if p2["state"] != "failed" {
-		t.Fatal("uncovered regression passed")
+	if p2["state"] != "passed" {
+		t.Fatal("approved extracted content was rejected by title whitelist", p2)
+	}
+	coverage := p2["regression_results"].([]any)[0].(map[string]any)
+	if coverage["code"] != "APPROVED_CONTENT_READY" || coverage["semantic_probe_covered"] != false {
+		t.Fatal("uncovered source claimed semantic probe coverage", coverage)
 	}
 	fmt.Println("knowledge upload/ClamAV/review/pack/regression/activation/withdrawal verified")
 }

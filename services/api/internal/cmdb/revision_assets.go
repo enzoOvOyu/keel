@@ -23,7 +23,7 @@ func (s *Service) revisionAssets(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,
- 'model_revision_id',b.model_revision_id,'manufacturer_id',m.manufacturer_id,
+ 'source_details',v.attributes->'reviewed_import','device_role',v.attributes->>'device_role','model_revision_id',b.model_revision_id,'manufacturer_id',m.manufacturer_id,
  'project_assignments',(SELECT coalesce(jsonb_agg(am.version_ref ORDER BY am.version_ref),'[]'::jsonb) FROM cmdb.revision_member am WHERE am.tenant_id=$1 AND am.revision_id=$2 AND am.section='assignments' AND am.object_id=v.ci_id))
  FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
  LEFT JOIN cmdb.revision_member bm ON bm.tenant_id=rm.tenant_id AND bm.revision_id=rm.revision_id AND bm.section='bindings' AND bm.object_id=rm.object_id

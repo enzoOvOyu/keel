@@ -18,7 +18,7 @@ import (
 )
 
 const Version = "engineering-skill-v3"
-const PromptVersion = "engineering-evidence-v3"
+const PromptVersion = "engineering-evidence-v4"
 
 //go:embed definition.md
 var Prompt string

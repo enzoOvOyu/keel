@@ -15,11 +15,11 @@ import (
 const topologyCTE = `WITH members AS MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS (
- SELECT p.*,to_jsonb(p)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation','passed') body
+ SELECT p.*,to_jsonb(p)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN p.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END) body
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
 ), assets AS (
- SELECT v.ci_id,v.display_name,v.asset_type,coalesce(v.attributes->>'device_role','') role,b.model_revision_id,
- to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'model_revision_id',b.model_revision_id,'device_role',coalesce(v.attributes->>'device_role','')) body
+ SELECT v.ci_id,v.display_name,v.asset_type,CASE WHEN lower(coalesce(v.attributes->>'device_role','')) ~ '\mleaf\M' AND lower(coalesce(v.attributes->>'device_role','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(v.attributes->>'device_role','')) ~ '\mspine\M' AND lower(coalesce(v.attributes->>'device_role','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(v.attributes->>'device_role','') END role,b.model_revision_id,
+ to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'source_details',v.attributes->'reviewed_import','model_revision_id',b.model_revision_id,'device_role',CASE WHEN lower(coalesce(v.attributes->>'device_role','')) ~ '\mleaf\M' AND lower(coalesce(v.attributes->>'device_role','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(v.attributes->>'device_role','')) ~ '\mspine\M' AND lower(coalesce(v.attributes->>'device_role','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(v.attributes->>'device_role','') END) body
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
  LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets'
@@ -150,7 +150,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	args = append(args, t.Cursor.ID, t.Limit+1, assetType, r.URL.Query().Get("unplaced") == "true", assetType == "!rack")
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyCTE + `, eligible AS (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
- WHERE ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
+ WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
  page AS (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7)
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyNodeJSON + ` ORDER BY a.ci_id) FROM page JOIN assets a USING(ci_id) LEFT JOIN placements p ON p.asset_id=a.ci_id),'[]'::jsonb)`
 	var raw []byte

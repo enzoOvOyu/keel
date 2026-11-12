@@ -5,6 +5,7 @@ package kickoff
 // later dependency cannot mask an earlier source/identity conflict.
 const reviewLaneSQL = `CASE
  WHEN c.committed_at IS NOT NULL OR c.review_state IN ('accepted','rejected','superseded') THEN 'closed'
+ WHEN c.content->>'entity_type'='unresolved' THEN 'processing'
  WHEN c.review_state='suggested' THEN 'ready'
  WHEN c.review_state<>'needs_input' THEN 'attention'
  WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary'
@@ -22,7 +23,7 @@ const reviewLaneSQL = `CASE
   AND COALESCE(btrim(c.content->'attributes'->>'rack_name'),'')<>'' THEN 'dependency'
  ELSE 'attention' END`
 
-const reviewSubjectSQL = `CASE WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name','')) ELSE '' END`
+const reviewSubjectSQL = `CASE WHEN c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED' THEN coalesce(c.content->'attributes'->'inference_proposals'->0->>'rule_ref','') WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name','')) ELSE '' END`
 const reviewGroupSQL = `c.import_id::text||':'||c.issue_type||':'||(` + reviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `)`
 const reviewSummarySQL = `(SELECT coalesce(jsonb_object_agg(lane,n),'{}'::jsonb) FROM (SELECT ` + reviewLaneSQL + ` lane,count(*) n FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded' GROUP BY 1) triage)`
 

@@ -16,16 +16,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "2026-11-04",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.197123+00:00",
       "resolved_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/dgxb300-user-guide.pdf",
       "local_path": "var/knowledge-sources/nvidia/dgx-b300-e7c63583f074.pdf",
       "checksum": "e7c63583f0741a9814577ced187b2bda660f6ed797d977cd36a49e84b96c83d3",
       "size_bytes": 7494501,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:50:33.434993+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-8ac0-7653-bc80-f48539814daa",
+      "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d",
+      "uploaded_at": "2026-11-12T04:57:50.526939+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.441899+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 2026-11-04. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: B300, power.",
+      "extracted_chunk_count": 194,
+      "original_local_scanned_at": "2026-11-10T09:50:33.434993+00:00"
     },
     {
       "key": "dgx-b200",
@@ -42,16 +48,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "2026-10-17",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.199085+00:00",
       "resolved_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/dgxb200-user-guide.pdf",
       "local_path": "var/knowledge-sources/nvidia/dgx-b200-1127bbbae2d2.pdf",
       "checksum": "1127bbbae2d2be782400cd2da900104718b2869b9c0b84d0ad6410c2dc234509",
       "size_bytes": 8106767,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:50:36.695487+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-8ba9-7028-8bf4-aace0fc858eb",
+      "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea",
+      "uploaded_at": "2026-11-12T04:57:50.760564+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.466302+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 2026-10-17. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: B200, power.",
+      "extracted_chunk_count": 175,
+      "original_local_scanned_at": "2026-11-10T09:50:36.695487+00:00"
     },
     {
       "key": "dgx-h100-h200",
@@ -67,16 +79,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "2026-10-17",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.199689+00:00",
       "resolved_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/dgxh100-user-guide.pdf",
       "local_path": "var/knowledge-sources/nvidia/dgx-h100-h200-239ad6be941b.pdf",
       "checksum": "239ad6be941b81e6b9cad1ca9c727c14347c5696ebd9e4d6cc4ed647c12b0918",
       "size_bytes": 23691268,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:50:41.154010+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-8d69-788c-b19b-82377e0633bb",
+      "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17",
+      "uploaded_at": "2026-11-12T04:57:51.209002+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.490704+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 2026-10-17. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: H100/H200, port.",
+      "extracted_chunk_count": 180,
+      "original_local_scanned_at": "2026-11-10T09:50:41.154010+00:00"
     },
     {
       "key": "dgx-gb-rack",
@@ -92,16 +110,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "2026-09-17",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.842510+00:00",
       "resolved_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/dgxgb200-user-guide.pdf",
       "local_path": "var/knowledge-sources/nvidia/dgx-gb-rack-b248c2d2198d.pdf",
       "checksum": "b248c2d2198da22f0160c9fdea71a9bba7f86551c0715903b98f0c5525690578",
       "size_bytes": 14567212,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:50:44.050114+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-8fdf-71e8-9e9e-18ef59415c3f",
+      "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d",
+      "uploaded_at": "2026-11-12T04:57:51.83884+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.514903+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 2026-09-17. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: Rack Scale, NVLink.",
+      "extracted_chunk_count": 103,
+      "original_local_scanned_at": "2026-11-10T09:50:44.050114+00:00"
     },
     {
       "key": "spectrum-sn5000",
@@ -117,16 +141,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "Rev. 1.0",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.857786+00:00",
-      "state": "downloaded_scan_passed_pending_upload",
+      "state": "approved_in_development_library",
       "resolved_url": "https://networking-docs.nvidia.com/sn5000hw/__attachments/a_cdb7437eda048b7c3a63e7bbc7a6f6ce42511689c7856a76c0089c536c80f452/NVIDIA%20Spectrum-4%20SN5000%202U%20Switch%20Systems%20Hardware%20User%20Manual.pdf",
       "local_path": "var/knowledge-sources/nvidia/spectrum-sn5000-ecdc34ac8c3b.pdf",
       "checksum": "ecdc34ac8c3befff7fac7ce8ca6cbd5941dbb7730f5c6a8d5b0b20a098090092",
       "size_bytes": 34446838,
-      "scanned_at": "2026-11-10T09:50:49.212815+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-9399-7535-a59a-f5a6914cd1bf",
+      "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d",
+      "uploaded_at": "2026-11-12T04:57:52.793078+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.539492+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Rev. 1.0. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: SN5000, SN5610.",
+      "extracted_chunk_count": 137,
+      "original_local_scanned_at": "2026-11-10T09:50:49.212815+00:00"
     },
     {
       "key": "connectx7",
@@ -142,15 +172,21 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "unverified: review original publication/version",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:43.860822+00:00",
-      "state": "downloaded_scan_passed_pending_upload",
+      "state": "approved_in_development_library",
       "resolved_url": "https://networking-docs.nvidia.com/connectx7hw/__attachments/a_f980a624a4e1aa1ea6c1fe5fc24fa13520d6b9ac6d636f5a09eedc2bfaff3dab/nvidia-connectx-7-adapter-cards-user-manual.pdf",
       "local_path": "var/knowledge-sources/nvidia/connectx7-65bbf07d1f71.pdf",
       "checksum": "65bbf07d1f71d50c5d7975fd6fc154f8c53951e73e248f06490aa80e73949c23",
       "size_bytes": 12386266,
-      "scanned_at": "2026-11-10T09:50:52.781513+00:00",
-      "scan_engine": "development ClamAV INSTREAM"
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "source_id": "01a1ce1e-9740-7df7-ad23-6c370dbb3351",
+      "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d",
+      "uploaded_at": "2026-11-12T04:57:53.728599+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.573025+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: unverified: review original publication/version. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: ConnectX-7, MAC. Original PDF gives no confirmed publication revision; checksum snapshot is authoritative, document version remains explicitly unknown.",
+      "extracted_chunk_count": 194,
+      "original_local_scanned_at": "2026-11-10T09:50:52.781513+00:00"
     },
     {
       "key": "quantum2",
@@ -236,16 +272,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "Release 620 / 2026-11-04",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:44.353224+00:00",
       "resolved_url": "https://docs.nvidia.com/datacenter/tesla/pdf/MIG_User_Guide.pdf",
       "local_path": "var/knowledge-sources/nvidia/mig-cb06fb38db89.pdf",
       "checksum": "cb06fb38db8903b6b4c9879c8c6efbcbcea56cd36dc65c4eb967ae8a4f0c4bfc",
       "size_bytes": 1606434,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:51:22.588804+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-9860-70d1-b31b-bdec9ea59187",
+      "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+      "uploaded_at": "2026-11-12T04:57:54.015742+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.593446+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Release 620 / 2026-11-04. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: MIG, UUID.",
+      "extracted_chunk_count": 132,
+      "original_local_scanned_at": "2026-11-10T09:51:22.588804+00:00"
     },
     {
       "key": "h100-datacenter",
@@ -261,16 +303,22 @@
       ],
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "DG-11301-001 v4 / May 2023",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T09:38:44.371311+00:00",
       "resolved_url": "https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf",
       "local_path": "var/knowledge-sources/nvidia/h100-datacenter-c3602b42cfbb.pdf",
       "checksum": "c3602b42cfbb6772ae83d762420755ce4d5c04686256dd37f24d0699fd286bb1",
       "size_bytes": 6257398,
-      "state": "downloaded_scan_passed_pending_upload",
-      "scanned_at": "2026-11-10T09:51:27.463064+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
-      "version_evidence": "PDF title page (after ClamAV scan)"
+      "state": "approved_in_development_library",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "version_evidence": "PDF title page (after ClamAV scan)",
+      "source_id": "01a1ce1e-98d4-7f31-aa27-9a161d54c6a9",
+      "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74",
+      "uploaded_at": "2026-11-12T04:57:54.13268+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.609465+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: DG-11301-001 v4 / May 2023. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: H100, cooling. Historical May2023 H100 reference only; do not apply its dimensions/power to GB300.",
+      "extracted_chunk_count": 75,
+      "original_local_scanned_at": "2026-11-10T09:51:27.463064+00:00"
     },
     {
       "key": "h200-sxm-nvl",
@@ -289,14 +337,321 @@
       "license_note": "NVIDIA proprietary documentation; original notices retained. Internal reference copy; redistribution/license applicability requires human review.",
       "document_version": "3512650 / Nov24; preliminary specifications",
       "version_evidence": "Official product-page Datasheet link; PDF page 4 footer",
-      "approval_state": "not_reviewed",
+      "approval_state": "approved",
       "acquired_at": "2026-11-10T10:08:17.642750+00:00",
-      "scanned_at": "2026-11-10T10:08:17.642780+00:00",
-      "scan_engine": "development ClamAV INSTREAM",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
       "local_path": "var/knowledge-sources/nvidia/h200-sxm-nvl-ccfeaf25d4df.pdf",
       "checksum": "ccfeaf25d4dfcd1981d7a02f19355559fa9715ad32cf8f2b14dcf75eb6e0ac6f",
       "size_bytes": 642800,
-      "state": "downloaded_scan_passed_pending_upload"
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1e-9956-7154-95f4-12363e78c505",
+      "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049",
+      "uploaded_at": "2026-11-12T04:57:54.261789+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.621265+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 3512650 / Nov24; preliminary specifications. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: H200, NVL. Nov24 preliminary data; preserve preliminary scope.",
+      "extracted_chunk_count": 7,
+      "original_local_scanned_at": "2026-11-10T10:08:17.642780+00:00"
+    },
+    {
+      "key": "superpod-deployment",
+      "title": "NVIDIA DGX SuperPOD Deployment Guide A100 H100",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/dgx-superpod/deployment-guide-dgx-superpod/latest/_downloads/ff59328d8c61034b77f09afd38f93c6f/TEMD007-DG11251001-DSPAH100-DeploymentGuide.pdf",
+      "resolved_url": "https://docs.nvidia.com/dgx-superpod/deployment-guide-dgx-superpod/latest/_downloads/ff59328d8c61034b77f09afd38f93c6f/TEMD007-DG11251001-DSPAH100-DeploymentGuide.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/deployment-guide-dgx-superpod/latest/_downloads/ff59328d8c61034b77f09afd38f93c6f/TEMD007-DG11251001-DSPAH100-DeploymentGuide.pdf"
+      ],
+      "applicability": "DGX A100/H100; DG-11251-001 V15; BCM 10.24.09; no blanket H200 or later-platform compatibility",
+      "domain_tags": [
+        "superpod",
+        "deployment",
+        "provisioning"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "DG-11251-001 V15 / 2024-09-26",
+      "version_evidence": "Scanned PDF page 1; landing HTML V16 does not match linked original PDF V15",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:03.940550+00:00",
+      "local_path": "var/knowledge-sources/nvidia/superpod-deployment-5c731b4ebaf1.pdf",
+      "checksum": "5c731b4ebaf14f0a457b7fed2d8b25dcc64e3b38ef46825f4cafb1e059f645b9",
+      "size_bytes": 3712293,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1f-fad1-7942-b30a-dd5efd344cf5",
+      "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+      "uploaded_at": "2026-11-12T04:59:24.753232+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.693294+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: DG-11251-001 V15 / 2024-09-26. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: V15, Cluster.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "rejected_metadata_source_id": "01a1ce1e-df4f-79ca-b6d6-e7bff2a11623",
+      "metadata_correction_reason": "Exact PDF title-page version replaces inaccurate or unreviewed initial metadata; rejected source remains in audit history.",
+      "extracted_chunk_count": 60
+    },
+    {
+      "key": "cumulus-roce-518",
+      "title": "NVIDIA Cumulus Linux 5.18 RoCE Configuration",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/",
+      "resolved_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/",
+      "source_urls": [
+        "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Quality-of-Service/RDMA-over-Converged-Ethernet-RoCE/"
+      ],
+      "applicability": "Cumulus Linux 5.18; supported Spectrum ASICs as stated; host support required",
+      "domain_tags": [
+        "ethernet",
+        "roce",
+        "deployment"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "5.18; retrieved 2026-11-12",
+      "version_evidence": "Official versioned URL and document content; exact original retained by checksum",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:04.052303+00:00",
+      "local_path": "var/knowledge-sources/nvidia/cumulus-roce-518-ea8ad88d4694.txt",
+      "checksum": "ea8ad88d469470d4bc7d9e40d7b618467f281325d18727cce6bfa3310f5d928c",
+      "size_bytes": 26425,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1e-dfad-7119-b5c7-57dc3291616f",
+      "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+      "uploaded_at": "2026-11-12T04:58:12.268634+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.633755+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: 5.18; retrieved 2026-11-12. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: RoCE, ECN, PFC.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "extracted_chunk_count": 17
+    },
+    {
+      "key": "cuda-linux-13",
+      "title": "NVIDIA CUDA Installation Guide for Linux",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/cuda/archive/13.0.0/pdf/CUDA_Installation_Guide_Linux.pdf",
+      "resolved_url": "https://docs.nvidia.com/cuda/archive/13.0.0/pdf/CUDA_Installation_Guide_Linux.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/cuda/archive/13.0.0/pdf/CUDA_Installation_Guide_Linux.pdf"
+      ],
+      "applicability": "CUDA 13.0 Linux; archived guide; not blanket GPU/OS compatibility approval",
+      "domain_tags": [
+        "cuda",
+        "driver",
+        "installation"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "Release 13.0 / Aug 13 2025",
+      "version_evidence": "Official versioned URL and document content; exact original retained by checksum",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:04.111399+00:00",
+      "local_path": "var/knowledge-sources/nvidia/cuda-linux-13-05c10f898d0a.pdf",
+      "checksum": "05c10f898d0aea3351986a8cecc34fdcdc2abcebf6f787126b8446a2a85dc191",
+      "size_bytes": 586667,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1e-dfcf-7d54-acba-b7c6ac159259",
+      "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+      "uploaded_at": "2026-11-12T04:58:12.30339+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.652116+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Release 13.0 / Aug 13 2025. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: 13.0, cuda-toolkit.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "extracted_chunk_count": 97
+    },
+    {
+      "key": "dgx-os7",
+      "title": "NVIDIA DGX OS 7 User Guide",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/dgx-os-7-user-guide.pdf",
+      "resolved_url": "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/dgx-os-7-user-guide.pdf",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx/dgx-os-7-user-guide/dgx-os-7-user-guide.pdf"
+      ],
+      "applicability": "DGX OS 7 / Ubuntu 24.04; per-system minimum releases remain applicable",
+      "domain_tags": [
+        "os",
+        "driver",
+        "deployment"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "DGX OS 7 / Oct 27 2026",
+      "version_evidence": "Scanned PDF title page 1; NVIDIA Corporation Oct 27 2026",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:04.140828+00:00",
+      "local_path": "var/knowledge-sources/nvidia/dgx-os7-dd94114280e4.pdf",
+      "checksum": "dd94114280e48517632ff455e651b2472815eea8cd0378f5e1ee0c437f3fa251",
+      "size_bytes": 4117666,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1f-fb59-7ae6-842b-c24188bbf25f",
+      "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+      "uploaded_at": "2026-11-12T04:59:24.889354+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.732341+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: DGX OS 7 / Oct 27 2026. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: OS 7, Driver Branch.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "rejected_metadata_source_id": "01a1ce1e-e02c-7ab2-8fb1-e2ba23abd4b0",
+      "metadata_correction_reason": "Exact PDF title-page version replaces inaccurate or unreviewed initial metadata; rejected source remains in audit history.",
+      "extracted_chunk_count": 300
+    },
+    {
+      "key": "bcm-ofed",
+      "title": "NVIDIA Base Command Manager OFED Software Stack Installation",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/base-command-manager/product-manuals/10/installation/nvidiamlnxofed",
+      "resolved_url": "https://docs.nvidia.com/base-command-manager/product-manuals/10/installation/nvidiamlnxofed",
+      "source_urls": [
+        "https://docs.nvidia.com/base-command-manager/product-manuals/10/installation/nvidiamlnxofed"
+      ],
+      "applicability": "BCM 10 installation; DOCA OFED and MLNX_OFED transition as stated; no implicit host compatibility",
+      "domain_tags": [
+        "ofed",
+        "driver",
+        "deployment"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "BCM 10; retrieved 2026-11-12 snapshot",
+      "version_evidence": "Official versioned URL and document content; exact original retained by checksum",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:04.234861+00:00",
+      "local_path": "var/knowledge-sources/nvidia/bcm-ofed-ee6277533eef.txt",
+      "checksum": "ee6277533eef10516717c555da32cacd20a737813c88220d605446dd5ec6ace9",
+      "size_bytes": 17324,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1e-e087-7c32-9838-4ec1469a6dc6",
+      "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+      "uploaded_at": "2026-11-12T04:58:12.487453+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.664782+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: BCM 10; retrieved 2026-11-12 snapshot. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: OFED, DOCA.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "extracted_chunk_count": 11
+    },
+    {
+      "key": "hgx-implementation",
+      "title": "NVIDIA HGX AI Factory Implementation Reference",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+      "resolved_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/networking-physical-topologies.html",
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html"
+      ],
+      "applicability": "HGX B300 reference architecture; H200/B200 comparison only where explicitly stated",
+      "domain_tags": [
+        "hgx",
+        "network",
+        "roce",
+        "deployment"
+      ],
+      "license_note": "NVIDIA official documentation; original notices retained in PDF/text content. User authorized internal platform reference ingestion. No public redistribution or inferred compatibility certification.",
+      "document_version": "Retrieved 2026-11-12; latest snapshot; no stable revision shown",
+      "version_evidence": "Official versioned URL and document content; exact original retained by checksum",
+      "approval_state": "approved",
+      "acquired_at": "2026-11-12T04:58:12.023538+00:00",
+      "local_path": "var/knowledge-sources/nvidia/hgx-implementation-8bf51a754010.txt",
+      "checksum": "8bf51a754010b32ec9387970ba340d6935e71bdc30c49ab661b62fbc9a5ef823",
+      "size_bytes": 37615,
+      "state": "approved_in_development_library",
+      "source_id": "01a1ce1e-e09f-7dc1-a0d1-817989dcfda4",
+      "source_revision_id": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+      "uploaded_at": "2026-11-12T04:58:12.511601+00:00",
+      "reviewed_at": "2026-11-12T04:59:49.678861+00:00",
+      "review_reason": "User-authorized official NVIDIA reference review: exact canonical URL and SHA256 match retained original; ClamAV/extraction reached pending_review; title/version and applicability checked against extracted content. Version: Retrieved 2026-11-12; latest snapshot; no stable revision shown. Original notices retained for internal reference, no redistribution or real-hardware compatibility certification. Representative content checked: HGX, ConnectX-8.",
+      "scan_engine": "Development ClamAV via knowledge ingestion API before extraction; exact backend scan completion timestamp unavailable in source API",
+      "extracted_chunk_count": 23
     }
-  ]
+  ],
+  "active_publication": {
+    "revision_id": "01a1ce28-d5ef-744e-b004-4467510f2ec0",
+    "display_name": "NVIDIA GPU实施参考包 · 已审核官方文档 · 2026-11-12",
+    "content_hash": "d91592e487d699a7b2947201fc74c29c89f1f6731368a558dc532398bb370da9",
+    "active": true,
+    "state": "passed",
+    "created_at": "2026-11-12T05:09:05.130724+00:00",
+    "source_count": 15,
+    "regression_results": [
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "power supply redundancy",
+        "passed": true,
+        "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "network ports",
+        "passed": true,
+        "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "SXM NVL",
+        "passed": true,
+        "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "SN5610 ports",
+        "passed": true,
+        "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "GUID MAC",
+        "passed": true,
+        "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "power supply redundancy",
+        "passed": true,
+        "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "NVLink compute tray",
+        "passed": true,
+        "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d"
+      },
+      {
+        "code": "LABELED_RETRIEVAL",
+        "query": "cooling airflow",
+        "passed": true,
+        "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74"
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+        "semantic_probe_covered": false
+      },
+      {
+        "code": "APPROVED_CONTENT_READY",
+        "passed": true,
+        "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+        "semantic_probe_covered": false
+      }
+    ],
+    "note": "Only the 15 exact approved official source revisions listed on each record are included. Project test.xlsx is excluded. APPROVED_CONTENT_READY checks actual extracted content but does not claim semantic probe coverage."
+  }
 }

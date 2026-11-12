@@ -4705,6 +4705,25 @@ export interface components {
             excluded: number;
             partial: boolean;
         };
+        /** @description Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version. */
+        CmdbReviewedImportDetails: {
+            entity_type: string;
+            model_name?: string;
+            manufacturer?: string;
+            device_role?: string;
+            /** Format: uuid */
+            rack_id?: string;
+            rack_name?: string;
+            u_start?: number;
+            u_height?: number;
+            mounting_face?: string;
+            engineering?: {
+                [key: string]: string;
+            };
+            units?: {
+                [key: string]: string;
+            };
+        };
         /** @enum {string} */
         CmdbFactState: "planned" | "expected" | "observed" | "verified";
         /** @enum {string} */
@@ -4726,6 +4745,7 @@ export interface components {
             authority_policy_revision: string;
         };
         CmdbAsset: {
+            source_details?: components["schemas"]["CmdbReviewedImportDetails"];
             model_name?: string | null;
             variant_name?: string | null;
             /** @description Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases. */
@@ -4788,14 +4808,14 @@ export interface components {
             asset_name?: string;
             rack_name?: string;
             /** Format: uuid */
-            rack_model_revision_id?: string;
+            rack_model_revision_id?: string | null;
             asset_model_revision_id?: string | null;
-            rack_height_u?: number;
+            rack_height_u?: number | null;
             height_exception_reason?: string | null;
             /** @constant */
             dimension_evaluation?: "not_evaluable";
-            /** @constant */
-            u_validation?: "passed";
+            /** @enum {string} */
+            u_validation?: "passed" | "not_evaluable";
         };
         CmdbInfrastructureProfile: {
             /** @enum {string} */
@@ -5352,6 +5372,8 @@ export interface components {
         KickoffImport: {
             /** @description Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary. */
             review_summary?: {
+                /** @description Source records not yet semantically interpreted. System work, not human ambiguity. */
+                processing?: number;
                 attention?: number;
                 dependency?: number;
                 reference?: number;
@@ -5448,7 +5470,7 @@ export interface components {
          * @description Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
          * @enum {string}
          */
-        KickoffReviewLane: "attention" | "dependency" | "reference" | "ready" | "closed";
+        KickoffReviewLane: "attention" | "dependency" | "reference" | "ready" | "closed" | "processing";
         CmdbModelRevision: {
             /** Format: uuid */
             model_revision_id: string;
@@ -5546,6 +5568,8 @@ export interface components {
             conflicting_fields?: string[];
             suggested_values?: {
                 model_name?: string;
+                /** Format: uuid */
+                rack_id?: string;
                 rack_name?: string;
                 u_start?: number;
                 u_height?: number;
@@ -5640,7 +5664,18 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
+        KickoffNamingInference: {
+            /** @enum {string} */
+            field_path: "rack_name" | "u_start" | "u_height";
+            value: string | number;
+            source_value: string;
+            rule_ref: string;
+            description: string;
+            /** Format: uuid */
+            evidence_ref: string;
+        };
         KickoffCandidateSelection: {
+            inferences?: components["schemas"]["KickoffNamingInference"][];
             /** Format: uuid */
             candidate_id: string;
             revision: number;
@@ -5738,6 +5773,9 @@ export interface components {
         };
         /** @description ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately. */
         KickoffReviewTask: {
+            inference_count?: number;
+            /** @enum {string|null} */
+            action?: "accept" | "reject" | "confirm_inferences" | null;
             /** Format: date-time */
             frozen_at?: string | null;
             /** Format: uuid */
@@ -10806,7 +10844,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    action: "accept" | "reject" | "cancel" | "commit";
+                    action: "accept" | "reject" | "cancel" | "commit" | "confirm_inferences";
                     reason: string;
                 };
             };

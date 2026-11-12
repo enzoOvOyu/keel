@@ -55,6 +55,10 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			return nil, e
 		}
 		seen[id] = true
+		// Cable inventory is consumed by connection edges, not device placement/model gates.
+		if kind == "cable" {
+			continue
+		}
 		if model == nil {
 			add(id, "model_revision_id", "MODEL_REQUIRED", "Optional model enrichment: reuse catalog specifications when available; missing catalog models do not block adoption", false)
 		}

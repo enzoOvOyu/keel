@@ -1123,7 +1123,7 @@ paths:
               additionalProperties: false
               required: [action, reason]
               properties:
-                action: { type: string, enum: [accept, reject, cancel, commit] }
+                action: { type: string, enum: [accept, reject, cancel, commit, confirm_inferences] }
                 reason: { type: string, minLength: 1 }
       responses:
         "202":
@@ -3579,6 +3579,10 @@ components:
           type: object
           additionalProperties: false
           properties:
+            processing:
+              description: Source records not yet semantically interpreted. System work, not human ambiguity.
+              type: integer
+              minimum: 0
             attention:
               type: integer
               minimum: 0
@@ -5489,6 +5493,8 @@ components:
           samples,
         ]
       properties:
+        inference_count: { type: integer, minimum: 0 }
+        action: { type: [string, "null"], enum: [accept, reject, confirm_inferences, null] }
         frozen_at: { type: [string, "null"], format: date-time }
         frozen_by: { type: [string, "null"], format: uuid }
         task_id: { type: string, format: uuid }
@@ -5551,6 +5557,10 @@ components:
           committed,
         ]
       properties:
+        inferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/KickoffNamingInference'
         candidate_id:
           type: string
           format: uuid
@@ -6114,7 +6124,7 @@ components:
     KickoffReviewLane:
       type: string
       description: Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
-      enum: [attention, dependency, reference, ready, closed]
+      enum: [attention, dependency, reference, ready, closed, processing]
       x-enum-varnames:
         [
           ReviewAttention,
@@ -6225,6 +6235,7 @@ components:
           additionalProperties: false
           properties:
             model_name: { type: string }
+            rack_id: { type: string, format: uuid }
             rack_name: { type: string }
             u_start: { type: number }
             u_height: { type: number }
@@ -6313,3 +6324,18 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    KickoffNamingInference:
+      type: object
+      additionalProperties: false
+      required: [field_path, value, source_value, rule_ref, description, evidence_ref]
+      properties:
+        field_path: { type: string, enum: [rack_name, u_start, u_height] }
+        value:
+          oneOf:
+            - { type: string }
+            - { type: number }
+        source_value: { type: string }
+        rule_ref: { type: string }
+        description: { type: string }
+        evidence_ref: { type: string, format: uuid }

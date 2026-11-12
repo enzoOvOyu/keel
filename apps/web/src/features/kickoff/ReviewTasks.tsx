@@ -51,7 +51,9 @@ export function ReviewTasks({
     }
   }, [signature, cache, queryKey]);
   const command = useMutation({
-    mutationFn: async (action: "prepare" | "accept" | "cancel" | "commit") => {
+    mutationFn: async (
+      action: "prepare" | "accept" | "cancel" | "commit" | "confirm_inferences",
+    ) => {
       if (action === "prepare")
         return unwrap(
           await api.POST("/kickoff/imports/{importId}/review-tasks", {
@@ -80,11 +82,13 @@ export function ReviewTasks({
           body: {
             action,
             reason:
-              action === "cancel"
-                ? "Cancel pending adoption selection"
-                : action === "commit"
-                  ? "Commit the explicitly frozen candidate batch to CMDB"
-                  : "Freeze the confirmed candidate results, matches and source evidence",
+              action === "confirm_inferences"
+                ? "Explicitly confirm the displayed naming-derived field proposals for the selected cohort"
+                : action === "cancel"
+                  ? "Cancel pending adoption selection"
+                  : action === "commit"
+                    ? "Commit the explicitly frozen candidate batch to CMDB"
+                    : "Freeze the confirmed candidate results, matches and source evidence",
           },
         }),
       );
@@ -147,7 +151,7 @@ export function ReviewTasks({
                 ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
                 : task.state === "committing"
                   ? w("正在写入 CMDB…", "Committing to CMDB…")
-                  : `${w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
+                  : `${task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
             </span>
           )}
         {!task && (
@@ -172,6 +176,53 @@ export function ReviewTasks({
               {task.ready} · {w("已复用型号", "Model enriched")}{" "}
               {task.model_matched}
             </span>
+            {!!task.inference_count && (
+              <div className="w-full space-y-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
+                <p className="text-sm font-medium">
+                  {w(
+                    "名称推断 · 需要批量确认",
+                    "Name-derived fields · batch confirmation required",
+                  )}{" "}
+                  · {task.inference_count}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {w(
+                    "以下位置来自设备命名规律，尚未作为事实入库。确认仅采用这些推断，不会自动冻结或提交 CMDB；原有明确字段保持优先。",
+                    "These positions are inferred from naming patterns and are not committed facts. Confirmation accepts the inferred values without freezing or committing to CMDB. Explicit source fields take precedence.",
+                  )}
+                </p>
+                {task.samples
+                  .filter((sample) => sample.inferences?.length)
+                  .slice(0, 3)
+                  .map((sample) => (
+                    <div
+                      key={sample.candidate_id}
+                      className="space-y-1 text-xs"
+                    >
+                      <p className="break-all font-medium">
+                        {sample.display_name}
+                      </p>
+                      {sample.inferences?.map((inference, i) => (
+                        <p key={i} className="text-muted-foreground">
+                          {inference.field_path === "rack_name"
+                            ? w("机柜", "Rack")
+                            : inference.field_path === "u_start"
+                              ? w("起始 U 位", "Start U")
+                              : w("高度 U", "Height U")}
+                          : {String(inference.value)} · {inference.description}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                <Button
+                  variant="outline"
+                  disabled={!allowed || command.isPending}
+                  onClick={() => command.mutate("confirm_inferences")}
+                >
+                  {w("批量确认这些推断", "Confirm inferred values in batch")}
+                </Button>
+              </div>
+            )}
             <Button
               disabled={!allowed || !task.ready || command.isPending}
               onClick={() => command.mutate("accept")}

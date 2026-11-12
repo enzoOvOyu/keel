@@ -72,7 +72,9 @@ export function AdoptPlacementGroup({
       v.u_height == null
     )
       return [];
-    const match = known.filter((a) => a.display_name === v.rack_name);
+    const match = known.filter((a) =>
+      v.rack_id ? a.asset_id === v.rack_id : a.display_name === v.rack_name,
+    );
     if (match.length !== 1) return [];
     const mounting = v.mounting_face || face;
     if (!["front", "rear", "both"].includes(mounting)) return [];

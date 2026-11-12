@@ -7252,10 +7252,45 @@ components:
         attributes:
           type: object
           additionalProperties: true
+    CmdbReviewedImportDetails:
+      type: object
+      description: Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+      additionalProperties: false
+      required: [entity_type]
+      properties:
+        entity_type:
+          type: string
+        model_name:
+          type: string
+        manufacturer:
+          type: string
+        device_role:
+          type: string
+        rack_id:
+          type: string
+          format: uuid
+        rack_name:
+          type: string
+        u_start:
+          type: number
+        u_height:
+          type: number
+        mounting_face:
+          type: string
+        engineering:
+          type: object
+          additionalProperties:
+            type: string
+        units:
+          type: object
+          additionalProperties:
+            type: string
     CmdbAsset:
       type: object
       additionalProperties: false
       properties:
+        source_details:
+          $ref: '#/components/schemas/CmdbReviewedImportDetails'
         model_name:
           type:
           - string
@@ -8340,7 +8375,7 @@ components:
         rack_name:
           type: string
         rack_model_revision_id:
-          type: string
+          type: [string, "null"]
           format: uuid
         asset_model_revision_id:
           anyOf:
@@ -8348,7 +8383,7 @@ components:
             format: uuid
           - type: 'null'
         rack_height_u:
-          type: integer
+          type: [integer, "null"]
         height_exception_reason:
           type:
           - string
@@ -8358,7 +8393,7 @@ components:
           const: not_evaluable
         u_validation:
           type: string
-          const: passed
+          enum: [passed, not_evaluable]
       required:
       - placement_id
       - asset_id

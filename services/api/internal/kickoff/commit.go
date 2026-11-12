@@ -343,11 +343,17 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		if e != nil {
 			return e
 		}
+		if writer, ok := s.CMDB.(ports.CMDBImportDetails); ok && (v.Plan == nil || v.Plan.Action != "remove") {
+			applied, e = writer.ApplyImportDetails(ctx, tx, p, evidence, j.ProjectID, dep, applied, reviewedImportDetails(v))
+			if e != nil {
+				return e
+			}
+		}
 		for id, revision := range applied.Revisions {
 			advanced[id] = revision
 		}
 		result = append(result, map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind})
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=now(),result_ci_id=$2,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=now(),result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
 			return e
 		}
 	}

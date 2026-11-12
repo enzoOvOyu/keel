@@ -15,3 +15,9 @@ No tenant deletion, asset identity rewrite, data migration, new authorization ro
 ## 2026-11-12 — No tenant selection prerequisite
 
 Project listing and project selection must work from an authenticated account even when the stored session tenant is null. Multiple internal memberships must never cause a tenant chooser to appear. New sessions automatically select a stable existing internal workspace, preferring project-creation authority and then existing owned active projects. Existing null-context sessions resolve the same internal default per request; project-route headers continue to override it without changing shared project state. No memberships or privileges are created by this fallback. Internal ownership is not an extra user workflow.
+
+## 2026-11-12 — AI execution follows user/project permissions
+
+Accepted by explicit user instruction: users and user permissions are sufficient; no tenant enrollment or tenant AI approval step is part of Kickoff. EngineeringSkillRunner and AI Gateway authorize the actor against the persisted import project. Existing internal ownership identifiers remain data isolation/audit keys; `iam.ai_policy` and provider tenant allowlists are not runtime admission gates for this account/project workflow.
+
+Platform administrators select tested models through the existing task-routing action; selecting a model activates its provider. Provider enablement, model routing/capability, the deployment AI switch and project permission remain effective. Model outputs remain candidates; this decision does not grant models CMDB writes or remove source evidence/domain validation. Document structure/semantics can use project evidence without an official Knowledge Pack. Tasks requiring official vendor knowledge still require approved, pinned knowledge and must not invent it.

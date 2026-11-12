@@ -1,6 +1,6 @@
 # AI Provider & Model Routing — Platform Foundation Contract
 
-**Authority:** Provider configuration, task routing, tenant AI policy and AIGateway. AI is an optional semantic enhancement for Kickoff, not a prerequisite for deterministic import.
+**Authority:** Provider configuration, task routing, user/project authorization and AIGateway. See the accepted account/project ADR for the superseding AI authorization decision. AI is an optional semantic enhancement for Kickoff, not a prerequisite for deterministic import.
 
 ## 1. Boundary
 - Admin configures provider connections, models, capability tests and task routing.
@@ -21,7 +21,7 @@ Not required or used in V1: vision, provider file upload, tool/function calling,
 A model must pass synthetic tests for connection/auth, text input, valid JSON under the configured output schema and timeout/token limits. If provider JSON mode is unavailable, request JSON text and validate locally. Schema validation is mandatory.
 
 ## 3. Provider/model records
-Provider fields: `provider_id`, `display_name`, `protocol`, `base_url`, `enabled`, `api_key_secret_ref`, explicit allowed tenant scope, data-policy review status, region, retention/training terms evidence, connection status, last test, timeout/concurrency/rate limits and revision.
+Provider fields: `provider_id`, `display_name`, `protocol`, `base_url`, `enabled`, `api_key_secret_ref`, optional policy metadata (not a separate tenant admission workflow), connection status, last test, timeout/concurrency/rate limits and revision.
 
 Model fields: `model_id`, `provider_id`, `provider_model_name`, tested capabilities, context/output limits, test status, enabled state and revision.
 
@@ -35,18 +35,15 @@ V1 code-seeded profiles:
 - `kickoff.provision_profile_recommendation` — candidate profile suggestion using approved evidence (`requires_knowledge_pack=true`); never certify compatibility.
 - `kickoff.explain_validation` — explain deterministic rule output (`requires_knowledge_pack=false`).
 
-Each task profile defines primary/fallback model, required capabilities, `requires_knowledge_pack`, prompt/skill/output-schema version, allowed source classes, token/time/retry limits, per-import budget and concurrency policy. Fallback must satisfy the same tenant/data policy. Do not configure model tools or `allowed_tools`.
+Each task profile defines primary/fallback model, required capabilities, `requires_knowledge_pack`, prompt/skill/output-schema version, allowed source classes, token/time/retry limits, per-import budget and concurrency policy. Fallback must satisfy the same project authorization and configured source classes. Do not configure model tools or `allowed_tools`.
 
-## 5. Tenant AI processing policy
-Provider configuration is platform-global. A provider is not eligible for project data until Platform Admin records a reviewed data-processing policy (region, retention/training terms and evidence).
+## 5. User and project authorization
 
-Each Tenant has `ai_processing_enabled`, default `false`, allowed data classes and per-import budget. Tenant Admin may opt in only when Platform Admin has allowed an approved provider for that tenant. Platform Admin may disable AI for any tenant. The gateway checks policy on every call.
-- No cross-tenant retrieval/context mixing.
-- Send only minimum required text slices.
-- Redact secrets, credentials, private keys and configured sensitive fields.
-- Project files remain ImportJob-scoped and never enter global Knowledge Pack.
-- If provider or tenant policy is unavailable, skip AI and continue deterministic/manual processing.
-- If a task requires a Knowledge Pack and none is active, skip only that task; profiles using canonical rules and project evidence may still run.
+The account/project ADR supersedes tenant AI opt-in. Existing users with the required project import permission use the platform-configured model; no tenant chooser, `iam.ai_policy` row or provider tenant allowlist is required. Tenant identifiers retained internally serve ownership and audit only.
+
+Selecting a tested model for a task activates its provider. Deployment AI enablement, selected model capability and project authorization are checked; task profiles define source classes and per-import budgets. An unavailable model leaves deterministic/manual work available without claiming AI recognition occurred.
+
+Document semantics uses scoped project evidence and does not require an official Knowledge Pack. Official vendor capability/recommendation tasks continue to require approved pinned knowledge. Project files never become global knowledge automatically.
 
 ## 6. AIGateway interface
 Internal Go interface:
@@ -55,7 +52,7 @@ Internal Go interface:
 - `TestModel(provider_id, model_id, required_capabilities)`
 - `ResolveTaskProfile(task_profile, tenant_id)`
 
-Gateway performs provider/tenant data-policy checks, routing, provider call, JSON parsing/schema validation, bounded repair and usage accounting. It does not implement retrieval, business rules or tools. For Kickoff the raw model schema is `#/$defs/model_output` in `extraction-candidate.schema.json`; EngineeringSkillRunner hydrates and validates the persisted envelope afterward.
+Gateway performs user/project authorization and configured model/source-class checks, routing, provider call, JSON parsing/schema validation, bounded repair and usage accounting. It does not implement retrieval, business rules or tools. For Kickoff the raw model schema is `#/$defs/model_output` in `extraction-candidate.schema.json`; EngineeringSkillRunner hydrates and validates the persisted envelope afterward.
 
 Before each model call, EngineeringSkillRunner composes the base output schema with the exact canonical field subset, allowed entity types and relationship types. Candidate attributes set `additionalProperties=false`; unknown fields/relations are rejected. The composed schema object is passed to the gateway and reused for local validation.
 
@@ -67,13 +64,13 @@ Single route: `/admin/ai/providers`, with tabs:
 
 This is one Admin page, not a separate Knowledge Center. Admin operations are listed in `ACTIVE-MODULE-API-INVENTORY.md` and `contracts/openapi/platform.yaml`. Inference is internal only.
 
-Permissions: `platform.ai.providers.read/manage`, `platform.ai.models.read/manage`, `platform.ai.routing.read/manage`, `platform.ai.knowledge.read/manage/publish`, `platform.ai.usage.read`, `tenant.ai.policy.read/manage`.
+Permissions: `platform.ai.providers.read/manage`, `platform.ai.models.read/manage`, `platform.ai.routing.read/manage`, `platform.ai.knowledge.read/manage/publish`, `platform.ai.usage.read`.
 
 ## 8. Secrets and egress
 Provider keys use platform SecretStore. Custom base URLs are Platform-Admin-only. Reject loopback, link-local and cloud metadata endpoints; private/internal endpoints are allowed only when explicitly trusted in deployment config. Backend requires outbound HTTPS/DNS to the configured provider. Tenant users and project files cannot specify provider URLs.
 
 ## 9. Failure and cost control
-- Missing provider, failed capability test, tenant opt-out or incompatible provider policy => no model call; deterministic/manual path continues.
+- Missing provider, failed capability test or missing project permission => no model call; deterministic/manual path continues.
 - A task requiring Knowledge Pack with no active pack => only that task is skipped; no pretrained-knowledge substitution for vendor facts.
 - Bounded timeout/retry/repair; never hold DB transaction during provider calls.
 - Enforce per-call, per-import and per-tenant token/concurrency budgets.
@@ -81,11 +78,11 @@ Provider keys use platform SecretStore. Custom base URLs are Platform-Admin-only
 
 ## 10. Phase ownership
 - Phase 0: SecretStore encryption foundation and deployment master-key injection.
-- Phase 1: SecretStore integration, Admin Providers/Models/Task Routing, tenant AI policy and AIGateway.
+- Phase 1: SecretStore integration, Admin Providers/Models/Task Routing and AIGateway.
 - Phase 4: Knowledge Sources tab/API, source ingestion/approval, Knowledge Pack and Go EngineeringSkillRunner.
 
 ## Implementation update — 2026-11-11
 
 The user-authorized protocol addition supports `openai_chat_completions` and `openai_responses` through the same Gateway; Responses uses typed text output, local schema validation and no model tools. Both adapters have synthetic protocol and scoped PostgreSQL/SecretStore integration coverage. This extends the protocol statement in §2; the remaining policy and module boundaries still apply.
 
-Provider creation accepts optional `initial_model` (API model identifier, configured context budget and output limit), atomically creating the existing Model entity with the Provider. The Provider detail page manages its models and binds tested/enabled models to the existing Kickoff task profiles. Connection probing (`/models`) and synthetic model inference are separate actions; neither approves project data processing. Changes to model identity/budgets invalidate capability results. Activation checks the exact tested Provider revision. Model configuration does not enable the external AI process switch or tenant data policy.
+Provider creation accepts optional `initial_model` (API model identifier, configured context budget and output limit), atomically creating the existing Model entity with the Provider. The Provider detail page manages its models and binds tested/enabled models to the existing Kickoff task profiles. Connection probing (`/models`) and synthetic model inference are separate actions; neither approves project data processing. Changes to model identity/budgets invalidate capability results. Activation checks the exact tested Provider revision. Selecting a tested model activates the provider; the deployment AI switch remains an environment setting. No tenant AI enrollment is required.

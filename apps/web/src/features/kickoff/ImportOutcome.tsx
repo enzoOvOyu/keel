@@ -29,12 +29,18 @@ export function ImportOutcome({
   loading,
   more,
   inspect,
+  recover,
+  recovering,
+  canRecover,
 }: {
   job: S["KickoffImport"];
   groups: S["KickoffReviewGroup"][];
   loading: boolean;
   more: boolean;
   inspect: (lane?: ReviewLane, group?: string) => void;
+  recover: () => void;
+  recovering: boolean;
+  canRecover: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -43,6 +49,18 @@ export function ImportOutcome({
   const counts = job.review_summary;
   const recognized = (job.engineering_summary?.recognized_by_type ||
     {}) as Record<string, number>;
+  const pending = counts?.processing ?? 0;
+  const skillIssues = (job.engineering_summary?.skill_issues || []) as {
+    step: string;
+    code: string;
+  }[];
+  const incomplete = pending > 0 || skillIssues.length > 0;
+  const failedRegions = skillIssues.filter(
+    (issue) => issue.step === "understand",
+  ).length;
+  const budgetFailure = skillIssues.some(
+    (issue) => issue.code === "AI_BUDGET_EXCEEDED",
+  );
   const attention = groups.filter((g) => g.review_lane === "attention");
   const dependencies = groups.filter((g) => g.review_lane === "dependency");
   const scope = useEngineering();
@@ -75,6 +93,14 @@ export function ImportOutcome({
   const models = modelGroups.data?.pages.flatMap((p) => p.items) || [];
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
+      case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
+        return [
+          w("设备名称中的位置规律", "Location inferred from device names"),
+          w(
+            "机柜与 U 位来自命名规律推断。查看同组示例并批量确认，无需逐台填写；明确来源字段不受影响。",
+            "Review examples and confirm a naming convention for the cohort. No per-device re-entry; explicit source fields remain unchanged.",
+          ),
+        ];
       case "MODEL_REVISION_REQUIRED":
         return [
           g.subject_label || w("型号配置待关联", "Model configuration needed"),
@@ -174,14 +200,14 @@ export function ImportOutcome({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold">
-                {["failed", "cancelled"].includes(job.state)
+                {incomplete || ["failed", "cancelled"].includes(job.state)
                   ? w(
-                      "处理尚未完成，已提取内容保留",
-                      "Processing unfinished. Extracted information is retained.",
+                      "部分资料尚未完成识别",
+                      "Some source information is not yet interpreted.",
                     )
                   : w(
-                      "资料已整理，下一步只处理关键问题",
-                      "Sources organized. Focus on the decisions that matter.",
+                      "识别结果已整理，请确认真正有歧义的信息",
+                      "Recognition results are organized. Review only genuine ambiguities.",
                     )}
               </h3>
               <Badge variant="outline">
@@ -189,10 +215,15 @@ export function ImportOutcome({
               </Badge>
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              {w(
-                "已识别内容和证据均已保存。来源歧义、入库依赖与参考资料分开处理；识别完成不代表已写入 CMDB。",
-                "Extracted information and evidence are saved. Source ambiguity, commit dependencies and reference material are handled separately. Extraction does not write CMDB facts.",
-              )}
+              {w("可采用", "Ready for adoption")} {counts?.ready ?? 0} ·{" "}
+              {w("已入库", "Committed")} {job.counts.committed ?? 0} ·{" "}
+              {w("待自动关联", "Association pending")} {counts?.dependency ?? 0}
+              <span className="mt-1 block">
+                {w(
+                  "明确来源信息由系统关联；仅推断或真实冲突需要你确认。",
+                  "The system associates explicit source information. Only inferences or real conflicts need your decision.",
+                )}
+              </span>
             </p>
           </div>
         </div>
@@ -222,17 +253,78 @@ export function ImportOutcome({
           ))}
         </div>
       </div>
+      {incomplete && (
+        <section
+          className="space-y-3 rounded-xl border bg-card p-5"
+          aria-label={w("识别未完成", "Recognition incomplete")}
+        >
+          <div className="flex items-start gap-3">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <h3 className="text-sm font-semibold">
+                {w(
+                  "系统还有资料未识别，不需要你逐条判断",
+                  "Some sources still need processing, not manual review",
+                )}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {pending.toLocaleString()}{" "}
+                {w("条原文记录待识别", "source records await interpretation")}
+                {failedRegions > 0 &&
+                  ` · ${failedRegions} ${w("个资料区域未完成", "source regions unfinished")}`}
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {budgetFailure
+                  ? w(
+                      "模型调用额度不足，部分识别被中断。这是系统处理问题，不代表资料有误。",
+                      "Model call limits interrupted recognition. This is a processing issue, not evidence of incorrect source data.",
+                    )
+                  : w(
+                      "部分识别或工程角色分析尚未完成，已提取内容和来源证据均保留。",
+                      "Some recognition or engineering-role analysis is unfinished. Extracted content and source evidence are retained.",
+                    )}
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {w(
+                  "恢复调用条件后重新识别资料。系统创建新批次，保留当前结果和已入库信息；不需要重新上传文件。",
+                  "Once model access is restored, rerun recognition in a new batch. Current results and committed facts remain; no re-upload is needed.",
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              disabled={!canRecover || recovering}
+              onClick={recover}
+            >
+              {recovering
+                ? w("正在启动识别…", "Starting recognition…")
+                : w("重新识别资料", "Rerun recognition")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => inspect("processing")}
+            >
+              {w("查看保留的原文记录", "View retained source records")}
+            </Button>
+          </div>
+        </section>
+      )}
       <section
         className="space-y-3"
-        aria-label={w("需要你判断", "Your decisions")}
+        aria-label={w("需要你确认", "Your decisions")}
       >
         <div className="flex items-center gap-2">
           <CircleAlert className="size-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">
-            {w("需要你判断", "Your decisions")}
+            {w("需要你确认", "Your decisions")}
           </h3>
           <Badge variant="secondary">
-            {counts ? (counts.attention ?? 0) : "—"}
+            {counts
+              ? `${counts.attention ?? 0} ${w("条受影响记录", "affected records")}`
+              : "—"}
           </Badge>
         </div>
         {loading ? (
@@ -250,14 +342,14 @@ export function ImportOutcome({
             <div>
               <p className="text-sm font-medium">
                 {w(
-                  "当前没有单列的来源或身份例外",
-                  "No separately identified source or identity exceptions",
+                  "当前没有需要人工确认的歧义",
+                  "No identified ambiguities require your decision",
                 )}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {w(
-                  "下方仍有入库依赖时，先处理依赖；此状态不表示工程校验或发布已通过。",
-                  "Resolve any dependencies below first. This does not mean engineering validation or release approval has passed.",
+                  "系统未完成的识别单独显示，不算作人工任务。已知信息会继续关联，后续场景配置在下方查看。",
+                  "Unfinished recognition is shown separately, not as human work. Known information proceeds through association; scenario configuration is listed below.",
                 )}
               </p>
             </div>
@@ -286,7 +378,7 @@ export function ImportOutcome({
                   variant="outline"
                   onClick={() => inspect("attention", g.group_id)}
                 >
-                  {w("处理此问题", "Resolve issue")}
+                  {w("查看依据并确认", "Review evidence and decide")}
                   <ArrowRight />
                 </Button>
               </div>
@@ -305,8 +397,35 @@ export function ImportOutcome({
               {w("入库前的依赖", "Before committing")}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {w("关联信息与可选增强", "Associations and optional enrichment")}
+              {w(
+                "当前入库 · 后续场景配置",
+                "Commit requirements · Scenario setup",
+              )}
             </span>
+          </div>
+          <div className="space-y-3 rounded-xl border bg-card p-4 text-xs leading-5">
+            <div className="flex items-start gap-3">
+              <Badge variant="secondary" className="shrink-0">
+                {w("当前入库必需", "Required to commit")}
+              </Badge>
+              <p className="text-muted-foreground">
+                {w(
+                  "来源证据明确，设备身份和连接端点可唯一关联。真正的身份或关系冲突需要处理；未匹配型号不阻断已知信息入库。",
+                  "Clear source evidence and uniquely resolved devices and endpoints. Resolve actual identity or relationship conflicts; unmatched models do not block known data.",
+                )}
+              </p>
+            </div>
+            <div className="flex items-start gap-3">
+              <Badge variant="outline" className="shrink-0">
+                {w("Topology 后续必需", "Required for Topology")}
+              </Badge>
+              <p className="text-muted-foreground">
+                {w(
+                  "完整机柜视图需要关联已发布的机柜型号与几何配置，并补齐设备高度、安装面和落位。已知机柜引用与 U 位可以先入库；这些设置用于后续场景准备，不是当前采用门禁。型号模板可复用已有规格，避免逐台重复填写。",
+                  "A complete rack view needs a published rack model and geometry, device height, mounting face and placement. Known rack references and U positions can be stored first. Complete these settings during scenario preparation; they are not adoption gates. Reuse model specifications instead of entering them per device.",
+                )}
+              </p>
+            </div>
           </div>
           <div className="divide-y rounded-xl border bg-card">
             {(!!models.length ||

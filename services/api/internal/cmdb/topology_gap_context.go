@@ -12,7 +12,7 @@ func (s *Service) TopologyPreparationContexts(ctx context.Context, p iam.Princip
 	if _, e := s.ReadRevision(ctx, p, revision); e != nil {
 		return nil, e
 	}
-	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+` SELECT a.ci_id,jsonb_build_object('display_name',a.display_name,'asset_type',a.asset_type,'model_revision_id',a.model_revision_id,'model_u_height',m.u_height,'expected_port_count',(SELECT count(*) FROM cmdb.port_template pt WHERE pt.model_revision_id=a.model_revision_id),'suggested_values',jsonb_strip_nulls(jsonb_build_object('u_height',m.u_height))) FROM assets a LEFT JOIN cmdb.model_revision m ON m.model_revision_id=a.model_revision_id WHERE a.ci_id=ANY($6::uuid[])`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
+	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+` SELECT a.ci_id,jsonb_build_object('source_details',a.body->'source_details','display_name',a.display_name,'asset_type',a.asset_type,'model_revision_id',a.model_revision_id,'model_u_height',m.u_height,'expected_port_count',(SELECT count(*) FROM cmdb.port_template pt WHERE pt.model_revision_id=a.model_revision_id),'suggested_values',jsonb_strip_nulls(jsonb_build_object('u_height',m.u_height))) FROM assets a LEFT JOIN cmdb.model_revision m ON m.model_revision_id=a.model_revision_id WHERE a.ci_id=ANY($6::uuid[])`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
 	}

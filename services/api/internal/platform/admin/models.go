@@ -133,6 +133,11 @@ func (a *Admin) saveTaskProfile(w http.ResponseWriter, r *http.Request) error {
 			if count != len(ids) {
 				return &iam.Failure{Status: 409, Code: "TEST_REQUIRED", Message: "选择通过当前配置测试且已启用的模型"}
 			}
+			// Selecting a tested model is the operator's explicit activation action.
+			// No separate, hidden provider enrollment is required by Kickoff.
+			if _, e := tx.Exec(r.Context(), `UPDATE platform.ai_provider p SET enabled=true WHERE p.provider_id IN(SELECT provider_id FROM platform.ai_model WHERE model_id=ANY($1::uuid[]))`, ids); e != nil {
+				return e
+			}
 		}
 		tag, e := tx.Exec(r.Context(), `UPDATE platform.ai_task_profile SET primary_model_id=$2,fallback_model_id=$3,max_tokens=$4,timeout_seconds=$5,per_import_budget=$6,allowed_data_classes=$7,revision=revision+1 WHERE task_profile=$1 AND revision=$8`, name, in.PrimaryModelId, in.FallbackModelId, in.MaxTokens, in.TimeoutSeconds, in.PerImportBudget, in.AllowedDataClasses, rev)
 		return iam.Changed(tag.RowsAffected(), e)

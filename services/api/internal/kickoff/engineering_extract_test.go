@@ -1,6 +1,7 @@
 package kickoff
 
 import (
+	"encoding/json"
 	"github.com/google/uuid"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/skill"
@@ -66,5 +67,33 @@ func TestMissingIdentityDoesNotDiscardRecognizedModel(t *testing.T) {
 	out := extractEngineering(row, uuid.New(), plan, map[string]string{})
 	if len(out) != 1 || out[0].Content["attributes"].(map[string]any)["model_name"] != "Known family" {
 		t.Fatal("missing identity erased recognized engineering data")
+	}
+}
+
+func TestNamingLocationRequiresConfirmationAndKeepsExplicitColumns(t *testing.T) {
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "inventory", Kind: "device", Start: 2, End: 20, Required: []int{1}, Bindings: []skill.EngineeringBinding{{Column: 1, Path: "device.name"}, {Column: 2, Path: "location.rack"}, {Column: 3, Path: "location.u_start"}}, NamingRules: []skill.NamingRule{{Column: 1, Pattern: `(?i)(?P<rack>[a-z][0-9]{2})[-_]?u(?P<u_start>[0-9]+)`, Description: "机柜字母编号后接 u 和起始U位"}}}}}
+	row := ingestion.Row{Number: 2, Headers: []string{"Device", "Rack", "U"}, Cells: []ingestion.Cell{{Raw: "site-a07u18-gpu-01", Locator: map[string]any{"kind": "xlsx", "sheet": "Inventory", "row": 2, "column": "A", "cell": "A2"}}, {}, {}}}
+	got := extractEngineering(row, uuid.New(), plan, map[string]string{})
+	if len(got) != 1 {
+		t.Fatal(got)
+	}
+	raw := marsh(got[0].Content)
+	v := reviewCandidate{Resolution: map[string]any{}}
+	if err := json.Unmarshal(raw, &v.Content); err != nil {
+		t.Fatal(err)
+	}
+	if attributes(v)["rack_name"] != nil || attributes(v)["u_start"] != nil || !pendingNamingInference(v) {
+		t.Fatal("inference became fact before confirmation", v.Content)
+	}
+	confirmNamingInference(&v)
+	if pendingNamingInference(v) || attributes(v)["rack_name"] != "a07" || attributes(v)["u_start"] != float64(18) {
+		t.Fatal(v.Content)
+	}
+	row.Cells[1].Raw = "explicit-rack"
+	row.Cells[2].Raw = "24"
+	got = extractEngineering(row, uuid.New(), plan, map[string]string{})
+	attrs := got[0].Content["attributes"].(map[string]any)
+	if attrs["rack_name"] != "explicit-rack" || attrs["u_start"] != float64(24) || attrs["inference_proposals"] != nil {
+		t.Fatal("naming overrode direct evidence", attrs)
 	}
 }

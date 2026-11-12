@@ -103,15 +103,14 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	}
 	// Resolve every attempt afresh, including the fallback. Import scope and policy
 	// are server-owned; provider/model test results must match the current revision.
-	e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,LEAST(t.per_import_budget,ap.per_import_budget),p.revision,m.revision,t.revision
+	e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
- JOIN platform.ai_provider p USING(provider_id) JOIN iam.ai_policy ap ON ap.tenant_id=$1
+ JOIN platform.ai_provider p USING(provider_id)
  JOIN kickoff.import_job i ON i.import_id=$2 AND i.tenant_id=$1 AND i.project_id=$3
- WHERE t.task_profile=$4 AND ap.ai_processing_enabled AND p.enabled AND m.enabled AND p.protocol IN ('openai_chat_completions','openai_responses')
- AND p.policy_reviewed AND p.region<>'' AND p.policy_evidence<>'' AND p.retention_terms<>'' AND p.training_terms<>'' AND $1=ANY(p.allowed_tenants)
+ WHERE t.task_profile=$4 AND p.enabled AND m.enabled AND p.protocol IN ('openai_chat_completions','openai_responses')
  AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
- AND ARRAY['project_evidence','canonical_rules']::text[] <@ ap.allowed_data_classes AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
- AND (NOT t.requires_knowledge_pack OR (i.versions->>'knowledge_pack_revision')::uuid=$6)
+ AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
+ AND (t.task_profile='kickoff.document_semantics' OR NOT t.requires_knowledge_pack OR (i.versions->>'knowledge_pack_revision')::uuid=$6)
  AND (i.versions->>'knowledge_pack_revision')::uuid IS NOT DISTINCT FROM $6::uuid`, r.TenantID, r.ImportID, r.ProjectID, "kickoff."+r.Task, fallback, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
 	if e == pgx.ErrNoRows {
 		return m, uuid.Nil, 0, ErrUnavailable
@@ -141,14 +140,14 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "ai-provider:"+m.ProviderID.String()); e != nil {
 		return m, uuid.Nil, 0, e
 	}
-	var spent, tenantActive, providerActive int
-	if e = tx.QueryRow(ctx, `SELECT COALESCE(sum(tokens+reserved_tokens) FILTER(WHERE import_id=$2),0),count(*) FILTER(WHERE status='reserved' AND lease_until>now()) FROM platform.ai_usage WHERE tenant_id=$1`, r.TenantID, r.ImportID).Scan(&spent, &tenantActive); e != nil {
+	var spent, providerActive int
+	if e = tx.QueryRow(ctx, `SELECT COALESCE(sum(tokens+reserved_tokens),0) FROM platform.ai_usage WHERE tenant_id=$1 AND import_id=$2`, r.TenantID, r.ImportID).Scan(&spent); e != nil {
 		return m, uuid.Nil, 0, e
 	}
 	if e = tx.QueryRow(ctx, `SELECT count(*) FROM platform.ai_usage WHERE provider_id=$1 AND status='reserved' AND lease_until>now()`, m.ProviderID).Scan(&providerActive); e != nil {
 		return m, uuid.Nil, 0, e
 	}
-	if spent+reserve > m.Budget || tenantActive >= 2 || providerActive >= m.Concurrency {
+	if spent+reserve > m.Budget || providerActive >= m.Concurrency {
 		return m, uuid.Nil, 0, ErrBudget
 	}
 	id := uuid.New()

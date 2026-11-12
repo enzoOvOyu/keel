@@ -231,3 +231,16 @@ Acquisition inventory: `docs/knowledge/nvidia-source-manifest.json`; operator wo
 
 RuleResult.preparation_context 提供可读对象、需求条目、影响视图、input_state、精确型号Revision/高度/预期端口数、建议值、冲突字段、来源候选版本/证据及recognized_ports。Readiness.gap_summary区分missing/source_available/template_available/conflict/contract_unavailable。Scenario.input_summary显示项目待采用设备与端接，不代表正式CMDB事实。
 上下文随检查冻结。名称和显式别名必须唯一，才从来源端接保留端口名。根模板精确匹配可复用规格，其余未知不猜。工作台采用已有CMDB命令逐项保存并保留失败；角色等无写入契约时显示能力边界。无新CMDB模型或迁移，不把准备结果等同于Release或五视图全部发布通过。
+
+## Reviewed source materialization correction (2026-11-12)
+
+- Optional unmapped source columns, informational extraction warnings and unavailable model configurations do not block independently evidenced device/connection data. Exact, unique project-scoped identity matches are automatically associated; ambiguous identity/category and conflicting relationships retain domain review.
+- Adoption remains an explicit immutable decision; commit passes reviewed source details through the transaction-participating CMDB import adapter before marking a candidate materialized. Published model binding is optional. Source model text, role, rack identity/U coordinate, scalar engineering values and units are retained with provenance independently of template availability.
+- CMDB exposes `CmdbAsset.source_details` from the versioned, schema-defined `reviewed_import` metadata. Incomplete coordinates are not asserted as validated occupancy; transceiver part/model text is not fabricated as discovered physical components. Explicit cable measurements with known units populate the typed planned cable profile; unqualified source measurements remain source values.
+- Existing committed decisions can be materialized by the bounded import worker (`repair_commit`), with per-candidate `materialization_version`, current authorization, source evidence checks and atomic checkpoints. It does not reparse sources, rerun AI, reopen approval, rewrite frozen revisions or reset committed markers. Connection cable identity changes use close/new temporal commands; old Revision members remain intact.
+
+### 2026-11-12 — Processing failures are not human ambiguity
+
+`KickoffReviewLane.processing` and `review_summary.processing` identify retained source records whose semantic interpretation is unfinished. They are excluded from `attention`; a failed model call must not turn every affected source row into a human decision. Explicit connection dependencies remain `dependency`, name-derived proposals and genuine conflicting identities remain `attention`, and reference material remains `reference`.
+
+The recognition overview prioritizes usable/adoptable and committed data, then unfinished system processing with its cause and affected scope. Human decisions explain the evidence, proposed interpretation and affected cohort. Raw rule identifiers are not the primary user instruction. Existing explicit reprocessing creates a new import using retained source files and preserves prior results/facts; it must not imply failed rows have been recognized or approved.

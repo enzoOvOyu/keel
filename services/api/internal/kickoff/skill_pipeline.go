@@ -15,13 +15,10 @@ import (
 	"keel/services/api/internal/kickoff/skill"
 )
 
-func (s *Service) engineeringAllowed(ctx context.Context, tenant uuid.UUID) (bool, error) {
-	if s.Skill == nil || !s.SkillEnabled {
-		return false, nil
-	}
-	var allowed bool
-	err := s.IAM.Pool.QueryRow(ctx, `SELECT COALESCE((SELECT ai_processing_enabled AND 'project_evidence'=ANY(allowed_data_classes) FROM iam.ai_policy WHERE tenant_id=$1),false)`, tenant).Scan(&allowed)
-	return allowed, err
+// Project permission is checked by the worker and Gateway. There is no separate
+// tenant-facing AI enrollment step in the account/project product workflow.
+func (s *Service) engineeringAllowed(_ context.Context, _ uuid.UUID) (bool, error) {
+	return s.Skill != nil && s.SkillEnabled, nil
 }
 
 // Each worker turn understands one complete region family, not isolated columns.

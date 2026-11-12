@@ -316,8 +316,8 @@ func TestReviewCommitTransaction(t *testing.T) {
 	if data["fact_state"] != "planned" || len(data["project_assignments"].([]any)) != 1 {
 		t.Fatal("wrong fact layer/assignment", data)
 	}
-	if e = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE tenant_id=$1`, tenant).Scan(&count); e != nil || count != 2 {
-		t.Fatal("events duplicated or missing", count, e)
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM integration.outbox_event WHERE tenant_id=$1`, tenant).Scan(&count); e != nil || count != 5 {
+		t.Fatal("asset, source rack and reviewed detail events missing or duplicated", count, e)
 	}
 	call("POST", cpath+"/resolve", map[string]any{"expected_revision": final["revision"], "action": "create_planned", "reason": "Must not rewrite committed evidence"}, "post-commit", 409)
 	// One mixed source becomes dependency groups: asset -> two ports -> P2P.
@@ -438,6 +438,63 @@ func TestReviewCommitTransaction(t *testing.T) {
 		replay := call("POST", path, map[string]any{"action": "commit", "reason": "Commit reviewed source endpoints"}, "source-commit", 202)
 		_ = replay
 	})
+
+	t.Run("naming inference confirmation then freeze and commit", func(t *testing.T) {
+		exec(`UPDATE kickoff.import_job SET state='awaiting_review' WHERE import_id=$1`, importID)
+		chunk = uuid.New()
+		exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,1)`, chunk, importID, source)
+		id := addRow([]string{"display_name", "asset_type"}, []string{"site-a07u18-server", "server"})
+		proposals := marsh([]map[string]any{{"field_path": "rack_name", "value": "a07", "source_value": "site-a07u18-server", "rule_ref": "fixture-rule", "description": "rack naming convention", "evidence_ref": uuid.New()}, {"field_path": "u_start", "value": 18, "source_value": "site-a07u18-server", "rule_ref": "fixture-rule", "description": "U naming convention", "evidence_ref": uuid.New()}})
+		exec(`UPDATE kickoff.candidate SET content=jsonb_set(content,'{attributes,inference_proposals}',$2::jsonb) WHERE candidate_id=$1`, id, proposals)
+		current := call("GET", "/kickoff/candidates/"+id.String(), nil, "", 200)
+		task := call("POST", base+"/review-tasks", map[string]any{"items": []any{map[string]any{"candidate_id": id, "expected_revision": current["revision"]}}}, "naming-task", 202)
+		path := "/kickoff/review-tasks/" + task["task_id"].(string) + "/run"
+		waitTask := func(state string) map[string]any {
+			t.Helper()
+			until := time.Now().Add(30 * time.Second)
+			for time.Now().Before(until) {
+				rows := call("GET", base+"/review-tasks", nil, "", 200)["items"].([]any)
+				for _, row := range rows {
+					v := row.(map[string]any)
+					if v["task_id"] == task["task_id"] {
+						if v["state"] == state {
+							return v
+						}
+						if v["state"] == "failed" {
+							t.Fatal(v)
+						}
+					}
+				}
+				time.Sleep(150 * time.Millisecond)
+			}
+			t.Fatal("task did not reach "+state, call("GET", base+"/chunks", nil, "", 200))
+			return nil
+		}
+		ready := waitTask("ready")
+		if ready["inference_count"] != float64(1) || ready["ready"] != float64(0) {
+			t.Fatal("inference must be confirmed", ready)
+		}
+		call("POST", path, map[string]any{"action": "confirm_inferences", "reason": "Confirm document naming convention"}, "naming-confirm", 202)
+		ready = waitTask("ready")
+		if ready["inference_count"] != float64(0) || ready["ready"] != float64(1) || ready["committed"] != float64(0) {
+			t.Fatal("confirmation is not adoption", ready)
+		}
+		call("POST", path, map[string]any{"action": "accept", "reason": "Freeze reviewed naming evidence"}, "naming-accept", 202)
+		frozen := waitTask("frozen")
+		if frozen["processed"] != float64(1) {
+			t.Fatal("progress counted previous confirmation", frozen)
+		}
+		call("POST", path, map[string]any{"action": "commit", "reason": "Commit reviewed named device"}, "naming-commit", 202)
+		done := waitTask("succeeded")
+		if done["committed"] != float64(1) {
+			t.Fatal(done)
+		}
+		var rack string
+		var u int
+		if err := pool.QueryRow(ctx, `SELECT a.attributes->'reviewed_import'->>'rack_name',(a.attributes->'reviewed_import'->>'u_start')::int FROM cmdb.asset a JOIN kickoff.candidate c ON c.result_ci_id=a.ci_id WHERE c.candidate_id=$1`, id).Scan(&rack, &u); err != nil || rack != "a07" || u != 18 {
+			t.Fatal("confirmed inference lost on commit", rack, u, err)
+		}
+	})
 	t.Run("persistent topology preparation", func(t *testing.T) {
 		path := "/kickoff/scenarios/topology/preparation-tasks?project_id=" + projectID.String()
 		created := call("POST", path, map[string]any{"view_scope": []string{"global", "physical_cabling"}}, "background-topology", 202)
@@ -463,4 +520,30 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Fatal("background preparation did not complete")
 	})
 
+}
+
+func TestReviewTriageSeparatesSystemWork(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("PostgreSQL required")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	for _, tc := range []struct{ kind, issue, expected string }{
+		{"unresolved", "SCENARIO_INPUT_REQUIRED", "processing"},
+		{"device", "NAMING_INFERENCE_CONFIRMATION_REQUIRED", "attention"},
+		{"physical_connection", "CONNECTION_ENDPOINTS_REQUIRED", "dependency"},
+		{"material_summary", "SCENARIO_INPUT_REQUIRED", "reference"},
+	} {
+		content := marsh(map[string]any{"entity_type": tc.kind, "attributes": map[string]any{"endpoint_a": "leaf/1", "endpoint_b": "spine/1"}, "field_evidence": []any{"source-evidence"}})
+		rules := marsh([]map[string]any{{"rule_id": tc.issue}})
+		var lane string
+		err = pool.QueryRow(ctx, `SELECT `+reviewLaneSQL+` FROM (SELECT NULL::timestamptz committed_at,'needs_input'::text review_state,$1::jsonb content,$2::text issue_type,$3::jsonb rule_results) c`, content, tc.issue, rules).Scan(&lane)
+		if err != nil || lane != tc.expected {
+			t.Fatalf("%s: got %q want %q: %v", tc.kind, lane, tc.expected, err)
+		}
+	}
 }

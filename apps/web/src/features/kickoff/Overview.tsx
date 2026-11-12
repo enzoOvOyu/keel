@@ -56,7 +56,9 @@ export function KickoffOverview({
       "committing",
     ].includes(latest.state);
   const unfinished =
-    latest && ["uploaded", "failed", "cancelled"].includes(latest.state);
+    latest &&
+    (["uploaded", "failed", "cancelled"].includes(latest.state) ||
+      !!latest.review_summary?.processing);
   const target = latest
     ? `/kickoff/results/${latest.import_id}${working || unfinished ? "?view=processing" : ""}`
     : "/kickoff/imports";
@@ -164,6 +166,15 @@ export function KickoffOverview({
                     <span className="ml-2">→</span>
                   </span>
                 </Link>
+                {!!latest?.review_summary?.processing && (
+                  <p className="mt-3 text-sm text-warning">
+                    {latest.review_summary.processing.toLocaleString()}{" "}
+                    {w(
+                      "条原文尚未识别，需要恢复系统处理，不计入人工确认。",
+                      "source records await recognition, not human confirmation.",
+                    )}
+                  </p>
+                )}
                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
                   {w(
                     "候选数量不代表已入库；采用与写入状态在对应批次中查看。",
