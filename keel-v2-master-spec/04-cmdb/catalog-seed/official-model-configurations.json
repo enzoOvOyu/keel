@@ -7,7 +7,7 @@
     "model_name": "H200 Tensor Core GPU",
     "variant_name": "SXM",
     "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "gpu_memory_bytes": 141000000000,
       "gpu_form_factor": "sxm",
@@ -26,8 +26,91 @@
     },
     "component_templates": [],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "9ec43d64-7f5e-56d4-893c-4f14f766f404"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "9ec43d64-7f5e-56d4-893c-4f14f766f404",
+    "source_evidence": [
+      {
+        "field_path": "specification.gpu_memory_bytes",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.gpu_form_factor",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.mig_capable",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_bandwidth_bytes_per_second",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "6fce6ac0-8cb1-5694-91ec-a8131b75bad3",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "h200-nvl",
@@ -37,7 +120,7 @@
     "model_name": "H200 Tensor Core GPU",
     "variant_name": "NVL (PCIe)",
     "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "gpu_memory_bytes": 141000000000,
       "gpu_form_factor": "pcie",
@@ -56,8 +139,91 @@
     },
     "component_templates": [],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "a1233ac4-341c-5775-88a3-6c61be633e02"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "a1233ac4-341c-5775-88a3-6c61be633e02",
+    "source_evidence": [
+      {
+        "field_path": "specification.gpu_memory_bytes",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.gpu_form_factor",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.mig_capable",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_bandwidth_bytes_per_second",
+        "source_url": "https://www.nvidia.com/en-us/data-center/h200/",
+        "source_title": "H200 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "62d924ed-b6ff-5aee-ab14-2f4da7d359df",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "hgx-h200",
@@ -66,8 +232,8 @@
     "model_type": "baseboard",
     "model_name": "HGX H200 Baseboard",
     "variant_name": "8-GPU SXM baseboard",
-    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -87,8 +253,51 @@
       }
     ],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "229f37dc-16ba-5fc1-b980-9e591d9e90e6"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "229f37dc-16ba-5fc1-b980-9e591d9e90e6",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX H200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f031c1ec-fa75-5961-a9f1-bf95a0725100",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX H200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f031c1ec-fa75-5961-a9f1-bf95a0725100",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX H200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f031c1ec-fa75-5961-a9f1-bf95a0725100",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/H200",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX H200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f031c1ec-fa75-5961-a9f1-bf95a0725100",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "hgx-b200",
@@ -97,8 +306,8 @@
     "model_type": "baseboard",
     "model_name": "HGX B200 Baseboard",
     "variant_name": "8-GPU SXM baseboard",
-    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -118,8 +327,51 @@
       }
     ],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "13e1f379-73ab-5a69-9726-9d08f6e669ac"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "13e1f379-73ab-5a69-9726-9d08f6e669ac",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX B200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "135f1105-b872-5dbd-b418-ba4696b3705a",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX B200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "135f1105-b872-5dbd-b418-ba4696b3705a",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX B200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "135f1105-b872-5dbd-b418-ba4696b3705a",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/B200",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+        "source_title": "HGX B200 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "135f1105-b872-5dbd-b418-ba4696b3705a",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "hgx-b300",
@@ -129,7 +381,7 @@
     "model_name": "HGX B300 Baseboard",
     "variant_name": "8-GPU SXM baseboard",
     "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -154,8 +406,61 @@
       }
     ],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "35d80a6f-52fd-595b-92ac-345970d440f3"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "35d80a6f-52fd-595b-92ac-345970d440f3",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "HGX B300 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "HGX B300 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "HGX B300 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/B300",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "HGX B300 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-8",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "HGX B300 Baseboard official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "c2492c48-0224-5f5c-8e43-f2886737676c",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "dgx-h200",
@@ -165,7 +470,7 @@
     "model_name": "NVIDIA DGX H200 System",
     "variant_name": "AC PSU reference configuration",
     "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "u_height": 8,
       "height_mm": 356,
@@ -238,47 +543,412 @@
     "port_templates": [
       {
         "template_path": "cluster/OSFP1",
-        "name": "Cluster OSFP 1",
+        "name": "Cluster OSFP 1 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP2",
-        "name": "Cluster OSFP 2",
+        "name": "Cluster OSFP 2 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP3",
-        "name": "Cluster OSFP 3",
+        "name": "Cluster OSFP 3 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP4",
-        "name": "Cluster OSFP 4",
+        "name": "Cluster OSFP 4 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "management/BMC",
+        "name": "BMC out-of-band management",
+        "port_kind": "ethernet",
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          1000000000
         ],
         "breakout_modes": []
       }
     ],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware. Four twin-port OSFP cages each carry two independent 400G links; 800G denotes aggregate cage capacity, not a single 800G link. Fixed 2x400G mode.",
+    "model_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_min_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_max_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.cpu_model",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.system_memory_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.power_redundancy",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/H200",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cpu/Intel-Xeon-8480C",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.interconnect/NVSwitch",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/cache-3.84TB-U.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/AC-PSU",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-7",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-7-dual-port",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/DIMM",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.management/BMC",
+        "source_url": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+        "source_title": "NVIDIA DGX H200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "0dbb7bef-fde0-526f-b849-b6ac708143d5",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "dgx-b200",
@@ -288,7 +958,7 @@
     "model_name": "NVIDIA DGX B200 System",
     "variant_name": "AC PSU reference configuration",
     "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "u_height": 10,
       "height_mm": 444,
@@ -361,47 +1031,412 @@
     "port_templates": [
       {
         "template_path": "cluster/OSFP1",
-        "name": "Cluster OSFP 1",
+        "name": "Cluster OSFP 1 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP2",
-        "name": "Cluster OSFP 2",
+        "name": "Cluster OSFP 2 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP3",
-        "name": "Cluster OSFP 3",
+        "name": "Cluster OSFP 3 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
         ],
-        "breakout_modes": []
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
       },
       {
         "template_path": "cluster/OSFP4",
-        "name": "Cluster OSFP 4",
+        "name": "Cluster OSFP 4 (2 x 400G)",
         "port_kind": "physical",
         "connector": "OSFP",
         "supported_speed_bps": [
-          400000000000
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Fixed twin-port hardware; https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+            "requires_disabled_template_paths": []
+          }
+        ]
+      },
+      {
+        "template_path": "management/BMC",
+        "name": "BMC out-of-band management",
+        "port_kind": "ethernet",
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          1000000000
         ],
         "breakout_modes": []
       }
     ],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware. Four twin-port OSFP cages each carry two independent 400G links; 800G denotes aggregate cage capacity, not a single 800G link. Fixed 2x400G mode.",
+    "model_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_min_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_max_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.cpu_model",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.system_memory_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.power_redundancy",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/B200",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cpu/Intel-Xeon-8570",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.interconnect/NVSwitch",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/cache-3.84TB-U.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/AC-PSU",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-7",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/BlueField-3-dual-port",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.memory/DIMM",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/networking/display/400g100gpam4ovdev/LinkX-100G-PAM4-Product-Line-Overview",
+        "source_title": "NVIDIA LinkX 100G PAM4: 800G twin-port 2x400G DGX cage",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.management/BMC",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+        "source_title": "NVIDIA DGX B200 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "76794870-a7ad-51d8-8cac-d755776fe3e3",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "dgx-b300",
@@ -411,7 +1446,7 @@
     "model_name": "NVIDIA DGX B300 System",
     "variant_name": "AC PSU reference configuration",
     "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "u_height": 10,
       "height_mm": 442,
@@ -421,9 +1456,10 @@
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
         "category": "server",
-        "power_condition": "AC PSU reference; vendor system power consumption (not DC busbar configuration)",
+        "power_condition": "AC PSU reference: 14.5 kW consumption in operational table; 15 kW system maximum in power specification; excludes DC busbar configuration",
         "input_voltage_min_v": 200,
-        "input_voltage_max_v": 240
+        "input_voltage_max_v": 240,
+        "maximum_power_w": 15000
       },
       "extension_schema_id": "0757212f-19a7-5732-a0f6-7b02cced1bdc",
       "extensions": {
@@ -556,10 +1592,343 @@
           800000000000
         ],
         "breakout_modes": []
+      },
+      {
+        "template_path": "management/BMC",
+        "name": "BMC out-of-band management",
+        "port_kind": "ethernet",
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "breakout_modes": []
       }
     ],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "db412bc9-1a1e-5d09-9e50-292a66d9e57f"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "db412bc9-1a1e-5d09-9e50-292a66d9e57f",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_min_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_max_v",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.cpu_model",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.system_memory_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.gpu_memory_total_bytes",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.power_redundancy",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.power_w",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/B300",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cpu/Intel-Xeon-Platinum-6776P",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.interconnect/NVSwitch",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/AC-PSU",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-8",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/BlueField-3-dual-port",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP5",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP6",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP7",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.cluster/OSFP8",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.management/BMC",
+        "source_url": "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+        "source_title": "NVIDIA DGX B300 System official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "b300-gpu",
@@ -569,7 +1938,7 @@
     "model_name": "B300 Tensor Core GPU",
     "variant_name": "SXM reference",
     "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "gpu_memory_bytes": 288000000000,
       "gpu_form_factor": "sxm",
@@ -585,8 +1954,61 @@
     },
     "component_templates": [],
     "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "7745ac1e-997d-5e70-897c-112e16b88d5d"
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware.",
+    "model_revision_id": "7745ac1e-997d-5e70-897c-112e16b88d5d",
+    "source_evidence": [
+      {
+        "field_path": "specification.gpu_memory_bytes",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "B300 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.gpu_form_factor",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "B300 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "B300 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_technology",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "B300 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.memory_bandwidth_bytes_per_second",
+        "source_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+        "source_title": "B300 Tensor Core GPU official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "351aad99-3385-5da1-bfdc-a0927311c723",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "gb200",
@@ -594,9 +2016,9 @@
     "variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
     "model_type": "rack_scale_system",
     "model_name": "DGX GB200 NVL72",
-    "variant_name": "NVL72 reference rack",
+    "variant_name": "NVIDIA DGX GB200 NVL72 reference rack",
     "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -627,11 +2049,255 @@
         "template_path": "cpu/Grace",
         "component_type": "cpu",
         "quantity": 36
+      },
+      {
+        "template_path": "network/ConnectX-7",
+        "component_type": "nic",
+        "quantity": 72
+      },
+      {
+        "template_path": "network/BlueField-3",
+        "component_type": "dpu",
+        "quantity": 36
+      },
+      {
+        "template_path": "network/management-TOR",
+        "component_type": "other",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/boot-1.92TB-M.2-NVMe",
+        "component_type": "drive",
+        "quantity": 18
+      },
+      {
+        "template_path": "storage/cache-3.84TB-E1.S-NVMe",
+        "component_type": "drive",
+        "quantity": 72
       }
     ],
-    "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9"
+    "port_templates": [
+      {
+        "template_path": "compute-tray/cluster/OSFP1",
+        "name": "Compute tray cluster OSFP 1",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP2",
+        "name": "Compute tray cluster OSFP 2",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP3",
+        "name": "Compute tray cluster OSFP 3",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP4",
+        "name": "Compute tray cluster OSFP 4",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          400000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/management/BMC",
+        "name": "Compute tray BMC",
+        "port_kind": "ethernet",
+        "connector": "RJ45",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "NVIDIA DGX reference rack only, not a universal OEM GB rack BOM. Shared official DGX GB Rack Scale guide explicitly covers GB200 and GB300 despite legacy gb200 URL. 18 compute trays x 4 cluster cages = 72; 18 tray BMC ports. Flattened component totals overlap tray assembly membership and are not extra trays. Exact rail/slot/NUMA wiring, rack geometry, power-shelf count and switch port mapping unknown. Hardware table states two BF3 DPUs per tray, but GB300 networking table lists only right BF3 ports; BF3 port templates omitted pending clarification.",
+    "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.cooling",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.compute-trays",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.switch-trays",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/Blackwell",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cpu/Grace",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-7",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/BlueField-3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/management-TOR",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/management/BMC",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "DGX GB200 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "gb300",
@@ -639,9 +2305,9 @@
     "variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
     "model_type": "rack_scale_system",
     "model_name": "GB300 NVL72",
-    "variant_name": "NVL72 reference rack",
+    "variant_name": "NVIDIA DGX GB300 NVL72 reference rack",
     "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -672,11 +2338,255 @@
         "template_path": "cpu/Grace",
         "component_type": "cpu",
         "quantity": 36
+      },
+      {
+        "template_path": "network/ConnectX-8",
+        "component_type": "nic",
+        "quantity": 72
+      },
+      {
+        "template_path": "network/BlueField-3",
+        "component_type": "dpu",
+        "quantity": 36
+      },
+      {
+        "template_path": "network/management-TOR",
+        "component_type": "other",
+        "quantity": 2
+      },
+      {
+        "template_path": "storage/boot-1.92TB-M.2-NVMe",
+        "component_type": "drive",
+        "quantity": 18
+      },
+      {
+        "template_path": "storage/cache-3.84TB-E1.S-NVMe",
+        "component_type": "drive",
+        "quantity": 72
       }
     ],
-    "port_templates": [],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
-    "model_revision_id": "fb735243-f20e-58dc-b32a-21a19a43b522"
+    "port_templates": [
+      {
+        "template_path": "compute-tray/cluster/OSFP1",
+        "name": "Compute tray cluster OSFP 1",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP2",
+        "name": "Compute tray cluster OSFP 2",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP3",
+        "name": "Compute tray cluster OSFP 3",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/cluster/OSFP4",
+        "name": "Compute tray cluster OSFP 4",
+        "port_kind": "physical",
+        "connector": "OSFP",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": []
+      },
+      {
+        "template_path": "compute-tray/management/BMC",
+        "name": "Compute tray BMC",
+        "port_kind": "ethernet",
+        "connector": "RJ45",
+        "component_template_ref": "compute-trays",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "breakout_modes": []
+      }
+    ],
+    "limitations": "NVIDIA DGX reference rack only, not a universal OEM GB rack BOM. Shared official DGX GB Rack Scale guide explicitly covers GB200 and GB300 despite legacy gb200 URL. 18 compute trays x 4 cluster cages = 72; 18 tray BMC ports. Flattened component totals overlap tray assembly membership and are not extra trays. Exact rail/slot/NUMA wiring, rack geometry, power-shelf count and switch port mapping unknown. Hardware table states two BF3 DPUs per tray, but GB300 networking table lists only right BF3 ports; BF3 port templates omitted pending clarification.",
+    "model_revision_id": "fb735243-f20e-58dc-b32a-21a19a43b522",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.extensions.cooling",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.compute-trays",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.switch-trays",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.gpu/Blackwell",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cpu/Grace",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/ConnectX-8",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/BlueField-3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.network/management-TOR",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP1",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP2",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP3",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/cluster/OSFP4",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.compute-tray/management/BMC",
+        "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+        "source_title": "GB300 NVL72 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   },
   {
     "key": "sn5610",
@@ -686,7 +2596,7 @@
     "model_name": "NVIDIA SN5610",
     "variant_name": "64 OSFP + 2 SFP28 reference",
     "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
-    "captured_at": "2026-11-09T00:00:00Z",
+    "captured_at": "2026-11-12T00:00:00Z",
     "specification": {
       "u_height": 2,
       "height_mm": 88,
@@ -704,7 +2614,18 @@
         "power_condition": "ATIS typical with passive cables; optical configuration consumption differs"
       }
     },
-    "component_templates": [],
+    "component_templates": [
+      {
+        "template_path": "power/AC-PSU",
+        "component_type": "psu",
+        "quantity": 4
+      },
+      {
+        "template_path": "cooling/fan",
+        "component_type": "fan",
+        "quantity": 5
+      }
+    ],
     "port_templates": [
       {
         "template_path": "ports/1",
@@ -2781,7 +4702,7 @@
         "breakout_modes": []
       }
     ],
-    "limitations": "Only source-confirmed reference facts. No inferred physical slot/PCIe/NUMA wiring; GB uses decimal 10^9 bytes. Review before publication.",
+    "limitations": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware. 66 data cages (64 OSFP + 2 SFP28), not a complete inventory of management/console connectors. 775mm excludes fan levers (796mm including levers). 900W is passive-cable ATIS typical; 2.08kW with 64 optical modules is a different typical condition, not maximum. Breakout source is Cumulus Linux 5.18; unsupported adjacent-port modes omitted.",
     "additional_sources": [
       {
         "url": "https://networking-docs.nvidia.com/sn5000hw/introduction",
@@ -2794,6 +4715,1449 @@
         "revision": "5.18"
       }
     ],
-    "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7"
+    "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7",
+    "source_evidence": [
+      {
+        "field_path": "specification.u_height",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.height_mm",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.width_mm",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.depth_mm",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.weight_kg",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.switch_asic",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.switch_capacity_bps",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_min_v",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.input_voltage_max_v",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.typical_power_w",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.power_condition",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.power/AC-PSU",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/introduction",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "component_templates.cooling/fan",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/introduction",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/1",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/1",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/2",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/2",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/3",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/3",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/4",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/4",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/5",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/5",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/6",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/6",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/7",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/7",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/8",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/8",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/9",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/9",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/10",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/10",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/11",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/11",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/12",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/12",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/13",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/13",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/14",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/14",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/15",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/15",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/16",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/16",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/17",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/17",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/18",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/18",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/19",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/19",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/20",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/20",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/21",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/21",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/22",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/22",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/23",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/23",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/24",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/24",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/25",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/25",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/26",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/26",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/27",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/27",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/28",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/28",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/29",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/29",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/30",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/30",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/31",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/31",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/32",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/32",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/33",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/33",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/34",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/34",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/35",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/35",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/36",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/36",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/37",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/37",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/38",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/38",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/39",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/39",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/40",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/40",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/41",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/41",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/42",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/42",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/43",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/43",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/44",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/44",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/45",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/45",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/46",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/46",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/47",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/47",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/48",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/48",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/49",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/49",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/50",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/50",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/51",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/51",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/52",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/52",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/53",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/53",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/54",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/54",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/55",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/55",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/56",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/56",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/57",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/57",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/58",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/58",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/59",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/59",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/60",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/60",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/61",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/61",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/62",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/62",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/63",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/63",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/64",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/64",
+        "source_url": "https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-518/Layer-1-and-Switch-Ports/Interface-Configuration-and-Management/Switch-Port-Attributes/",
+        "source_title": "NVIDIA Cumulus Linux 5.18 switch port breakout capabilities",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/65",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "port_templates.ports/66",
+        "source_url": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+        "source_title": "NVIDIA SN5610 official reference specifications",
+        "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+        "review_state": "pending_review",
+        "unit": null
+      }
+    ],
+    "review_summary": "Vendor sources checked; pending explicit evidence approval through CMDB API. Unknown geometry and non-reference OEM BOM remain absent."
   }
 ]

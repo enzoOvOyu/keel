@@ -2111,10 +2111,22 @@
         "revision": "5.18"
       }
     ],
-    "notes": "Draft only. 8x50G/8x100G modes require adjacent-port restrictions; not prepopulated without exact peer mapping. Physical 66 cages only; 65/66 do not support breakout. 775mm excludes fan levers. No actual configuration or telemetry."
+    "notes": "Official reference facts verified 2026-11-12; unknown slot/PCIe/NUMA wiring and port coordinates omitted. GB/TB converted as decimal units; bandwidth values stated as up to where applicable. Expected templates do not assert observed hardware. 66 data cages (64 OSFP + 2 SFP28), not a complete inventory of management/console connectors. 775mm excludes fan levers (796mm including levers). 900W is passive-cable ATIS typical; 2.08kW with 64 optical modules is a different typical condition, not maximum. Breakout source is Cumulus Linux 5.18; unsupported adjacent-port modes omitted.",
+    "component_templates": [
+      {
+        "template_path": "power/AC-PSU",
+        "component_type": "psu",
+        "quantity": 4
+      },
+      {
+        "template_path": "cooling/fan",
+        "component_type": "fan",
+        "quantity": 5
+      }
+    ]
   },
   "rack52u": {
-    "label": "52U rack — user-specified geometry example",
+    "label": "平台通用52U容量模板 — 用户指定可用容量",
     "specification": {
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
@@ -2126,10 +2138,41 @@
     "sources": [
       {
         "url": "urn:keel:user-requirement:52u-rack",
-        "title": "User-specified 52U usable rack capacity; remaining dimensions unknown",
-        "revision": "2026-11-09"
+        "title": "User explicitly specified 52U usable capacity; manual review of generic platform template scope",
+        "revision": "confirmed-2026-11-12"
       }
     ],
-    "notes": "No manufacturer/SKU, width, depth, mounting width, load or external height is inferred. Review project/vendor evidence before publication."
+    "notes": "Platform generic capacity template explicitly authorized by user and manually reviewed. Only 52 usable rack U is specified; no vendor/SKU certification. External height, width, depth, mounting width, rail range, load, power and cooling unknown. Exact model revision binding required; instances need verified geometry before physical fit/power acceptance.",
+    "key": "rack52u",
+    "model_id": "05a77cc8-2e6f-4592-9358-2718bb04be8f",
+    "variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+    "model_name": "平台通用52U容量模板",
+    "model_type": "rack",
+    "component_templates": [],
+    "source_url": "urn:keel:user-requirement:52u-rack",
+    "captured_at": "2026-11-12T00:00:00Z",
+    "source_evidence": [
+      {
+        "field_path": "specification.infrastructure.category",
+        "source_url": "urn:keel:user-requirement:52u-rack",
+        "source_title": "User explicitly specified 52U usable capacity; manual review of generic platform template scope",
+        "source_revision": "confirmed-2026-11-12",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+        "review_state": "pending_review",
+        "unit": null
+      },
+      {
+        "field_path": "specification.infrastructure.rack_height_u",
+        "source_url": "urn:keel:user-requirement:52u-rack",
+        "source_title": "User explicitly specified 52U usable capacity; manual review of generic platform template scope",
+        "source_revision": "confirmed-2026-11-12",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "applicable_variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+        "review_state": "pending_review",
+        "unit": "U"
+      }
+    ],
+    "model_revision_id": "914c6915-72f1-421c-9d45-5d633ba14c29"
   }
 }
