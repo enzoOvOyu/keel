@@ -644,3 +644,199 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 样本测量（开发环境，不是 SLO）：一次首屏到标记/摘要可操作约 2208ms；本次交互中查询往返约 100–1331ms，响应约 2–150KB（随后将结构模式的成员请求延后到用户切换成员视图）；角色骨架 3 个列容器；全局组窗 12；末次全局 DOM 888、JS heap 约 103MB；页面无横向溢出。未独立测量 Go SQL 时间、布局 CPU 时间、纯渲染时间、峰值内存或全部规模档位；不能宣称满足生产性能/完整验收。截图留在开发机 `/tmp/keel-topology-projection/redesign-*.png`。
 
 补充交互落实：Network 的结构总览/双端配对/成员清单在同一主画布内切换，成员不再堆在长画布下面；每页配对取服务端实际记录，不做笛卡尔积。Global 概览标记区分实际登记服务器/交换机，保持稳定 CI 选择；预期 GPU 文案与实际硬件分开。Network 相机位置/缩放写 URL，Sidebar 保留两页各自必要视图状态。
+
+## 15. 阶段 A：Global / Network 设计理解与实现差异审查（待用户确认）
+
+**审查基线：`a5e115f`。本节是待确认的整改稿，未进入阶段 B；本轮不修改页面、查询、API 或 CMDB 模型。** 本节取代 §14 中“已具备部分控件即可视为专业工作区”的交付判断。此前 60% 等估算撤回，不作为产品验收结果。
+
+### 15.1 阅读清单、真实路径与权威关系
+
+下表路径均相对 `keel-v2-master-spec/`；“全文”是实际阅读全文，不代表文中历史实现声明已在本仓库成立。原始设计所引论文的摘要/全文阅读声明属于该文档作者的历史记录，本轮没有重新研究或宣称复现那些算法。
+
+| 实际文件 | 本轮阅读范围 / 版本 | 对本任务的约束 |
+| --- | --- | --- |
+| `CODEX-START-HERE.md`、根 `AGENTS.md` | 全文；当前工作区内容 | 专业业务文档不是可选参考；阶段 A 后必须待确认 |
+| `MANIFEST.json`、`04-cmdb/MANIFEST.json` | 全文；总包 V2.1.8 / CMDB 清单 v1.0.0 | 总包清单未收录两份新增原稿；清单中的操作数和字节数不能代替当前文件 |
+| `00-master/DOCUMENT-INDEX-AND-AUTHORITY.md` | 全文；当前版本 | ADR → 冻结基线/平台上下文 → Phase → 契约/全局 UI → 模块 → 历史参考 |
+| `00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md` | 权威映射、UX gate、Phase 5 全节 | 本轮实施口径为 Planning 两工作区；B/C 仅契约边界，不计未来生产者开发进度 |
+| `10-topology/topology.md` | **全文 199 行**；V3；SHA-256 前缀 `ad6a8488317f` | §1/§4.1/§4.2/§6/§14.1–14.2 是两个工作区的对象、结构、交互与方法依据 |
+| `10-topology/rack-visualization.md` | **全文 277 行**；2026-10-31；`273ba68863dd` | §1、§4.2–4.4、§5：同一身份、位置/展示分离、跨视图选择、来源资格；不在本轮实施 Rack |
+| `10-topology/TOPOLOGY-FIVE-WORKSPACES.md` | **全文 461 行**；v1.0.0；`63f7ff2021d0` | §2、§3.1–3.2、§4–10、三阶段 §12、§13–14：语法、查询、规模、状态与验收 |
+| `10-topology/IMPLEMENTATION-PLAN.md` | **全文 44 行**；`af2b73606e56` | T0/T1/T2/T5 的依赖与退出条件；有接口不等于 T2 视觉语法合格 |
+| `04-cmdb/01-domain-model/CANONICAL-CMDB-MODEL.md` | 全文 298 行 | §2.1–2.10、§3–4、身份统一/连续富化：CI/组件/端点/关系/状态边界 |
+| `04-cmdb/01-domain-model/ASSET-AND-MODEL-RULES.md` | 本任务完整相关章节 §4.1–4.3、§5–8 | 位置、Rack Scale、预期/实际 GPU 数、Port/Interface/TP、Cable/Connection 与网络权威 |
+| `04-cmdb/08-gpu-identity/GPU-CMDB-IDENTITY-AND-RECONCILIATION.md` | 全文 249 行 | §3–7、§10–13：GPU UUID、Host-scoped BDF、DCGM epoch、MIG 父系/代际，禁止伪造身份 |
+| `04-cmdb/09-temporal-graph/GPU-CMDB-TEMPORAL-GRAPH-AND-EVENTS.md` | 全文 151 行 | §2–3、§7、§10：关系类型/双时态/固定 Revision，不从邻接推导新的事实 |
+| `04-cmdb/10-authority/GPU-CMDB-DATA-AUTHORITY-MATRIX.md` | 全文 82 行 | 字段权威、规划不被观测覆盖、LLDP 不是 Cable、freshness 不凭空设 TTL |
+| `04-cmdb/11-query-model/GPU-CMDB-DECISION-QUERY-CATALOG.md` | 全文 72 行 | §2–4：决策查询、身份搜索、按需对象详情与历史关系 |
+| `04-cmdb/04-api/API-CONTRACTS.md` | 本任务完整相关章节 §1–6、§8、§13–16及连接/位置/身份/固定版本读取增补 | 规范解释与已实施记录分开；实际 wire 以 OpenAPI 为准 |
+| `04-cmdb/13-database/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md` | 相关 §1–5/§8/§11–12、端点/连接/Placement/固定 Revision 实现章节 | 不建立 Topology 事实库；引用真实历史版本，不扩大成数据库整改任务 |
+| `06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` | 全文 110 行 | §1–2/§5–10：所有权、三阶段、版本、输入页与展示查询的区别 |
+| `06-shared-contracts/API-CONTRACT-GOVERNANCE.md` | 全文 | §9–13：OpenAPI、类型别名、游标、Release 与 ConsumerReceipt |
+| `01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md` | 全文；v2.0.0 | §1–4、§6–10、§12–15：禁止重复卡片替代专业布局、状态/双语与真实浏览器验收 |
+| `01-platform-foundation/COMPONENT-STACK-AND-REUSE.md` | 全文 | §2/§4–5/§9：复用 TanStack/XYFlow；共享原语但不共享两页业务语法 |
+| 根 `contracts/openapi/topology.yaml` | 两页 Q1/Q2/Q3 完整 operation、Context/Group/Bundle/Matrix/Member/NetworkScope schemas | v1.1.0；当前查询字段，不是完整产品设计已经实现的证明 |
+| 设计包 `contracts/openapi/cmdb.yaml`、根 `$ref` 入口及现有 Go/TS 生成代码 | 本任务引用的 CI/端点/连接/层级/来源/Revision/消费页定义及生成类型 | 不重新生成、不手写第二套 wire DTO；本轮不重新宣称生成/漂移验收通过 |
+
+**原文件核对结果：** 工作目录及 `/home/ubuntu/work` 下未找到 `topology(1).md` 或 `topology (1).md`；找到并全文阅读的是 `10-topology/topology.md`。不能声称二者逐字一致。阶段 B 前需要确认这一归档文件是否就是用户所指原稿；若另有版本，应先核对差异。10-topology 只有上述四个文件，没有本目录 README/MANIFEST；相关 CMDB 子目录也无独立 README/MANIFEST。保留这些归档差异，不擅自修改用户设计文件。
+
+**历史/设计/当前实现必须分开：** topology.md §2 的旧路径、旧表/G6/ELK 和样本数量是历史审计；rack 文中的 prototype、16 柜、512 GPU、Three.js 独立原型不是当前项目数据或可直接依赖的生产能力。当前采用 React/TS/XYFlow，以生成 API 读取 CMDB。五工作区规范“rack 文件未提供”的 §12 已过时；同一文档另一个 §12 是生命周期，引用时必须注明标题。本轮用户明确的多网络类型和分阶段确认要求优先于旧原型的单一 RoCE 三列示例。
+
+### 15.2 审查结论：错在对象组织和关系表达，不是配色
+
+**Global 不合格的具体原因：** 当前 `QueryGlobal.tsx:38` 虽能识别返回的 Pod，但当前 Q1 的 hierarchy 投影只提供 Rack/unknown 分组；页面 `:421` 将每柜排成同等大小的三列卡片。容器内部主要是重复资源数和小标记，没有用父子位置边界、内嵌矩阵及跨边界连接共同表达集群。`PodCluster:820–828` 只有 expanded 时启用查询，此时 axes 必然是 server_leaf；写在另一分支的 rack_leaf 在该调用中从不启用。开启网络后另加 Backbone、SVG 曲线及按钮行，仍然是卡片列表外附连线，而不是同一 Hybrid Graph 的协调结构。
+
+**Network 不合格的具体原因：** 当前 `QueryGraphs.tsx:412–450` 将每个角色整体画成一个 RoleColumn，展开后的设备仍在列框内部；默认边使用 `aggregateData` 的角色总览束（`:382–389`），再挂到列框或 collapsedHandles。选择设备前，设备展开与连接细节并未同步变化，容易让人把角色框当成一个实物汇线节点。`SemanticBundle:29` 的固定 Bézier 通道和少量 hash 偏移只改变线形，没有定义真实 Fabric 骨架、局部路由走廊和相交语义。`networkColumns` 按实际角色生成列有所改善，但**所有网络仍共用这一种列布局**，不是类型驱动的 Fabric Flow。
+
+**不能把“截图没展示”误写成“代码完全不存在”：** 当前已存在 Server×Leaf 查询、member_query_ref、Connections 分页，以及 `Bipartite` 双端配对（`:906`，选束后可切换）。这些能力应保留；但它们还未形成设计要求的范围→结构→成员→证据闭环，不能据此把两页报为达标。反过来，也不能为了整改把已有成员/端点/分页能力删掉重造。
+
+### 15.3 设计条款—现状—整改—验收差异矩阵
+
+来源简称：T=topology.md；W=TOPOLOGY-FIVE-WORKSPACES.md；R=rack-visualization.md；S=共享 Topology 输入契约；D=Global Design System；C=Canonical/CMDB 查询/API；U=本轮用户明确要求。
+
+| 条款 / 来源章节 | 当前实际情况 | 待确认整改 | 验收依据 |
+| --- | --- | --- | --- |
+| G1 确定性层级；T4.1、W3.1、C 位置规则 | Group 有 parent/level 壳，capture/Q1 未给上层父链；Rack 被当作首页主单元 | 使用真实 DC/Region/Pod 复合范围边界；未知上层保留“上层位置未登记”区，已知 Rack 不改名为 Pod | 同一 CI 的父链与固定版本一致；无命名/社区推断 |
+| G2 Cluster Map；T4.1、D4.5/10.3 | 三列普通机柜卡片，独立重复 KPI | 一个可缩放/平移的复合位置画布；Pod 包含 Rack 行/设备标记/小矩阵，不再逐柜重复卡片 | 无选中态首屏能解释组成与局部关联，非资产卡片目录 |
+| G3 Hybrid Graph；T14.1、W2/3.1 | 卡片之外加 Backbone/曲线；层间对象未统一为图形锚点 | 位置骨架不动；组内局部矩阵与组外语义束在同一坐标/选择上下文协调 | 开关关联/高亮不改变位置归属和坐标 |
+| G4 组内矩阵；T4.1、W3.1 | Server×Leaf 可调用；该组件 Rack×Leaf 分支不可达；未形成 Pod 局部层次 | Pod 概览提供 Rack×Leaf 小矩阵；Pod 展开切 Server×Leaf；双轴及窗口清楚 | 同一单元格的 Connection IDs/Cable IDs 可完整分页还原 |
+| G5 组外束；T4.1、W5/6 | 只画两端均在当前卡片窗的路径；成员按钮散落卡片脚部 | 真实边界锚点及单一束选中模型；页外对端用明确边界引用与成员入口，不能消失 | 可见/跨窗计数明确，所有成员可回查，不画假对端 |
+| G6 搜索定位；T4.1、W4/10 | q 搜索存在；无完整祖先链，命中只能定位已知 Rack；无 Enter 统一定位 | 搜索结果携带可解析的固定版本定位路径；选择/Enter 聚焦同一资产 | Hostname/SN/CI 搜索稳定 CI；无 Pod 时诚实保留未知层级 |
+| G7 资源与异常；W2/3.1/6、C GPU 规则 | 有局部 counts、预期 GPU、小缺端按钮；状态/异常入口分散 | 范围内 distinct 汇总一条；Expected GPU 与登记实物分开；缺端/未分组在画布状态区可见 | 不叠加跨层重复资产；未知不填零；缺端不画完整束 |
+| G8 分页；W5/13、D7.1 | `:493–506` group 与 bundle 两个 Pager 同样式堆叠；局部/成员又各有操作区 | 一个画布状态栏内分别命名“范围窗口/连接束窗口”；成员只在成员区分页 | 保留两套独立 cursor 语义，不合并成一个 cursor，不重复无名上下页 |
+| N1 Fabric 选择；T4.2、W3.2、U4.1 | network_scope 为 purpose:…/unclassified；不是 Fabric ID | 用真实 Fabric/Plane 身份、成员、技术/协议/用途驱动选择；用途过滤不能冒充 Fabric | 不凭名称创建网络；缺归属只标缺口，不阻断已知物理记录 |
+| N2 类型表达；W3.2、U4.1–4.2 | 所有角色套 RoleColumn；IB/NVLink 组件/域不在该图的投影中 | 按实际类型采用各自结构适配，详见 15.5；不引入通用自由图 | IB 不出现伪 VLAN；NVLink 不画 Ethernet Spine–Leaf；无数据不造节点 |
+| N3 结构展开；T4.2、W3.2 | 展开后默认仍取角色总览束；设备行与边锚点不一致 | 选角色/设备组时，其对象与当前组级边同步细化；其他范围保持聚合 | 展开前后成员并集一致，束不误挂到角色标题作为实物节点 |
+| N4 语义聚合；T4.2、W3.2、U4.4 | 按 network_scope/media/technology/事实层聚合；缺正式 Fabric/角色归属语义 | 服务端先选真实兼容集合再聚合；布局只路由，不能重分类成员 | 同 Fabric/层/类型/端点语义一致；不同网络/冲突/缺端不混束 |
+| N5 束线编码；T4.2、W6、U4.4 | 有计数与有上线宽，但扇形相似线/角色汇合语义不清 | 分配明确语义走廊，端点锚定真实对象/组边界；线旁 Connection 数及可查 Cable 数 | 线宽不表示速率/流量；交叉和转弯不产生 CI/邻接 |
+| N6 成员展开；T4.2、W5 | 有 Q3 分页/配对；缺“最多24条局部成员线”的协调展开 | 选束后单一成员区域；可展开当前最多24条真实连接，再用分页 | 未绘制成员仍可查，不能仅取前 N 条当全部 |
+| N7 Bipartite；T4.2、W3.2、U4.5 | 有逐记录 A/B 配对页，但未与设备/端口选择充分联动 | 同一束在结构/双端配对/清单间切换，复用同一成员引用；端点可独立选中 | 只画真实 pair；分页/选择保持同一 Revision；A/B 不表示业务方向 |
+| N8 三类语义；T14.1、S7、U4.3 | 物理可读，另两层只有查询缺失提示；不能称三层已实施 | Planning 可有物理规划和逻辑规划；运行观测仅有来源时显示，缺项记录 | Cable 不推导 VLAN；无 FIB 只影响 Logical Trace，不否定已知逻辑规划 |
+| X1 统一上下文；T3、W4/8、S9–10 | 已有项目/Revision 查询基础；scope 有时指展示组，有时为 root；缺 Fabric ID | 授权 scope、位置 scope、网络 scope 分开；统一稳定 CI/Port/Cable/选择对象 | 同项目/同版本跨页不重新按名称找设备 |
+| X2 URL/返回；T4.1–4.2、W4、R4.2 | URL setter 存在；Sidebar 白名单未携带 row/col/bundle/member/scope 等 | 稳定 ID 与显示 scope 保存；opaque 引用只在原绑定一致时复用，不跨查询复用 cursor | Global→Network→返回同位置/选中集合/筛选；刷新不丢上下文 |
+| X3 唯一详情；W4、R4.3、U4.6 | Workspace 统一 Evidence 已存在；未找到名为 NetworkDeviceDrawer 的当前共享实现 | 保留一个对象栏；确认共享设备详情的真实入口再复用，不凭历史文档新造 Drawer | 默认无空栏；切对象不嵌套；Escape 恢复焦点 |
+| X4 状态；W6/8、D9 | QueryState 识别 HTTP 错误；freshness=unknown、verification 固定 unverified；无完整冲突投影 | 分别呈现 coverage、完整性、核验与来源状态；缺投影记开发缺口 | planned 可画图，不被当失败；无数据、无权限、不支持和过期不混淆 |
+| X5 三周期；W 三阶段§12、S6–10 | Planning 准备可读；正式 Release 回调未装配；B/C 未交付 | 本轮只做 Planning，保留同一上下文/版本/事实层的后续接入设计 | 不把 B/C 的实际开发列本轮任务；不把规划改标 observed |
+| X6 专业架构；W3/5、Component Stack5/9 | QueryGraphs(fabric:boolean) 留通用图分支；JSX 内混合分组/布局/选边/路由 | 两个独立业务 ViewModel/布局/renderer，共享 API/选择/原语；不共享同一业务 Graph | 查询、语义聚合、布局、渲染可独立核查，全部只读 |
+| X7 视觉/键盘/双语；D4/12–14、W14 | 有 tokens/i18n/键盘基础，仍有硬编码中文、长画布与重复动作 | 在专业语法成立后做密度/焦点/双语验收，不以 CSS 微调替代前述整改 | 1440×900、1920×1080 实际完成主任务，不以截图或 tsc 代替 |
+
+### 15.4 Global 待确认页面结构：一个位置画布，两种语义尺度
+
+```text
+项目工作空间（沿用 AppShell）
+全局拓扑  / Planning / 固定 Revision                  搜索 Hostname / SN / CI
+DC → Region → 当前范围                      [网络关联开关] [设备目录]
+范围内 Rack / Server / GPU(expected或registered) / Switch   未分组 / 缺端入口
+┌──────────────── 同一复合画布，非机柜卡片列表 ────────────────┐
+│ 真实 Region 边界                                               │
+│ ┌ Pod 边界 ──────────────────┐      ┌ 相邻 Pod 边界 ───────┐   │
+│ │ Rack 索引 + 登记设备小标记   │      │ 同一位置层级对象      │   │
+│ │ Rack × Leaf 小矩阵           │══════│ 真实组外束锚点        │   │
+│ │ 选择 Pod → Server×Leaf 细节  │      │                      │   │
+│ └────────────────────────────┘      └──────────────────────┘   │
+│ 上层位置未登记：保留真实 Rack；未落位资产在独立未知区             │
+└───────────────────────────────────────────────────────────────┘
+画布状态栏：可见/范围总量/未纳入；范围窗口；连接束窗口
+按需成员区：所选单元格或束的精确 Connection/Cable + 双端 + 独立分页
+选中单个对象才打开右侧唯一对象栏；关闭后主画布恢复宽度
+```
+
+1. **初始组织单位是实际位置层级，不是每柜一张业务 Card。** Region/Pod 是复合画布容器，Rack 是内部索引行，Server 是登记身份标记，Leaf 是小矩阵列。位置容器可为矩形，但必须承载包含关系、局部关联和边界锚点，不能仅装名称/KPI。
+2. **局部矩阵是 Hybrid Graph 的一部分。** Pod 内 Rack×Leaf 提供概览，选 Pod 后用同一位置上下文展开 Server×Leaf。可见 Pod 的矩阵窗口按预算查询，隐藏范围不预下载。网络开关控制组外关系叠加；局部关系按选择渐进展示，不改变分组。行/列不代表物理 XY、流量方向或现场空闲。
+3. **外部束是查询事实的展示。** 每束锚定真实 Pod/位置组的边界和相应端点集合；锚点/走廊不是新交换机。组外暂不可见端点用边界引用/定位动作处理，不把它画进错误 Pod，也不静默丢弃其成员。选择后只强调相关端点，其他位置保持。
+4. **未知上层不伪造 Pod。** 已知 Rack 仍能显示；“上层位置未登记”是缺口分区而非物理 CI。未落位资产与“已知 Rack、未知 Pod”不同。不能为了展示而要求全项目先补齐 Pod、SN、型号或现场观测。
+5. **布局由真实父链与稳定排序决定。** 同一 Revision/展开集合使用同一容器位置；搜索/选择仅聚焦/高亮。展开可增加局部显示空间，收回必须还原概览位置。来源数据更新才显式重算，不能每次筛选随机打散。
+6. **搜索定位不是过滤后重画一张小图。** 命中已登记位置时沿完整父链展开并选中同一 CI；缺祖先返回已知 Rack/未知上层。结果不在当前窗口时定位到对应范围窗口；名称只用于搜索，定位永远用 ID。
+
+### 15.5 Network 待确认页面结构：先选网络语义，再选其真实结构
+
+```text
+网络架构 / Planning / 同一固定 Revision
+位置范围  [真实 Fabric / Plane]  搜索/高亮  [Physical | Logical | Evidence]
+网络名称 · 技术/协议/用途 · 来源/覆盖摘要                         紧凑图例
+┌──────────────────── 类型对应的结构主画布 ─────────────────────┐
+│ 已登记网络对象 / 设备组 / 真实成员边界                           │
+│ 结构骨架 → 兼容连接集合 → 有界语义束 → 选中成员局部展开           │
+│ 选束后：[结构总览 | 双端配对 | 成员清单]，三种表达共享同一集合     │
+└───────────────────────────────────────────────────────────────┘
+单一状态栏 / 适用窗口控制；异常及未分类物理记录入口
+选设备/端口/连接 → 同一对象栏；不预留空详情栏
+```
+
+| 已有明确网络类型/事实时 | 对应结构表达 | 不允许替代成什么 |
+| --- | --- | --- |
+| Ethernet / RoCE 且有角色证据 | Spine/Leaf/Compute Group 角色层；组内实际设备可展开，关联沿稳定语义走廊路由 | 一个代表全部 Spine 的“实物盒子”；RoCE 就绪/健康/吞吐量仪表 |
+| InfiniBand | 真实 Subnet/Fabric 范围、IB Switch、HCA 和 Port 的成员/连接层 | Ethernet VLAN、按名称猜 IB、统一三列图 |
+| NVLink / NVSwitch | 已声明 Domain/系统装配上下文中的 GPU/NVSwitch 及类型化硬件关系 | 服务器 Cable 替代 NVLink；NVL72 压成一台普通主机 |
+| OOB / In-band | 分离的管理网络、交换机、真实管理接口/端点、服务器/BMC 关联 | 从普通网线推断管理平面，或把两个管理平面混在业务网络 |
+| Storage | 登记存储节点、NIC/HCA、交换机和已确认成员/物理关系 | 从用途或设备名推断未提供的存储协议/路径 |
+| 项目定义类型 | 依据已登记成员和关系语义作明确的分组/双端表达；能力不足时保留对象/缺口 | 任意自由布局后统一称 Fabric Flow |
+
+**聚合与路由：** Go/既有查询所有者确定同范围、版本、Fabric、事实层、端点语义组、兼容介质/技术的完整集合；返回 group/bundle/member_query_ref。前端不扫描项目全量记录重算事实分组。布局阶段安排对象和语义走廊，renderer 只画返回成员的摘要/选中局部。宽度用有上限的记录数编码，旁标准确 Connection 数，详情另列 distinct Cable 数；不同介质/层/网络保持独立线型/标签与成员引用，不能画完所有线再用曲线掩盖混乱。
+
+**展开与双端核查：** 选束先高亮两端集合并显示可直接发现的“展开成员/双端配对/清单”。局部最多24条可选实际记录，剩余通过服务端游标访问；Bipartite 默认12条，左右实体为实际设备/端口，连线只对应已返回的 pair，可独立选择端点或 Connection。同一设备重复出现的配对不产生新设备身份；A/B 是存储端点顺序，不画业务流向箭头。成员分页不改变束总数，也不能只对当前页声称“全部成员”。
+
+**事实层：** Physical 页面可画规划端接，但必须标 planned；Logical 页面可显示来源明确的规划 VLAN/VRF/VNI/Subnet/ASN 和成员，不要求 Fabric 已实施。Operational 仅在存在观测来源/时间时启用对应对象。无 FIB 只表示不能做 Logical Trace，不得用它阻断规划逻辑事实展示。缺少某层来源应局部提示，不把整个 Planning 页判失败。
+
+**当前缺正式 Fabric 身份时：** 保留“网络归属未登记”的规划物理记录和精确端点查询；不把 purpose:…、相同角色或共同 unknown 值当成已证明同 Fabric 的依据，不给项目制造虚构平面。多类型能力的数据差异沿 §14.3 记录；本轮不因此提前开发 Fabric/Provision 生产者。
+
+### 15.6 数据字段 → 图形元素 → 查询映射
+
+以下是展示映射，**不是新增 OpenAPI DTO**。缺项停留在已有台账，不用前端自造字段补足；实际生成类型仍唯一。
+
+| 图形/交互对象 | 权威字段与当前查询 | 展示规则 / 缺项处理 |
+| --- | --- | --- |
+| 项目/授权范围 | 路由 projectId、EngineeringContext、Q1/Q2/Q3 project_id/scope_type/deployment_id；服务端权限 | scope_type 是授权范围类别，不是 Pod 或图布局；客户端不扩大项目 |
+| 位置边界/面包屑 | CmdbRackHierarchyNode.ci_id/parent_ci_id/level/name；TopologyGroup.group_id/ci_id/parent_group_id/location_level | 真实父链决定包含；group_id 为展示引用，不作为 Asset CI。上层捕获缺口 G01 仍开放 |
+| Rack/设备标记 | TopologyNode.asset.ci_id/asset_id/display_name/asset_type/device_subtype；placement.rack_id；Model Revision | 名称可变，CI 不变；模板不造实物 GPU。Rack 不是 Pod，U 位不变成机房 XY |
+| 资源摘要 | TopologyGroup.asset_count/rack_count、TopologyRackSummary.server_count/switch_count/expected_gpu_count | 同一范围 distinct 计数；Expected 与登记实物分开；当前 counts 的 YAML 公用锚点导致生成注释把多种数量均描述为 Rack 数，需后续修原契约描述，不能据此误改数值语义 |
+| 局部矩阵 | Q2 axes=rack_leaf/server_leaf；rows/columns.items 的 id/label/kind，cells.row_id/column_id/member_query_ref/connection_count/cable_count/fact_state/media_type | 同一实体轴；格子主数按 Connection，Cable distinct 可在明细列；无记录≠断线。必须明确可见窗口与总范围 |
+| 组外/网络束 | Q1 bundles.source_group_id/target_group_id/internal/fact_state/network_scope/media_type/technology/connection_count/cable_count/member_query_ref | 端点必须能解析；internal 不画自环；当前 network_scope 没有替代 Fabric ID 的资格 |
+| 精确物理配对 | Q3 member.connection.connection_id/endpoint_a_id/endpoint_b_id/cable_id；physical_port_a_id/physical_port_b_id、owner_asset_*；asset_a/b、endpoint_a/b | 原始 endpoint 是 TP；先分清 Interface/Port，再取解析物理端口，不把所有 UUID 叫 port_id |
+| Cable 与关系集合 | Q3 cable.cable_id + connection.connection_id；可空 Cable；未来类型化 Relationship 引用 | 不凭一条 Connection 创建 Cable 身份；无 Cable ID 时保留实际 Connection/证据，不能伪造“全部 Cable” |
+| Fabric / Plane 选择 | 需要明确成员、实际稳定 Fabric/域 ID、技术/协议/用途和版本；现仅 TopologyNetworkScope.key/label/state/source_refs | N02；当前用途键不等于 Fabric ID；未知不猜、不静默跨 Fabric 混束 |
+| 逻辑规划 | CmdbSourceBackedNetworkFact.fact_id/subject_ci_id/fact_type/value/source_ref/fact_state 及合法消费映射 | 类别壳不等于已类型化投影；从现有事实引用补投影，不能由 Cable 推导 VLAN/VRF |
+| GPU/IB 专用结构 | HardwareComponent、typed Relationship/硬件关系、domain membership、外部身份/GI-CI generation | 预期模板与实物/动态资源分开；GPU UUID/BDF/DCGM/MIG/IB GUID 不互换身份；H04/N02 输入能力缺口保留 |
+| 事实/证据/版本 | context.cmdb_revision(revision_id/schema_version/snapshot_hash/created_at)、release_id、valid_at/known_at；provenance.evidence_ref/source_system/source_revision_id/observed_at/received_at；Connection verification_state/valid_*/recorded_* | 四种 fact 状态、核验、完整性、freshness 分别编码；来源时间不冒充现场采集完成；没有 freshness policy 保留 unknown |
+| 覆盖/异常/分页 | coverage.total/included/excluded/visible/partial/unit、has_more/next_cursor、bundle cursor、Q2 axis windows/excluded_member_query_ref | 可见数不是项目总数；不同单位不能相加；未定位、缺端、冲突、partial/stale 均不能在聚合中被洗掉 |
+
+### 15.7 交互动作 → 确定性业务行为
+
+| 用户动作 | 读取/展示行为 | 保留与清理 |
+| --- | --- | --- |
+| 选择 DC/Region/Pod | 固定 Revision 的授权子范围查询，展示同一身份对象的更细层级 | 保留项目/版本；取消旧范围请求；新范围外选择清理 |
+| 搜索并 Enter/选结果 | Q1 assets/正式搜索映射返回真实 CI，沿已知父链定位并选中 | q 不改位置分组；不按名称模糊导航；未知祖先仍标未知 |
+| 打开网络关联 | 原位置画布不移动，只加当前兼容连接摘要 | 不改 Rack/Pod 归属、不生成 CMDB 关系 |
+| 展开 Pod | Rack×Leaf 概览 → Server×Leaf 局部窗口及目录 | 保存 overview 布局/筛选/视口；关闭恢复；不复制设备身份 |
+| 点矩阵单元格 | 用原 member_query_ref 读完整成员及分页，选对象再取 detail=full | 保留 row/col/范围/Revision，不能拿当前页轴重新推导成员 |
+| 点全局组外束 / 网络束 | 选中完整语义集合，高亮双端，打开同一个成员入口 | bundle 是显示 ID，member_query_ref 为服务端绑定，不自行拼成员 UUID |
+| 展开角色/设备组 | 同步请求该层 group 与对应分辨率的边 | 其他组不任意重排；不得仍把总览角色束伪挂到新设备 |
+| 进入 Bipartite / 清单 | 原 selector、scope、Revision 下改变表达，分页仍是实际记录 | 回结构时恢复相同束和相机；不做端点笛卡尔积 |
+| 点设备 / 端口 / Cable | 稳定 CI/Port/Connection/Cable 开唯一对象栏；有实际 rack_id 才定位机柜 | 主画布保留；Escape 关闭并回焦点；不新建嵌套 Drawer |
+| Global → Network → 返回 | 携带项目/位置 scope、已知 Fabric ID、稳定选择、q 和原版本；布线/机柜亦同 | 同义上下文保留，查询专属 cursor 不跨 operation 复用；return_to 仅站内 |
+| 选择新数据版本 | 显式切换固定 Revision 后重新解析 scope 和成员引用 | 旧 selector/cursor 不复用；旧版本仍可回看，不混 latest |
+
+### 15.8 保留、重构、移除的实施边界（均待确认）
+
+- **保留：** ProjectContext/项目路由适配、生成 Client、query.ts 中的固定版本和授权 Query Key、取消旧请求、scopedTopologyQuery、原始 CI/TP/Port/Cable/Connection、Q2/Q3 精确成员/轴/游标、已有对象栏和 Escape、shared tokens/组件。保留 Cabling、Trace、Rack 已有功能，不借此重写。
+- **重构：** Global 的位置/关系显示 ViewModel 与 compound 布局、Pod 内矩阵和边界锚点；Network 的网络类型适配、真实对象层级展开、语义束与成员联动；统一选择与 Sidebar 状态映射；单一画布状态栏；来源状态与真实双语表达。
+- **拟移除的是错误页面组合，不是业务功能：** 逐柜重复 KPI/Card 模板；将整列角色框当物理汇点的连线组织；脱离当前展开分辨率的 aggregateData 默认边；与用户任务脱节的重复 Pager 区域；QueryGraphs 中用于套两种工作区的 fabric:boolean 业务分支。成员、目录、矩阵、证据等能力迁入新任务链，不能删除入口后称已优化。
+- **明确分离：** `生成API读取 → 只读领域ViewModel → 服务端兼容聚合结果 → 纯布局计算 → 专业renderer → 共享选择/对象栏`。Global 与 Network 各有独立业务 renderer 和布局；可以复用 XYFlow 的 pan/zoom/selection、基础边原语、矩阵/成员表，但不通过一张万能 Graph 切皮肤。
+- **不增加：** 新资产/关系主库、通用可视化框架、新组件库、自动发现/配置执行/Acceptance、Fabric/Provision 工作流。只有测量证明需要时才采用已选技术中的异步布局；若用 Worker，结果绑定 request sequence 防止旧布局覆盖新范围。
+
+### 15.9 Planning 验收与阶段 B 进入条件
+
+| Planning 验收场景 | 必须看到的结果 |
+| --- | --- |
+| 有完整 DC/Region/Pod/Rack 的同版本输入 | 正确复合边界/内嵌矩阵/组外束；不能自动退回卡片列表 |
+| 缺上层、仅知 Rack 或无落位 | 已知范围继续可读，未知层级/未落位分开；不猜位置、不加全局门禁 |
+| 概览→Pod→单元格/束→分页成员→端口/设备/线缆 | 同一稳定身份和版本；全部成员可还原；回去恢复原布局/筛选 |
+| 角色组展开→设备级互联→Bipartite | 当前显示分辨率与成员语义同步；没有假汇线节点或笛卡尔积 |
+| 不同实际网络/介质/事实层、无 Fabric 归属 | 明确独立兼容集合或未知入口；不能通过同 unknown 值合并成已确认 Fabric |
+| planned/expected、缺端、冲突、权限裁剪、partial/stale/unsupported | 不伪造实际/健康；异常可追溯；缺某项不掩盖已有正确规划关系 |
+| Global/Network 来回、URL刷新、搜索、键盘 | 项目、scope、Revision、选择对象一致；一栏详情；中英文可用 |
+| 1440×900、1920×1080 与设计规模预算 | 画布为主体、无重复卡片/KPI/分页操作堆叠；实测 query/bytes/layout/render/heap，各项未测明示 |
+
+以上是**后续验收定义，不是本轮通过记录**。阶段 A 不运行反复业务测试，不修改 test-b300 或其他项目事实，不重新生成契约。
+
+阶段 B 仅在用户确认本节的 Global 结构、Network 结构、保留/重构/移除范围后开始。`topology(1).md` 的原稿对应关系一并确认；未确认前保留文档输入缺口。G01/N02 等缺项按已有 §14.3 记录后续开发，不把 Fabric/Provision 实际开发算进 Planning。审查结论为：**当前两页不符合已批准的专业可视化设计；已有查询/成员基础可以复用，页面信息架构和两种 renderer 必须重做。**
