@@ -1,3 +1,4 @@
+import { RecognitionHistory } from "./RecognitionHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
 import { useSearchParams, Link } from "@/routing";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -200,55 +201,9 @@ export function KickoffTaskHistory() {
               ) : (
                 <>
                   {type === "recognition" ? (
-                    <>
-                      {job.data?.stage_runs?.map((stage) => (
-                        <TaskRecord
-                          key={stage.stage_run_id}
-                          title={label(stage.stage)}
-                          state={stage.state}
-                          time={date(stage.started_at)}
-                          progress={`${stage.output_rows ?? 0} ${w("行输出", "output rows")}`}
-                        >
-                          <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3">
-                            <div>
-                              <dt className="text-muted-foreground">
-                                {w("执行次数", "Attempt")}
-                              </dt>
-                              <dd className="mt-1">{stage.attempt}</dd>
-                            </div>
-                            <div>
-                              <dt className="text-muted-foreground">
-                                {w("完成时间", "Finished at")}
-                              </dt>
-                              <dd className="mt-1">
-                                {date(stage.finished_at)}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-muted-foreground">
-                                {w("来源大小", "Source size")}
-                              </dt>
-                              <dd className="mt-1">
-                                {stage.source_bytes.toLocaleString()} B
-                              </dd>
-                            </div>
-                          </dl>
-                          {stage.failure && (
-                            <p className="text-destructive">
-                              {stage.failure.message} · {stage.failure.code}
-                            </p>
-                          )}
-                        </TaskRecord>
-                      ))}
-                      {!job.data?.stage_runs?.length && (
-                        <p className="p-8 text-sm text-muted-foreground">
-                          {w(
-                            "本批次暂无识别阶段记录。",
-                            "No recognition stages for this batch yet.",
-                          )}
-                        </p>
-                      )}
-                    </>
+                    job.data ? (
+                      <RecognitionHistory job={job.data} />
+                    ) : null
                   ) : (
                     <>
                       {adoption.isPending ? (
@@ -378,6 +333,38 @@ export function KickoffTaskHistory() {
                         <p className="break-all text-xs text-muted-foreground">
                           {w("分组编号", "Group ID")}: {chunk.chunk_id}
                         </p>
+                        {type === "recognition" && (
+                          <dl className="grid gap-3 text-xs sm:grid-cols-2">
+                            <div className="min-w-0">
+                              <dt className="text-muted-foreground">
+                                {w("来源文档", "Source document")}
+                              </dt>
+                              <dd className="mt-1 break-all font-mono">
+                                {chunk.source_document_id}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">
+                                {w(
+                                  "来源起始行 / 记录数",
+                                  "Source row start / record count",
+                                )}
+                              </dt>
+                              <dd className="mt-1 tabular-nums">
+                                {chunk.row_start ?? "—"} /{" "}
+                                {chunk.row_count ?? "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">
+                                {w("检查点版本", "Checkpoint revision")}
+                              </dt>
+                              <dd className="mt-1 tabular-nums">
+                                {chunk.checkpoint_revision}
+                              </dd>
+                            </div>
+                          </dl>
+                        )}
                       </TaskRecord>
                     ))}
                     {!relevantChunks.length && (
@@ -403,7 +390,11 @@ export function KickoffTaskHistory() {
                   </details>
                   <div className="border-t px-5 py-3 text-xs">
                     <Link
-                      className="text-muted-foreground hover:text-primary"
+                      className={
+                        type === "recognition"
+                          ? "font-medium text-primary hover:underline"
+                          : "text-muted-foreground hover:text-primary"
+                      }
                       to={`/kickoff/results/${id}`}
                     >
                       {w(

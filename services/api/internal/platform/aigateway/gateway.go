@@ -23,6 +23,8 @@ var ErrDisabled = errors.New("AI_DISABLED")
 var ErrUnavailable = errors.New("AI_UNAVAILABLE")
 var ErrInvalidOutput = errors.New("AI_OUTPUT_INVALID")
 var ErrBudget = errors.New("AI_BUDGET_EXCEEDED")
+var ErrContext = errors.New("AI_CONTEXT_LIMIT")
+var ErrBusy = errors.New("AI_PROVIDER_BUSY")
 
 type Request struct {
 	TenantID, ProjectID, ImportID, ActorID                   uuid.UUID
@@ -130,9 +132,9 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if s.Policy.Validate(m.URL) != nil {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
-	reserve := estimateTokens(r.Prompt+string(r.Schema)+string(r.Context)) + m.Tokens + 256 // estimate only; provider usage reconciles the reservation
-	if m.Tokens < 1 || m.Timeout < 1 || reserve > m.ContextLimit || reserve > m.Budget {
-		return m, uuid.Nil, 0, ErrBudget
+	reserve, e := requestReservation(m, r)
+	if e != nil {
+		return m, uuid.Nil, 0, e
 	}
 	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "ai-tenant:"+r.TenantID.String()); e != nil {
 		return m, uuid.Nil, 0, e
@@ -147,7 +149,10 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if e = tx.QueryRow(ctx, `SELECT count(*) FROM platform.ai_usage WHERE provider_id=$1 AND status='reserved' AND lease_until>now()`, m.ProviderID).Scan(&providerActive); e != nil {
 		return m, uuid.Nil, 0, e
 	}
-	if spent+reserve > m.Budget || providerActive >= m.Concurrency {
+	if providerActive >= m.Concurrency {
+		return m, uuid.Nil, 0, ErrBusy
+	}
+	if spent+reserve > m.Budget {
 		return m, uuid.Nil, 0, ErrBudget
 	}
 	id := uuid.New()
@@ -165,7 +170,7 @@ func (s *Service) GenerateStructured(ctx context.Context, r Request) (Response, 
 	if !s.Enabled {
 		return Response{}, ErrDisabled
 	}
-	if len(r.Context) > 32<<10 || len(r.Schema) > 64<<10 || !json.Valid(r.Context) || !json.Valid(r.Schema) {
+	if len(r.Schema) > 64<<10 || !json.Valid(r.Context) || !json.Valid(r.Schema) {
 		return Response{}, ErrUnavailable
 	}
 	var schemaValue any
@@ -318,4 +323,20 @@ func call(ctx context.Context, client *http.Client, m route, r Request, key []by
 		return out, ErrInvalidOutput
 	}
 	return out, nil
+}
+
+// One configured token window governs source evidence, schema and output together.
+func requestReservation(m route, r Request) (int, error) {
+	reserve := estimateTokens(r.Prompt+string(r.Schema)+string(r.Context)) + m.Tokens + 256 // estimate only; provider usage reconciles the reservation
+	if m.Tokens < 1 || m.Timeout < 1 {
+		return 0, ErrUnavailable
+	}
+	if reserve > m.ContextLimit {
+		return 0, ErrContext
+	}
+	if reserve > m.Budget {
+		return 0, ErrBudget
+	}
+
+	return reserve, nil
 }

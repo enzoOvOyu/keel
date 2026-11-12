@@ -116,7 +116,6 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	}
 	evidence := map[string]Evidence{}
 	slices := []map[string]any{}
-	size := 0
 	for _, ev := range in.Evidence {
 		if ev.ID == uuid.Nil {
 			return result, ErrEvidence
@@ -139,10 +138,6 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 		text := redact(ev.Text)
 		if secretColumn.MatchString(ev.Column) {
 			text = "[REDACTED SENSITIVE COLUMN]"
-		}
-		size += len(text)
-		if size > 64000 {
-			return result, errors.New("AI_CONTEXT_LIMIT")
 		}
 		key := "project_evidence_ref"
 		if ev.Kind == "knowledge_pack" {

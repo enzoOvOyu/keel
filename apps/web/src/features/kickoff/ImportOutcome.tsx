@@ -264,15 +264,27 @@ export function ImportOutcome({
                   ` · ${failedRegions} ${w("个资料区域未完成", "source regions unfinished")}`}
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                {budgetFailure
+                {skillIssues.some((issue) => issue.code === "AI_CONTEXT_LIMIT")
                   ? w(
-                      "模型调用额度不足，部分识别被中断。这是系统处理问题，不代表资料有误。",
-                      "Model call limits interrupted recognition. This is a processing issue, not evidence of incorrect source data.",
+                      "单次模型上下文超出配置窗口，部分识别尚未完成；已提取内容和证据均保留。",
+                      "A model request exceeded the configured context window. Extracted content and evidence are retained.",
                     )
-                  : w(
-                      "部分识别或工程角色分析尚未完成，已提取内容和来源证据均保留。",
-                      "Some recognition or engineering-role analysis is unfinished. Extracted content and source evidence are retained.",
-                    )}
+                  : skillIssues.some(
+                        (issue) => issue.code === "AI_PROVIDER_BUSY",
+                      )
+                    ? w(
+                        "模型服务并发已满，部分识别尚未完成；这不是额度或资料错误。",
+                        "Provider concurrency was occupied; recognition is unfinished. This is not a budget or source-data error.",
+                      )
+                    : budgetFailure
+                      ? w(
+                          "模型调用受限，部分识别被中断。此历史错误可能涉及上下文或调用预算，不代表 Provider 余额不足，也不代表资料有误。",
+                          "Model call limits interrupted recognition. This is a processing issue, not evidence of incorrect source data.",
+                        )
+                      : w(
+                          "部分识别或工程角色分析尚未完成，已提取内容和来源证据均保留。",
+                          "Some recognition or engineering-role analysis is unfinished. Extracted content and source evidence are retained.",
+                        )}
               </p>
             </div>
           </div>
