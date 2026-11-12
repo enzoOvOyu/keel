@@ -7,6 +7,7 @@ export function Elevation({
   selected,
   onSelect,
   compact = false,
+  fit = false,
   rear = false,
   spatial = false,
   section = false,
@@ -25,6 +26,7 @@ export function Elevation({
   selected: string;
   onSelect: (id: string) => void;
   compact?: boolean;
+  fit?: boolean;
   rear?: boolean;
   spatial?: boolean;
   section?: boolean;
@@ -53,6 +55,7 @@ export function Elevation({
   if (section)
     return (
       <SectionElevation
+        fit={fit}
         rack={rack}
         devices={ds}
         selected={activeId}
@@ -65,7 +68,13 @@ export function Elevation({
   return (
     <svg
       viewBox={`${spatial && explode ? -70 : 0} 0 ${width + (spatial ? 115 : 0) + (spatial && explode ? 70 : 0)} ${bottom + 42}`}
-      className={compact ? "h-56 w-full" : "h-auto max-h-[700px] w-full"}
+      className={
+        compact
+          ? "h-56 w-full"
+          : fit
+            ? "h-full min-h-0 w-full max-h-full"
+            : "h-auto max-h-[700px] w-full"
+      }
       role="img"
       aria-label={`${rack.name} ${t("topo." + (rear ? "rear" : "front"))}`}
     >
@@ -149,7 +158,7 @@ export function Elevation({
                 y={y + scale * 0.8}
                 textAnchor="end"
                 className="fill-muted-foreground"
-                fontSize="12"
+                fontSize={fit ? 15 : 12}
               >
                 {rack.height_u - i}
               </text>
@@ -175,7 +184,13 @@ export function Elevation({
           y = top + (rack.height_u - (u - 1) - p.u_height) * scale,
           h = p.u_height * scale,
           active = activeId === d.asset_id || selectedIds.includes(d.asset_id),
-          offset = spatial && explode && active ? -60 : 0;
+          offset = spatial && explode && active ? -60 : 0,
+          opposite = rear
+            ? p.mounting_face === "front"
+            : p.mounting_face === "rear",
+          unknownFace =
+            !p.mounting_face ||
+            !["front", "rear", "both"].includes(p.mounting_face);
         const ps = ports.filter((p) => p.owner_asset_id === d.asset_id),
           switchDevice = d.asset_type !== "server";
         return (
@@ -215,7 +230,7 @@ export function Elevation({
               transform={`translate(${offset},0)`}
               role="button"
               tabIndex={compact ? -1 : 0}
-              aria-label={`${d.display_name} U${u}`}
+              aria-label={`${d.display_name} U${u}${opposite ? " 对面安装" : unknownFace ? " 安装面未知" : ""}`}
               data-asset-id={d.asset_id}
               className="cursor-pointer outline-none focus:stroke-ring"
               onPointerDown={(e) => {
@@ -280,17 +295,19 @@ export function Elevation({
                 height={Math.max(2, h - 2)}
                 rx="2"
                 fill={
-                  section
-                    ? "var(--surface)"
-                    : active
-                      ? "var(--primary)"
-                      : switchDevice
-                        ? "var(--sidebar-accent)"
-                        : `url(#${id}device)`
+                  opposite
+                    ? "var(--surface-subtle)"
+                    : section
+                      ? "var(--surface)"
+                      : active
+                        ? "var(--primary)"
+                        : switchDevice
+                          ? "var(--sidebar-accent)"
+                          : `url(#${id}device)`
                 }
                 stroke={active ? "var(--primary)" : "var(--border-strong)"}
                 strokeWidth={active ? 2 : 1}
-                strokeDasharray={section ? "5 3" : undefined}
+                strokeDasharray={opposite || unknownFace ? "5 3" : undefined}
               />
               {!compact && (
                 <>
@@ -308,23 +325,25 @@ export function Elevation({
                   <text
                     x={x + 23}
                     y={y + Math.min(h / 2 + 4, 20)}
-                    fontSize="12"
+                    fontSize={fit ? 15 : 12}
                     fontWeight="600"
                     fill={
-                      !section && (active || switchDevice)
+                      !opposite && !section && (active || switchDevice)
                         ? "var(--primary-foreground)"
                         : "var(--foreground)"
                     }
                   >
-                    {d.display_name}
+                    {d.display_name.length > 27
+                      ? d.display_name.slice(0, 26) + "…"
+                      : d.display_name}
                   </text>
                   {h > 45 && !rear && (
                     <text
                       x={x + 23}
                       y={y + h - 12}
-                      fontSize="12"
+                      fontSize={fit ? 15 : 12}
                       fill={
-                        active
+                        active && !opposite
                           ? "var(--primary-foreground)"
                           : "var(--foreground-secondary)"
                       }
@@ -338,7 +357,7 @@ export function Elevation({
                   )}
                   {rear &&
                     h > 45 &&
-                    ps.slice(0, 4).map((port, i) => (
+                    ps.slice(0, 3).map((port, i) => (
                       <g
                         key={port.port_id}
                         role="button"
@@ -357,9 +376,9 @@ export function Elevation({
                         }}
                       >
                         <rect
-                          x={x + 23 + i * 48}
+                          x={x + 23 + i * 64}
                           y={y + h - 26}
-                          width="42"
+                          width="58"
                           height="18"
                           rx="3"
                           fill="var(--surface)"
@@ -370,10 +389,10 @@ export function Elevation({
                           }
                         />
                         <text
-                          x={x + 44 + i * 48}
+                          x={x + 52 + i * 64}
                           y={y + h - 13}
                           textAnchor="middle"
-                          fontSize="12"
+                          fontSize={fit ? 15 : 12}
                           fill="var(--primary)"
                         >
                           {port.name}
@@ -390,7 +409,7 @@ export function Elevation({
         x={x + inner / 2}
         y={bottom + 33}
         textAnchor="middle"
-        fontSize="12"
+        fontSize={fit ? 15 : 12}
         className="fill-muted-foreground"
       >
         {rack.name} · {rack.height_u}U{rear ? " · " + t("topo.portIndex") : ""}
@@ -400,6 +419,7 @@ export function Elevation({
 }
 
 function SectionElevation({
+  fit,
   rack,
   devices,
   selected,
@@ -408,6 +428,7 @@ function SectionElevation({
   onSelect,
   focus,
 }: {
+  fit?: boolean;
   rack: Rack;
   devices: Device[];
   selected: string;
@@ -429,11 +450,18 @@ function SectionElevation({
   return (
     <svg
       viewBox={`0 0 390 ${height + 115}`}
-      className="h-auto max-h-[700px] w-full"
+      className={
+        fit ? "h-full min-h-0 w-full max-h-full" : "h-auto max-h-[700px] w-full"
+      }
       role="img"
       aria-label={`${rack.name} 安装剖面`}
     >
-      <text x={left} y={18} fontSize={12} fill="var(--muted-foreground)">
+      <text
+        x={left}
+        y={18}
+        fontSize={fit ? 15 : 12}
+        fill="var(--muted-foreground)"
+      >
         前端 → 深度方向 → 后端
       </text>
       <rect
@@ -459,7 +487,7 @@ function SectionElevation({
               x={left - 9}
               y={top + i * 11 + 5}
               textAnchor="end"
-              fontSize={12}
+              fontSize={fit ? 15 : 12}
               fill="var(--muted-foreground)"
             >
               {rack.height_u - i}
@@ -507,7 +535,7 @@ function SectionElevation({
             <text
               x={x + 8}
               y={y + Math.min(h / 2 + 4, 18)}
-              fontSize={12}
+              fontSize={fit ? 15 : 12}
               fill={active ? "var(--primary-foreground)" : "var(--foreground)"}
             >
               {d.display_name}
@@ -516,7 +544,7 @@ function SectionElevation({
               <text
                 x={x + 8}
                 y={y + h - 10}
-                fontSize={12}
+                fontSize={fit ? 15 : 12}
                 fill={
                   active
                     ? "var(--primary-foreground)"
@@ -532,20 +560,18 @@ function SectionElevation({
       <text
         x={left}
         y={top + height + 24}
-        fontSize={12}
+        fontSize={fit ? 15 : 12}
         fill="var(--muted-foreground)"
       >
-        {rack.depth_mm
-          ? `机柜深度 ${rack.depth_mm} mm`
-          : "机柜深度未提供 · 虚线不表示实际尺寸"}
+        {rack.depth_mm ? `机柜深度 ${rack.depth_mm} mm` : "机柜深度未知"}
       </text>
       <text
         x={left}
         y={top + height + 46}
-        fontSize={12}
+        fontSize={fit ? 15 : 12}
         fill="var(--muted-foreground)"
       >
-        U位按登记值绘制 · 深度缺值保留开放示意
+        U位安装剖面
       </text>
     </svg>
   );
