@@ -295,7 +295,10 @@ func (s *Service) topologySubgraph(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-type topologyMemberRef struct{ Binding, Axes, Row, Column, Media, Network, Technology, View, Group, GroupBy, Relationship string }
+type topologyMemberRef struct {
+	Binding, Axes, Row, Column, Media, Network, Technology, View, Group, GroupBy, Relationship string
+	Excluded                                                                                   bool
+}
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
 	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope})
@@ -367,7 +370,8 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 		v := &items[i]
 		v.MemberQueryRef = memberRef(r, t, axes, v.RowId.String(), v.ColumnId.String(), v.MediaType)
 	}
-	iam.JSON(w, 200, api.TopologyMatrix{Context: t.Context, Cells: items, Coverage: api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Partial: more}, HasMore: more, NextCursor: next})
+	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Excluded: true})
+	iam.JSON(w, 200, api.TopologyMatrix{ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Cells: items, Coverage: api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Partial: more}, HasMore: more, NextCursor: next})
 	return nil
 }
 func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
@@ -381,6 +385,9 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		if e != nil || json.Unmarshal(raw, &ref) != nil || ref.Binding != topologyMemberBinding(r, t) {
 			return nil, 0, false, nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member query belongs to a different scope or revision")
 		}
+		if ref.Excluded && (ref.View != "" || ref.Row != "" || ref.Column != "" || ref.Media != "" || ref.Network != "" || ref.Technology != "" || ref.Group != "" || ref.GroupBy != "" || ref.Relationship != "") {
+			return nil, 0, false, nil, iam.Invalid
+		}
 		if ref.View != "" {
 			return s.topologyBundleMembers(r, t, ref, port, asset, candidate)
 		}
@@ -388,19 +395,23 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		if e != nil {
 			return nil, 0, false, nil, e
 		}
-		source = "matrix_members"
-		row, e1 := uuid.Parse(ref.Row)
-		col, e2 := uuid.Parse(ref.Column)
-		if e1 != nil || e2 != nil {
-			return nil, 0, false, nil, iam.Invalid
-		}
-		args = append(args, row, col, ref.Media)
-		suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
-		if ref.Network != "" {
-			suffix += " AND coalesce(network_scope,'unclassified')=" + topologyLiteral(ref.Network)
-		}
-		if ref.Technology != "" {
-			suffix += " AND technology=" + topologyLiteral(ref.Technology)
+		if ref.Excluded {
+			suffix = ` AND NOT EXISTS(SELECT 1 FROM matrix_members m WHERE m.connection_id=links.connection_id AND m.row_id IS NOT NULL AND m.column_id IS NOT NULL)`
+		} else {
+			source = "matrix_members"
+			row, e1 := uuid.Parse(ref.Row)
+			col, e2 := uuid.Parse(ref.Column)
+			if e1 != nil || e2 != nil {
+				return nil, 0, false, nil, iam.Invalid
+			}
+			args = append(args, row, col, ref.Media)
+			suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
+			if ref.Network != "" {
+				suffix += " AND coalesce(network_scope,'unclassified')=" + topologyLiteral(ref.Network)
+			}
+			if ref.Technology != "" {
+				suffix += " AND technology=" + topologyLiteral(ref.Technology)
+			}
 		}
 	}
 	if q.Get("status") == "incomplete" {

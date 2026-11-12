@@ -125,7 +125,7 @@ func topologyGrouping(view, expand, groupBy, relationship string) string {
 	if view == "fabric" {
 		base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') ELSE 'device:'||a.ci_id::text END`
 		if groupBy == "role" {
-			base = `CASE WHEN a.asset_type='server' THEN 'role:host' WHEN a.role<>'' THEN 'role:'||a.role ELSE 'role:unclassified' END`
+			base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') WHEN a.role<>'' THEN 'role:'||a.role ELSE 'role:unclassified' END`
 		}
 	}
 	where := ""
@@ -141,7 +141,7 @@ func topologyGrouping(view, expand, groupBy, relationship string) string {
 	return topologyScopedAssets + `, grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM scoped_assets a WHERE true` + where + `),
  groups AS MATERIALIZED (
  SELECT group_id,
- CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id LIKE 'role:%' AND group_id<>'role:host' THEN 'role_group' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
+ CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id LIKE 'role:%' THEN 'role_group' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
  CASE WHEN group_id LIKE 'rack:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 6)::uuid),'Rack') WHEN group_id LIKE 'device:%' THEN min(display_name) WHEN group_id='unplaced' THEN '未落位 / Unplaced' WHEN group_id='unclassified' THEN '未分类 / Unclassified' WHEN group_id='hosts:unplaced' THEN '未落位主机 / Unplaced hosts' WHEN group_id LIKE 'hosts:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 7)::uuid),'Hosts') ELSE substring(group_id from 6) END label,
  CASE WHEN group_id LIKE 'rack:%' THEN substring(group_id from 6)::uuid WHEN group_id LIKE 'device:%' THEN substring(group_id from 8)::uuid END ci_id,
  CASE WHEN group_id LIKE 'role:%' THEN substring(group_id from 6) WHEN group_id LIKE 'device:%' THEN nullif(min(role),'') WHEN group_id LIKE 'hosts:%' THEN 'host' END role,
@@ -402,7 +402,8 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	}
 	complete := true
 	more := rows.HasMore || cols.HasMore
-	iam.JSON(w, 200, api.TopologyMatrix{Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
+	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Excluded: true})
+	iam.JSON(w, 200, api.TopologyMatrix{ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
 	return nil
 }
 

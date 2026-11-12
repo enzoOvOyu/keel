@@ -39,6 +39,10 @@ func verifyTopologyProjectionWindows(t *testing.T, call topologyTestCall, owner 
 	if matrix["window_complete"] != true || matrix["rows"].(map[string]any)["total"] != float64(3) || matrix["columns"].(map[string]any)["total"] != float64(3) {
 		t.Fatal("zero-connection axis omitted", matrix)
 	}
+	emptyExcluded := call(owner, "GET", "/topology/connections"+query+"&member_query_ref="+url.QueryEscape(matrix["excluded_member_query_ref"].(string)), nil, "", 0, 200)
+	if emptyExcluded["coverage"].(map[string]any)["total"] != float64(0) {
+		t.Fatal("zero excluded selector returned inventory", emptyExcluded)
+	}
 	cells := matrix["cells"].([]any)
 	if len(cells) != 1 {
 		t.Fatal("window cell count", matrix)
@@ -174,6 +178,7 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 	manifest := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"search-leaf-fixture"}}, "search-leaf-capture", 0, 201)["data"].(map[string]any)
 	query := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
 	verifyTopologyRoleSkeleton(t, call, actor, query, ids)
+	verifyTopologyMatrixComplement(t, call, actor, query)
 	for _, q := range []string{"CAPTURED-SN-SEARCH-874", "CAPTURED-HOST-SEARCH-874", host} {
 		out := call(actor, "GET", "/topology/subgraph"+query+"&q="+url.QueryEscape(q), nil, "", 0, 200)
 		if len(out["nodes"].([]any)) != 1 || out["nodes"].([]any)[0].(map[string]any)["asset"].(map[string]any)["ci_id"] != host {
@@ -221,7 +226,7 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 			t.Fatal("role aggregate invented a CI", g)
 		}
 	}
-	if len(groups) != 4 || groups["role:host"]["asset_count"] != float64(1) || groups["role:unclassified"]["asset_count"] != float64(2) || groups["role:leaf"]["kind"] != "role_group" {
+	if len(groups) != 4 || groups["hosts:unplaced"]["asset_count"] != float64(1) || groups["role:unclassified"]["asset_count"] != float64(2) || groups["role:leaf"]["kind"] != "role_group" {
 		t.Fatal("role skeleton failed to aggregate explicit/unknown roles", groups)
 	}
 	expanded := call(actor, "GET", path+"&group_id=role:unclassified", nil, "", 0, 200)
@@ -230,7 +235,7 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 		g := raw.(map[string]any)
 		expandedIDs[g["group_id"].(string)] = true
 	}
-	if !expandedIDs["device:"+ids[3]] || !expandedIDs["device:"+ids[4]] || !expandedIDs["role:host"] || !expandedIDs["role:leaf"] || expandedIDs["role:unclassified"] {
+	if !expandedIDs["device:"+ids[3]] || !expandedIDs["device:"+ids[4]] || !expandedIDs["hosts:unplaced"] || !expandedIDs["role:leaf"] || expandedIDs["role:unclassified"] {
 		t.Fatal("role expansion discarded other roles or lost devices", expandedIDs)
 	}
 	seen := map[string]bool{}
@@ -285,4 +290,62 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 		t.Fatal("excluded incomplete relation vanished from Inventory", inventory)
 	}
 	call(actor, "GET", path+"&relationship=guessed", nil, "", 0, 400)
+}
+
+func verifyTopologyMatrixComplement(t *testing.T, call topologyTestCall, actor uuid.UUID, query string) {
+	t.Helper()
+	pageIDs := func(path string) map[string]bool {
+		seen := map[string]bool{}
+		cursor := ""
+		for {
+			page := call(actor, "GET", path+"&limit=1"+cursor, nil, "", 0, 200)
+			for _, raw := range page["items"].([]any) {
+				id := raw.(map[string]any)["connection"].(map[string]any)["connection_id"].(string)
+				if seen[id] {
+					t.Fatal("member pagination repeated identity", id)
+				}
+				seen[id] = true
+			}
+			if page["has_more"] != true {
+				if float64(len(seen)) != page["coverage"].(map[string]any)["total"] {
+					t.Fatal("member total changed across page", page, seen)
+				}
+				return seen
+			}
+			cursor = "&cursor=" + url.QueryEscape(page["next_cursor"].(string))
+		}
+	}
+	all := pageIDs("/topology/connections" + query)
+	for _, axes := range []string{"server_leaf", "leaf_spine", "port_pair"} {
+		matrix := call(actor, "GET", "/topology/matrix"+query+"&axes="+axes+"&row_limit=100&column_limit=100", nil, "", 0, 200)
+		excludedRef := matrix["excluded_member_query_ref"].(string)
+		excluded := pageIDs("/topology/connections" + query + "&member_query_ref=" + url.QueryEscape(excludedRef))
+		included := map[string]bool{}
+		for _, raw := range matrix["cells"].([]any) {
+			cell := raw.(map[string]any)
+			for id := range pageIDs("/topology/connections" + query + "&member_query_ref=" + url.QueryEscape(cell["member_query_ref"].(string))) {
+				if included[id] || excluded[id] {
+					t.Fatal("matrix included/excluded sets overlap", axes, id)
+				}
+				included[id] = true
+			}
+		}
+		coverage := matrix["coverage"].(map[string]any)
+		if float64(len(excluded)) != coverage["excluded"] || float64(len(included)) != coverage["included"] || len(included)+len(excluded) != len(all) {
+			t.Fatal("matrix complement lost scoped original records", axes, coverage, included, excluded, all)
+		}
+		for id := range all {
+			if !included[id] && !excluded[id] {
+				t.Fatal("matrix complement omitted identity", axes, id)
+			}
+		}
+		narrow := call(actor, "GET", "/topology/matrix"+query+"&axes="+axes+"&row_limit=1&column_limit=1", nil, "", 0, 200)
+		if narrow["excluded_member_query_ref"] != excludedRef {
+			t.Fatal("axis window changed exclusion selector", axes, narrow)
+		}
+		legacy := call(actor, "GET", "/topology/matrix"+query+"&axes="+axes, nil, "", 0, 200)
+		if legacy["excluded_member_query_ref"] != excludedRef || legacy["coverage"].(map[string]any)["excluded"] != coverage["excluded"] {
+			t.Fatal("legacy matrix complement differs", axes, legacy)
+		}
+	}
 }
