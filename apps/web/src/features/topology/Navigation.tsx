@@ -51,6 +51,17 @@ export function TopologyNavigation() {
     "stage",
     "release",
     "release_id",
+    "q",
+    "selected",
+    "selected_kind",
+    "rack",
+    "port",
+    "cable",
+    "face",
+    "focus",
+    "filter",
+    "snapshot",
+    "return_to",
   ])
     if (current.has(key)) pinned.set(key, current.get(key)!);
   const destination = (path: string) =>

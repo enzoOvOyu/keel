@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import {
   Layers,
@@ -12,6 +10,7 @@ import {
 import { QueryState, Members, Pager } from "./QueryShared";
 import {
   useConnections,
+  useTopologyMatrix,
   useSubgraph,
   type S,
   type useTopologySource,
@@ -138,38 +137,20 @@ function useMatrix(
     enabled?: boolean;
   },
 ) {
-  return useQuery({
-    queryKey: [
-      ...source.key,
-      "global-matrix",
-      root,
+  return useTopologyMatrix(
+    source,
+    {
+      root_id: root ?? source.source.root_id,
       axes,
-      rowCursor,
-      columnCursor,
-      rowLimit,
-      columnLimit,
-    ],
-    enabled: source.enabled && enabled,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/topology/matrix", {
-          params: {
-            query: {
-              ...source.source,
-              root_id: root ?? source.source.root_id,
-              axes,
-              row_cursor: rowCursor,
-              column_cursor: columnCursor,
-              row_limit: rowLimit,
-              column_limit: columnLimit,
-            },
-          },
-          signal,
-        }),
-      ),
-    retry: false,
-  });
+      row_cursor: rowCursor,
+      column_cursor: columnCursor,
+      row_limit: rowLimit,
+      column_limit: columnLimit,
+    },
+    enabled,
+  );
 }
+
 export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   const p = source.params;
   const detailId = p.get("global_detail");

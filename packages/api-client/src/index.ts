@@ -27,15 +27,24 @@ export class APIError extends Error {
   constructor(
     public code: string,
     message?: string,
+    public status?: number,
   ) {
     super(message || code);
   }
 }
-export function unwrap<T>(result: { data?: T; error?: unknown }): T {
+export function unwrap<T>(result: {
+  data?: T;
+  error?: unknown;
+  response?: Response;
+}): T {
   if (result.error || result.data === undefined) {
     const error = result.error as
       { code?: string; message?: string } | undefined;
-    throw new APIError(error?.code || "UNAVAILABLE", error?.message);
+    throw new APIError(
+      error?.code || "UNAVAILABLE",
+      error?.message,
+      result.response?.status,
+    );
   }
   return result.data;
 }

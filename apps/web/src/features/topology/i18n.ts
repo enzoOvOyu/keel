@@ -1,5 +1,25 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  snapshotUnavailable: [
+    "固定版本或游标已失效，请重新选择版本或重置分页。",
+    "The pinned snapshot or cursor is unavailable. Select a revision or reset pagination.",
+  ],
+  scopeForbidden: [
+    "当前账号无权访问该工程范围。",
+    "You do not have access to this engineering scope.",
+  ],
+  objectUnavailable: [
+    "对象不存在或当前不可访问。",
+    "The object is missing or unavailable.",
+  ],
+  queryUnsupported: [
+    "当前来源尚不支持此查询。",
+    "This query is not supported by the current source.",
+  ],
+  queryTimeout: [
+    "查询超时，请缩小范围后重试。",
+    "The query timed out. Narrow the scope and retry.",
+  ],
   revisionEvidence: ["固定版本 CMDB 事实", "Pinned CMDB facts"],
   revisionEvidenceHint: [
     "按需读取已有 Revision 的真实事实，用于工程准备；不会替换样例画布，也不表示 Kickoff 已发布或实施已完成。",

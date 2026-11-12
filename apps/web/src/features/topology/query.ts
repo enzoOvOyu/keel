@@ -1,10 +1,12 @@
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components, paths } from "@keel/api-client/schema";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { useSearchParams } from "@/routing";
+import { scopedTopologyQuery } from "./query-scope";
+import { subgraphViewModel, connectionViewModel } from "./view-model";
 export type S = components["schemas"];
 export type Source = NonNullable<
   paths["/topology/subgraph"]["get"]["parameters"]["query"]
@@ -12,6 +14,7 @@ export type Source = NonNullable<
 export function useTopologySource() {
   const [params, setParams] = useSearchParams();
   const context = useEngineering();
+  const cache = useQueryClient();
   const { session } = useSession();
   const scenario = useQuery({
     queryKey: [
@@ -20,6 +23,8 @@ export function useTopologySource() {
       context.data?.tenant_id,
       context.data?.project_id,
       context.data?.deployment_id,
+      context.data?.revision,
+      context.data?.permissions,
     ],
     enabled:
       !!context.data?.project_id &&
@@ -72,15 +77,42 @@ export function useTopologySource() {
     network_scope: params.get("network") || undefined,
     root_id: params.get("root") || undefined,
   };
-  const key = [
+  const authorization = JSON.stringify([
+    session?.permissions,
+    context.data?.permissions,
+    context.data?.revision,
+  ]);
+  const keyJSON = JSON.stringify([
     "topology",
     session?.user.user_id,
     context.data?.tenant_id,
     source.project_id,
     source.deployment_id,
-    context.data?.revision,
+    authorization,
     source,
-  ];
+  ]);
+  const key = useMemo<unknown[]>(() => JSON.parse(keyJSON), [keyJSON]);
+  const previous = useRef({ authorization, key });
+  useEffect(() => {
+    const old = previous.current;
+    if (old.authorization !== authorization) {
+      void cache.cancelQueries({
+        predicate: (q) =>
+          q.queryKey[0] === "topology" && q.queryKey[5] !== authorization,
+      });
+      cache.removeQueries({
+        predicate: (q) =>
+          q.queryKey[0] === "topology" && q.queryKey[5] !== authorization,
+      });
+    }
+    previous.current = { authorization, key };
+  }, [authorization, cache, key]);
+  useEffect(
+    () => () => {
+      void cache.cancelQueries({ queryKey: key });
+    },
+    [cache, key],
+  );
   return {
     source,
     key,
@@ -95,18 +127,22 @@ export function useSubgraph(
   query: Partial<Source>,
   enabled = true,
 ) {
-  return useQuery({
+  const result = useQuery({
     queryKey: [...source.key, "subgraph", query],
     enabled: source.enabled && enabled,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/topology/subgraph", {
-          params: { query: { ...source.source, ...query } },
+          params: { query: scopedTopologyQuery(source.source, query) },
           signal,
         }),
       ),
     retry: false,
   });
+  return {
+    ...result,
+    viewModel: result.data ? subgraphViewModel(result.data) : undefined,
+  };
 }
 export type MemberQuery = NonNullable<
   paths["/topology/connections"]["get"]["parameters"]["query"]
@@ -116,13 +152,72 @@ export function useConnections(
   query: Partial<MemberQuery>,
   enabled = true,
 ) {
-  return useQuery({
+  const result = useQuery({
     queryKey: [...source.key, "connections", query],
     enabled: source.enabled && enabled,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/topology/connections", {
-          params: { query: { ...source.source, ...query, view: query.view } },
+          params: {
+            query: {
+              ...scopedTopologyQuery(source.source, query),
+              view: query.view,
+            },
+          },
+          signal,
+        }),
+      ),
+    retry: false,
+  });
+  return {
+    ...result,
+    viewModel: result.data?.items.map((item) =>
+      connectionViewModel(result.data!.context, item),
+    ),
+  };
+}
+
+export type MatrixQuery = NonNullable<
+  paths["/topology/matrix"]["get"]["parameters"]["query"]
+>;
+export function useTopologyMatrix(
+  source: ReturnType<typeof useTopologySource>,
+  query: Partial<MatrixQuery>,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...source.key, "matrix", query],
+    enabled: source.enabled && enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/topology/matrix", {
+          params: { query: scopedTopologyQuery(source.source, query) },
+          signal,
+        }),
+      ),
+    retry: false,
+  });
+}
+export function useTopologyTrace(
+  source: ReturnType<typeof useTopologySource>,
+  body: NonNullable<
+    paths["/topology/trace"]["post"]["requestBody"]
+  >["content"]["application/json"],
+  query: { cursor?: string; limit?: number } = {},
+  enabled = true,
+) {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: [...source.key, "trace", body, query],
+    enabled: source.enabled && enabled && !!body.from_port_id,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.POST("/topology/trace", {
+          params: {
+            query: { ...source.source, ...query },
+            header: { "X-CSRF-Token": session?.csrf_token ?? "" },
+          },
+          body,
           signal,
         }),
       ),

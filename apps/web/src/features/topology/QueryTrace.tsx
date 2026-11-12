@@ -1,12 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Network, Cable, ArrowRight, GitBranch } from "lucide-react";
 import { Heading, type SetView } from "./shared";
 import { QueryState, MemberTable, Pager } from "./QueryShared";
-import { useConnections, type useTopologySource, type S } from "./query";
-import { useSession } from "../auth/session";
+import {
+  useConnections,
+  useTopologyTrace,
+  type useTopologySource,
+  type S,
+} from "./query";
 type Source = ReturnType<typeof useTopologySource>;
 type Member = S["TopologyConnectionMember"];
 const reasons = {
@@ -18,7 +20,6 @@ const reasons = {
 };
 export function QueryTrace({ source, set }: { source: Source; set: SetView }) {
   const p = source.params;
-  const { session } = useSession();
   const port = p.get("port") ?? "";
   const logical = p.get("mode") === "logical";
   const starts = useConnections(
@@ -30,36 +31,16 @@ export function QueryTrace({ source, set }: { source: Source; set: SetView }) {
     },
     !port && !logical,
   );
-  const trace = useQuery({
-    queryKey: [
-      ...source.key,
-      "trace",
-      port,
-      p.get("candidate"),
-      p.get("member_cursor"),
-    ],
-    enabled: source.enabled && !!port && !logical,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.POST("/topology/trace", {
-          params: {
-            query: {
-              ...source.source,
-              cursor: p.get("member_cursor") || undefined,
-              limit: 12,
-            },
-            header: { "X-CSRF-Token": session?.csrf_token ?? "" },
-          },
-          body: {
-            from_port_id: port,
-            candidate_connection_id: p.get("candidate") || undefined,
-            mode: "physical",
-          },
-          signal,
-        }),
-      ),
-    retry: false,
-  });
+  const trace = useTopologyTrace(
+    source,
+    {
+      from_port_id: port,
+      candidate_connection_id: p.get("candidate") || undefined,
+      mode: logical ? "logical" : "physical",
+    },
+    { cursor: p.get("member_cursor") || undefined, limit: 12 },
+    !logical,
+  );
   const first = trace.data?.items[0];
   const startAsset =
     first?.endpoint_a?.port_id === port

@@ -1,8 +1,7 @@
 import "./i18n";
 import "./topology.css";
-import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams, useParams } from "@/routing";
+import { useParams } from "@/routing";
 import {
   Layers,
   Network,
@@ -24,6 +23,7 @@ import {
 import { useIsMobile } from "@keel/ui/hooks/use-mobile";
 import { Heading, Choice, type SetView } from "./shared";
 import { QueryGraphs } from "./QueryGraphs";
+import { useTopologyNavigation } from "./state";
 import { QueryGlobal } from "./QueryGlobal";
 import { QueryCabling } from "./QueryCabling";
 import { QueryTrace } from "./QueryTrace";
@@ -39,31 +39,12 @@ const views = [
 ] as const;
 export function TopologyWorkspace() {
   const { t } = useTranslation(),
-    [p, setParams] = useSearchParams(),
+    { params: p, set } = useTopologyNavigation(),
     route = useParams(),
     source = useTopologySource();
   const mobile = useIsMobile();
   const requested = p.get("view") ?? route.workspace ?? "global",
     view = views.some(([v]) => v === requested) ? requested : "global";
-  const set: SetView = useCallback(
-    (values) =>
-      setParams((old) => {
-        const next = new URLSearchParams(old);
-        for (const [k, v] of Object.entries(values)) {
-          if (v === null) next.delete(k);
-          else next.set(k, v);
-        }
-        return next;
-      }),
-    [setParams],
-  );
-  useEffect(() => {
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") set({ selected: null });
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [set]);
   const context = useSubgraph(source, { view: "assets", limit: 1 });
   const c = context.data?.context;
   return (

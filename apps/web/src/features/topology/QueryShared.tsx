@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorNotice } from "../admin/common";
 import { Skeleton } from "@keel/ui/components/skeleton";
+import { APIError } from "@keel/api-client/index";
 import {
   Table,
   TableHeader,
@@ -20,8 +21,28 @@ export function QueryState({
 }: {
   query: { isPending: boolean; error: Error | null };
 }) {
+  const { t } = useTranslation();
+  const status =
+    query.error instanceof APIError ? query.error.status : undefined;
+  const state =
+    status === 409
+      ? "snapshotUnavailable"
+      : status === 403
+        ? "scopeForbidden"
+        : status === 404
+          ? "objectUnavailable"
+          : status === 422
+            ? "queryUnsupported"
+            : status === 504
+              ? "queryTimeout"
+              : null;
   return query.error ? (
-    <ErrorNotice error={query.error} />
+    <div role="alert">
+      {state && (
+        <p className="mb-2 text-sm font-medium">{t("topo." + state)}</p>
+      )}
+      <ErrorNotice error={query.error} />
+    </div>
   ) : query.isPending ? (
     <Skeleton className="h-64 w-full" />
   ) : null;

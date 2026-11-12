@@ -1,9 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Heading, Modes, Choice, Empty, type SetView } from "./shared";
 import { QueryState, Counts, Pager, Members } from "./QueryShared";
-import { useConnections, type S, type useTopologySource } from "./query";
+import {
+  useConnections,
+  useTopologyMatrix,
+  type S,
+  type useTopologySource,
+} from "./query";
 type Source = ReturnType<typeof useTopologySource>;
 export function QueryCabling({
   source,
@@ -22,39 +25,18 @@ export function QueryCabling({
       "rack_leaf",
       "port_pair",
     ].find((x) => x === p.get("axes")) ?? "rack_leaf";
-  const matrix = useQuery({
-    queryKey: [
-      ...source.key,
-      "matrix",
-      axes,
-      p.get("row_cursor"),
-      p.get("column_cursor"),
-      p.get("q"),
-    ],
-    enabled: source.enabled,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/topology/matrix", {
-          params: {
-            query: {
-              ...source.source,
-              axes: axes as
-                | "rack_leaf"
-                | "server_switch"
-                | "server_leaf"
-                | "leaf_spine"
-                | "port_pair",
-              row_cursor: p.get("row_cursor") || undefined,
-              column_cursor: p.get("column_cursor") || undefined,
-              row_limit: 24,
-              column_limit: 16,
-              q: p.get("q") || undefined,
-            },
-          },
-          signal,
-        }),
-      ),
-    retry: false,
+  const matrix = useTopologyMatrix(source, {
+    axes: axes as
+      | "rack_leaf"
+      | "server_switch"
+      | "server_leaf"
+      | "leaf_spine"
+      | "port_pair",
+    row_cursor: p.get("row_cursor") || undefined,
+    column_cursor: p.get("column_cursor") || undefined,
+    row_limit: 24,
+    column_limit: 16,
+    q: p.get("q") || undefined,
   });
   const incomplete = useConnections(source, {
     status: "incomplete",
