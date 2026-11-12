@@ -31,11 +31,15 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
 		return out, nil
 	}
-	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+` SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,
- (SELECT count(*) FROM ports WHERE owner_asset_id=a.ci_id),
- (SELECT count(*) FROM ports WHERE owner_asset_id=a.ci_id AND (body->>'port_kind'='unknown' OR body->'supported_speed_bps'='[]'::jsonb)),
+	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+`, port_counts AS (
+ SELECT p.owner_asset_id,count(*) total,
+ count(*) FILTER (WHERE p.port_kind='unknown' OR cardinality(p.supported_speed_bps)=0) unknown_specs
+ FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref
+ WHERE r.section='ports' AND p.fact_state=$3 GROUP BY p.owner_asset_id
+) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,
+ coalesce(pc.total,0),coalesce(pc.unknown_specs,0),
  (SELECT rack_height_u IS NOT NULL FROM cmdb.infrastructure_profile WHERE model_revision_id=a.model_revision_id)
- FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id WHERE a.ci_id=ANY($6::uuid[]) ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
+ FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN port_counts pc ON pc.owner_asset_id=a.ci_id WHERE a.ci_id=ANY($6::uuid[]) ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
 	}

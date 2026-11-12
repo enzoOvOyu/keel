@@ -126,6 +126,10 @@ export function TopologyGapTask({
           "Associate a model configuration",
         ),
         PLACEMENT_REQUIRED: w("补齐机柜落位", "Complete rack placement"),
+        PORT_SPECIFICATIONS_UNKNOWN: w(
+          "完善已有端口规格",
+          "Complete existing port specifications",
+        ),
         PORTS_REQUIRED: w("采用端口结构", "Adopt port structures"),
         NETWORK_ROLE_UNKNOWN: w(
           "网络角色待确认",
@@ -337,7 +341,9 @@ export function TopologyGapTask({
               }}
               done={done}
             />
-          ) : item.rule_id === "PORTS_REQUIRED" ? (
+          ) : ["PORTS_REQUIRED", "PORT_SPECIFICATIONS_UNKNOWN"].includes(
+              item.rule_id,
+            ) ? (
             <NetworkEndpoints
               key={item.result_id}
               assetId={item.entity_ref}

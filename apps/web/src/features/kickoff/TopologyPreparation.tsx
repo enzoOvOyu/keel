@@ -180,6 +180,10 @@ export function TopologyPreparation() {
         "Complete rack model geometry",
       ),
       NETWORK_ROLE_UNKNOWN: w("确认网络角色", "Confirm network roles"),
+      PORT_SPECIFICATIONS_UNKNOWN: w(
+        "端口规格待完善",
+        "Complete port specifications",
+      ),
       PORTS_REQUIRED: w("补充端口结构", "Complete port structures"),
       REVISION_MEMBER_MISSING: w("更新工程范围", "Update engineering scope"),
     })[code] || w("需要工程判断", "Engineering decision needed");
@@ -446,8 +450,8 @@ export function TopologyPreparation() {
               </summary>
               <p className="mt-3 text-xs text-muted-foreground">
                 {w(
-                  "影响对象与检查依据；进入已有工程页面补齐后，重新计算差额。",
-                  "Affected objects and check details. Complete the input in the existing engineering page, then recalculate gaps.",
+                  "按对象查看已知信息与来源，在侧边工作台补充后重新计算。",
+                  "Inspect known information and evidence, complete inputs in the side panel, then recalculate.",
                 )}
               </p>
               <div className="mt-3 divide-y">
@@ -494,7 +498,12 @@ export function TopologyPreparation() {
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        setTask(items.filter((x) => x.rule_id === item.rule_id))
+                        setTask([
+                          item,
+                          ...items.filter(
+                            (x) => x.result_id !== item.result_id,
+                          ),
+                        ])
                       }
                     >
                       {w("在此处理", "Resolve here")}

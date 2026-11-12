@@ -12,6 +12,7 @@ import (
 	k "keel/services/api/internal/kickoffclient"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
 type topologyTaskFacts interface {
@@ -102,14 +103,19 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 		return err
 	}
 	defer func() {
-		if err != nil && !errors.Is(err, jobs.ErrYield) && !errors.Is(err, jobs.ErrLeaseLost) && ctx.Err() == nil {
+		if err != nil && !errors.Is(err, jobs.ErrYield) && !errors.Is(err, jobs.ErrLeaseLost) && !errors.Is(ctx.Err(), context.Canceled) {
 			slog.Error("topology_preparation_failed", "task_id", input.Task, "stage", stage, "error", err)
 			code, message := "PREPARATION_FAILED", "计算失败，请查看服务端关联日志。"
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				code, message = "PREPARATION_TIMEOUT", "差额计算超过执行时限，当前任务会按重试策略继续；失败后可重新计算。"
+			}
 			var f *iam.Failure
 			if errors.As(err, &f) {
 				code, message = f.Code, f.Message
 			}
-			_, _ = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.preparation_task SET failure=$2,updated_at=now() WHERE task_id=$1`, input.Task, marsh(map[string]any{"code": code, "message": message, "stage": stage, "request_id": j.ID}))
+			failureCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+			defer cancel()
+			_, _ = s.IAM.Pool.Exec(failureCtx, `UPDATE kickoff.preparation_task t SET failure=$2,updated_at=now() FROM kickoff.job j WHERE t.task_id=$1 AND j.job_id=t.worker_job_id AND j.lease_token=$3`, input.Task, marsh(map[string]any{"code": code, "message": message, "stage": stage, "request_id": j.ID}), j.Token)
 		}
 	}()
 	p := iam.Principal{UserID: actor, TenantID: &j.TenantID, ProjectID: &j.ProjectID, DeploymentID: dep}
