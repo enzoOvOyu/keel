@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
@@ -31,6 +31,15 @@ export function ReferenceCleanup({
   const scope = useEngineering(),
     tasks = useAdoption(importId),
     cache = useQueryClient();
+  const cleanup = tasks.data?.items.find((t) => t.action === "reject");
+  const signature = cleanup ? `${cleanup.task_id}:${cleanup.state}` : "";
+  const previous = useRef("");
+  useEffect(() => {
+    if (signature && previous.current !== signature) {
+      previous.current = signature;
+      void cache.invalidateQueries({ queryKey: ["kickoff"] });
+    }
+  }, [signature, cache]);
   const locked = tasks.data?.items.some((t) => activeAdoption(t.state));
   const can = scope.data?.permissions.includes("kickoff.review.approve");
   const ignore = useMutation({
@@ -69,6 +78,12 @@ export function ReferenceCleanup({
       >
         {w("忽略这组参考信息", "Ignore these reference records")}
       </Button>
+      {cleanup?.state === "running" && (
+        <span role="status" className="text-xs text-muted-foreground">
+          {w("正在忽略参考信息", "Ignoring reference records")}{" "}
+          {cleanup.processed}/{cleanup.total}
+        </span>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
