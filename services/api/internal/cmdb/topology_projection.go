@@ -155,13 +155,13 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	groupLimit := min(t.Limit, 100)
 	args = append(args, t.Cursor.Key, groupLimit+1, cur.Key, limit+1)
 	sql := topologyQueryCTE(t) + topologyGrouping(view, expand) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
- SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM groups),(SELECT count(*) FROM links),(SELECT count(*) FROM grouped_links),
+ SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets),(SELECT count(*) FROM links),(SELECT count(*) FROM grouped_links),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',internal,'fact_state',$3,'network_scope',network_scope,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]')`
-	var assetTotal, groupTotal, total, included int
+	var assetTotal, assetIncluded, total, included int
 	var gr, br, lr []byte
-	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&assetTotal, &groupTotal, &total, &included, &gr, &br, &lr); e != nil {
+	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&assetTotal, &assetIncluded, &total, &included, &gr, &br, &lr); e != nil {
 		return e
 	}
 	groups, boundary, bundles := []api.TopologyGroup{}, []api.TopologyGroup{}, []api.TopologyBundle{}
@@ -262,10 +262,9 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	}
 	sort.Slice(boundary, func(i, j int) bool { return boundary[i].GroupId < boundary[j].GroupId })
 	v := api.TopologySubgraphView(view)
-	coverage := topologyCoverage(assetTotal, assetTotal, represented, "asset", more)
+	coverage := topologyCoverage(assetTotal, assetIncluded, represented, "asset", more)
 	connectionCoverage := topologyCoverage(total, included, visible, "connection", bmore)
 	out := api.TopologySubgraph{Context: t.Context, Nodes: []api.TopologyNode{}, View: &v, Groups: &groups, BoundaryGroups: &boundary, Bundles: &bundles, Coverage: coverage, ConnectionCoverage: &connectionCoverage, HasMore: more, NextCursor: next, BundleHasMore: &bmore, BundleNextCursor: bnext}
-	_ = groupTotal
 	iam.JSON(w, 200, struct {
 		api.TopologySubgraph
 		BundleNextCursor *string `json:"bundle_next_cursor"`

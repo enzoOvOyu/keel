@@ -56,7 +56,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
 // Preserve the public asset contract, without serializing the raw attributes a
 // second time alongside source_details (the raw attributes are not wire fields).
 func topologyAssetBody(alias, model, role string, summary bool) string {
-	body := `jsonb_build_object('ci_id',v.ci_id,'asset_id',v.ci_id,'tenant_id',v.tenant_id,'display_name',v.display_name,'asset_type',v.asset_type,'device_subtype',v.device_subtype,'fact_state',v.fact_state,'lifecycle_state',v.lifecycle_state,'revision',v.revision,'provenance',v.provenance,'created_at',v.created_at,'updated_at',v.updated_at,'source_details',v.attributes->'reviewed_import','model_revision_id',MODEL_REF,'device_role',ROLE_REF)`
+	body := `jsonb_build_object('ci_id',v.ci_id,'asset_id',v.ci_id,'tenant_id',v.tenant_id,'display_name',v.display_name,'asset_type',v.asset_type,'device_subtype',v.device_subtype,'fact_state',v.fact_state,'lifecycle_state',v.lifecycle_state,'revision',v.revision,'provenance',v.provenance,'created_at',v.created_at,'updated_at',v.updated_at,'source_details',v.attributes->'reviewed_import','model_revision_id',MODEL_REF,'model_name',(SELECT pm.model_name FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=MODEL_REF),'device_role',ROLE_REF)`
 	if summary {
 		body = strings.ReplaceAll(body, "v.provenance", topologyFirstEvidence("v.provenance"))
 		body = strings.ReplaceAll(body, "v.attributes->'reviewed_import'", "NULL")
