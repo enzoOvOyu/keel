@@ -26,11 +26,6 @@ const words: Record<string, [string, string]> = {
   owned: ["我负责的项目", "Owned by me"],
   updatedSort: ["最近更新", "Recently updated"],
   nameSort: ["名称排序", "Name"],
-  tenantRequired: ["先选择一个租户", "Select a tenant first"],
-  tenantHelp: [
-    "在顶部选择你所属的租户，然后创建或打开项目。",
-    "Select your tenant in the top bar to create or open a project.",
-  ],
   empty: ["开始第一个工程项目", "Start your first project"],
   emptyHelp: [
     "建立项目范围、负责人和团队，再添加具体部署。",

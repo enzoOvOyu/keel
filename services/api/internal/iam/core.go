@@ -171,6 +171,12 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 	if e != nil {
 		return nil, Expired
 	}
+	if p.TenantID == nil {
+		p.TenantID, e = accountWorkspace(r.Context(), s.Pool, p.UserID)
+		if e != nil {
+			return nil, e
+		}
+	}
 	if raw := r.Header.Get("X-Project-ID"); raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil {

@@ -29,7 +29,7 @@ func validStatus(s string) bool {
 func (s *Service) tenant(r *http.Request) (uuid.UUID, error) {
 	p := iam.Current(r)
 	if p.TenantID == nil {
-		return uuid.Nil, &iam.Failure{Status: 409, Code: "TENANT_CONTEXT_REQUIRED", Message: "Select a tenant first"}
+		return uuid.Nil, &iam.Failure{Status: 409, Code: "PROJECT_WORKSPACE_UNAVAILABLE", Message: "This account has no available project workspace"}
 	}
 	var yes bool
 	e := s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM iam.membership m JOIN iam.tenant t USING(tenant_id) WHERE m.user_id=$1 AND m.tenant_id=$2 AND t.status='active')`, p.UserID, p.TenantID).Scan(&yes)

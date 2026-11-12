@@ -73,7 +73,7 @@ func (s *Service) SessionEngineeringWithDB(ctx context.Context, db database.DBTX
 		return p.ProjectID, p.DeploymentID, nil
 	}
 	var project, deployment *uuid.UUID
-	e := db.QueryRow(ctx, `SELECT project_id,deployment_id FROM iam.session WHERE session_id=$1 AND user_id=$2 AND tenant_id=$3`, p.SessionID, p.UserID, p.TenantID).Scan(&project, &deployment)
+	e := db.QueryRow(ctx, `SELECT project_id,deployment_id FROM iam.session WHERE session_id=$1 AND user_id=$2 AND (tenant_id=$3 OR tenant_id IS NULL)`, p.SessionID, p.UserID, p.TenantID).Scan(&project, &deployment)
 	return project, deployment, e
 }
 

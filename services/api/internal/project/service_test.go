@@ -75,6 +75,16 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	created := call(owner, "POST", "/projects", body, 200, 0)
 	id := created["project_id"].(string)
 	path := "/projects/" + id
+	exec(`UPDATE iam.session SET tenant_id=NULL WHERE user_id=$1`, owner)
+	automatic := call(owner, "GET", "/auth/session", nil, 200, 0)
+	if automatic["tenant_id"] != tenant.String() {
+		t.Fatal("account workspace was not resolved automatically", automatic)
+	}
+	accountProjects := call(owner, "GET", "/projects", nil, 200, 0)
+	if len(accountProjects["items"].([]any)) != 1 {
+		t.Fatal("project list requires tenant selection", accountProjects)
+	}
+	exec(`UPDATE iam.session SET tenant_id=$2 WHERE user_id=$1`, owner, tenant)
 	if created["owner_user_id"] != owner.String() || created["member_count"] != float64(1) {
 		t.Fatalf("owner not established: %v", created)
 	}

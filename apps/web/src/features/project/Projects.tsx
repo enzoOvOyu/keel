@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "@/routing";
+import { Link, useNavigate, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -30,7 +25,6 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Badge } from "@keel/ui/components/badge";
-import { Card } from "@keel/ui/components/card";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Select,
@@ -153,7 +147,7 @@ export function Projects() {
       sort,
       owner,
     ],
-    enabled: !!session?.tenant_id,
+    enabled: !!session,
     queryFn: async () =>
       unwrap(
         await api.GET("/projects", {
@@ -177,22 +171,6 @@ export function Projects() {
       p.delete("cursor");
       return p;
     });
-  if (!session?.tenant_id)
-    return (
-      <>
-        <PageHeader
-          title={t("p2.projects")}
-          description={t("p2.projectHelp")}
-        />
-        <Card className="items-center px-6 py-16 text-center">
-          <FolderPlus className="size-10 text-muted-foreground" />
-          <h2>{t("p2.tenantRequired")}</h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t("p2.tenantHelp")}
-          </p>
-        </Card>
-      </>
-    );
   return (
     <>
       <PageHeader

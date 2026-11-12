@@ -105,13 +105,10 @@ func (s *Service) NewSession(w http.ResponseWriter, r *http.Request, user uuid.U
 	expires := time.Now().UTC().Add(time.Duration(hours) * time.Hour)
 	r = r.WithContext(context.WithValue(r.Context(), principalKey{}, p))
 	e := s.Transaction(r, "session.create", user.String(), func(tx pgx.Tx) error {
-		var tenants []uuid.UUID
-		e := tx.QueryRow(r.Context(), `SELECT coalesce(array_agg(t.tenant_id),'{}') FROM iam.tenant t JOIN iam.membership m USING(tenant_id) WHERE m.user_id=$1 AND t.status='active'`, user).Scan(&tenants)
+		var e error
+		p.TenantID, e = accountWorkspace(r.Context(), tx, user)
 		if e != nil {
 			return e
-		}
-		if len(tenants) == 1 {
-			p.TenantID = &tenants[0]
 		}
 		_, e = tx.Exec(r.Context(), `INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at) VALUES($1,$2,$3,$4,$5,$6)`, p.SessionID, user, Digest(token), p.CSRF, p.TenantID, expires)
 		if e != nil {

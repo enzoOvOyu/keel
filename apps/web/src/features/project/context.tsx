@@ -74,7 +74,7 @@ export function EngineeringSelectors() {
           kind="projects"
           value={id || ""}
           label={project.data?.name || t("p2.selectProject")}
-          disabled={!context.data?.tenant_id || change.isPending}
+          disabled={context.isPending || change.isPending}
           onChange={(project_id) =>
             change.mutate(
               { project_id, deployment_id: null },

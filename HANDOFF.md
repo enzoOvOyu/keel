@@ -844,3 +844,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 新增项目内/kickoff/tasks统一查看处理阶段、采用历史、入库分组和真实失败信息，集合有游标加载更多；旧可提交或失败分组在日志页保留继续/重试入口。共用KickoffLayout与导航，无新全局视觉体系。
 - OpenAPI更新原run动作、任务状态和真实committed计数，Go/TS生成同步。目标lint无错误（既有TanStack warning），TS与Go构建通过。一次集中浏览器闭环验证：重复请求409→取消→重新选择→一次确认→自动CMDB入库、无Dialog/顶部任务卡、任务记录保留取消历史、390px无溢出。隔离测试库已清理；未在用户真实123项目自动采用数据。初次空库迁移发现排序字段歧义已修正，迁移39随后通过。
 - 真实项目既有重叠任务会在迁移时保留一个有效尝试，其余标记取消；如保留的是旧待确认选择，可在采用位置取消后重新选择。后续继续P5补录，不增加型号门禁。
+
+### 2026-11-12 — 移除项目开局的租户选择前置
+
+- 根因：原登录仅在恰好一个membership时设置tenant_id，admin关联6个内部归属时得到null；项目页的enabled与整页早退仍要求tenant_id，导致已隐藏的租户切换成为必经步骤。
+- accountWorkspace统一解析已有内部默认归属，优先项目创建权限、已有负责项目，再稳定排序；新登录自动解析，旧null会话按请求恢复。请求中显式项目仍决定实际内部tenant，未新增成员/权限或改动项目归属。
+- 项目列表改为账号登录即可加载，删除“先选租户”拦截及文案，项目选择器不再依赖tenant_id。已有空会话SessionEngineering读取兼容null，创建/开局不要求手选租户。无新API、Schema或数据库迁移。
+- Go构建与针对性生命周期测试通过，覆盖多membership+null会话直接取得项目；TS通过。真实浏览器用admin六membership、临时null tenant/project会话验证项目列表→项目开局→资料导入，无租户选择提示。临时会话清理；后端及5174已更新。原用户设计变更保持独立。
