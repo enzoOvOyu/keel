@@ -548,6 +548,7 @@ export function PlacementForm({
             value={peer}
             onChange={setPeer}
             assetType={rack ? undefined : "rack"}
+            excludeTypes={rack ? ["rack", "cable"] : undefined}
           />
         </Field>
       )}
@@ -723,7 +724,10 @@ export function PlacementForm({
         disabled={
           mutation.isPending ||
           (!item && !peer) ||
-          (!end && (!values.face || !geo.data?.rack_height_u))
+          (!end &&
+            (!values.face ||
+              !geo.data ||
+              (values.state === "observed" && !geo.data.rack_height_u)))
         }
       >
         {mutation.isPending && <Loader2 className="animate-spin" />}

@@ -343,7 +343,8 @@ export function AssetDetail() {
             <AssetMetrics id={a.asset_id} />
             <Tabs
               value={
-                ["placements", "history"].includes(params.get("tab") || "")
+                params.get("tab") === "history" ||
+                (params.get("tab") === "placements" && a.asset_type !== "cable")
                   ? params.get("tab")!
                   : networkAssetTypes.includes(a.asset_type) &&
                       ["network", "connections"].includes(
@@ -403,15 +404,24 @@ export function AssetDetail() {
                     </TabsTrigger>
                   </>
                 )}
-                <TabsTrigger value="placements">{t("place.title")}</TabsTrigger>
+                {a.asset_type !== "cable" && (
+                  <TabsTrigger value="placements">
+                    {t("place.title")}
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="history">{t("activity.title")}</TabsTrigger>
               </TabsList>
               <TabsContent value="history">
                 <AssetHistory key={a.asset_id} id={a.asset_id} />
               </TabsContent>
-              <TabsContent value="placements">
-                <Placements assetId={assetId!} rack={a.asset_type === "rack"} />
-              </TabsContent>
+              {a.asset_type !== "cable" && (
+                <TabsContent value="placements">
+                  <Placements
+                    assetId={assetId!}
+                    rack={a.asset_type === "rack"}
+                  />
+                </TabsContent>
+              )}
               <TabsContent value="identity" className="space-y-6">
                 {a.asset_type === "cable" && <CableProfile asset={a} />}
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

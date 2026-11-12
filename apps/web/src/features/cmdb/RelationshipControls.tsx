@@ -62,10 +62,12 @@ export function AssetPicker({
   value,
   onChange,
   assetType,
+  excludeTypes,
 }: {
   value: string;
   onChange: (id: string) => void;
   assetType?: string;
+  excludeTypes?: string[];
 }) {
   const { t } = useTranslation();
   const scope = useCatalogScope();
@@ -144,6 +146,7 @@ export function AssetPicker({
                 <CommandEmpty>{t("cmw.noAssets")}</CommandEmpty>
                 {query.data?.pages
                   .flatMap((p) => p.items)
+                  .filter((asset) => !excludeTypes?.includes(asset.asset_type))
                   .map((asset) => (
                     <CommandItem
                       key={asset.ci_id}

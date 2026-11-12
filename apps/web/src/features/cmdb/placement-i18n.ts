@@ -33,8 +33,8 @@ const words: Record<string, [string, string]> = {
   ],
   capacity: ["型号可用容量", "Model usable capacity"],
   unknownGeometry: [
-    "尚无可用机柜容量，请先绑定已发布的机柜型号。",
-    "No usable rack capacity. Bind a published rack model first.",
+    "尚无可用机柜容量。可保存有证据的规划位置，容量校验暂不可评估；观测位置需先绑定已发布的机柜型号。",
+    "Rack capacity is unknown. Evidenced planned positions can be saved without capacity validation; observed positions require a published rack model.",
   ],
   geometryHelp: [
     "容量来自精确绑定的型号版本；物理尺寸、导轨和门体干涉尚不能完整评估。",

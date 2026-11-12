@@ -225,6 +225,15 @@ func (s *Service) applyPlacement(r *http.Request, tx pgx.Tx, id uuid.UUID, revis
 	if e := s.connectionScope(r, tx, []uuid.UUID{rack, asset}); e != nil {
 		return commandResult{}, e
 	}
+	if !ending {
+		var kind string
+		if e := tx.QueryRow(r.Context(), `SELECT asset_type FROM cmdb.asset WHERE tenant_id=$1 AND ci_id=$2`, tenant, asset).Scan(&kind); e != nil {
+			return commandResult{}, e
+		}
+		if kind == "rack" || kind == "cable" {
+			return commandResult{}, failure(422, "PLACEMENT_ASSET_NOT_MOUNTABLE", "Racks and cables cannot occupy device rack units")
+		}
+	}
 	var known time.Time
 	if e := tx.QueryRow(r.Context(), `SELECT clock_timestamp()`).Scan(&known); e != nil {
 		return commandResult{}, e

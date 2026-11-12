@@ -1166,6 +1166,16 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				}
 				at := time.Now().UTC().Truncate(time.Microsecond)
 				placement := map[string]any{"rack_ci_id": aid, "asset_ci_id": device, "u_start": 1, "u_height": 2, "mounting_face": "front", "fact_state": "planned", "valid_from": at, "evidence_ref": "fixture:rack-plan"}
+				for _, kind := range []string{"rack", "cable"} {
+					nonMountable := call(owner, "POST", "/cmdb/assets", map[string]any{"display_name": "Non-mountable " + kind, "asset_type": kind, "fact_state": "planned", "provenance": body["provenance"]}, "placement-non-mountable-"+kind, 0, 201)["data"].(map[string]any)["ci_id"].(string)
+					placement["asset_ci_id"] = nonMountable
+					call(owner, "POST", "/cmdb/placements", placement, "placement-reject-"+kind, 0, 422)
+					var count int
+					if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.rack_placement WHERE asset_id=$1`, nonMountable).Scan(&count); e != nil || count != 0 {
+						t.Fatal("non-mountable asset received rack occupancy", kind, count, e)
+					}
+				}
+				placement["asset_ci_id"] = device
 				first := call(owner, "POST", "/cmdb/placements", placement, "placement-first", 0, 201)["data"].(map[string]any)
 				for _, assetID := range []string{aid, device} {
 					call(owner, "POST", "/cmdb/ci/"+assetID+"/project-assignments", map[string]any{"project_id": pr, "valid_from": at}, "topology-rack-assign-"+assetID, 0, 201)
