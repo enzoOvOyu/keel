@@ -52,6 +52,21 @@ export function TopologyWorkspace() {
       <header className="border-b bg-surface px-4 py-3 md:px-6">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl">{t("topo." + view)}</h1>
+          {c && (
+            <span
+              className="ml-auto text-xs text-muted-foreground"
+              title={c.cmdb_revision.revision_id}
+            >
+              {t("topo.pinnedRevisionLabel")}{" "}
+              <span className="font-mono">
+                {c.cmdb_revision.revision_id.slice(0, 8)}
+              </span>
+              {" · "}
+              <time dateTime={c.known_at}>
+                {new Date(c.known_at).toLocaleString()}
+              </time>
+            </span>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -71,7 +86,7 @@ export function TopologyWorkspace() {
             }}
           >
             <RefreshCw className="size-4" />
-            刷新
+            {t("topo.refresh")}
           </Button>
         </div>
       </header>
@@ -116,15 +131,15 @@ export function TopologyWorkspace() {
               <span className="text-xs text-muted-foreground">
                 {stage === "planning"
                   ? c?.release_id
-                    ? "已发布"
-                    : "未发布"
+                    ? t("topo.published")
+                    : t("topo.unpublished")
                   : disabled
                     ? stage === "installed"
-                      ? "尚未交付"
-                      : "尚未交付"
+                      ? t("topo.notDelivered")
+                      : t("topo.notDelivered")
                     : availability?.state === "partial"
-                      ? "部分交付"
-                      : "可用"}
+                      ? t("topo.partialDelivery")
+                      : t("topo.availableDelivery")}
               </span>
             </Button>
           );
@@ -144,10 +159,10 @@ export function TopologyWorkspace() {
             <QueryState query={context} />
             <div className="flex flex-wrap gap-3">
               <Choice
-                label="网络范围"
+                label={t("topo.networkScope")}
                 value={p.get("network") ?? "all"}
                 options={[
-                  { id: "all", label: "全部网络" },
+                  { id: "all", label: t("topo.allNetworkScopes") },
                   ...(c?.network_scopes ?? []).map((n) => ({
                     id: n.key,
                     label: n.label,
@@ -156,6 +171,13 @@ export function TopologyWorkspace() {
                 onChange={(network) =>
                   set({
                     network: network === "all" ? null : network,
+                    selected: null,
+                    selected_kind: null,
+                    scope: null,
+                    graph_device: null,
+                    bundle: null,
+                    global_uplink_cursor: null,
+                    global_group_cursor: null,
                     cursor: null,
                     bundle_cursor: null,
                     member: null,
@@ -170,12 +192,13 @@ export function TopologyWorkspace() {
                 view === "cabling") && (
                 <Input
                   className="h-9 max-w-sm bg-surface"
-                  aria-label="搜索当前固定版本"
-                  placeholder="搜索设备、SN 或资产编号"
+                  aria-label={t("topo.searchPinned")}
+                  placeholder={t("topo.searchPinnedPlaceholder")}
                   value={p.get("q") ?? ""}
                   onChange={(e) =>
                     set({
                       q: e.target.value || null,
+                      global_search_cursor: null,
                       directory_cursor: null,
                       member_cursor: null,
                       row_cursor: null,

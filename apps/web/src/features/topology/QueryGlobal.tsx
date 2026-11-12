@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Counts } from "./QueryShared";
 import { Button } from "@keel/ui/components/button";
 import {
   Layers,
@@ -6,6 +8,7 @@ import {
   ArrowUpRight,
   Network,
   Search,
+  Server,
 } from "lucide-react";
 import { QueryState, Members, Pager } from "./QueryShared";
 import {
@@ -152,7 +155,9 @@ function useMatrix(
 }
 
 export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
+  const { t } = useTranslation();
   const p = source.params;
+  const networkLayer = p.get("global_layer") === "network";
   const detailId = p.get("global_detail");
   const canvasRef = useRef<HTMLDivElement>(null);
   const [wires, setWires] = useState<
@@ -160,7 +165,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   >([]);
   const hierarchy = useSubgraph(source, {
     view: "hierarchy",
-    relationship: "leaf_spine",
+    relationship: "all",
     limit: 12,
     bundle_limit: 24,
     bundle_cursor: p.get("global_uplink_cursor") || undefined,
@@ -197,6 +202,10 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const measure = () => {
+      if (!networkLayer) {
+        setWires([]);
+        return;
+      }
       const bounds = canvas.getBoundingClientRect();
       const boxes = new Map<string, DOMRect>();
       canvas
@@ -239,7 +248,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       .querySelectorAll<HTMLElement>("[data-pod-id]")
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [hierarchy.data, pods, detailId]);
+  }, [hierarchy.data, pods, detailId, networkLayer]);
   useEffect(() => {
     const id = p.get("global_pod");
     if (!id || !p.get("selected")) return;
@@ -260,7 +269,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   return (
     <div className="space-y-4">
       <nav
-        aria-label="位置"
+        aria-label={t("topo.globalLocation")}
         className="flex flex-wrap items-center gap-1 text-sm"
       >
         <Button
@@ -284,7 +293,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
           }
         >
           <Layers className="size-4" />
-          项目范围
+          {t("topo.globalProject")}
         </Button>
         {selectedPod?.parentLabels.map((label, i) => (
           <span key={i} className="flex items-center gap-1">
@@ -303,7 +312,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
         <section className="rounded-lg border bg-surface p-3">
           <div className="mb-2 flex items-center gap-2 text-sm">
             <Search className="size-4" />
-            搜索结果
+            {t("topo.searchResults")}
           </div>
           <QueryState query={search} />
           <div className="flex flex-wrap gap-2">
@@ -357,7 +366,9 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             ))}
           </div>
           {search.data && !search.data.nodes.length && (
-            <p className="py-2 text-sm text-muted-foreground">没有匹配设备</p>
+            <p className="py-2 text-sm text-muted-foreground">
+              {t("topo.noMatchingDevice")}
+            </p>
           )}
           {search.data && (
             <Pager
@@ -373,14 +384,41 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       {hierarchy.data && (
         <section
           className="overflow-hidden rounded-xl border bg-surface"
-          aria-label="全局拓扑主画布"
+          aria-label={t("topo.globalCanvas")}
         >
-          <Backbone source={source} select={chooseCell} set={set} />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+            <div className="flex items-center gap-3">
+              <Layers className="size-4 text-primary" />
+              <span className="text-sm font-semibold">
+                {t("topo.locationOrganization")}
+              </span>
+              <Counts coverage={hierarchy.data.coverage} />
+            </div>
+            <Button
+              size="sm"
+              variant={networkLayer ? "secondary" : "outline"}
+              aria-pressed={networkLayer}
+              onClick={() =>
+                set({
+                  global_layer: networkLayer ? null : "network",
+                  bundle: null,
+                  member: null,
+                  member_cursor: null,
+                })
+              }
+            >
+              <Network className="size-4" />
+              {t("topo.networkAssociations")}
+            </Button>
+          </div>
+          {networkLayer && (
+            <Backbone source={source} select={chooseCell} set={set} />
+          )}
           <div
             ref={canvasRef}
             className={
               "relative grid items-start gap-4 bg-muted/20 p-4 " +
-              (pods.length > 1 ? "xl:grid-cols-2" : "")
+              (pods.length > 1 ? "lg:grid-cols-3" : "")
             }
           >
             {pods.map((pod) => (
@@ -390,7 +428,10 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                 source={source}
                 summaries={summaries.data?.rack_summaries ?? []}
                 mixedLocations={pod.ungrouped}
-                uplinks={(hierarchy.data.bundles ?? []).filter(
+                uplinks={(networkLayer
+                  ? (hierarchy.data.bundles ?? [])
+                  : []
+                ).filter(
                   (b) =>
                     !b.internal &&
                     pod.racks.some(
@@ -413,7 +454,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             ))}
             <svg
               className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
-              aria-label="已登记位置间上联"
+              aria-label={t("topo.globalWires")}
             >
               {wires.map(({ bundle, path }) => (
                 <path
@@ -426,7 +467,10 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                       ? 0.15
                       : 0.55
                   }
-                  strokeWidth="2"
+                  strokeWidth={Math.min(
+                    5,
+                    1 + Math.log2(1 + bundle.connection_count) / 2,
+                  )}
                   pointerEvents="stroke"
                   className="cursor-pointer"
                   onClick={() =>
@@ -439,7 +483,9 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                     })
                   }
                 >
-                  <title>{bundle.cable_count} 条线缆</title>
+                  <title>
+                    {t("topo.cableCount", { count: bundle.cable_count })}
+                  </title>
                 </path>
               ))}
             </svg>
@@ -475,7 +521,9 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                   })
                 }
               >
-                缺端待核查 · {incomplete.data.coverage.total}
+                {t("topo.incompleteCount", {
+                  count: incomplete.data.coverage.total,
+                })}
                 <ArrowUpRight className="size-3" />
               </Button>
             </div>
@@ -486,7 +534,11 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
         <>
           <QueryState query={members} />
           {members.data && (
-            <Members data={members.data} set={set} title="选中连接" />
+            <Members
+              data={members.data}
+              set={set}
+              title={t("topo.selectedConnections")}
+            />
           )}
         </>
       )}
@@ -506,6 +558,7 @@ function AxisPaging({
   label: string;
   window?: S["TopologyAxisWindow"];
 }) {
+  const { t } = useTranslation();
   if (!window?.has_more && !source.params.get(name)) return null;
   return (
     <div className="flex items-center gap-2">
@@ -517,7 +570,7 @@ function AxisPaging({
             set({ [name]: null, member: null, member_cursor: null })
           }
         >
-          首组{label}
+          {t("topo.firstAxis", { axis: label })}
         </Button>
       )}
       <Button
@@ -532,7 +585,7 @@ function AxisPaging({
           })
         }
       >
-        更多{label}
+        {t("topo.moreAxis", { axis: label })}
       </Button>
     </div>
   );
@@ -546,6 +599,7 @@ function Backbone({
   select: (cell: S["TopologyMatrixCell"], root?: string) => void;
   set: SetView;
 }) {
+  const { t } = useTranslation();
   const p = source.params,
     open = p.get("global_uplinks_open") === "1";
   const roles = useSubgraph(source, {
@@ -576,6 +630,7 @@ function Backbone({
   });
   const rows = [...(query.data?.rows?.items ?? [])].sort((a, b) => order(a, b));
   const short = (label: string) => label.split("-").at(-1) ?? label;
+  if (roles.data && !spine && !leaf && !bundles.length) return null;
   return (
     <div className="border-b px-4 py-3">
       {roles.error && <QueryState query={roles} />}
@@ -642,7 +697,7 @@ function Backbone({
               })
             }
           >
-            {open ? "收起上联" : "展开上联"}
+            {open ? t("topo.collapseUplinks") : t("topo.expandUplinks")}
             <ChevronRight className={"size-3 " + (open ? "rotate-90" : "")} />
           </Button>
         </div>
@@ -759,8 +814,10 @@ function PodCluster({
   set: SetView;
   select: (cell: S["TopologyMatrixCell"], root?: string) => void;
 }) {
+  const { t } = useTranslation();
   const p = source.params,
     expanded = p.get("global_detail") === pod.id;
+  const showMatrix = expanded;
   const rowName = `global_rows_${pod.id}`,
     columnName = `global_columns_${pod.id}`;
   const query = useMatrix(source, {
@@ -768,7 +825,7 @@ function PodCluster({
     axes: expanded ? "server_leaf" : "rack_leaf",
     rowCursor: p.get(rowName) || undefined,
     columnCursor: p.get(columnName) || undefined,
-    enabled: !pod.ungrouped,
+    enabled: !pod.ungrouped && showMatrix,
   });
   const directory = useSubgraph(
     source,
@@ -803,20 +860,19 @@ function PodCluster({
     <section
       data-pod-id={pod.id}
       className={
-        "min-w-0 overflow-hidden rounded-xl border bg-surface shadow-sm " +
-        (expanded ? "xl:col-span-2 " : "") +
+        "min-w-0 overflow-hidden rounded-lg border bg-surface " +
+        (expanded ? "xl:col-span-full " : "") +
         (p.get("global_pod") === pod.id ? "border-primary/50" : "")
       }
       aria-label={pod.name}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+      <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <div className="flex items-center gap-3">
-          <Layers className="size-5 text-primary" />
+          <Layers className="size-4 text-primary" />
           <div>
-            <h2 className="text-base font-semibold">{pod.name}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {pod.deviceCount} 台设备 · {pod.racks.length} 个机柜
-            </p>
+            <h2 className="text-sm font-semibold">
+              {pod.ungrouped ? t("topo.ungroupedLocation") : pod.name}
+            </h2>
           </div>
         </div>
         <Button
@@ -833,16 +889,38 @@ function PodCluster({
             })
           }
         >
-          {expanded ? "机柜概览" : "展开服务器"}
+          {expanded ? t("topo.locationOverview") : t("topo.localStructure")}
           <ArrowUpRight className="size-3" />
         </Button>
       </header>
-      {!pod.ungrouped && <QueryState query={query} />}
+      {!showMatrix && !pod.ungrouped && (
+        <div className="divide-y px-4">
+          {pod.racks.map((rack) => (
+            <div key={rack.group_id} className="py-3">
+              <RackIndex
+                compact
+                source={source}
+                row={{
+                  id: rack.ci_id!,
+                  label: rack.label,
+                  kind: "rack",
+                  role: null,
+                }}
+                known={summaries.find((r) => r.rack_id === rack.ci_id)}
+                pod={pod}
+                set={set}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {showMatrix && !pod.ungrouped && <QueryState query={query} />}
       {mixedLocations ? (
         <div className="px-4 py-4 text-sm text-muted-foreground">
-          尚未登记机柜位置
+          {t("topo.noRackPlacement")}
         </div>
       ) : (
+        showMatrix &&
         query.data && (
           <>
             <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
@@ -860,7 +938,9 @@ function PodCluster({
                 <thead className="sticky top-0 z-20 bg-surface">
                   <tr>
                     <th className="sticky left-0 z-30 min-w-36 border-b border-r bg-surface px-3 py-2 text-left font-medium">
-                      {expanded ? "服务器" : "机柜 / 登记服务器"}
+                      {expanded
+                        ? t("topo.serverLabel")
+                        : t("topo.registeredServers")}
                     </th>
                     {columns.map((col) => {
                       const name = col.label.split("-");
@@ -949,7 +1029,7 @@ function PodCluster({
                                       )
                                     }
                                   >
-                                    {cell.cable_count ?? cell.connection_count}
+                                    {cell.connection_count}
                                   </Button>
                                 ))}
                               </div>
@@ -967,7 +1047,7 @@ function PodCluster({
               </table>
               {!rows.length && (
                 <p className="p-6 text-sm text-muted-foreground">
-                  此范围没有登记对象
+                  {t("topo.noRegisteredObjects")}
                 </p>
               )}
             </div>
@@ -998,7 +1078,9 @@ function PodCluster({
       )}
       {uplinks.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
-          <span className="text-xs text-muted-foreground">上联</span>
+          <span className="text-xs text-muted-foreground">
+            {t("topo.uplinksLabel")}
+          </span>
           {uplinks.map((bundle) => {
             const local = pod.racks.some(
               (r) => r.group_id === bundle.source_group_id,
@@ -1038,7 +1120,7 @@ function PodCluster({
       {expanded && (
         <div className="border-t px-4 py-3">
           <div className="mb-2 text-xs font-semibold text-muted-foreground">
-            设备目录
+            {t("topo.directory")}
           </div>
           <div className="flex flex-wrap gap-2">
             {directory.data?.nodes
@@ -1097,27 +1179,31 @@ function RackIndex({
   known,
   pod,
   set,
+  compact = false,
 }: {
   source: Source;
   row: S["TopologyAxisItem"];
+  compact?: boolean;
   known?: S["TopologyRackSummary"];
   pod: Pod;
   set: SetView;
 }) {
+  const { t } = useTranslation();
   const detail = useSubgraph(
     source,
     { view: "racks", root_id: row.id, limit: 1 },
     !known,
   );
   const summary = known ?? detail.data?.rack_summaries?.[0];
-  const servers =
-    summary?.placement_preview.filter((d) => d.asset_type === "server") ?? [];
+  const devices = summary?.placement_preview ?? [];
   return (
-    <div className="flex min-h-9 items-center gap-3">
+    <div className="flex min-h-9 flex-wrap items-center gap-2">
       <Button
         variant="ghost"
         size="sm"
-        className="h-auto min-w-10 justify-start px-0 font-semibold"
+        className="h-auto min-w-6 justify-start px-0 font-semibold"
+        aria-label={row.label}
+        title={row.label}
         onClick={() =>
           set({
             view: "racks",
@@ -1130,10 +1216,14 @@ function RackIndex({
           })
         }
       >
-        {row.label}
+        {compact ? (
+          <Layers className="size-4 text-muted-foreground" />
+        ) : (
+          row.label
+        )}
       </Button>
-      <div className="flex flex-1 flex-wrap items-center gap-1">
-        {servers.map((server) => (
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        {devices.map((server) => (
           <Button
             key={server.asset_id}
             variant={
@@ -1141,7 +1231,7 @@ function RackIndex({
                 ? "secondary"
                 : "ghost"
             }
-            className="h-5 w-3 rounded-sm border border-primary/25 bg-primary/15 p-0"
+            className="size-7 rounded-md border border-border bg-muted/30 p-1 text-primary"
             title={`${server.display_name} · U${server.u_start}`}
             aria-label={server.display_name}
             onClick={() =>
@@ -1151,19 +1241,39 @@ function RackIndex({
                 global_pod: pod.id,
               })
             }
-          />
+          >
+            {server.asset_type === "server" ? (
+              <Server className="size-4" />
+            ) : server.asset_type === "switch" ? (
+              <Network className="size-4" />
+            ) : (
+              <Layers className="size-4" />
+            )}
+          </Button>
         ))}
-        {summary && summary.server_count > servers.length && (
+        {summary && summary.device_count > devices.length && (
           <span className="text-xs text-muted-foreground">
-            +{summary.server_count - servers.length}
+            +{summary.device_count - devices.length}
           </span>
         )}
-        {summary?.server_count === 0 && (
+        {summary && (
+          <span className="mt-2 block w-full text-xs text-muted-foreground">
+            {t("topo.serverLabel")} {summary.server_count} ·{" "}
+            {t("topo.switchCount", { count: summary.switch_count })}
+            {summary.expected_gpu_count != null && (
+              <>
+                {" "}
+                · {t("topo.expectedGpuLabel")} {summary.expected_gpu_count}
+              </>
+            )}
+          </span>
+        )}
+        {summary?.device_count === 0 && (
           <span className="text-xs text-muted-foreground">—</span>
         )}
         {!summary && (
           <span className="text-xs text-muted-foreground">
-            {detail.isPending ? "…" : "未加载"}
+            {detail.isPending ? "…" : t("topo.notLoaded")}
           </span>
         )}
       </div>

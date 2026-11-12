@@ -50,7 +50,7 @@ export function QueryState({
 export function Counts({ coverage }: { coverage: S["TopologyCoverage"] }) {
   const { t } = useTranslation();
   const unit = {
-    asset: "设备",
+    asset: "资产",
     connection: "连接",
     rack: "机柜",
     segment: "链路段",

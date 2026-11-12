@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { networkColumns, bundleWidth } from "./network-structure";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import {
@@ -16,7 +18,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Layers, Server, ArrowUpRight } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
-import { Heading, Modes, type SetView } from "./shared";
+import { Heading, type SetView } from "./shared";
 import { Counts, Pager, QueryState, Members } from "./QueryShared";
 import {
   useSubgraph,
@@ -184,6 +186,7 @@ type RoleData = {
   collapsedHandles: S["TopologyGroup"][];
 };
 function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
+  const { t } = useTranslation();
   return (
     <section
       className="overflow-visible rounded-lg border bg-surface"
@@ -206,7 +209,9 @@ function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
         ])}
         <h3 className="text-sm font-semibold">{data.title}</h3>
         <span className="text-xs text-muted-foreground">
-          {data.groups.reduce((n, g) => n + g.asset_count, 0)} 台
+          {t("topo.deviceCount", {
+            count: data.groups.reduce((n, g) => n + g.asset_count, 0),
+          })}
         </span>
       </header>
       <div className="py-2">
@@ -259,7 +264,7 @@ function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
             >
               <span className="truncate" title={g.label}>
                 {g.kind === "role_group"
-                  ? `展开 ${g.asset_count} 台设备`
+                  ? t("topo.expandDevices", { count: g.asset_count })
                   : g.label}
               </span>
             </Button>
@@ -295,23 +300,33 @@ export function QueryGraphs({
   fabric: boolean;
   set: SetView;
 }) {
+  const { t } = useTranslation();
   const p = source.params;
+  const layer = p.get("network_layer") ?? "physical";
+  const physical = layer === "physical";
+  const memberMode = p.get("member")
+    ? (p.get("bundle_mode") ?? "flow")
+    : "flow";
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(5);
-  const graph = useSubgraph(source, {
-    view: fabric ? "fabric" : "hierarchy",
-    group_by: fabric ? "role" : undefined,
-    group_id: p.get("scope") || undefined,
-    cursor: p.get("cursor") || undefined,
-    bundle_cursor: p.get("bundle_cursor") || undefined,
-    limit: 100,
-    bundle_limit: 500,
-  });
+  const graph = useSubgraph(
+    source,
+    {
+      view: fabric ? "fabric" : "hierarchy",
+      group_by: fabric ? "role" : undefined,
+      group_id: p.get("scope") || undefined,
+      cursor: p.get("cursor") || undefined,
+      bundle_cursor: p.get("bundle_cursor") || undefined,
+      limit: 100,
+      bundle_limit: 200,
+    },
+    physical,
+  );
   const aggregate = useSubgraph(
     source,
-    { view: "fabric", group_by: "role", limit: 100, bundle_limit: 500 },
-    fabric && !!p.get("scope"),
+    { view: "fabric", group_by: "role", limit: 100, bundle_limit: 200 },
+    physical && fabric && !!p.get("scope"),
   );
   const aggregateData =
     (p.get("scope") ? aggregate.data : graph.data) ?? graph.data;
@@ -348,13 +363,9 @@ export function QueryGraphs({
       member_query_ref: p.get("member") || undefined,
       root_id: p.get("member_root") ?? source.source.root_id,
       cursor: p.get("member_cursor") || undefined,
-      limit:
-        (p.get("bundle_mode") ?? (fabric ? "bipartite" : "inventory")) ===
-        "bipartite"
-          ? 12
-          : 24,
+      limit: memberMode === "bipartite" ? 12 : 24,
     },
-    !!p.get("member"),
+    physical && !!p.get("member") && memberMode !== "flow",
   );
   const { nodes, edges } = useMemo(() => {
     const groups = [
@@ -379,32 +390,36 @@ export function QueryGraphs({
     const selectedBundle = edgeBundles.find(
       (b) => b.bundle_id === p.get("bundle"),
     );
+    const hits = directory.data?.nodes ?? [];
+    const matchedGroups = unique
+      .filter((g) =>
+        hits.some(
+          (n) =>
+            g.ci_id === n.asset.asset_id ||
+            (g.kind === "role_group" && g.role === n.asset.device_role) ||
+            (n.placement && g.group_id === "hosts:" + n.placement.rack_id),
+        ),
+      )
+      .map((g) => g.group_id);
     const active = selectedBundle
       ? [selectedBundle.source_group_id, selectedBundle.target_group_id]
-      : p.get("graph_device")
+      : p.get("graph_device") &&
+          unique.some((g) => g.group_id === p.get("graph_device"))
         ? [p.get("graph_device")!]
-        : [];
-    const roleIndex = (g: S["TopologyGroup"]) =>
-      g.role === "spine"
-        ? 0
-        : g.role === "leaf"
-          ? 1
-          : g.kind === "host_group" ||
-              g.role === "host" ||
-              g.parent_group_id?.startsWith("hosts:")
-            ? 2
-            : 3;
-    const roles = [
-      "Spine · 骨干交换机",
-      "Leaf · 接入交换机",
-      "Hosts · 主机机柜",
-      "未分类角色",
-    ];
-    const roleGroups = roles.map((_, i) =>
-      unique.filter((g) => roleIndex(g) === i),
-    );
+        : p.get("q")
+          ? matchedGroups
+          : [];
+    const roleColumns = networkColumns(unique);
+    const roleIndex = (g: S["TopologyGroup"]) => {
+      const role = networkColumns([g])[0].role;
+      return roleColumns.findIndex((column) => column.role === role);
+    };
+    const roleTitle = (role: string) =>
+      ["spine", "leaf", "host", "unclassified"].includes(role)
+        ? t("topo.role_" + role)
+        : role;
     const nodes: Node[] = fabric
-      ? roleGroups.flatMap((groups, i) =>
+      ? roleColumns.flatMap(({ groups, role }, i) =>
           groups.length
             ? [
                 {
@@ -412,7 +427,7 @@ export function QueryGraphs({
                   type: "roleColumn",
                   position: { x: i * 420, y: 30 },
                   data: {
-                    title: roles[i],
+                    title: roleTitle(role),
                     groups,
                     set,
                     active,
@@ -489,7 +504,7 @@ export function QueryGraphs({
           zIndex: isActive ? 20 : 0,
           style: {
             stroke: "var(--primary)",
-            strokeWidth: isActive ? 3 : 1,
+            strokeWidth: bundleWidth(b.connection_count),
             opacity: isActive ? 1 : selectedBundle ? 0.16 : 0.5,
           },
           labelBgStyle: { fill: "var(--surface)" },
@@ -498,10 +513,66 @@ export function QueryGraphs({
         };
       });
     return { nodes, edges };
-  }, [graph.data, aggregateData, previews.data, fabric, p, set, columns]);
+  }, [
+    graph.data,
+    aggregateData,
+    previews.data,
+    directory.data,
+    fabric,
+    p,
+    set,
+    columns,
+    t,
+  ]);
   return (
     <div className="space-y-4">
-      {p.get("scope") && (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex gap-1 rounded-lg border bg-surface p-1"
+          role="group"
+          aria-label={t("topo.networkEvidenceLayers")}
+        >
+          {["physical", "logical", "operational"].map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={layer === value ? "secondary" : "ghost"}
+              aria-pressed={layer === value}
+              onClick={() =>
+                set({
+                  network_layer: value === "physical" ? null : value,
+                  member: null,
+                  member_cursor: null,
+                  bundle: null,
+                  selected: null,
+                })
+              }
+            >
+              {t("topo.networkLayer_" + value)}
+            </Button>
+          ))}
+        </div>
+        {physical && (
+          <span className="text-xs text-muted-foreground">
+            {t("topo.bundleCountLegend")}
+          </span>
+        )}
+      </div>
+      {!physical && (
+        <div
+          className="flex min-h-80 flex-col items-center justify-center gap-3 rounded-xl border bg-surface px-6 text-center"
+          role="status"
+        >
+          <Layers className="size-7 text-muted-foreground" />
+          <h2 className="text-base font-semibold">
+            {t("topo.networkLayer_" + layer)}
+          </h2>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {t("topo.networkLayerMissing_" + layer)}
+          </p>
+        </div>
+      )}
+      {physical && p.get("scope") && (
         <Button
           size="sm"
           variant="ghost"
@@ -518,56 +589,122 @@ export function QueryGraphs({
             })
           }
         >
-          角色总览
+          {t("topo.roleOverview")}
         </Button>
       )}
-      <QueryState query={graph} />
-      {graph.data && (
+      {physical && <QueryState query={graph} />}
+      {physical && graph.data && (
         <div className="topo-surface overflow-hidden">
           <Heading
-            title={fabric ? "Fabric Flow" : "Cluster Map · 登记位置层级"}
+            title={fabric ? t("topo.physicalStructure") : "Cluster Map"}
             action={
-              <Counts
-                coverage={graph.data.connection_coverage ?? graph.data.coverage}
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <Counts
+                  coverage={
+                    graph.data.connection_coverage ?? graph.data.coverage
+                  }
+                />
+                {p.get("member") && (
+                  <div
+                    className="flex gap-1"
+                    role="group"
+                    aria-label={t("topo.memberPresentation")}
+                  >
+                    {["flow", "bipartite", "inventory"].map((mode) => (
+                      <Button
+                        key={mode}
+                        size="sm"
+                        variant={memberMode === mode ? "secondary" : "ghost"}
+                        aria-pressed={memberMode === mode}
+                        onClick={() =>
+                          set({ bundle_mode: mode, member_cursor: null })
+                        }
+                      >
+                        {t("topo.presentation_" + mode)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
             }
           />
           <div
-            className={fabric ? "h-[720px]" : "h-[720px]"}
+            className="h-[min(65vh,680px)] min-h-[420px]"
             data-testid="topology-graph"
             ref={canvasRef}
           >
-            <ReactFlow
-              key={`${source.source.cmdb_revision_id}-${fabric}-${p.get("scope")}-${p.get("cursor")}`}
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              defaultViewport={{ x: 18, y: 12, zoom: fabric ? 0.83 : 0.9 }}
-              minZoom={0.1}
-              maxZoom={1.6}
-              nodesDraggable={false}
-              nodesConnectable={false}
-              deleteKeyCode={null}
-              onEdgeClick={(_, e) => {
-                const b = [
-                  ...(graph.data.bundles ?? []),
-                  ...(aggregateData?.bundles ?? []),
-                ].find((b) => b.bundle_id === e.id);
-                if (b)
-                  set({
-                    bundle: b.bundle_id,
-                    bundle_mode: fabric ? "bipartite" : "inventory",
-                    member: b.member_query_ref,
-                    member_root: source.source.root_id ?? null,
-                    member_cursor: null,
-                    selected: null,
-                  });
-              }}
-            >
-              <Background gap={24} color="var(--border-strong)" />
-              <Controls showInteractive={false} />
-            </ReactFlow>
+            {memberMode !== "flow" ? (
+              <div className="h-full overflow-auto">
+                <QueryState query={members} />
+                {members.data &&
+                  (memberMode === "bipartite" ? (
+                    <>
+                      <Bipartite items={members.data.items} set={set} />
+                      <Pager
+                        more={members.data.has_more}
+                        cursor={members.data.next_cursor}
+                        set={set}
+                        name="member_cursor"
+                      />
+                    </>
+                  ) : (
+                    <Members data={members.data} set={set} />
+                  ))}
+              </div>
+            ) : (
+              <>
+                {!nodes.length && (
+                  <p
+                    className="p-8 text-sm text-muted-foreground"
+                    role="status"
+                  >
+                    {t("topo.noStructure")}
+                  </p>
+                )}
+                <ReactFlow
+                  key={`${source.source.cmdb_revision_id}-${fabric}-${p.get("scope")}-${p.get("cursor")}`}
+                  nodes={nodes}
+                  edges={edges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  defaultViewport={{
+                    x: Number(p.get("network_x") ?? 18),
+                    y: Number(p.get("network_y") ?? 12),
+                    zoom: Number(p.get("network_zoom") ?? 1),
+                  }}
+                  onMoveEnd={(_, viewport) =>
+                    set({
+                      network_x: String(Math.round(viewport.x)),
+                      network_y: String(Math.round(viewport.y)),
+                      network_zoom: String(viewport.zoom),
+                    })
+                  }
+                  minZoom={0.65}
+                  maxZoom={1.6}
+                  nodesDraggable={false}
+                  nodesConnectable={false}
+                  deleteKeyCode={null}
+                  onEdgeClick={(_, e) => {
+                    const b = [
+                      ...(graph.data.bundles ?? []),
+                      ...(aggregateData?.bundles ?? []),
+                    ].find((b) => b.bundle_id === e.id);
+                    if (b)
+                      set({
+                        bundle: b.bundle_id,
+                        bundle_mode: "flow",
+                        member: b.member_query_ref,
+                        member_root: source.source.root_id ?? null,
+                        member_cursor: null,
+                        selected: null,
+                      });
+                  }}
+                >
+                  <Background gap={24} color="var(--border-strong)" />
+                  <Controls showInteractive={false} />
+                </ReactFlow>
+              </>
+            )}
           </div>
           {!!graph.data.bundles?.filter((b) => b.internal).length && (
             <div className="flex flex-wrap gap-2 border-t p-3">
@@ -609,86 +746,58 @@ export function QueryGraphs({
           />
         </div>
       )}
-      {p.get("group") && <LocalMatrix source={source} set={set} />}
-      {p.get("member") && (
-        <>
-          <QueryState query={members} />
-          {members.data && (
-            <div className="space-y-3">
-              <Modes
-                value={
-                  p.get("bundle_mode") ?? (fabric ? "bipartite" : "inventory")
-                }
-                items={["inventory", "bipartite"]}
-                onChange={(v) => set({ bundle_mode: v })}
-              />
-              {(p.get("bundle_mode") ??
-                (fabric ? "bipartite" : "inventory")) === "bipartite" ? (
-                <>
-                  <Bipartite items={members.data.items} set={set} />
-                  <Pager
-                    more={members.data.has_more}
-                    cursor={members.data.next_cursor}
-                    set={set}
-                    name="member_cursor"
-                  />
-                </>
-              ) : (
-                <Members data={members.data} set={set} />
-              )}
-            </div>
-          )}
-        </>
-      )}
-      <details
-        className="topo-surface"
-        open={directoryOpen || !!p.get("q") || !!p.get("group")}
-        onToggle={(e) => setDirectoryOpen(e.currentTarget.open)}
-      >
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-          设备目录 · 按身份定位
-        </summary>
-        <Heading
-          title="设备目录"
-          action={
-            directory.data && <Counts coverage={directory.data.coverage} />
-          }
-        />
-        <QueryState query={directory} />
-        <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
-          {directory.data?.nodes.map((n) => (
-            <Button
-              key={n.asset.asset_id}
-              variant="ghost"
-              className="h-auto min-w-0 justify-start border px-3 py-3 text-left"
-              onClick={() =>
-                set({
-                  selected: n.asset.asset_id,
-                  selected_kind: "asset",
-                  ...(n.placement ? { local_root: n.placement.rack_id } : {}),
-                })
-              }
-            >
-              <Server className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0">
-                <span className="block truncate">{n.asset.display_name}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {n.asset.device_role ?? "登记设备"}
-                  {n.asset.model_name ? " · " + n.asset.model_name : ""}
-                </span>
-              </span>
-            </Button>
-          ))}
-        </div>
-        {directory.data && (
-          <Pager
-            more={directory.data.has_more}
-            cursor={directory.data.next_cursor}
-            set={set}
-            name="directory_cursor"
+      {physical && p.get("group") && <LocalMatrix source={source} set={set} />}
+      {physical && (
+        <details
+          className="topo-surface"
+          open={directoryOpen || !!p.get("q") || !!p.get("group")}
+          onToggle={(e) => setDirectoryOpen(e.currentTarget.open)}
+        >
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+            {t("topo.directory")}
+          </summary>
+          <Heading
+            title={t("topo.directory")}
+            action={
+              directory.data && <Counts coverage={directory.data.coverage} />
+            }
           />
-        )}
-      </details>
+          <QueryState query={directory} />
+          <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {directory.data?.nodes.map((n) => (
+              <Button
+                key={n.asset.asset_id}
+                variant="ghost"
+                className="h-auto min-w-0 justify-start border px-3 py-3 text-left"
+                onClick={() =>
+                  set({
+                    selected: n.asset.asset_id,
+                    selected_kind: "asset",
+                    graph_device: "device:" + n.asset.asset_id,
+                  })
+                }
+              >
+                <Server className="size-4 shrink-0 text-primary" />
+                <span className="min-w-0">
+                  <span className="block truncate">{n.asset.display_name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {n.asset.device_role ?? t("topo.registeredDevices")}
+                    {n.asset.model_name ? " · " + n.asset.model_name : ""}
+                  </span>
+                </span>
+              </Button>
+            ))}
+          </div>
+          {directory.data && (
+            <Pager
+              more={directory.data.has_more}
+              cursor={directory.data.next_cursor}
+              set={set}
+              name="directory_cursor"
+            />
+          )}
+        </details>
+      )}
     </div>
   );
 }
@@ -801,11 +910,12 @@ function Bipartite({
   items: S["TopologyConnectionMember"][];
   set: SetView;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="topo-surface">
-      <Heading title="Bipartite · 双端对照" />
+      <Heading title={t("topo.endpointPairs")} />
       <div className="space-y-2 p-4">
-        {items.slice(0, 24).map((m) => (
+        {items.map((m) => (
           <Button
             key={m.connection.connection_id}
             variant="ghost"
@@ -823,7 +933,15 @@ function Bipartite({
                 {m.endpoint_a?.name ?? "?"}
               </span>
             </span>
-            <span className="border-t-2 border-primary" />
+            <span className="space-y-1 text-center text-xs">
+              <span className="block border-t-2 border-primary" />
+              <span
+                className="block truncate font-mono text-muted-foreground"
+                title={m.connection.connection_id}
+              >
+                {m.connection.connection_id.slice(0, 8)}
+              </span>
+            </span>
             <span className="text-left text-xs">
               {m.asset_b?.display_name ?? "缺端"}
               <span className="block font-mono text-muted-foreground">

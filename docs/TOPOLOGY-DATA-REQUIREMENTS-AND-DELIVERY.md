@@ -588,3 +588,59 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 | R07实际供电连接 | 尚无已冻结PowerConnection消费DTO/完整来源，网络Connection不可代替 | 保留明确来源能力缺口；不能要求用户填一个尚不存在的输入能力，也不能伪造供电图。型号配电展示不受影响 |
 
 以上记录不是本项目数据审计结果；实现完成情况应附实际交付证据，不能由接口定义或空状态替代。未来符合契约的数据进入后，应直接驱动对应视图，而非为每一种新项目重新编写画图逻辑。
+
+## 14. 两工作区展示整改与后续缺项（2026-11-12）
+
+本节更新既有消费基准，不建立第二套产品规范。本次仅整改 Global / Network，保留五工作区、三生命周期、固定 Revision 和 CMDB 权威边界。用户最新指令：缺项记录供后续开发，继续实现现有正式契约可支持的展示；不得把开发缺口变成项目入库门禁或要求客户手填。
+
+### 14.1 当前设计来源与版本核对
+
+- 当前设计包 MANIFEST 声明 V2.1.8；10-topology 只有 IMPLEMENTATION-PLAN.md、TOPOLOGY-FIVE-WORKSPACES.md、topology.md、rack-visualization.md，无目录 README/MANIFEST，也未找到名为 topology(1).md 的文件。不得宣称已读取不存在的文件或认定两个文件逐字相同。
+- topology.md 声明四工作区产品交互 V3（2026-10-31）；TOPOLOGY-FIVE-WORKSPACES.md 声明 implementation baseline v1.0.0。其 §12“机柜文件尚未提供”是过时归档说明：当前 rack-visualization.md 确实存在。本轮仅遵循机柜跨视图身份/上下文/事实边界，不改机柜实现。
+- 04-cmdb 相关目录各自没有 README/MANIFEST；使用其实际 Canonical、Identity、Temporal、Authority、Query、Database 文件。04-cmdb/MANIFEST.json v1.0.0 为旧目录清单，不能代替当前契约。全局 DOCUMENT-INDEX-AND-AUTHORITY.md 决定优先级；用户本轮明确的多网络类型要求细化旧三列示例。
+- HTTP 源：根 contracts/openapi/cmdb.yaml 引用设计包 contracts/openapi/cmdb.yaml；Topology 查询源为根 contracts/openapi/topology.yaml（info.version=1.1.0）。实际生成类型存在于 packages/api-client/src/schema.d.ts、services/api/internal/platform/httpapi/generated.go、services/api/internal/cmdbclient/generated.go。文件存在不等于本轮重新完成生成/编译/漂移验收；本轮无 wire 变更，不重复生成。
+
+### 14.2 页面任务、数据和动作对应
+
+| 工作区 | 展示与动作 | 当前正式数据/API | 本次边界 |
+| --- | --- | --- | --- |
+| Global 默认 | 项目范围 → 真实位置容器 → 机柜/服务器小标记与紧凑资源摘要 | topologyGetSubgraph hierarchy/racks；TopologyGroup.ci_id/parent_group_id/location_level，TopologyRackSummary | 真实 Rack 可独立成容器；未放置资产单独保留；不能生成缺失的 DC/Region/Pod |
+| Global 网络叠加 | 位置排序不变，按需显示跨位置真实连接束；点击后分页成员 | hierarchy relationship=all；TopologyBundle.member_query_ref；topologyGetConnections | 只画当前画布能解析两端的束；跨页关系仍可由组内成员入口及 bundle cursor 查询。线宽是有上限的 Connection 数编码 |
+| Global 局部 | 选位置展开 Rack/Server × Leaf 和设备目录；单元格打开真实成员 | topologyGetMatrix rack_leaf/server_leaf，独立行列游标 | 有登记 Leaf 角色时使用对应矩阵；点号不代表现场空闲。矩阵只在展开时查询，不再首屏对每个机柜请求矩阵 |
+| Network 物理结构 | 先按实际角色形成骨架，再画兼容语义束；展开角色/设备、选束、双端对照 | topologyGetSubgraph fabric/group_by=role/group_id；TopologyGroup.role；Connections 精确分页 | 列由返回的显式角色产生；无该角色不造空列；未知保持未分类。用途范围不称 Fabric 身份，亦不据名称生成 IB/NVLink 网络 |
+| Network 搜索/查看 | 搜索只定位/高亮相同稳定对象，不删去非匹配结构；同一对象栏查看设备/端接 | assets 的 q 搜索；现有 Workspace Evidence；已有布线端口入口 | 当前仓库未找到 NetworkDeviceDrawer/ServerDetailDrawer 组件；继续使用已有唯一对象栏，不另造第二个抽屉。完整设备抽屉接入留待实际共享组件提供 |
+| Network 逻辑/运行层 | 单独切层，明确说明该查询尚无对应投影；不能将 Cable 复制成逻辑/运行线 | 当前 Q1/Q3 未提供这两层的类型化数据 | 只显示 unavailable 原因与返回物理层入口；不制造新 API/字段，不假装完整多网络适配已经交付 |
+
+用户/权限：当前账号在 project workspace 的授权范围，复用 topology.read 和 CMDB 授权。页面动作全为读取/展示；不写位置、角色、身份或网络关系。事实字段使用返回值；布局、列序、缩放、选择为派生展示状态。保留 QueryState 的 Loading/403/404/409/422/504 和服务端 coverage/partial。Evidence Panel 默认关闭；Escape 复用既有关闭/焦点恢复。
+
+### 14.3 最小契约/实现差异台账（后续开发输入）
+
+以下为差异说明，不是已批准的新 wire 字段；优先补既有契约实现，不改冻结 CMDB 核心模型，也不另造 Topology API。
+
+| 编号、来源 | 具体差异与代码证据 | 最小动作 / 影响范围 |
+| --- | --- | --- |
+| G01；Canonical §4.1、Q1 | CMDB 已定义 CmdbRackHierarchyNode(ci_id,parent_ci_id,level,name,fact_state,provenance)，但 revisions.go revisionSections 未捕获 hierarchy；topology_projection.go topologyGroupBody 只能返回 rack/unknown。root_id 过滤只识别资产/机柜，不能完成 DC/Region/Pod 祖先定位 | 先落实现有层级的固定版本来源与历史成员读取，再使 Q1 root/group/搜索定位返回同版本祖先与子组；不把旧 Revision 拼接当前父归属。全局仍可显示真实机柜，完整上层导航尚未交付 |
+| N02；Network §4.1–4.2、现有 N09 | TopologyNetworkScope 只有 key/label/state/source_refs；purpose: 键来自捕获接口 network_purpose，不等于 Fabric ID。Q1/Q2/Q3 没有正式 fabric_id 语义、成员引用或 Network Plane 技术/协议/用途的分离映射 | 在现有 CMDB 所有者契约上明确实际 Fabric/Plane 身份、成员、类型及版本来源，给既有查询补最小映射/筛选；未知不能自动分到 RoCE/OOB/IB。当前显式角色物理结构不依赖该扩展 |
+| N09/N10；Authority、Network §4.3 | CmdbSourceBackedNetworkFact 有类别但 value 无类型化消费解释；Topology 查询没有逻辑成员/配置引用与 LLDP/FDB/ARP/FIB/接口观测的独立证据投影 | 将已批准来源类型映射到现有查询/组件，只显示拥有者允许消费的事实；按 Source/valid/observed 时间和 Revision 分层。禁止 Cable 推导 VLAN、LLDP 覆写 Cable。FIB 追踪不在本轮实现 |
+| H04/H06；GPU Identity §4、Database §12 | CMDB 捕获硬件关系/MIG；Q1 分组和 Q3 仍是根资产物理端接，不是 GPU/NVSwitch domain 或 HCA/IB membership 投影 | 明确既有硬件关系/域成员的类型化消费适配及端点 ID；GPU UUID/BDF/DCGM/MIG 继续按既有作用域/代际解析。不能用普通服务器 Cable 冒充 NVLink。相应专用网络视图尚未交付 |
+| D03；Shared §10、API Governance §12 | cmdb.Service.TopologyRelease 回调存在，main.go 实例化未装配；传 release_id 会返回 503，而无 Release 的 preparation 可读 | 接既有发布拥有者的正式读取端口，验证发布状态/授权/类型/精确 CMDB Revision，再记录可信 ConsumerReceipt。不得删校验使发布假成功；不阻断准备版本绘图 |
+| D07；三生命周期、Authority | TopologyContext 有 stage_availability/source 壳，topologyAccess 对后两周期仍返回 STAGE_UNAVAILABLE；没有合格 Fabric/Provision 交付解析。当前 preparation 被列为 planning available，必须结合 delivery_state，不能称已发布交付 | 后续生产者提供正式交付后接入同一固定版本读取；Planning/Network/Installed 分开资格与覆盖。当前明确未发布/尚未交付，不复用上一周期冒充实际 |
+| D05/C03；Evidence §6 | ConnectionMember integrity 只有 complete/incomplete；topologyMemberBody 固定 unverified，VM freshness 固定 unknown；没有冲突分类或规则化 stale 结果 | 在既有事实/Observation 权威上补真实 verification/conflict/freshness 投影与来源时间；无保鲜策略不设任意 TTL。不把端接完整当 verified/healthy。异常不得汇入完整健康结论 |
+| G03；Global 搜索 | assets q 已支持名称、资产 ID、捕获 aliases；当前 SQL 未加入 model_name 查询；搜索响应也无完整位置祖先链 | 扩展同一 q 语义实现型号搜索并返回固定 Revision 定位所需层级，更新原 operation 描述后生成客户端。现有 Hostname/SN/稳定 CI 搜索继续可用 |
+| D07；共享状态/性能 | 当前 coverage.partial 主要表达窗口；无完整 stale/truncated/unsupported 能力矩阵；尚无大规模 SLO/完整布局与内存基线 | 只在既有响应上补必要能力语义；后续按规定规模测 query/bytes/layout/render/heap。当前小样本浏览器结果不能外推生产 SLO |
+
+项目“没有数据”和以上“缺实现/缺契约/待生产者”分开记录。没有 Fabric、上层位置或未来周期不能使已登记规划连接无法绘图；客户补录只面向已有输入能力内真实缺失的事实。
+
+### 14.4 本轮验收与后续顺序
+
+已有固定 Revision、分页、生成 Client、授权 Query Key、统一选择/错误状态继续复用。本轮不重验整个 CMDB/GPU 模型，不执行数据补写，不新建测试项目，不改变 test-b300 工程事实。
+
+当前实现只声明：位置组织/可切网络关联、局部矩阵按需加载、实际角色列、精确成员及双端对照、固定版本与 URL 状态可用。完整 DC→Region→Pod、正式 Fabric 类型适配、逻辑/运行证据、后两周期真实来源按上表继续开发；不能把 unavailable 页面当这些能力已完成。
+
+后续按依赖落实 G01 固定层级投影、N02 显式网络身份与成员、N09/N10 分层证据、D03 正式 Release 装配；Fabric/Provision 按其实施阶段接来源。现有 Cabling/Trace/Rack 及 CMDB 核心模型不随此次展示整改重做。
+
+本轮聚焦验证记录：TypeScript 与变更文件 ESLint 通过；3 个 focused tests 通过（范围固定、稳定 ID/站内返回、显式角色不由名称推断）。真实 API 浏览器使用 test-b300 的 Revision `275c9e44-b611-4640-95f0-8347b63e1a98`，1440×900 / 1920×1080 验证位置标记、网络叠加前后组序不变、局部矩阵成员、网络束→画布内双端配对、逻辑层 unavailable、URL 刷新恢复。期间无 pageerror、无失败 Topology 请求；未使用路由 Mock 或写 CMDB。一次复查遇到临时 UI session 过期，续建会话后完成，不改授权规则。
+
+样本测量（开发环境，不是 SLO）：一次首屏到标记/摘要可操作约 2208ms；本次交互中查询往返约 100–1331ms，响应约 2–150KB（随后将结构模式的成员请求延后到用户切换成员视图）；角色骨架 3 个列容器；全局组窗 12；末次全局 DOM 888、JS heap 约 103MB；页面无横向溢出。未独立测量 Go SQL 时间、布局 CPU 时间、纯渲染时间、峰值内存或全部规模档位；不能宣称满足生产性能/完整验收。截图留在开发机 `/tmp/keel-topology-projection/redesign-*.png`。
+
+补充交互落实：Network 的结构总览/双端配对/成员清单在同一主画布内切换，成员不再堆在长画布下面；每页配对取服务端实际记录，不做笛卡尔积。Global 概览标记区分实际登记服务器/交换机，保持稳定 CI 选择；预期 GPU 文案与实际硬件分开。Network 相机位置/缩放写 URL，Sidebar 保留两页各自必要视图状态。

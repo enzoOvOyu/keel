@@ -59,3 +59,29 @@ test("selection survives URL roundtrip and return target stays in project", () =
   ])
     expect(safeTopologyReturnTo(target, "a")).toBeNull();
 });
+
+test("network columns keep explicit roles without inferring a plane from names", async () => {
+  const { networkColumns, bundleWidth } =
+    await import("../apps/web/src/features/topology/network-structure");
+  const group = (label: string, role: string | null) => ({
+    group_id: label,
+    label,
+    role,
+    kind: "role_group" as const,
+    ci_id: null,
+    parent_group_id: null,
+    asset_count: 1,
+    rack_count: 0,
+    location_state: "not_applicable" as const,
+    expandable: true,
+  });
+  expect(
+    networkColumns([
+      group("spine-leaf-roce-nvlink", null),
+      group("IB adapters", "hca"),
+      group("NVSwitch domain", "nvswitch"),
+    ]).map((column) => column.role),
+  ).toEqual(["hca", "nvswitch", "unclassified"]);
+  expect(bundleWidth(100000)).toBe(5);
+  expect(bundleWidth(1)).toBeLessThan(bundleWidth(10));
+});

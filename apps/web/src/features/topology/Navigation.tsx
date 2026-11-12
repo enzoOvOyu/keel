@@ -62,6 +62,15 @@ export function TopologyNavigation() {
     "filter",
     "snapshot",
     "return_to",
+    "global_layer",
+    "global_pod",
+    "global_detail",
+    "global_group_cursor",
+    "global_uplink_cursor",
+    "network_layer",
+    "network_x",
+    "network_y",
+    "network_zoom",
   ])
     if (current.has(key)) pinned.set(key, current.get(key)!);
   const destination = (path: string) =>
