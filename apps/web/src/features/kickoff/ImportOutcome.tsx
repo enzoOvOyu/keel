@@ -95,8 +95,8 @@ export function ImportOutcome({
         return [
           w("设备与端口关联", "Device and port associations"),
           w(
-            "两端名称与来源已保留。先建立设备和端口，再解析正式关联；无需重复确认每根线。端点唯一性仍须由后端检查。",
-            "Endpoint names and evidence are retained. Establish devices and ports before resolving formal associations; do not reconfirm every cable. Backend identity checks still apply.",
+            "两端名称与来源已保留。入库时自动解析设备与端口依赖；只有无法唯一关联的端点需要补充，不必逐条核查每根线。",
+            "Endpoint names and evidence are retained. Commit resolves device and port dependencies; only endpoints without a unique match need attention, not every cable.",
           ),
         ];
       case "PLACEMENT_IDENTITIES_REQUIRED":

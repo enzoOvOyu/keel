@@ -107,7 +107,7 @@ export function ReviewTasks({
       : 0;
   return (
     <div className="space-y-3" aria-label={w("采用操作", "Adoption action")}>
-      <ol className="grid grid-cols-3 gap-3 border-b pb-3 text-xs sm:text-sm">
+      <ol className="grid gap-2 border-b pb-4 text-xs">
         {[
           w("候选确认与匹配", "Confirm & match"),
           w("采用冻结", "Freeze adoption"),
@@ -118,11 +118,13 @@ export function ReviewTasks({
             aria-current={i === step ? "step" : undefined}
             className={
               i === step
-                ? "font-medium text-foreground"
-                : "text-muted-foreground"
+                ? "flex items-center gap-2 font-medium text-foreground"
+                : "flex items-center gap-2 text-muted-foreground"
             }
           >
-            <span className="mr-1.5">{i < step ? "✓" : i + 1}</span>
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full border bg-muted/30 text-xs">
+              {i < step ? "✓" : i + 1}
+            </span>
             {name}
           </li>
         ))}

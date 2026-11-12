@@ -167,3 +167,13 @@ V1 不开发：独立 CMDB 全功能管理门户、独立数据质量中心、�
 有明确两端及来源证据、没有真实歧义的端接候选可确认采用并冻结；CMDB端点尚未实例化不构成采用门禁。显式入库阶段按已确认设备身份/别名复用或创建规划端口，再调用CMDB连接领域服务。参考物料不作为资产写入。未匹配的外部设备保持明确缺口，独立执行分组，不拖住其他可执行连接；不得将未知规格标为已验证。
 
 Topology补充计算提交为持久任务，范围整理、固定Revision和差额计算由既有Go worker执行，切页不取消。工作台仅展示当前状态，执行及失败记录统一进入任务记录。Topology默认承接当前项目准备结果的确切Revision，指定UUID保留为高级历史读取；无准备结果引导场景准备，不静默消费latest。当前仅接通功能状态，视觉优化另行统一实施。
+
+
+## 2026-11-12 — Existing Kickoff workspace information hierarchy
+
+- Dependency chain: source upload → background recognition → candidate confirmation/matching → explicit adoption freeze → explicit CMDB commit → scenario gap preparation → exact-revision Topology consumption. Recognition counts are not committed facts or release readiness.
+- Four primary project-scoped routes remain `/kickoff`, `/kickoff/imports`, `/kickoff/results[/:importId]`, `/kickoff/scenarios`; shared project navigation supplies `/projects/:projectId`. `/kickoff/tasks` is a separate header utility for durable job details. Existing query-tab deep links remain valid.
+- Overview is a live latest-batch briefing: source name, recognized device/connection counts, available decision summary, next processing/review action, recent batches and consumer destination. Label batch scope explicitly; missing counts remain unknown. Never fabricate project totals or stage completion.
+- Recognition detail keeps evidence/results and exception groups in the main column; adoption/freeze/commit controls occupy a dedicated companion rail on wide screens and stack on smaller screens. The engineering-data tab retains filters, selection, pagination and evidence. Mapping corrections and optional model configuration remain secondary progressive disclosure, not a mandatory review of every record.
+- Scenario landing retains Topology, Fabric and Provision; only implemented workbenches are actionable. Topology view selection precedes existing source/template/missing/conflict groups. Calculation remains a persistent background job, with details in task history and fixed-revision consumption.
+- Prototype is an information/interaction reference only. No prototype-only modules, business actions, fabricated metrics or release publishing were introduced. Existing shared tokens, controls, authorization and API contracts remain authoritative.

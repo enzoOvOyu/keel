@@ -293,9 +293,12 @@ export function TopologyPreparation() {
         <h2 className="text-sm font-semibold">
           {w("本次准备哪些视图", "Views to prepare")}
         </h2>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {views.map(([id, zh, en]) => (
-            <label key={id} className="flex items-center gap-2 text-sm">
+            <label
+              key={id}
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${chosen.includes(id) ? "border-primary/30 bg-primary/5" : "hover:bg-muted/30"}`}
+            >
               <Checkbox
                 checked={chosen.includes(id)}
                 disabled={busy}

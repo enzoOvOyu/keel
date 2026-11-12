@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { Layers3 } from "lucide-react";
-import { Badge } from "@keel/ui/components/badge";
+import { Layers3, History } from "lucide-react";
+
 export function KickoffLayout({
   title,
   description,
@@ -21,7 +21,6 @@ export function KickoffLayout({
     ["/kickoff/imports", w("资料导入", "Source imports")],
     ["/kickoff/results", w("识别工作区", "Recognition workspace")],
     ["/kickoff/scenarios", w("场景准备", "Scenarios")],
-    ["/kickoff/tasks", w("任务记录", "Task history")],
   ];
   return (
     <div className="mx-auto max-w-[1440px] space-y-7">
@@ -34,9 +33,14 @@ export function KickoffLayout({
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{description}</p>
         </div>
-        <Badge variant="secondary" className="font-normal">
-          {w("项目资料 · 私有空间", "Project sources · Private workspace")}
-        </Badge>
+        <Link
+          to="/kickoff/tasks"
+          aria-current={pathname === "/kickoff/tasks" ? "page" : undefined}
+          className="inline-flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-ring"
+        >
+          <History className="size-4" />
+          {w("任务记录", "Task history")}
+        </Link>
       </header>
       <nav
         aria-label={w("开局导航", "Kickoff navigation")}
@@ -57,16 +61,6 @@ export function KickoffLayout({
             </Link>
           );
         })}
-        <span
-          title={w(
-            "后续实施步骤开放",
-            "Available in a later implementation step",
-          )}
-          aria-disabled="true"
-          className="whitespace-nowrap pb-3 text-muted-foreground/50"
-        >
-          {w("发布记录", "Releases")}
-        </span>
       </nav>
       {children}
     </div>

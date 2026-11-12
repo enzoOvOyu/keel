@@ -877,3 +877,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Schema 42 permits unknown technology only for incomplete planned connections; known compatibility, observed evidence, temporal occupancy, immutable CI/endpoints and provenance remain enforced. Unknown specifications appear as preparation warnings. See database contract addendum.
 - Project 123: previous 967 devices remain committed. Existing 7,154 connections can now be adopted; source-only ISP-1/2/3/4 owners remain genuine scope gaps. No new AI recognition or provider calls. Actual 967-device background calculation completed after page navigation and saved fixed Revision. Production connection adoption/commit remains an explicit operator action.
 - Focused integration verifies source freeze does not write CMDB, explicit commit creates planned endpoints/connection, idempotent replay, rejection of observed unknown connections, and durable preparation; Go/TS compilation and browser wiring checked.
+
+
+## 2026-11-12 — Kickoff UI information hierarchy
+
+- Replaced static overview entrances with a real latest-batch briefing, recognized device/connection statistics, next-action routing, recent sources and scenario handoff. Counts are explicitly batch-scoped; unavailable counts show unknown.
+- Four primary navigation destinations; task history is a separate utility. Recognition outcome now separates result/exception content from a responsive adoption action rail. Existing three explicit operations, matching, filters, selection, evidence and background processing remain available.
+- Scenario landing emphasizes implemented Topology and retains unavailable Fabric/Provision; Topology view-scope controls expose selection clearly. Advanced source mapping remains progressive disclosure. No backend/API/schema changes, new product functionality or prototype data.
+- Focused TypeScript and ESLint passed. Real project 123 browser navigation covered overview, source upload, recognition outcome/data/source tabs, scenario hub, Topology preparation and task history; no page errors or horizontal overflow. Mobile overview/detail/preparation and English overview checked. No adoption/commit or AI actions executed. User changes to existing specifications preserved separately in index.

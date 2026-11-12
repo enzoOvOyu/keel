@@ -1,3 +1,4 @@
+import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
@@ -227,79 +228,11 @@ export function KickoffWorkspace() {
       ) : (
         <>
           {overview && (
-            <div className="space-y-5">
-              <div className="rounded-xl border bg-card p-6">
-                <div className="flex items-center gap-3">
-                  <ScanLine className="size-5 text-primary" />
-                  <h2 className="font-semibold">
-                    {w(
-                      "让资料整理在后台完成",
-                      "Let engineering preparation happen in the background",
-                    )}
-                  </h2>
-                </div>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  {w(
-                    "上传现有清单或端接资料，系统理解资料结构、整理工程信息并保留来源。识别完成后，在工作区集中处理需要判断的内容。",
-                    "Upload inventories or connection schedules. The system interprets their structure, organizes engineering information and retains evidence. Resolve the decisions that remain in the workspace.",
-                  )}
-                </p>
-                <Button className="mt-5" asChild>
-                  <Link
-                    to={
-                      imports.data?.pages[0].items.length
-                        ? "/kickoff/results"
-                        : "/kickoff/imports"
-                    }
-                  >
-                    {imports.data?.pages[0].items.length
-                      ? w("继续工程准备", "Continue preparation")
-                      : w("开始导入资料", "Import your sources")}
-                    <ArrowRight />
-                  </Link>
-                </Button>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {[
-                  {
-                    to: "/kickoff/imports",
-                    icon: Upload,
-                    title: w("添加工程资料", "Add engineering sources"),
-                    text: w(
-                      "上传 XLSX / CSV，保留原文与处理进度。",
-                      "Upload XLSX / CSV and retain sources and processing progress.",
-                    ),
-                  },
-                  {
-                    to: "/kickoff/results",
-                    icon: ScanLine,
-                    title: w(
-                      "处理识别结果",
-                      "Work with recognized information",
-                    ),
-                    text: w(
-                      "查看结果和证据，整组关联型号、审阅工程变更。",
-                      "Inspect results and evidence, associate model groups and review changes.",
-                    ),
-                  },
-                ].map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="group rounded-xl border bg-card p-5 transition-colors hover:bg-muted/30 focus-visible:outline-ring"
-                  >
-                    <item.icon className="mb-3 size-5 text-muted-foreground" />
-                    <h3 className="flex items-center justify-between text-sm font-semibold">
-                      {item.title}
-                      <ArrowUpRight className="size-4 text-muted-foreground" />
-                    </h3>
-                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                      {item.text}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <KickoffOverview
+              imports={imports.data?.pages.flatMap((p) => p.items) || []}
+              loading={imports.isLoading}
+              canUpload={can("kickoff.import.create")}
+            />
           )}
           {uploading && can("kickoff.import.create") && (
             <UploadPanel
@@ -1028,23 +961,57 @@ function ImportDetail({
             error={groups.error}
             retry={() => void groups.refetch()}
           />
-          <div className="mb-5 rounded-xl border bg-card p-4">
-            <ReviewTasks importId={id} queryKey={queryKey} />
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <ImportOutcome
+              job={data}
+              groups={groups.data?.items || []}
+              loading={groups.isLoading}
+              more={!!groups.data?.next_cursor}
+              inspect={inspect}
+            />
+            <aside className="space-y-5 xl:sticky xl:top-5">
+              <div className="rounded-xl border bg-card p-5">
+                <h3 className="mb-2 text-sm font-semibold">
+                  {w(
+                    "将结果转为工程事实",
+                    "Turn results into engineering facts",
+                  )}
+                </h3>
+                <p className="mb-5 text-xs leading-5 text-muted-foreground">
+                  {w(
+                    "确认候选与匹配，冻结采用范围，最后写入 CMDB。每一步保留独立确认。",
+                    "Confirm candidates and matches, freeze the adoption scope, then write to CMDB. Each step remains an explicit decision.",
+                  )}
+                </p>
+                <ReviewTasks importId={id} queryKey={queryKey} />
+              </div>
+              <div className="px-1 text-sm">
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {w(
+                    "入库后，按消费场景补齐剩余信息。",
+                    "After committing, complete the remaining information for each consumer.",
+                  )}
+                </p>
+                <Link
+                  to="/kickoff/scenarios"
+                  className="mt-3 inline-flex items-center gap-2 font-medium text-primary"
+                >
+                  {w("前往场景准备", "Open scenario preparation")}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </div>
+            </aside>
           </div>
-          <ImportOutcome
-            job={data}
-            groups={groups.data?.items || []}
-            loading={groups.isLoading}
-            more={!!groups.data?.next_cursor}
-            inspect={inspect}
-          />
         </TabsContent>
         <TabsContent value="processing" className="space-y-5">
           <div className="rounded-xl border bg-card p-5">
             <h3 className="text-sm font-semibold">
               {running
                 ? w("正在理解工程资料", "Understanding engineering sources")
-                : w("处理记录", "Processing history")}
+                : w(
+                    "来源文件与识别依据",
+                    "Source files and recognition evidence",
+                  )}
             </h3>
             <p className="mt-2 text-sm text-muted-foreground">
               {running

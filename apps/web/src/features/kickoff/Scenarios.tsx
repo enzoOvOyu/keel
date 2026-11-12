@@ -71,9 +71,16 @@ export function KickoffScenarios() {
         "Reuse recognized sources, CMDB facts and available model configurations; complete only the information each consumer needs.",
       )}
     >
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-2">
         {scenarios.map((s) => (
-          <Card key={s.key} className="h-full">
+          <Card
+            key={s.key}
+            className={
+              s.available
+                ? "lg:col-span-2 lg:grid lg:grid-cols-[1fr_1fr]"
+                : "h-full"
+            }
+          >
             <CardHeader>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <s.icon className="size-5 text-muted-foreground" />
@@ -96,9 +103,13 @@ export function KickoffScenarios() {
                 {s.scope}
               </p>
             </CardContent>
-            <CardFooter>
+            <CardFooter
+              className={
+                s.available ? "lg:col-span-2 lg:justify-end border-t pt-5" : ""
+              }
+            >
               {s.available ? (
-                <Button asChild className="w-full">
+                <Button asChild className="w-full sm:w-auto">
                   <Link to="/kickoff/scenarios/topology">
                     {w("进入拓扑准备", "Open topology preparation")}
                     <ArrowRight className="size-4" />
