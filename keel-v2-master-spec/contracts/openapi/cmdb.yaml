@@ -7245,6 +7245,10 @@ components:
       properties:
         display_name:
           type: string
+        device_role:
+          type: string
+          minLength: 1
+          description: Human-confirmed engineering role for a planned asset; does not modify observed facts.
         device_subtype:
           type: string
         lifecycle_state:

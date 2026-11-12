@@ -131,6 +131,10 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		values := map[string]any{}
 		pinned := map[string]bool{}
 		if details, ok := c["source_details"].(map[string]any); ok {
+			if eng, ok := details["engineering"].(map[string]any); ok && values["device_role"] == nil && eng["device.role"] != nil {
+				values["device_role"] = eng["device.role"]
+				pinned["device_role"] = true
+			}
 			for _, key := range []string{"model_name", "rack_id", "rack_name", "u_start", "u_height", "mounting_face", "device_role"} {
 				if value, ok := details[key]; ok && value != nil && fmt.Sprint(value) != "" {
 					values[key] = value
@@ -187,18 +191,20 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		if issue.RuleId == "PLACEMENT_REQUIRED" && values["rack_name"] != nil && values["u_start"] != nil {
 			c["input_state"] = "source_available"
 		}
-		if issue.RuleId == "PORTS_REQUIRED" {
+		if issue.RuleId == "PORTS_REQUIRED" || issue.RuleId == "PORT_SPECIFICATIONS_UNKNOWN" {
 			if len(recognizedPorts[id]) > 0 {
 				c["input_state"] = "source_available"
 			}
 			if n, ok := c["expected_port_count"].(float64); ok && n > 0 {
-				if len(recognizedPorts[id]) == 0 {
+				if len(recognizedPorts[id]) == 0 || issue.RuleId == "PORT_SPECIFICATIONS_UNKNOWN" {
 					c["input_state"] = "template_available"
 				}
 			}
 		}
 		if issue.RuleId == "NETWORK_ROLE_UNKNOWN" {
-			c["input_state"] = "contract_unavailable"
+			if values["device_role"] != nil {
+				c["input_state"] = "source_available"
+			}
 		}
 		if len(fields) > 0 {
 			c["input_state"] = "conflict"

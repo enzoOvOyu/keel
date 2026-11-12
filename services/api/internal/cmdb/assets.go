@@ -28,6 +28,11 @@ func assetValue(c database.CmdbCi, a database.CmdbAsset) contract.CmdbAsset {
 	_ = json.Unmarshal(a.Attributes, &details)
 	out.SourceDetails = details.Source
 	out.DeviceRole = details.Role
+	if (out.DeviceRole == nil || *out.DeviceRole == "") && details.Source != nil && details.Source.Engineering != nil {
+		if role := (*details.Source.Engineering)["device.role"]; role != "" {
+			out.DeviceRole = &role
+		}
+	}
 	return out
 }
 func (s *Service) asset(r *http.Request, db database.DBTX, id uuid.UUID) (contract.CmdbAsset, error) {
@@ -186,6 +191,12 @@ func (s *Service) updateAsset(w http.ResponseWriter, r *http.Request) error {
 }
 
 func validateAssetPatch(in contract.CmdbAssetPatch) error {
+	if in.DeviceRole != nil {
+		*in.DeviceRole = strings.TrimSpace(*in.DeviceRole)
+		if *in.DeviceRole == "" {
+			return iam.Invalid
+		}
+	}
 	if in.Attributes != nil && len(*in.Attributes) > 0 {
 		return failure(422, "EXTENSION_SCHEMA_REQUIRED", "Extensions require a registered type schema")
 	}
@@ -219,6 +230,19 @@ func (s *Service) applyAssetPatch(r *http.Request, tx pgx.Tx, id uuid.UUID, revi
 	if e = s.writeScope(r, tx, id); e != nil {
 		return e
 	}
+	if in.DeviceRole != nil {
+		var state string
+		if e = tx.QueryRow(r.Context(), `SELECT fact_state FROM cmdb.asset WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id).Scan(&state); e != nil {
+			return e
+		}
+		if state != "planned" {
+			return failure(422, "OBSERVATION_REQUIRED", "Observed roles require the observation workflow")
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE cmdb.asset SET attributes=jsonb_set(coalesce(attributes,'{}'::jsonb),'{device_role}',to_jsonb($3::text)) WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, *in.DeviceRole)
+		if e != nil {
+			return e
+		}
+	}
 	_, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET display_name=coalesce($3,display_name),revision=revision+1,updated_at=now() WHERE tenant_id=$1 AND ci_id=$2`, iam.Current(r).TenantID, id, in.DisplayName)
 	if e != nil {
 		return e
@@ -227,7 +251,7 @@ func (s *Service) applyAssetPatch(r *http.Request, tx pgx.Tx, id uuid.UUID, revi
 	if e != nil {
 		return e
 	}
-	return s.change(r, tx, id, c.Revision+1, "AssetUpdated", []string{"display_name", "device_subtype"})
+	return s.change(r, tx, id, c.Revision+1, "AssetUpdated", []string{"display_name", "device_subtype", "device_role"})
 }
 
 type listCursor struct {
@@ -236,7 +260,7 @@ type listCursor struct {
 	ID    uuid.UUID `json:"id"`
 }
 
-const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'source_details',a.attributes->'reviewed_import','device_role',a.attributes->>'device_role','device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
+const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'source_details',a.attributes->'reviewed_import','device_role',coalesce(nullif(a.attributes->>'device_role',''),a.attributes#>>'{reviewed_import,engineering,device.role}'),'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
 
 func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	scope, e := s.scope(r, "cmdb.assets.read")

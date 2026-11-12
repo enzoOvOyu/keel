@@ -169,10 +169,26 @@ export function TopologyPreparation() {
   );
   const groups = new Map<string, S["KickoffRuleResult"][]>();
   for (const issue of issues.data?.pages.flatMap((p) => p.items) || []) {
-    groups.set(issue.rule_id, [...(groups.get(issue.rule_id) || []), issue]);
+    const rack =
+      issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
+      (issue.rule_id === "MODEL_REQUIRED" &&
+        issue.preparation_context?.asset_type === "rack");
+    const code = rack
+      ? "RACK_CONFIGURATION"
+      : issue.rule_id === "PORT_SPECIFICATIONS_UNKNOWN"
+        ? `${issue.rule_id}:${issue.preparation_context?.model_revision_id || "unknown"}`
+        : issue.rule_id;
+    const group = groups.get(code) || [];
+    if (!group.some((i) => i.entity_ref === issue.entity_ref))
+      group.push(issue);
+    groups.set(code, group);
   }
   const label = (code: string) =>
     ({
+      RACK_CONFIGURATION: w(
+        "选择机柜配置与 U 容量",
+        "Choose rack configuration and U capacity",
+      ),
       MODEL_REQUIRED: w("关联型号配置", "Associate model configurations"),
       PLACEMENT_REQUIRED: w("补充机柜落位", "Complete rack placements"),
       RACK_GEOMETRY_REQUIRED: w(
@@ -186,7 +202,7 @@ export function TopologyPreparation() {
       ),
       PORTS_REQUIRED: w("补充端口结构", "Complete port structures"),
       REVISION_MEMBER_MISSING: w("更新工程范围", "Update engineering scope"),
-    })[code] || w("需要工程判断", "Engineering decision needed");
+    })[code.split(":")[0]] || w("需要工程判断", "Engineering decision needed");
   if (!project)
     return (
       <div className="rounded-xl border p-8 text-center">
@@ -411,24 +427,16 @@ export function TopologyPreparation() {
             <h2 className="text-sm font-semibold">
               {w("工程准备任务", "Engineering preparation tasks")}
             </h2>
-            <Badge variant="secondary">
-              {readiness.data.gap_summary
-                ? (readiness.data.gap_summary.missing || 0) +
-                  (readiness.data.gap_summary.conflict || 0)
-                : readiness.data.blocking_count}{" "}
-              {w("项需补充或判断", "inputs or decisions")}
-            </Badge>
             <Badge variant="outline">
-              {(readiness.data.gap_summary?.source_available || 0) +
-                (readiness.data.gap_summary?.template_available || 0)}{" "}
-              {w("项已有资料可采用", "inputs available to adopt")}
+              {groups.size} {w("组工程任务", "engineering task groups")}
+              {issues.hasNextPage ? "+" : ""}
             </Badge>
-            {!!readiness.data.gap_summary?.contract_unavailable && (
-              <Badge variant="outline">
-                {readiness.data.gap_summary.contract_unavailable}{" "}
-                {w("项能力边界", "capability boundaries")}
-              </Badge>
-            )}
+            <span className="text-sm text-muted-foreground">
+              {w(
+                "同一对象的相关缺口合并处理；型号提供的配置无需逐台重填。",
+                "Related gaps are combined. Reuse model settings across devices.",
+              )}
+            </span>
             <span className="text-xs text-muted-foreground">
               {new Date(readiness.data.calculated_at).toLocaleString()}
             </span>
@@ -436,7 +444,9 @@ export function TopologyPreparation() {
           {[...groups].map(([code, items]) => (
             <details key={code} className="rounded-xl border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">
-                {label(code)}{" "}
+                {label(code)}
+                {code.startsWith("PORT_SPECIFICATIONS_UNKNOWN:") &&
+                  ` · ${items[0].preparation_context?.suggested_values?.model_name || w("未关联型号", "No model")}`}{" "}
                 {items.every(
                   (i) => i.severity === "warning" || i.severity === "info",
                 ) && (
@@ -448,70 +458,94 @@ export function TopologyPreparation() {
                   {items.length}
                 </Badge>
               </summary>
-              <p className="mt-3 text-xs text-muted-foreground">
-                {w(
-                  "按对象查看已知信息与来源，在侧边工作台补充后重新计算。",
-                  "Inspect known information and evidence, complete inputs in the side panel, then recalculate.",
-                )}
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                {code === "RACK_CONFIGURATION"
+                  ? w(
+                      "已知机柜名称及设备落位。选择 48U、52U 或实际厂商配置，即可复用 U 容量；同一批机柜一次关联。影响：机柜图与落位范围。",
+                      "Rack names and placements are available. Associate a 48U, 52U or vendor configuration for a group to supply U capacity for rack views.",
+                    )
+                  : code.startsWith("PORT_SPECIFICATIONS_UNKNOWN")
+                    ? w(
+                        "已有端接关系和设备型号。将资料中的端口名称对应到型号模板，一次补齐同组设备的未知规划规格。影响：端口能力与链路说明。",
+                        "Connections and models are available. Map source port names to model templates once for the group to fill missing planned capabilities.",
+                      )
+                    : code === "NETWORK_ROLE_UNKNOWN"
+                      ? w(
+                          "这些设备的网络用途尚未明确。为用途相同的设备选择带外管理、管理、Leaf、Spine 或存储网络，避免网络架构中落入未分类组。",
+                          "Confirm shared network roles so these devices can be classified in the network architecture.",
+                        )
+                      : w(
+                          "查看已有信息，只补充缺少的工程配置。",
+                          "Reuse known information and complete missing engineering settings.",
+                        )}
               </p>
-              <div className="mt-3 divide-y">
-                {items.map((item) => (
-                  <div
-                    key={item.result_id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <p className="text-sm">
-                        {item.preparation_context?.display_name ||
-                          names.get(item.entity_ref) ||
-                          w("范围内对象", "Scoped object")}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.preparation_context?.input_state ===
-                        "source_available"
-                          ? w(
-                              "资料已识别，可直接采用",
-                              "Source values available to adopt",
-                            )
-                          : item.preparation_context?.input_state ===
-                              "template_available"
+              <Button className="mt-3" size="sm" onClick={() => setTask(items)}>
+                {w("处理这一组", "Complete this group")} · {items.length}
+                <ArrowRight />
+              </Button>
+              <details className="mt-4">
+                <summary className="cursor-pointer text-xs text-muted-foreground">
+                  {w("查看涉及的工程对象", "View affected objects")}
+                </summary>
+                <div className="mt-3 divide-y">
+                  {items.map((item) => (
+                    <div
+                      key={item.result_id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div>
+                        <p className="text-sm">
+                          {item.preparation_context?.display_name ||
+                            names.get(item.entity_ref) ||
+                            w("范围内对象", "Scoped object")}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.preparation_context?.input_state ===
+                          "source_available"
                             ? w(
-                                "型号模板已有结构，无需重新填写规格",
-                                "Model templates already supply specifications",
+                                "资料已识别，可直接采用",
+                                "Source values available to adopt",
                               )
                             : item.preparation_context?.input_state ===
-                                "contract_unavailable"
+                                "template_available"
                               ? w(
-                                  "当前写入能力未开放，保留未知状态",
-                                  "Write capability unavailable; retained as unknown",
+                                  "型号模板已有结构，无需重新填写规格",
+                                  "Model templates already supply specifications",
                                 )
                               : item.preparation_context?.input_state ===
-                                  "conflict"
+                                  "contract_unavailable"
                                 ? w(
-                                    "来源值不一致，需要确认",
-                                    "Conflicting source values need a decision",
+                                    "当前写入能力未开放，保留未知状态",
+                                    "Write capability unavailable; retained as unknown",
                                   )
-                                : label(item.rule_id)}
-                      </p>
+                                : item.preparation_context?.input_state ===
+                                    "conflict"
+                                  ? w(
+                                      "来源值不一致，需要确认",
+                                      "Conflicting source values need a decision",
+                                    )
+                                  : label(item.rule_id)}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setTask([
+                            item,
+                            ...items.filter(
+                              (x) => x.result_id !== item.result_id,
+                            ),
+                          ])
+                        }
+                      >
+                        {w("在此处理", "Resolve here")}
+                        <ArrowRight />
+                      </Button>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setTask([
-                          item,
-                          ...items.filter(
-                            (x) => x.result_id !== item.result_id,
-                          ),
-                        ])
-                      }
-                    >
-                      {w("在此处理", "Resolve here")}
-                      <ArrowRight />
-                    </Button>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </details>
             </details>
           ))}
           {issues.hasNextPage && (

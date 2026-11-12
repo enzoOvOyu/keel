@@ -204,6 +204,7 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 		guid = &key.IdentifierValue
 	}
 	id := endpoint
+	var oldPeriod uuid.UUID
 	revision := int64(1)
 	if id == uuid.Nil {
 		id = uuid.New()
@@ -234,7 +235,6 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 				return nil, e
 			}
 		}
-		var oldPeriod uuid.UUID
 		var oldStart time.Time
 		var oldState string
 		if e = tx.QueryRow(r.Context(), `SELECT period_id,valid_from,fact_state,revision FROM cmdb.`+table+` WHERE tenant_id=$1 AND ci_id=$2 AND recorded_to IS NULL AND valid_to IS NULL FOR UPDATE`, tenant, id).Scan(&oldPeriod, &oldStart, &oldState, &revision); e != nil {
@@ -267,7 +267,7 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 	var raw []byte
 	if kind == "port" {
 		v := input.(contract.CmdbPortRecord)
-		e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.network_port_period AS p(period_id,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,fact_state,revision,valid_from,recorded_from,provenance) VALUES($1,$2,$3,$4,$5,$6,$7,$14,$8,$9,$10,$11,$12,$13) RETURNING `+projection, uuid.New(), tenant, id, asset, component, name, v.PortKind, v.SupportedSpeedBps, state, revision, valid, known, prov, guid).Scan(&raw)
+		e = tx.QueryRow(r.Context(), `INSERT INTO cmdb.network_port_period AS p(period_id,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,fact_state,revision,valid_from,recorded_from,provenance,configured_speed_bps,oper_speed_bps) VALUES($1,$2,$3,$4,$5,$6,$7,$14,$8,$9,$10,$11,$12,$13,(SELECT configured_speed_bps FROM cmdb.network_port_period WHERE period_id=$15),(SELECT oper_speed_bps FROM cmdb.network_port_period WHERE period_id=$15)) RETURNING `+projection, uuid.New(), tenant, id, asset, component, name, v.PortKind, v.SupportedSpeedBps, state, revision, valid, known, prov, guid, oldPeriod).Scan(&raw)
 	} else {
 		v := input.(contract.CmdbInterfaceRecord)
 		if v.PortId != nil {

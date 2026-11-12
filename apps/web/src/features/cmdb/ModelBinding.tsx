@@ -36,7 +36,11 @@ export function ModelBinding({
   onClose,
   onUpdated,
   assets,
+  initialModel,
+  initialRevision,
 }: {
+  initialModel?: Model;
+  initialRevision?: string;
   assets?: Asset[];
   asset: Asset;
   onClose: () => void;
@@ -49,8 +53,8 @@ export function ModelBinding({
   const [targets, setTargets] = useState(assets || [asset]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<unknown>();
-  const [model, setModel] = useState<Model | null>(null);
-  const [revision, setRevision] = useState("");
+  const [model, setModel] = useState<Model | null>(initialModel || null);
+  const [revision, setRevision] = useState(initialRevision || "");
   const revisions = useRevisions(model?.model_id, true);
   const variants = useVariants(model?.model_id);
   const names = new Map(

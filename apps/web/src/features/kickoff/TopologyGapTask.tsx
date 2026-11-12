@@ -1,3 +1,8 @@
+import { Checkbox } from "@keel/ui/components/checkbox";
+import {
+  NetworkRoleGroup,
+  PortSpecificationsGroup,
+} from "./TopologyGroupInputs";
 import { AdoptPortGroup } from "./AdoptPortGroup";
 import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { useEngineering } from "../project/context";
@@ -45,8 +50,16 @@ export function TopologyGapTask({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const [index, setIndex] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState(() =>
+    items.map((i) => i.entity_ref),
+  );
+  const groupItems = items.filter((i) => selected.includes(i.entity_ref));
   const [finished, setFinished] = useState<string[]>([]);
   const [binding, setBinding] = useState<S["CmdbAsset"][]>();
+  const [chosenRack, setChosenRack] = useState<S["CmdbCatalogEntry"]>();
+  const [bindingError, setBindingError] = useState<unknown>();
+  const [loadingBinding, setLoadingBinding] = useState(false);
   const [evidence, setEvidence] = useState<string>();
   const item = items[index],
     context = item.preparation_context;
@@ -92,11 +105,6 @@ export function TopologyGapTask({
   });
   const suggested = context?.suggested_values;
   const modelName = context?.suggested_values?.model_name;
-  const compatibleModelIds = items
-    .filter(
-      (i) => i.preparation_context?.suggested_values?.model_name === modelName,
-    )
-    .map((i) => i.entity_ref);
   const racks = assets.filter(
     (a) => a.asset_type === "rack" && a.display_name === suggested?.rack_name,
   );
@@ -117,6 +125,60 @@ export function TopologyGapTask({
       (x, n) => n > index && !finished.includes(x.result_id),
     );
     if (next >= 0) setIndex(next);
+  };
+  const rackTask =
+    context?.asset_type === "rack" &&
+    ["MODEL_REQUIRED", "RACK_GEOMETRY_REQUIRED"].includes(item.rule_id);
+  const rackModels = useQuery({
+    queryKey: ["cmdb", "rack-preparation-models", engineering.data?.project_id],
+    enabled: rackTask,
+    queryFn: async () => {
+      const entries: S["CmdbCatalogEntry"][] = [];
+      let cursor: string | undefined;
+      do {
+        const page = unwrap(
+          await api.GET("/cmdb/catalog", {
+            params: { query: { state: "published", limit: 200, cursor } },
+          }),
+        );
+        entries.push(
+          ...page.items.filter((e) => e.model.model_type === "rack"),
+        );
+        cursor = page.next_cursor || undefined;
+      } while (cursor);
+      return entries;
+    },
+  });
+  const bindGroup = async (entry?: S["CmdbCatalogEntry"]) => {
+    setChosenRack(entry);
+    setLoadingBinding(true);
+    setBindingError(undefined);
+    try {
+      const selected = groupItems.filter(
+        (i) =>
+          rackTask ||
+          i.preparation_context?.suggested_values?.model_name === modelName,
+      );
+      const targets: S["CmdbAsset"][] = [];
+      for (let n = 0; n < selected.length; n += 10)
+        targets.push(
+          ...(await Promise.all(
+            selected.slice(n, n + 10).map(
+              async (i) =>
+                unwrap(
+                  await api.GET("/cmdb/assets/{assetId}", {
+                    params: { path: { assetId: i.entity_ref } },
+                  }),
+                ).data,
+            ),
+          )),
+        );
+      setBinding(targets);
+    } catch (error) {
+      setBindingError(error);
+    } finally {
+      setLoadingBinding(false);
+    }
   };
   const text =
     (
@@ -145,28 +207,76 @@ export function TopologyGapTask({
     <Sheet
       open
       onOpenChange={(v) => {
-        if (!v) close();
+        if (!v && !saving) close();
       }}
     >
-      <SheetContent className="overflow-y-auto sm:max-w-3xl">
+      <SheetContent className="overflow-y-auto sm:max-w-5xl">
         <SheetHeader>
-          <SheetTitle>{text}</SheetTitle>
+          <SheetTitle>
+            {rackTask
+              ? w("为机柜选择容量配置", "Choose rack capacity configurations")
+              : text}
+          </SheetTitle>
           <SheetDescription>
             {w(
               "系统带入已知信息；保存后重新计算固定版本上的差额。",
               "Known information is supplied below. Recalculate the pinned gaps after saving.",
             )}{" "}
-            · {finished.length}/{items.length}
+            · {items.length} {w("个工程对象", "engineering objects")}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 p-5">
-          <ErrorNotice error={assetQuery.error || template.error} />
+          <ErrorNotice
+            error={assetQuery.error || template.error || bindingError}
+          />
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm">
+              {w(
+                `处理范围：选中 ${selected.length} / ${items.length} 个对象`,
+                `Scope: ${selected.length} / ${items.length} objects selected`,
+              )}
+            </summary>
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <Checkbox
+                disabled={saving}
+                checked={selected.length === items.length}
+                onCheckedChange={(v) =>
+                  setSelected(v ? items.map((i) => i.entity_ref) : [])
+                }
+              />
+              {w("选择整组", "Select group")}
+            </label>
+            <div className="mt-3 grid max-h-48 gap-2 overflow-auto sm:grid-cols-2">
+              {items.map((i) => (
+                <label
+                  key={i.entity_ref}
+                  className="flex items-center gap-2 text-sm"
+                >
+                  <Checkbox
+                    disabled={saving}
+                    checked={selected.includes(i.entity_ref)}
+                    onCheckedChange={(v) =>
+                      setSelected((old) =>
+                        v
+                          ? [...old, i.entity_ref]
+                          : old.filter((id) => id !== i.entity_ref),
+                      )
+                    }
+                  />
+                  {i.preparation_context?.display_name ||
+                    assets.find((a) => a.asset_id === i.entity_ref)
+                      ?.display_name}
+                </label>
+              ))}
+            </div>
+          </details>
           <div className="flex gap-2 overflow-x-auto pb-2">
             {items.map((x, n) => (
               <Button
                 key={x.result_id}
                 variant={index === n ? "secondary" : "outline"}
                 size="sm"
+                disabled={saving}
                 onClick={() => setIndex(n)}
               >
                 {x.preparation_context?.display_name ||
@@ -209,8 +319,22 @@ export function TopologyGapTask({
                     )}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              {context?.requirement_ids.join(" · ")} ·{" "}
-              {context?.affected_views.join(" / ")}
+              {w("影响视图：", "Affected views: ")}
+              {context?.affected_views
+                .map(
+                  (v) =>
+                    ({
+                      global: w("全局拓扑", "Global topology"),
+                      network_architecture: w(
+                        "网络架构",
+                        "Network architecture",
+                      ),
+                      physical_cabling: w("物理布线", "Physical cabling"),
+                      link_tracing: w("链路追踪", "Link tracing"),
+                      rack_detail: w("机柜详情", "Rack detail"),
+                    })[v] || v,
+                )
+                .join(" / ")}
             </p>
             {modelName && (
               <p className="mt-2 text-sm">
@@ -306,6 +430,10 @@ export function TopologyGapTask({
                 "You can inspect gaps and evidence. Completing inputs requires asset update permission.",
               )}
             </p>
+          ) : assetQuery.isLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {w("正在读取工程对象…", "Loading engineering objects…")}
+            </p>
           ) : finished.includes(item.result_id) ? (
             <div className="rounded-lg border p-4 text-sm">
               {w(
@@ -341,9 +469,21 @@ export function TopologyGapTask({
               }}
               done={done}
             />
-          ) : ["PORTS_REQUIRED", "PORT_SPECIFICATIONS_UNKNOWN"].includes(
-              item.rule_id,
-            ) ? (
+          ) : item.rule_id === "PORT_SPECIFICATIONS_UNKNOWN" ? (
+            <PortSpecificationsGroup
+              key={context?.model_revision_id}
+              items={groupItems}
+              busyChanged={setSaving}
+              templates={template.data?.port_templates || []}
+              updated={updated}
+            />
+          ) : item.rule_id === "NETWORK_ROLE_UNKNOWN" ? (
+            <NetworkRoleGroup
+              items={groupItems}
+              updated={updated}
+              busyChanged={setSaving}
+            />
+          ) : item.rule_id === "PORTS_REQUIRED" ? (
             <NetworkEndpoints
               key={item.result_id}
               assetId={item.entity_ref}
@@ -356,63 +496,69 @@ export function TopologyGapTask({
                   : undefined
               }
             />
-          ) : item.rule_id === "MODEL_REQUIRED" && asset ? (
-            <Button
-              onClick={() =>
-                setBinding(
-                  [
-                    asset,
-                    ...assets.filter((a) => a.asset_id !== asset.asset_id),
-                  ]
-                    .filter(
-                      (a) =>
-                        a.asset_type === asset.asset_type &&
-                        (modelName
-                          ? compatibleModelIds.includes(a.asset_id)
-                          : a.asset_id === asset.asset_id),
+          ) : (item.rule_id === "MODEL_REQUIRED" || rackTask) && asset ? (
+            <div className="space-y-4 rounded-lg border p-4">
+              <p className="text-sm leading-6">
+                {rackTask
+                  ? w(
+                      "这些机柜已有稳定身份和落位记录，只缺用于展示的容量配置。选择实际适用的 48U、52U 或厂商型号，一次关联本组机柜。通用容量模板不会虚构宽深、承重或供电参数。",
+                      "These racks have identities and placements. Choose a 48U, 52U or vendor configuration for this group. Generic capacity templates do not invent dimensions, load ratings or power specifications.",
                     )
-                    .slice(0, 200),
-                )
-              }
-            >
-              {w(
-                "为同类对象批量关联配置",
-                "Associate configurations for this device group",
+                  : w(
+                      "为本组同型号设备选择已发布配置，复用其预期结构。",
+                      "Select a published configuration for this device group to reuse expected structures.",
+                    )}
+              </p>
+              {rackTask && (
+                <div className="flex flex-wrap gap-2">
+                  {rackModels.data?.map((entry) => (
+                    <Button
+                      key={entry.model.model_id}
+                      variant="outline"
+                      disabled={loadingBinding || !groupItems.length}
+                      onClick={() => void bindGroup(entry)}
+                    >
+                      {entry.model.model_name} ·{" "}
+                      {entry.revision?.revision_label}
+                    </Button>
+                  ))}
+                </div>
               )}
-            </Button>
-          ) : item.rule_id === "RACK_GEOMETRY_REQUIRED" ? (
-            <Button asChild>
-              <Link to="/cmdb/models" target="_blank" rel="noreferrer">
-                {w("核验机柜型号配置", "Review the rack model configuration")}
-              </Link>
-            </Button>
+              <ErrorNotice error={rackModels.error} />
+              <Button
+                disabled={loadingBinding || !groupItems.length}
+                onClick={() => void bindGroup()}
+              >
+                {loadingBinding
+                  ? w("正在加载对象…", "Loading objects…")
+                  : w(
+                      `为选中 ${groupItems.length} 个对象选择配置`,
+                      `Choose a configuration for ${groupItems.length} objects`,
+                    )}
+              </Button>
+            </div>
           ) : (
             <p className="rounded-lg border p-4 text-sm text-muted-foreground">
               {w(
-                "当前写入契约尚未开放此字段。角色未知会保留在未分类组，不要求填写无法保存的内容。",
-                "The current write contract does not expose this field. Unknown roles remain unclassified; there is no unsupported input form.",
+                "查看上方来源与错误信息，重新读取工程对象后继续处理。",
+                "Inspect the source and any error above, then reload the engineering object to continue.",
               )}
             </p>
           )}
           <div className="flex justify-end border-t pt-4">
-            <Button
-              variant="outline"
-              onClick={() => {
-                updated();
-                close();
-              }}
-            >
-              {w("完成本组，返回重算", "Finish group and recalculate")}
+            <Button variant="outline" disabled={saving} onClick={close}>
+              {w("返回任务列表", "Back to tasks")}
             </Button>
           </div>
           {binding?.length ? (
             <ModelBinding
+              initialModel={chosenRack?.model}
+              initialRevision={chosenRack?.revision?.model_revision_id}
               asset={binding[0]}
               assets={binding}
               onUpdated={updated}
               onClose={() => {
                 setBinding(undefined);
-                updated();
               }}
             />
           ) : null}

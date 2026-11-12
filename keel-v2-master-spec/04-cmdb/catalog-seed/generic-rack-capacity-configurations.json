@@ -1,0 +1,98 @@
+[
+  {
+    "key": "generic-52u-capacity-only",
+    "model_name": "平台通用52U容量模板",
+    "model_type": "rack",
+    "manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c",
+    "model_id": "05a77cc8-2e6f-4592-9358-2718bb04be8f",
+    "variant_name": "52U usable capacity only",
+    "variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+    "entity_scope": "rack",
+    "model_revision_id": "914c6915-72f1-421c-9d45-5d633ba14c29",
+    "revision_label": "generic-52u-capacity-reviewed-2026-11-12",
+    "captured_at": "2026-11-12T00:00:00Z",
+    "specification": {
+      "extensions": {},
+      "infrastructure": {
+        "category": "rack",
+        "rack_height_u": 52,
+        "schema_version": "cmdb.infrastructure.v1"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "source_evidence": [
+      {
+        "applicable_variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "confirmed-2026-11-12",
+        "source_title": "User explicitly specified 52U usable capacity; manual review of generic platform template scope",
+        "source_url": "urn:keel:user-requirement:52u-rack",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f790cdda-7146-48c8-be5f-f9559da1932b",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "field_path": "specification.infrastructure.rack_height_u",
+        "review_state": "approved",
+        "source_revision": "confirmed-2026-11-12",
+        "source_title": "User explicitly specified 52U usable capacity; manual review of generic platform template scope",
+        "source_url": "urn:keel:user-requirement:52u-rack",
+        "unit": "U"
+      }
+    ],
+    "limitations": "Generic planning capacity reference explicitly requested by the user; not an actual manufacturer model, vendor SKU, or a claim that all racks with this capacity share dimensions. Only usable rack U capacity is specified. Mounting width, usable depth, rail ranges, external dimensions, load, power, supply and cooling remain unknown. No project instance is automatically bound."
+  },
+  {
+    "key": "generic-48u-capacity-only",
+    "model_name": "平台通用48U容量模板",
+    "model_type": "rack",
+    "manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c",
+    "model_id": "d80e09b1-e42b-45ed-bbdc-d78652a81f32",
+    "variant_name": "48U usable capacity only",
+    "variant_id": "2c284d2d-05b9-4fb3-b991-8fbfc83dc313",
+    "entity_scope": "rack",
+    "model_revision_id": "3303f437-ae4b-4fb4-96d2-844f4656d6d7",
+    "revision_label": "generic-48u-capacity-reviewed-2026-11-12",
+    "captured_at": "2026-11-12T00:00:00Z",
+    "specification": {
+      "extensions": {},
+      "infrastructure": {
+        "category": "rack",
+        "rack_height_u": 48,
+        "schema_version": "cmdb.infrastructure.v1"
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "source_evidence": [
+      {
+        "applicable_variant_id": "2c284d2d-05b9-4fb3-b991-8fbfc83dc313",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "confirmed-2026-11-12",
+        "source_title": "User explicitly specified 48U usable capacity; manual review of generic platform template scope",
+        "source_url": "urn:keel:user-requirement:48u-rack",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "2c284d2d-05b9-4fb3-b991-8fbfc83dc313",
+        "captured_at": "2026-11-12T00:00:00Z",
+        "field_path": "specification.infrastructure.rack_height_u",
+        "review_state": "approved",
+        "source_revision": "confirmed-2026-11-12",
+        "source_title": "User explicitly specified 48U usable capacity; manual review of generic platform template scope",
+        "source_url": "urn:keel:user-requirement:48u-rack",
+        "unit": "U"
+      }
+    ],
+    "limitations": "Generic planning capacity reference explicitly requested by the user; not an actual manufacturer model, vendor SKU, or a claim that all racks with this capacity share dimensions. Only usable rack U capacity is specified. Mounting width, usable depth, rail ranges, external dimensions, load, power, supply and cooling remain unknown. No project instance is automatically bound."
+  }
+]

@@ -21,6 +21,9 @@ func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
 		}
 	}
 	if out.DeviceRole == "" {
+		out.DeviceRole = out.Engineering["device.role"]
+	}
+	if out.DeviceRole == "" {
 		if proposal, ok := a["engineering_roles"].(map[string]any); ok {
 			if roles, ok := proposal["roles"].([]any); ok && len(roles) == 1 {
 				out.DeviceRole, _ = roles[0].(string)

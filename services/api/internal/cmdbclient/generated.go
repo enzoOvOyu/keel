@@ -4083,10 +4083,13 @@ type CmdbAssetOverviewResponse struct {
 
 // CmdbAssetPatch defines model for CmdbAssetPatch.
 type CmdbAssetPatch struct {
-	Attributes     *map[string]interface{} `json:"attributes,omitempty"`
-	DeviceSubtype  *string                 `json:"device_subtype,omitempty"`
-	DisplayName    *string                 `json:"display_name,omitempty"`
-	LifecycleState *CmdbLifecycleState     `json:"lifecycle_state,omitempty"`
+	Attributes *map[string]interface{} `json:"attributes,omitempty"`
+
+	// DeviceRole Human-confirmed engineering role for a planned asset; does not modify observed facts.
+	DeviceRole     *string             `json:"device_role,omitempty"`
+	DeviceSubtype  *string             `json:"device_subtype,omitempty"`
+	DisplayName    *string             `json:"display_name,omitempty"`
+	LifecycleState *CmdbLifecycleState `json:"lifecycle_state,omitempty"`
 }
 
 // CmdbAssetResponse defines model for CmdbAssetResponse.

@@ -7497,6 +7497,8 @@ export interface components {
         };
         CmdbAssetPatch: {
             display_name?: string;
+            /** @description Human-confirmed engineering role for a planned asset; does not modify observed facts. */
+            device_role?: string;
             device_subtype?: string;
             lifecycle_state?: components["schemas"]["CmdbLifecycleState"];
             attributes?: {
