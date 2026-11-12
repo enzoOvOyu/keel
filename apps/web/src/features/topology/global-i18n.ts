@@ -1,0 +1,76 @@
+import i18n from "../../i18n";
+const copy: Record<string, [string, string]> = {
+  title: ["位置与连接概览", "Location & connection overview"],
+  project: ["项目范围", "Project scope"],
+  locationUnknown: ["上层位置未登记", "Upper location not registered"],
+  unplaced: ["未落位资产", "Unplaced assets"],
+  local: ["局部结构", "Local structure"],
+  overview: ["返回位置概览", "Back to overview"],
+  assets: ["设备目录", "Device directory"],
+  search: ["搜索设备、SN 或 CI ID", "Search hostname, serial or CI ID"],
+  searchResults: ["定位设备", "Locate an asset"],
+  noMatches: ["没有匹配的登记设备", "No matching registered assets"],
+  network: ["网络关联", "Network associations"],
+  layout: ["Cluster Map / Hybrid Graph", "Cluster Map / Hybrid Graph"],
+  rackLeaf: ["Rack × Leaf · 登记连接", "Rack × Leaf · registered connections"],
+  serverLeaf: [
+    "Server × Leaf · 登记连接",
+    "Server × Leaf · registered connections",
+  ],
+  rack: ["机柜 / 登记设备", "Rack / registered devices"],
+  server: ["服务器", "Server"],
+  noLeaf: [
+    "当前范围尚无登记的 Leaf 轴",
+    "No registered Leaf axis in this scope",
+  ],
+  noRecords: ["· 无记录", "· No record"],
+  deferred: ["— 对应轴尚未加载", "— Axis not loaded"],
+  registry: ["已登记对象", "Registered objects"],
+  locationWindow: ["位置窗口", "Location window"],
+  bundleWindow: ["连接束窗口", "Bundle window"],
+  rowWindow: ["行窗口", "Row window"],
+  columnWindow: ["列窗口", "Column window"],
+  connections: ["连接", "connections"],
+  cables: ["线缆", "cables"],
+  rackCount: ["机柜", "racks"],
+  serverCount: ["服务器", "servers"],
+  switchCount: ["交换机", "switches"],
+  expectedGpu: ["预期 GPU", "expected GPUs"],
+  sourceWindow: ["当前位置窗口", "Current location window"],
+  members: ["关联成员", "Connection members"],
+  closeMembers: ["收起成员", "Close members"],
+  selectRack: [
+    "选择机柜查看局部结构",
+    "Select a rack to explore its local structure",
+  ],
+  matrixScope: ["矩阵窗口", "Matrix window"],
+  scopeTotal: ["范围连接", "Scope connections"],
+  excluded: ["未纳入矩阵", "Excluded from matrix"],
+  viewMembers: ["查看原始成员", "Inspect original members"],
+  incomplete: ["缺端记录", "Incomplete records"],
+  noLocationObjects: [
+    "此固定版本没有可见的位置对象",
+    "No visible location objects in this revision",
+  ],
+  clearSearch: ["清除搜索", "Clear search"],
+  endpoint: ["位置关联端点", "Location association endpoint"],
+  recordsOnly: [
+    "线宽表示登记连接数量",
+    "Width encodes registered connection count",
+  ],
+};
+for (const [lang, index] of [
+  ["zh-CN", 0],
+  ["en-US", 1],
+] as const)
+  i18n.addResourceBundle(
+    lang,
+    "translation",
+    {
+      globalTopo: Object.fromEntries(
+        Object.entries(copy).map(([key, value]) => [key, value[index]]),
+      ),
+    },
+    true,
+    true,
+  );

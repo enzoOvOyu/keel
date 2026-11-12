@@ -1,5 +1,6 @@
 import "./i18n";
 import "./topology.css";
+import { CopyValue, DateValue } from "../admin/common";
 import { useTranslation } from "react-i18next";
 import { useParams } from "@/routing";
 import {
@@ -22,14 +23,19 @@ import {
 } from "@keel/ui/components/sheet";
 import { useIsMobile } from "@keel/ui/hooks/use-mobile";
 import { Heading, Choice, type SetView } from "./shared";
-import { QueryGraphs } from "./QueryGraphs";
+import { QueryNetwork } from "./QueryNetwork";
 import { useTopologyNavigation } from "./state";
 import { QueryGlobal } from "./QueryGlobal";
 import { QueryCabling } from "./QueryCabling";
 import { QueryTrace } from "./QueryTrace";
 import { QueryRacks } from "./QueryRacks";
 import { QueryState, MemberEndpoint } from "./QueryShared";
-import { useTopologySource, useSubgraph, useConnections } from "./query";
+import {
+  useTopologySource,
+  useSubgraph,
+  useConnections,
+  type S,
+} from "./query";
 const views = [
   ["global", Layers],
   ["fabric", Network],
@@ -75,6 +81,17 @@ export function TopologyWorkspace() {
               if (current.data?.cmdb_revision_id)
                 set({
                   revision: current.data.cmdb_revision_id,
+                  ...Object.fromEntries(
+                    [...p.keys()]
+                      .filter(
+                        (key) =>
+                          key.endsWith("cursor") ||
+                          key.startsWith("global_rows_") ||
+                          key.startsWith("global_columns_"),
+                      )
+                      .map((key) => [key, null]),
+                  ),
+                  bundle: null,
                   selected: null,
                   member: null,
                   row_cursor: null,
@@ -187,9 +204,7 @@ export function TopologyWorkspace() {
                   })
                 }
               />
-              {(view === "global" ||
-                view === "fabric" ||
-                view === "cabling") && (
+              {(view === "fabric" || view === "cabling") && (
                 <Input
                   className="h-9 max-w-sm bg-surface"
                   aria-label={t("topo.searchPinned")}
@@ -219,7 +234,7 @@ export function TopologyWorkspace() {
               <main className="min-w-0">
                 {view === "global" && <QueryGlobal source={source} set={set} />}
                 {view === "fabric" && (
-                  <QueryGraphs source={source} fabric set={set} />
+                  <QueryNetwork source={source} set={set} />
                 )}
                 {view === "cabling" && (
                   <QueryCabling source={source} set={set} />
@@ -278,6 +293,7 @@ function Evidence({
   source: ReturnType<typeof useTopologySource>;
   set: SetView;
 }) {
+  const { t } = useTranslation();
   const p = source.params,
     id = p.get("selected")!,
     kind = p.get("selected_kind") ?? "asset";
@@ -290,7 +306,7 @@ function Evidence({
     connection_id: kind === "connection" ? id : undefined,
     asset_id: kind === "asset" ? id : undefined,
     port_id: kind === "port" ? id : undefined,
-    detail: "summary",
+    detail: kind === "asset" ? "summary" : "full",
     limit: kind === "asset" ? 1 : 12,
   });
   const node = asset.data?.nodes[0];
@@ -299,16 +315,16 @@ function Evidence({
       <Heading
         title={
           kind === "asset"
-            ? "设备详情"
+            ? t("topo.assetDetails")
             : kind === "port"
-              ? "端口连接"
-              : "连接详情"
+              ? t("topo.portConnections")
+              : t("topo.connectionDetails")
         }
         action={
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="关闭详情"
+            aria-label={t("topo.close")}
             onClick={() => set({ selected: null })}
           >
             <X />
@@ -320,19 +336,26 @@ function Evidence({
         {node && (
           <>
             <h2>{node.asset.display_name}</h2>
+            <div className="break-all font-mono text-xs">
+              {node.asset.ci_id}
+              <CopyValue value={node.asset.ci_id} />
+            </div>
+            <span className="topo-label">
+              {t("topo." + node.asset.fact_state)}
+            </span>
             <dl className="topo-definition">
-              <dt>角色</dt>
+              <dt>{t("topo.role")}</dt>
               <dd>{node.asset.device_role ?? node.asset.asset_type}</dd>
-              <dt>型号</dt>
-              <dd>{node.asset.model_name ?? "未知"}</dd>
-              <dt>位置</dt>
+              <dt>{t("topo.model")}</dt>
+              <dd>{node.asset.model_name ?? t("topo.unknownValue")}</dd>
+              <dt>{t("topo.location")}</dt>
               <dd>
                 {node.placement
                   ? `${node.placement.rack_name ?? node.placement.rack_id} · U${node.placement.u_start} · ${node.placement.u_height}U`
-                  : "未登记落位"}
+                  : t("topo.noPlacement")}
               </dd>
-              <dt>预期GPU</dt>
-              <dd>{node.expected_gpu_count ?? "未知"}</dd>
+              <dt>{t("topo.expectedGpuDetail")}</dt>
+              <dd>{node.expected_gpu_count ?? t("topo.unknownValue")}</dd>
             </dl>
             {node.placement && (
               <Button
@@ -346,7 +369,7 @@ function Evidence({
                   })
                 }
               >
-                定位机柜
+                {t("topo.locateRack")}
               </Button>
             )}
             <Button
@@ -363,8 +386,9 @@ function Evidence({
                 })
               }
             >
-              已登记端口
+              {t("topo.registeredPorts")}
             </Button>
+            <SourceEvidence items={node.asset.provenance} />
           </>
         )}
       </div>
@@ -386,7 +410,7 @@ function Evidence({
                 })
               }
             >
-              查看连接 · {records.data.coverage.total}
+              {t("topo.viewConnections")} · {records.data.coverage.total}
             </Button>
           )}
           {kind !== "asset" &&
@@ -395,6 +419,10 @@ function Evidence({
                 key={m.connection.connection_id}
                 className="space-y-3 border-b pb-4 last:border-0"
               >
+                <div className="break-all font-mono text-xs">
+                  {m.connection.connection_id}
+                  <CopyValue value={m.connection.connection_id} />
+                </div>
                 {kind !== "connection" && (
                   <Button
                     variant="link"
@@ -412,40 +440,45 @@ function Evidence({
                 )}
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-muted-foreground">
-                    端点 A
+                    {t("topo.endpointA")}
                   </p>
                   <MemberEndpoint member={m} side="a" set={set} />
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-muted-foreground">
-                    端点 B
+                    {t("topo.endpointB")}
                   </p>
                   <MemberEndpoint member={m} side="b" set={set} />
                 </div>
                 <dl className="topo-definition text-xs">
-                  <dt>介质 / 长度</dt>
+                  <dt>{t("topo.mediaLength")}</dt>
                   <dd>
                     {m.cable?.media_type && m.cable.media_type !== "unknown"
                       ? m.cable.media_type
-                      : "未提供介质"}{" "}
+                      : t("topo.mediaMissing")}{" "}
                     ·{" "}
                     {m.cable?.length_mm == null
-                      ? "未提供长度"
+                      ? t("topo.lengthMissing")
                       : m.cable.length_mm / 1000 + " m"}
                   </dd>
-                  <dt>连接器</dt>
+                  <dt>{t("topo.connectorLabel")}</dt>
                   <dd>
                     {m.cable?.connector_a_type &&
                     m.cable.connector_a_type !== "unknown"
                       ? m.cable.connector_a_type
-                      : "未提供"}{" "}
+                      : t("topo.notProvided")}{" "}
                     /{" "}
                     {m.cable?.connector_b_type &&
                     m.cable.connector_b_type !== "unknown"
                       ? m.cable.connector_b_type
-                      : "未提供"}
+                      : t("topo.notProvided")}
+                  </dd>
+                  <dt>{t("topo.verificationLabel")}</dt>
+                  <dd>
+                    {t("topo.verification_" + m.connection.verification_state)}
                   </dd>
                 </dl>
+                <SourceEvidence items={m.connection.provenance} />
                 <Button
                   size="sm"
                   variant="outline"
@@ -463,7 +496,7 @@ function Evidence({
                     })
                   }
                 >
-                  从此连接追踪 →
+                  {t("topo.traceConnection")} →
                 </Button>
               </section>
             ))}
@@ -483,11 +516,41 @@ function Evidence({
                 })
               }
             >
-              打开完整连接清单 →
+              {t("topo.fullConnections")} →
             </Button>
           )}
         </div>
       )}
     </aside>
+  );
+}
+
+function SourceEvidence({ items }: { items: S["CmdbProvenanceRef"][] }) {
+  const { t } = useTranslation();
+  return (
+    <details className="border-t pt-3 text-xs">
+      <summary className="cursor-pointer font-medium">
+        {t("topo.evidenceSources")} · {items.length}
+      </summary>
+      <div className="mt-3 space-y-3">
+        {items.map((item, index) => (
+          <div
+            key={item.evidence_ref + index}
+            className="space-y-1 border-b pb-2 last:border-0"
+          >
+            <span className="font-medium">{item.source_system}</span>
+            <p className="break-all font-mono text-muted-foreground">
+              {item.evidence_ref}
+            </p>
+            <p className="text-muted-foreground">
+              {t("topo.sourceTime")} · <DateValue value={item.observed_at} />
+            </p>
+            <p className="break-all font-mono text-muted-foreground">
+              {item.source_revision_id}
+            </p>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

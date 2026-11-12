@@ -61,8 +61,8 @@ test("selection survives URL roundtrip and return target stays in project", () =
 });
 
 test("network columns keep explicit roles without inferring a plane from names", async () => {
-  const { networkColumns, bundleWidth } =
-    await import("../apps/web/src/features/topology/network-structure");
+  const { networkViewModel, networkBundleWidth } =
+    await import("../apps/web/src/features/topology/network-view-model");
   const group = (label: string, role: string | null) => ({
     group_id: label,
     label,
@@ -76,12 +76,58 @@ test("network columns keep explicit roles without inferring a plane from names",
     expandable: true,
   });
   expect(
-    networkColumns([
-      group("spine-leaf-roce-nvlink", null),
-      group("IB adapters", "hca"),
-      group("NVSwitch domain", "nvswitch"),
-    ]).map((column) => column.role),
+    networkViewModel({
+      groups: [
+        group("spine-leaf-roce-nvlink", null),
+        group("IB adapters", "hca"),
+        group("NVSwitch domain", "nvswitch"),
+      ],
+      boundary_groups: [],
+      bundles: [],
+    }).columns.map((column) => column.role),
   ).toEqual(["hca", "nvswitch", "unclassified"]);
-  expect(bundleWidth(100000)).toBe(5);
-  expect(bundleWidth(1)).toBeLessThan(bundleWidth(10));
+  expect(networkBundleWidth(100000)).toBe(5);
+  expect(networkBundleWidth(1)).toBeLessThan(networkBundleWidth(10));
+});
+
+test("location grouping uses captured ancestors and never names or boundary-only racks", async () => {
+  const { locationClusters, compoundLocationLayout } =
+    await import("../apps/web/src/features/topology/global-structure");
+  type G = Parameters<typeof locationClusters>[0][number];
+  const location = (
+    group_id: string,
+    kind: G["kind"],
+    level: G["location_level"],
+    parent: string | null,
+  ): G => ({
+    group_id,
+    kind,
+    location_level: level,
+    parent_group_id: parent,
+    label: group_id,
+    ci_id: group_id,
+    role: null,
+    asset_count: 1,
+    rack_count: kind === "rack" ? 1 : 0,
+    location_state: "recorded",
+    expandable: true,
+  });
+  const dc = location("dc", "location", "datacenter", null),
+    pod = location("pod", "location", "pod", "dc");
+  const rack = location("rack", "rack", "rack", "pod");
+  const unknown = location("name-looks-like-pod", "rack", "rack", null);
+  const result = locationClusters(
+    [rack, unknown],
+    [dc, pod, location("outside-window", "rack", "rack", "pod")],
+  );
+  expect(
+    result.find((c) => c.id === "pod")?.racks.map((r) => r.group_id),
+  ).toEqual(["rack"]);
+  expect(
+    result.find((c) => c.upperUnknown)?.racks.map((r) => r.group_id),
+  ).toEqual([unknown.group_id]);
+  const boxes = compoundLocationLayout(result, false);
+  expect(boxes.find((box) => box.id === "pod")?.parentId).toBe(
+    "location-frame:dc",
+  );
 });

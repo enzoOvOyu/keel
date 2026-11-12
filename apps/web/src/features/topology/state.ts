@@ -8,8 +8,9 @@ export function useTopologyNavigation() {
   const trigger = useRef<HTMLElement | null>(null);
   const set: SetView = useCallback(
     (values) =>
-      setParams((old) => {
-        const next = new URLSearchParams(old);
+      setParams(() => {
+        // Canvas events may finish after a selection in the same render; merge against the current URL.
+        const next = new URLSearchParams(window.location.search);
         for (const [key, value] of Object.entries(values)) {
           if (value === null) next.delete(key);
           else next.set(key, value);

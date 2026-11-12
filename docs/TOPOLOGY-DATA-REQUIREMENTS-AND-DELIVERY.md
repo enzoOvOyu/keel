@@ -840,3 +840,26 @@ DC → Region → 当前范围                      [网络关联开关] [设备
 以上是**后续验收定义，不是本轮通过记录**。阶段 A 不运行反复业务测试，不修改 test-b300 或其他项目事实，不重新生成契约。
 
 阶段 B 仅在用户确认本节的 Global 结构、Network 结构、保留/重构/移除范围后开始。`topology(1).md` 的原稿对应关系一并确认；未确认前保留文档输入缺口。G01/N02 等缺项按已有 §14.3 记录后续开发，不把 Fabric/Provision 实际开发算进 Planning。审查结论为：**当前两页不符合已批准的专业可视化设计；已有查询/成员基础可以复用，页面信息架构和两种 renderer 必须重做。**
+
+## 16. 阶段 B：Planning 两页重做交付记录（2026-11-12）
+
+用户随后明确要求“按照我的设计完成”，据此进入阶段 B；未扩大到 Fabric/Provision 实施。本节记录实际实现，不把 §15 的全部契约缺项或未来周期宣称已完成。
+
+| §15 对应整改 | 本轮代码与实际行为 |
+| --- | --- |
+| G1/G2/G3/G4 | `global-structure.ts` 按实际 parent_group_id/location_level 建立位置复合结构；实际 DC/Region 祖先有独立边界，Pod/已知范围内包含 Rack 行、登记设备标记和 Rack×Leaf 小矩阵。`QueryGlobal.tsx` 是独立 Hybrid 画布，不再逐柜渲染重复 KPI 卡片。当前真实 Revision 无上层父链时使用明确的“上层位置未登记”展示区，不伪造 Pod；已知 Rack 仍可读。点击真实机柜/Pod 范围进入 Server×Leaf 和设备目录，精确单元格仍读原 Q3 selector |
+| G5/G7/G8 | 网络关联开关不改位置归属；Q1 返回的真实束按稳定位置端点路由，可点击原成员；同一未知上层展示区内的 Rack 关联也不画假汇线设备。画布仅有一条状态栏，明确区分位置窗口、束窗口、行/列窗口和成员分页。摘要明确标“当前窗口”，不把本页计数当整个项目总数，GPU 标 expected |
+| N3/N4/N5 | 原 `QueryGraphs` 的通用业务分支被独立 `QueryNetwork.tsx` 替换；`network-view-model.ts` 与专业 renderer 分离。真实角色标题、独立设备或设备组锚点形成结构，展开读取当前 Q1 group/bundle 分辨率，不再用总览 aggregateData 覆盖。先结构后语义走廊；成员与兼容类别仍由服务端决定；有上限的线宽与准确数量仅表示记录数 |
+| N6/N7 | 选束在同一主区域切结构、≤24条实际成员线、12条/页双端配对、成员清单。同一 member_query_ref 与版本；设备、端口、Connection 可独立打开同一个对象栏；无端点笛卡尔积、无 A/B 流向推断。全部未绘制成员仍可分页访问 |
+| X1/X2/X3 | Sidebar 保留稳定对象、矩阵单元格、束与源 selector；Global 的真实位置 focus 传给 Network 的 root，返回使用同项目内原 URL 恢复。浏览器证实来回范围和局部选择一致。修复实际发现的两个事件问题：非可选复合节点默认 pointer-events 导致内部按钮点不到；画布晚到的 viewport 回写使用旧 URL 覆盖刚选中的成员。当前共享 set 合并即时 URL，程序性 viewport 事件不写用户状态 |
+| X4/X6/X7 | 两页各自的查询/只读展示模型/布局/renderer 分离，共享生成 Client、对象栏、错误处理、原语与 CSS tokens。默认阅读缩放，不 fitView 压缩长列文字。对象栏补完整稳定 ID、复用 CopyValue、按需 full 证据、实际事实/核验状态；来源详情折叠，不占主画布。新增文案双语化；刷新新 Revision 清理旧窗口 cursor |
+
+**保留的真实输入边界：** G01 上层位置的固定版本捕获/查询仍未由本轮写入；N02 正式 Fabric/Plane 身份和多类型专用关系投影仍缺，当前网络页明确是已登记规划物理互联/用途过滤，不伪称正式 Fabric 或 RoCE/IB/NVLink 类型视图已交付。Logical/Operational 缺来源时明确能力不可用；它们不阻断规划物理关系。正式 Release 装配与后续 Fabric/Provision 交付继续沿 §14.3 台账推进，不添加全局入库门禁，不把未来生产者开发计入本轮进度。
+
+**集中验证结果：** TypeScript/目标 ESLint 通过；4 个 focused tests 覆盖固定查询范围、稳定选择/返回目标、显式角色不由名称推断、真实父链/边界节点不混入主位置窗口。真实 API 浏览器使用 test-b300 的固定 Revision `275c9e44-b611-4640-95f0-8347b63e1a98`：1440×900、1920×1080，网络开关前后位置不变、矩阵→精确成员、Rack→Server×Leaf、刷新恢复、Global→Network 位置范围→返回原局部、Network 实际设备展开与双端配对。一次集中流程零 pageerror、零 ReactFlow 警告、全部 Topology 请求 200。未改项目数据、未执行外部 AI、未重新审查 GPU 模型或生成契约。
+
+**开发环境样本而非生产 SLO：** 本次首屏至矩阵可操作约 3077ms；采集到的请求含传输约 162–1762ms、响应约 2–76KB；网络对象窗口 27 个对象（不等于镜头内可见数），末次全局 DOM 1052、JS heap 约116MB，无页面横向溢出。独立布局 CPU、纯渲染时间、进程峰值内存及大规模档位未测，不宣称性能预算/SLO已通过。后续性能工作应针对确有耗时的查询/渲染，不截断工程数据换速度。
+
+截图和原始只读浏览器结果保存在 `/tmp/keel-topology-projection/planning-*.png`、`planning-check.json`；它们证明本轮指定真实流程，不代替用户对最终设计效果的验收。纯位置分层测试使用独立测试对象，不进入生产数据路径；真实项目缺父链时没有注入虚构 Region/Pod。
+
+本轮无 OpenAPI/schema/migration/CMDB 权威模型变更。原 Cabling、Trace、Rack 路由与业务保留。后续先由产品审核这两页当前表现；输入契约缺项已有台账，不借页面整改重做其他模块。

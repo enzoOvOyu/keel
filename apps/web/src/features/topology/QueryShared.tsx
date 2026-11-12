@@ -49,22 +49,12 @@ export function QueryState({
 }
 export function Counts({ coverage }: { coverage: S["TopologyCoverage"] }) {
   const { t } = useTranslation();
-  const unit = {
-    asset: "资产",
-    connection: "连接",
-    rack: "机柜",
-    segment: "链路段",
-    port: "端口",
-    component: "组件",
-    expectation: "预期组件",
-    slot: "槽位",
-    realization: "实现关系",
-  }[coverage.unit ?? "connection"];
+  const unit = t("topo.unit_" + (coverage.unit ?? "connection"));
   return (
     <span className="text-xs text-muted-foreground">
       {coverage.visible ?? coverage.included} / {coverage.total} {unit} ·{" "}
       {t("topo.excludedTotal")} {coverage.excluded}
-      {coverage.partial ? " · 当前窗口" : ""}
+      {coverage.partial ? " · " + t("topo.currentWindow") : ""}
     </span>
   );
 }
@@ -113,6 +103,7 @@ export function MemberEndpoint({
   side: "a" | "b";
   set: SetView;
 }) {
+  const { t } = useTranslation();
   const asset = member[`asset_${side}`],
     port = member[`endpoint_${side}`],
     location = member[`location_${side}`];
@@ -126,7 +117,7 @@ export function MemberEndpoint({
           set({ selected: asset!.asset_id, selected_kind: "asset" })
         }
       >
-        {asset?.display_name ?? "缺失端点 / missing endpoint"}
+        {asset?.display_name ?? t("topo.missing")}
       </Button>
       <div className="font-mono text-xs text-muted-foreground">
         {port?.name ?? "—"}
@@ -177,7 +168,7 @@ export function MemberTable({
             <TableHead>Connection / Cable</TableHead>
             <TableHead>A</TableHead>
             <TableHead>B</TableHead>
-            <TableHead>连接状态</TableHead>
+            <TableHead>{t("topo.connectionState")}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -198,7 +189,9 @@ export function MemberTable({
                   {m.connection.connection_id.slice(0, 8)}…
                 </Button>
                 <div className="font-mono text-xs text-muted-foreground">
-                  {m.cable ? m.cable.cable_id.slice(0, 8) + "…" : "未登记Cable"}
+                  {m.cable
+                    ? m.cable.cable_id.slice(0, 8) + "…"
+                    : t("topo.noCableRegistered")}
                 </div>
               </TableCell>
               <TableCell>
@@ -209,17 +202,14 @@ export function MemberTable({
               </TableCell>
               <TableCell>
                 <Badge variant="outline">
-                  {
-                    {
-                      planned: "规划",
-                      expected: "预期",
-                      observed: "已观测",
-                      verified: "已核验",
-                    }[m.connection.fact_state]
-                  }
+                  {t("topo." + m.connection.fact_state)}
                 </Badge>
                 <div className="mt-1 text-xs">
-                  {m.integrity === "complete" ? "端接完整" : "缺少端点"}
+                  {t(
+                    m.integrity === "complete"
+                      ? "topo.completeEndpoints"
+                      : "topo.incompleteEndpoints",
+                  )}
                   {m.cable?.media_type && m.cable.media_type !== "unknown"
                     ? ` · ${m.cable.media_type}`
                     : ""}

@@ -1,5 +1,6 @@
 import "./i18n";
-import { Link, useLocation } from "@/routing";
+import { Link, useLocation, projectFromURL } from "@/routing";
+import { safeTopologyReturnTo } from "./state-model";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -62,6 +63,20 @@ export function TopologyNavigation() {
     "filter",
     "snapshot",
     "return_to",
+    "row",
+    "col",
+    "bundle",
+    "member",
+    "member_root",
+    "scope",
+    "group",
+    "network_overview",
+    "global_cluster",
+    "global_focus",
+    "global_directory",
+    "global_x",
+    "global_y",
+    "global_zoom",
     "global_layer",
     "global_pod",
     "global_detail",
@@ -73,8 +88,44 @@ export function TopologyNavigation() {
     "network_zoom",
   ])
     if (current.has(key)) pinned.set(key, current.get(key)!);
-  const destination = (path: string) =>
-    path + (pinned.size ? "?" + pinned.toString() : "");
+  const destination = (path: string) => {
+    const originGlobal =
+      pathname === "/topology/global" ||
+      ((pathname === "/topology" || pathname === "/topology/") &&
+        (current.get("view") ?? "global") === "global");
+    const target = new URLSearchParams(pinned);
+    if (path === "/topology/fabric" && originGlobal) {
+      target.set("return_to", window.location.pathname + search);
+      const root =
+        current.get("global_focus") ||
+        current.get("rack") ||
+        current.get("root");
+      if (root) {
+        target.set("root", root);
+        if (current.has("member"))
+          target.set(
+            "member_root",
+            current.get("member_root") ?? current.get("root") ?? "",
+          );
+      }
+    }
+    if (path === "/topology/global" && !originGlobal) {
+      const saved = safeTopologyReturnTo(
+        current.get("return_to"),
+        projectFromURL() ?? "",
+      );
+      if (saved) {
+        const url = new URL(saved, window.location.origin);
+        if (
+          url.pathname.endsWith("/topology/global") ||
+          (url.pathname.endsWith("/topology") &&
+            (url.searchParams.get("view") ?? "global") === "global")
+        )
+          return saved;
+      }
+    }
+    return path + (target.size ? "?" + target.toString() : "");
+  };
   const selectedView =
     new URLSearchParams(search).get("view") ||
     pathname.split("/")[2] ||

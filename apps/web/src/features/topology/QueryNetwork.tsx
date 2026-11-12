@@ -1,0 +1,993 @@
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ReactFlow,
+  BaseEdge,
+  Background,
+  Controls,
+  Handle,
+  Position,
+  type EdgeProps,
+  type Node,
+  type NodeProps,
+  type Edge,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { ArrowDownToLine, Layers, Network, Server, X } from "lucide-react";
+import { Button } from "@keel/ui/components/button";
+import { Heading, type SetView } from "./shared";
+import { Counts, QueryState, MemberTable } from "./QueryShared";
+import {
+  useSubgraph,
+  useConnections,
+  type useTopologySource,
+  type S,
+} from "./query";
+import { networkViewModel, networkBundleWidth } from "./network-view-model";
+import "./network-i18n";
+
+type Source = ReturnType<typeof useTopologySource>;
+type ObjectData = {
+  group: S["TopologyGroup"];
+  active: boolean;
+  dim: boolean;
+  boundary: boolean;
+  set: SetView;
+};
+function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
+  const { t } = useTranslation();
+  const { group: g, set } = data;
+  const device = g.kind === "device" && !!g.ci_id;
+  return (
+    <div
+      className={`relative w-[210px] border bg-surface px-3 py-1 ${device ? "rounded-md" : "rounded-lg border-dashed"} ${data.active ? "border-primary ring-2 ring-primary/20" : "border-border-strong"} ${data.dim ? "opacity-40" : ""}`}
+    >
+      <Handle type="target" position={Position.Left} id="in" />
+      <Handle type="target" position={Position.Right} id="return" />
+      <div className="flex items-center gap-2">
+        {device ? (
+          <Network className="size-4 shrink-0 text-primary" />
+        ) : (
+          <Layers className="size-4 shrink-0 text-muted-foreground" />
+        )}
+        <Button
+          variant="ghost"
+          className="nodrag h-6 min-w-0 flex-1 justify-start px-0 text-left"
+          title={g.label}
+          onClick={() =>
+            device
+              ? set({
+                  selected: g.ci_id,
+                  selected_kind: "asset",
+                  graph_device: g.group_id,
+                })
+              : g.expandable
+                ? set({
+                    scope: g.group_id,
+                    cursor: null,
+                    bundle_cursor: null,
+                    bundle: null,
+                    member: null,
+                    member_cursor: null,
+                    graph_device: null,
+                  })
+                : undefined
+          }
+          disabled={!device && !g.expandable}
+        >
+          <span className="truncate">{g.label}</span>
+        </Button>
+      </div>
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {device
+            ? g.role || t("network.unknownRole")
+            : t("network.deviceGroup", { count: g.asset_count })}
+        </span>
+        {g.expandable ? <ArrowDownToLine className="size-3" /> : null}
+      </div>
+      {data.boundary && (
+        <span className="absolute -top-4 right-0 text-xs text-muted-foreground">
+          {t("network.boundary")}
+        </span>
+      )}
+      <Handle type="source" position={Position.Right} id="out" />
+    </div>
+  );
+}
+function RoleLabel({
+  data,
+}: NodeProps<Node<{ title: string; width: number }>>) {
+  return (
+    <div
+      className="border-b border-border-strong pb-2 text-sm font-semibold text-muted-foreground"
+      style={{ width: data.width }}
+    >
+      {data.title}
+    </div>
+  );
+}
+function BundleEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  style,
+  label,
+  data,
+}: EdgeProps) {
+  // Corridors route a compatible server-side set. A bend is never an engineering object.
+  const lane = Number(data?.lane ?? 0);
+  const channel = data?.sameColumn
+    ? Math.max(sourceX, targetX) + 34 + lane * 12
+    : sourceX + (targetX - sourceX) / 2 + lane * 10;
+  const path =
+    Math.abs(sourceY - targetY) < 2 && !data?.sameColumn
+      ? `M ${sourceX} ${sourceY} H ${sourceX + 22} V ${sourceY + 28 + lane * 18} H ${targetX - 22} V ${targetY} H ${targetX}`
+      : `M ${sourceX} ${sourceY} H ${channel} V ${targetY} H ${targetX}`;
+  return (
+    <BaseEdge
+      id={id}
+      path={path}
+      style={style}
+      interactionWidth={18}
+      label={label}
+      labelX={channel}
+      labelY={
+        (sourceY + targetY) / 2 + (sourceY === targetY ? -14 - lane * 15 : 0)
+      }
+      labelStyle={{ fill: "var(--foreground)", fontSize: 12 }}
+      labelBgStyle={{ fill: "var(--surface)" }}
+      labelBgPadding={[5, 4]}
+    />
+  );
+}
+const nodeTypes = { networkObject: NetworkObject, roleLabel: RoleLabel };
+const edgeTypes = { semanticBundle: BundleEdge };
+
+function WindowControls({
+  title,
+  more,
+  next,
+  name,
+  source,
+  set,
+}: {
+  title: string;
+  more: boolean;
+  next: string | null;
+  name: string;
+  source: Source;
+  set: SetView;
+}) {
+  const { t } = useTranslation();
+  if (!more && !source.params.get(name)) return null;
+  return (
+    <div className="flex items-center gap-1">
+      <span className="mr-1 text-xs text-muted-foreground">{title}</span>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!source.params.get(name)}
+        onClick={() => set({ [name]: null })}
+      >
+        {t("network.reset")}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!more || !next}
+        onClick={() => set({ [name]: next })}
+      >
+        {t("network.next")}
+      </Button>
+    </div>
+  );
+}
+
+export function QueryNetwork({
+  source,
+  set,
+}: {
+  source: Source;
+  set: SetView;
+}) {
+  const { t } = useTranslation();
+  const p = source.params;
+  const layer = p.get("network_layer") ?? "physical";
+  const physical = layer === "physical";
+  const mode = p.get("member") ? (p.get("bundle_mode") ?? "flow") : "flow";
+  const [directoryOpen, setDirectoryOpen] = useState(false);
+  const graph = useSubgraph(
+    source,
+    {
+      view: "fabric",
+      group_by: "role",
+      group_id: p.get("scope") || undefined,
+      cursor: p.get("cursor") || undefined,
+      bundle_cursor: p.get("bundle_cursor") || undefined,
+      limit: 100,
+      bundle_limit: 200,
+    },
+    physical,
+  );
+  const directory = useSubgraph(
+    source,
+    {
+      view: "assets",
+      q: p.get("q") || undefined,
+      cursor: p.get("directory_cursor") || undefined,
+      limit: 12,
+    },
+    physical && (directoryOpen || !!p.get("q")),
+  );
+  const members = useConnections(
+    source,
+    {
+      member_query_ref: p.get("member") || undefined,
+      root_id: p.get("member_root") ?? source.source.root_id,
+      cursor: p.get("member_cursor") || undefined,
+      limit: mode === "bipartite" ? 12 : 24,
+    },
+    physical && !!p.get("member") && mode !== "flow",
+  );
+  const model = useMemo(
+    () => (graph.data ? networkViewModel(graph.data) : undefined),
+    [graph.data],
+  );
+  // Open one real server-returned role on first arrival so the initial canvas contains actual devices.
+  useEffect(() => {
+    if (
+      p.get("scope") ||
+      p.get("network_overview") ||
+      !graph.data ||
+      p.get("cursor")
+    )
+      return;
+    const first = (graph.data.groups ?? [])
+      .filter(
+        (g) =>
+          g.kind === "role_group" &&
+          g.expandable &&
+          g.asset_count > 0 &&
+          g.asset_count <= 12,
+      )
+      .sort(
+        (a, b) =>
+          Number(b.role === "spine") - Number(a.role === "spine") ||
+          a.asset_count - b.asset_count ||
+          a.group_id.localeCompare(b.group_id),
+      )[0];
+    if (first) set({ scope: first.group_id, bundle_cursor: null });
+  }, [p, graph.data, set]);
+  const selectedBundle = graph.data?.bundles?.find(
+    (b) => b.bundle_id === p.get("bundle"),
+  );
+  const selectBundle = (b: S["TopologyBundle"]) =>
+    set({
+      bundle: b.bundle_id,
+      member: b.member_query_ref,
+      member_root: source.source.root_id ?? null,
+      member_cursor: null,
+      bundle_mode: "flow",
+      selected: null,
+      graph_device: null,
+    });
+  const { nodes, edges } = useMemo(() => {
+    if (!model) return { nodes: [], edges: [] };
+    const active = new Set(
+      selectedBundle
+        ? [selectedBundle.source_group_id, selectedBundle.target_group_id]
+        : p.get("graph_device")
+          ? [p.get("graph_device")!]
+          : [],
+    );
+    const matches = new Set(
+      directory.data?.nodes.map((n) => n.asset.asset_id) ?? [],
+    );
+    const nodes: Node[] = [
+      ...model.columns.map((column) => ({
+        id: `role-label:${column.role}`,
+        type: "roleLabel",
+        position: { x: column.x, y: 16 },
+        selectable: false,
+        data: {
+          width: column.width,
+          title: ["spine", "leaf", "host"].includes(column.role)
+            ? t(`network.role_${column.role}`)
+            : column.role === "unclassified"
+              ? t("network.unknownRole")
+              : column.role,
+        },
+      })),
+      ...model.positioned.map(({ group, position, boundary }) => ({
+        id: group.group_id,
+        type: "networkObject",
+        position,
+        data: {
+          group,
+          boundary,
+          set,
+          active:
+            active.has(group.group_id) ||
+            (!!p.get("q") && !!group.ci_id && matches.has(group.ci_id)),
+          dim: active.size > 0 && !active.has(group.group_id),
+        },
+      })),
+    ];
+    const edges: Edge[] = model.bundles.map(
+      ({ bundle: b, source: start, target, sameColumn, lane }) => ({
+        id: b.bundle_id,
+        source: start,
+        target,
+        sourceHandle: "out",
+        targetHandle: sameColumn ? "return" : "in",
+        type: "semanticBundle",
+        label:
+          b.media_type === "unknown"
+            ? String(b.connection_count)
+            : `${b.connection_count} · ${b.media_type}`,
+        data: { sameColumn, lane },
+        style: {
+          stroke: "var(--primary)",
+          strokeWidth: networkBundleWidth(b.connection_count),
+          opacity: selectedBundle
+            ? b.bundle_id === selectedBundle.bundle_id
+              ? 1
+              : 0.16
+            : p.get("graph_device")
+              ? [b.source_group_id, b.target_group_id].includes(
+                  p.get("graph_device")!,
+                )
+                ? 1
+                : 0.16
+              : 0.65,
+          strokeDasharray:
+            b.fact_state === "planned" || b.fact_state === "expected"
+              ? "6 3"
+              : undefined,
+        },
+        zIndex: b.bundle_id === selectedBundle?.bundle_id ? 10 : 0,
+      }),
+    );
+    return { nodes, edges };
+  }, [model, selectedBundle, directory.data, p, set, t]);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          className="flex gap-1"
+          role="group"
+          aria-label={t("topo.networkEvidenceLayers")}
+        >
+          {["physical", "logical", "operational"].map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={layer === value ? "secondary" : "ghost"}
+              aria-pressed={layer === value}
+              onClick={() =>
+                set({
+                  network_layer: value === "physical" ? null : value,
+                  bundle: null,
+                  member: null,
+                  member_cursor: null,
+                })
+              }
+            >
+              {t("topo.networkLayer_" + value)}
+            </Button>
+          ))}
+        </div>
+        {physical && (
+          <span className="text-xs text-muted-foreground">
+            {t("network.countLegend")}
+          </span>
+        )}
+      </div>
+      {!physical ? (
+        <div
+          className="topo-surface flex min-h-60 flex-col items-center justify-center gap-3 p-6 text-center"
+          role="status"
+        >
+          <Layers className="size-6 text-muted-foreground" />
+          <h2 className="font-semibold">{t("topo.networkLayer_" + layer)}</h2>
+          <p className="max-w-xl text-sm text-muted-foreground">
+            {t("topo.networkLayerMissing_" + layer)}
+          </p>
+        </div>
+      ) : (
+        <>
+          <details className="border-l-2 border-warning px-3 text-xs text-muted-foreground">
+            <summary className="cursor-pointer font-medium">
+              {t("network.attribution")}
+            </summary>
+            <p className="pt-2">{t("network.attributionDetail")}</p>
+          </details>
+          <QueryState query={graph} />
+          {graph.error && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void graph.refetch()}
+            >
+              {t("network.retry")}
+            </Button>
+          )}
+          {graph.data && model && (
+            <section className="topo-surface overflow-hidden">
+              <Heading
+                title={t("network.structure")}
+                action={
+                  <div className="flex items-center gap-2">
+                    {p.get("scope") && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          set({
+                            scope: null,
+                            network_overview: "1",
+                            cursor: null,
+                            bundle_cursor: null,
+                            member: null,
+                            bundle: null,
+                            graph_device: null,
+                          })
+                        }
+                      >
+                        {t("network.overview")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-expanded={directoryOpen}
+                      onClick={() => setDirectoryOpen(!directoryOpen)}
+                    >
+                      <Server className="size-4" />
+                      {t("network.directory")}
+                    </Button>
+                  </div>
+                }
+              />
+              {p.get("member") && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-4 py-2">
+                  <div className="text-xs">
+                    <span className="font-medium">
+                      {selectedBundle
+                        ? t("network.selection", {
+                            count: selectedBundle.connection_count,
+                            cables: selectedBundle.cable_count,
+                          })
+                        : t("network.selectionFallback")}
+                    </span>
+                    {selectedBundle && (
+                      <span className="ml-2 text-muted-foreground">
+                        {t(`network.${selectedBundle.fact_state}`)} ·{" "}
+                        {selectedBundle.media_type}
+                        {selectedBundle.technology
+                          ? ` · ${selectedBundle.technology}`
+                          : ""}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className="flex flex-wrap gap-1"
+                    role="group"
+                    aria-label={t("topo.memberPresentation")}
+                  >
+                    {["flow", "local", "bipartite", "inventory"].map(
+                      (value) => (
+                        <Button
+                          key={value}
+                          size="sm"
+                          variant={mode === value ? "secondary" : "ghost"}
+                          aria-pressed={mode === value}
+                          onClick={() =>
+                            set({ bundle_mode: value, member_cursor: null })
+                          }
+                        >
+                          {t(`network.${value}`)}
+                        </Button>
+                      ),
+                    )}
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t("network.clear")}
+                      onClick={() =>
+                        set({
+                          bundle: null,
+                          member: null,
+                          member_cursor: null,
+                          bundle_mode: null,
+                        })
+                      }
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <div
+                className="h-[min(60vh,600px)] min-h-[400px]"
+                data-testid="topology-graph"
+              >
+                {mode === "flow" ? (
+                  <>
+                    {!model.positioned.length && (
+                      <p
+                        role="status"
+                        className="p-6 text-sm text-muted-foreground"
+                      >
+                        {t("network.noStructure")}
+                      </p>
+                    )}
+                    <ReactFlow
+                      key={`${source.source.cmdb_revision_id}-${p.get("scope")}-${p.get("cursor")}`}
+                      nodes={nodes}
+                      edges={edges}
+                      nodeTypes={nodeTypes}
+                      edgeTypes={edgeTypes}
+                      defaultViewport={{
+                        x: Number(p.get("network_x") ?? 18),
+                        y: Number(p.get("network_y") ?? 12),
+                        zoom: Math.max(
+                          0.85,
+                          Number(p.get("network_zoom") ?? 1),
+                        ),
+                      }}
+                      onMoveEnd={(event, v) =>
+                        event &&
+                        set({
+                          network_x: String(Math.round(v.x)),
+                          network_y: String(Math.round(v.y)),
+                          network_zoom: String(v.zoom),
+                        })
+                      }
+                      minZoom={0.85}
+                      maxZoom={1.8}
+                      nodesDraggable={false}
+                      nodesConnectable={false}
+                      deleteKeyCode={null}
+                      onEdgeClick={(_, e) => {
+                        const b = (graph.data.bundles ?? []).find(
+                          (b) => b.bundle_id === e.id,
+                        );
+                        if (b) selectBundle(b);
+                      }}
+                    >
+                      <Background gap={24} color="var(--border)" />
+                      <Controls showInteractive={false} />
+                    </ReactFlow>
+                  </>
+                ) : (
+                  <div className="h-full overflow-auto">
+                    <QueryState query={members} />
+                    {members.error && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void members.refetch()}
+                      >
+                        {t("network.retry")}
+                      </Button>
+                    )}
+                    {members.data && (
+                      <>
+                        {mode === "inventory" ? (
+                          <MemberTable items={members.data.items} set={set} />
+                        ) : mode === "local" ? (
+                          <MemberLinks items={members.data.items} set={set} />
+                        ) : (
+                          <EndpointPairs items={members.data.items} set={set} />
+                        )}
+                        {!members.data.items.length && (
+                          <p className="p-6 text-sm text-muted-foreground">
+                            {t("network.memberEmpty")}
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs">
+                {mode === "flow" ? (
+                  <>
+                    <div className="flex flex-wrap gap-3 text-muted-foreground">
+                      <span>
+                        {t("network.visible", {
+                          count: model.positioned.length,
+                          bundles: model.bundles.length,
+                        })}
+                      </span>
+                      <Counts
+                        coverage={
+                          graph.data.connection_coverage ?? graph.data.coverage
+                        }
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <WindowControls
+                        title={t("network.groupWindow")}
+                        more={graph.data.has_more}
+                        next={graph.data.next_cursor}
+                        name="cursor"
+                        source={source}
+                        set={set}
+                      />
+                      <WindowControls
+                        title={t("network.bundleWindow")}
+                        more={graph.data.bundle_has_more ?? false}
+                        next={graph.data.bundle_next_cursor ?? null}
+                        name="bundle_cursor"
+                        source={source}
+                        set={set}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  members.data && (
+                    <>
+                      <span className="text-muted-foreground">
+                        {t("network.currentPage", {
+                          count: members.data.items.length,
+                          total:
+                            selectedBundle?.connection_count ??
+                            members.data.coverage.total,
+                        })}
+                      </span>
+                      <WindowControls
+                        title={t("network.memberWindow")}
+                        more={members.data.has_more}
+                        next={members.data.next_cursor}
+                        name="member_cursor"
+                        source={source}
+                        set={set}
+                      />
+                    </>
+                  )
+                )}
+              </div>
+              {mode === "flow" &&
+                (model.internal.length > 0 || model.unresolved > 0) && (
+                  <div className="flex flex-wrap gap-2 border-t px-4 py-2">
+                    {model.internal.map((b) => (
+                      <Button
+                        key={b.bundle_id}
+                        size="sm"
+                        variant={
+                          b.bundle_id === selectedBundle?.bundle_id
+                            ? "secondary"
+                            : "ghost"
+                        }
+                        onClick={() => selectBundle(b)}
+                      >
+                        {
+                          (graph.data.groups ?? []).find(
+                            (g) => g.group_id === b.source_group_id,
+                          )?.label
+                        }{" "}
+                        ·{" "}
+                        {t("network.internal", {
+                          count: b.connection_count,
+                          media: b.media_type,
+                        })}
+                      </Button>
+                    ))}
+                    {model.unresolved > 0 && (
+                      <span role="status" className="text-xs text-warning">
+                        {t("network.unresolved", { count: model.unresolved })}
+                      </span>
+                    )}
+                  </div>
+                )}
+              {mode === "flow" && (
+                <details className="border-t px-4 py-2">
+                  <summary className="cursor-pointer text-xs text-muted-foreground">
+                    {t("network.bundleDirectory")}
+                  </summary>
+                  <div
+                    className="flex max-h-44 flex-wrap gap-1 overflow-auto pt-2"
+                    aria-label={t("topo.members")}
+                  >
+                    {(graph.data.bundles ?? [])
+                      .filter((b) => !b.internal)
+                      .map((b) => (
+                        <Button
+                          key={b.bundle_id}
+                          size="sm"
+                          variant={
+                            b.bundle_id === selectedBundle?.bundle_id
+                              ? "secondary"
+                              : "ghost"
+                          }
+                          className="h-7 text-xs"
+                          onClick={() => selectBundle(b)}
+                          title={`${b.connection_count} Connection / ${b.cable_count} Cable`}
+                        >
+                          {[
+                            ...(graph.data.groups ?? []),
+                            ...(graph.data.boundary_groups ?? []),
+                          ].find((g) => g.group_id === b.source_group_id)
+                            ?.label ?? t("network.boundary")}{" "}
+                          ↔{" "}
+                          {[
+                            ...(graph.data.groups ?? []),
+                            ...(graph.data.boundary_groups ?? []),
+                          ].find((g) => g.group_id === b.target_group_id)
+                            ?.label ?? t("network.boundary")}{" "}
+                          · {b.connection_count} · {b.media_type}
+                        </Button>
+                      ))}
+                  </div>
+                </details>
+              )}
+            </section>
+          )}
+          {(directoryOpen || p.get("q")) && (
+            <section className="topo-surface">
+              <Heading
+                title={t("network.directory")}
+                detail={t("network.searchHint")}
+                action={
+                  directory.data && (
+                    <Counts coverage={directory.data.coverage} />
+                  )
+                }
+              />
+              <QueryState query={directory} />
+              <div className="grid gap-x-4 px-4 sm:grid-cols-2">
+                {directory.data?.nodes.map((n) => (
+                  <Button
+                    key={n.asset.asset_id}
+                    variant="ghost"
+                    className="justify-start border-b px-0 text-left"
+                    onClick={() =>
+                      set({
+                        selected: n.asset.asset_id,
+                        selected_kind: "asset",
+                        graph_device: `device:${n.asset.asset_id}`,
+                      })
+                    }
+                  >
+                    <Server className="size-4 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">
+                      {n.asset.display_name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {n.asset.device_role ?? t("network.unknownRole")}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              {directory.data && (
+                <div className="flex justify-end p-2">
+                  <WindowControls
+                    title={t("network.groupWindow")}
+                    more={directory.data.has_more}
+                    next={directory.data.next_cursor}
+                    name="directory_cursor"
+                    source={source}
+                    set={set}
+                  />
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Endpoint({
+  member,
+  side,
+  set,
+}: {
+  member: S["TopologyConnectionMember"];
+  side: "a" | "b";
+  set: SetView;
+}) {
+  const { t } = useTranslation();
+  const asset = member[`asset_${side}`],
+    port = member[`endpoint_${side}`];
+  return (
+    <div className={`min-w-0 ${side === "a" ? "text-right" : "text-left"}`}>
+      <Button
+        variant="link"
+        className="h-auto max-w-full truncate p-0 text-sm"
+        disabled={!asset}
+        onClick={() =>
+          set({ selected: asset!.asset_id, selected_kind: "asset" })
+        }
+      >
+        {asset?.display_name ?? t("network.unknownEndpoint")}
+      </Button>
+      <div>
+        <Button
+          variant="ghost"
+          className="h-auto max-w-full truncate px-0 text-xs text-muted-foreground"
+          disabled={!port}
+          onClick={() =>
+            set({ selected: port!.port_id, selected_kind: "port" })
+          }
+        >
+          {port?.name ?? t("network.unknownEndpoint")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+function EndpointPairs({
+  items,
+  set,
+}: {
+  items: S["TopologyConnectionMember"][];
+  set: SetView;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="px-4 py-3">
+      <p className="mb-2 text-xs text-muted-foreground">
+        {t("network.pairLegend")}
+      </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)] gap-x-4 border-b pb-2 text-xs font-medium">
+        <span className="text-right">A</span>
+        <span className="text-center">Connection</span>
+        <span>B</span>
+      </div>
+      {items.map((m) => (
+        <div
+          key={m.connection.connection_id}
+          className="grid grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)] items-center gap-x-4 border-b py-2"
+        >
+          <Endpoint member={m} side="a" set={set} />
+          <Button
+            variant="ghost"
+            className="h-auto flex-col gap-1 px-1"
+            title={m.connection.connection_id}
+            onClick={() =>
+              set({
+                selected: m.connection.connection_id,
+                selected_kind: "connection",
+              })
+            }
+          >
+            <span
+              className={`block w-full border-t-2 ${m.integrity === "complete" ? "border-primary" : "border-warning border-dashed"}`}
+            />
+            <span className="text-xs text-muted-foreground">
+              {t(`network.${m.connection.fact_state}`)} ·{" "}
+              {m.cable?.media_type ?? t("network.missing")}
+            </span>
+          </Button>
+          <Endpoint member={m} side="b" set={set} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type EndpointData = {
+  name: string;
+  portName: string;
+  assetId: string | null;
+  portId: string | null;
+  side: "a" | "b";
+  set: SetView;
+};
+function EndpointNode({ data }: NodeProps<Node<EndpointData>>) {
+  const { t } = useTranslation();
+  return (
+    <div className="w-52 rounded-md border bg-surface px-3 py-2">
+      <Handle
+        type={data.side === "a" ? "source" : "target"}
+        position={data.side === "a" ? Position.Right : Position.Left}
+      />
+      <Button
+        variant="link"
+        className="h-auto max-w-full truncate p-0"
+        disabled={!data.assetId}
+        onClick={() =>
+          data.set({ selected: data.assetId, selected_kind: "asset" })
+        }
+      >
+        {data.name}
+      </Button>
+      <div>
+        <Button
+          variant="ghost"
+          className="h-auto max-w-full truncate px-0 text-xs text-muted-foreground"
+          disabled={!data.portId}
+          onClick={() =>
+            data.set({ selected: data.portId, selected_kind: "port" })
+          }
+        >
+          {data.portName || t("network.unknownEndpoint")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+const memberNodeTypes = { endpoint: EndpointNode };
+function MemberLinks({
+  items,
+  set,
+}: {
+  items: S["TopologyConnectionMember"][];
+  set: SetView;
+}) {
+  const { t } = useTranslation();
+  const nodes: Node[] = [];
+  const seen = new Set<string>();
+  const counter = { a: 0, b: 0 };
+  const endpointId = (m: S["TopologyConnectionMember"], side: "a" | "b") =>
+    `${side}:${m[`endpoint_${side}`]?.port_id ?? `missing:${m.connection.connection_id}`}`;
+  for (const m of items)
+    for (const side of ["a", "b"] as const) {
+      const id = endpointId(m, side);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const asset = m[`asset_${side}`],
+        port = m[`endpoint_${side}`];
+      nodes.push({
+        id,
+        type: "endpoint",
+        position: { x: side === "a" ? 0 : 560, y: counter[side]++ * 80 },
+        data: {
+          name: asset?.display_name ?? t("network.unknownEndpoint"),
+          portName: port?.name ?? "",
+          assetId: asset?.asset_id ?? null,
+          portId: port?.port_id ?? null,
+          side,
+          set,
+        },
+      });
+    }
+  const edges: Edge[] = items.map((m) => ({
+    id: m.connection.connection_id,
+    source: endpointId(m, "a"),
+    target: endpointId(m, "b"),
+    type: "smoothstep",
+    style: {
+      stroke: m.integrity === "complete" ? "var(--primary)" : "var(--warning)",
+      strokeDasharray:
+        m.connection.fact_state === "planned" || m.integrity !== "complete"
+          ? "5 3"
+          : undefined,
+    },
+    label: t(`network.${m.connection.fact_state}`),
+    labelStyle: { fontSize: 12 },
+    labelBgStyle: { fill: "var(--surface)" },
+  }));
+  return (
+    <div className="h-full">
+      <p className="px-4 py-2 text-xs text-muted-foreground">
+        {t("network.pairLegend")}
+      </p>
+      <div className="h-[calc(100%-36px)]">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={memberNodeTypes}
+          defaultViewport={{ x: 20, y: 20, zoom: 1 }}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          deleteKeyCode={null}
+          minZoom={0.85}
+          onEdgeClick={(_, e) =>
+            set({ selected: e.id, selected_kind: "connection" })
+          }
+        >
+          <Background gap={24} color="var(--border)" />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </div>
+    </div>
+  );
+}

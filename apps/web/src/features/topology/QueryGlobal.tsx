@@ -1,1282 +1,1224 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import "./global-i18n";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Counts } from "./QueryShared";
-import { Button } from "@keel/ui/components/button";
+import {
+  ReactFlow,
+  useUpdateNodeInternals,
+  Background,
+  Controls,
+  Handle,
+  Position,
+  BaseEdge,
+  type EdgeProps,
+  type Node,
+  type NodeProps,
+  type Edge,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 import {
   Layers,
+  Network,
+  Server,
+  Box,
+  Search,
   ChevronRight,
   ArrowUpRight,
-  Network,
-  Search,
-  Server,
+  X,
+  List,
+  Maximize2,
 } from "lucide-react";
-import { QueryState, Members, Pager } from "./QueryShared";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { QueryState, Counts, Pager, Members } from "./QueryShared";
 import {
+  useSubgraph,
   useConnections,
   useTopologyMatrix,
-  useSubgraph,
-  type S,
   type useTopologySource,
+  type S,
 } from "./query";
+import {
+  locationClusters,
+  compoundLocationLayout,
+  type LocationCluster,
+} from "./global-structure";
 import type { SetView } from "./shared";
-type Source = ReturnType<typeof useTopologySource>;
-type Pod = {
-  id: string;
-  name: string;
-  ciId?: string;
-  parentLabels: string[];
-  racks: S["TopologyGroup"][];
-  deviceCount: number;
-  ungrouped: boolean;
-};
-const order = (
-  a: { label: string; id?: string },
-  b: { label: string; id?: string },
-) =>
-  a.label.localeCompare(b.label, undefined, { numeric: true }) ||
-  (a.id ?? "").localeCompare(b.id ?? "");
-export function globalLocationContainers(groups: S["TopologyGroup"][]): Pod[] {
-  const all = [...new Map(groups.map((g) => [g.group_id, g])).values()];
-  const byId = new Map(all.map((g) => [g.group_id, g]));
-  const pods = new Map<string, Pod>();
-  const ancestors = (g: S["TopologyGroup"]) => {
-    const chain: S["TopologyGroup"][] = [];
-    const seen = new Set<string>();
-    let current: S["TopologyGroup"] | undefined = g;
-    while (current && !seen.has(current.group_id)) {
-      seen.add(current.group_id);
-      chain.unshift(current);
-      current = current.parent_group_id
-        ? byId.get(current.parent_group_id)
-        : undefined;
-    }
-    return chain;
-  };
-  for (const g of all.filter((g) => g.location_level === "pod"))
-    pods.set(g.group_id, {
-      id: g.group_id,
-      name: g.label,
-      ciId: g.ci_id ?? undefined,
-      parentLabels: ancestors(g)
-        .slice(0, -1)
-        .map((p) => p.label),
-      racks: [],
-      deviceCount: g.asset_count,
-      ungrouped: false,
-    });
-  for (const rack of all.filter((g) => g.kind === "rack")) {
-    const parent = ancestors(rack)
-      .reverse()
-      .find((g) => g.location_level === "pod");
-    const id = parent?.group_id ?? rack.group_id;
-    if (!pods.has(id))
-      pods.set(id, {
-        id,
-        name: rack.label,
-        ciId: rack.ci_id ?? undefined,
-        parentLabels: [],
-        racks: [],
-        deviceCount: 0,
-        ungrouped: false,
-      });
-    const pod = pods.get(id)!;
-    pod.racks.push(rack);
-    if (!parent) pod.deviceCount += rack.asset_count;
-  }
-  const unplaced = all.find((g) => g.kind === "unplaced");
-  if (unplaced?.asset_count) {
-    const id = "pod-unregistered";
-    if (!pods.has(id))
-      pods.set(id, {
-        id,
-        name: "未分组",
-        parentLabels: [],
-        racks: [],
-        deviceCount: 0,
-        ungrouped: true,
-      });
-    pods.get(id)!.deviceCount += unplaced.asset_count;
-  }
-  if (!pods.size)
-    pods.set("pod-unregistered", {
-      id: "pod-unregistered",
-      name: "未分组",
-      parentLabels: [],
-      racks: [],
-      deviceCount: 0,
-      ungrouped: true,
-    });
-  return [...pods.values()]
-    .sort((a, b) =>
-      order({ label: a.name, id: a.id }, { label: b.name, id: b.id }),
-    )
-    .map((p) => ({
-      ...p,
-      racks: p.racks.sort((a, b) =>
-        order(
-          { label: a.label, id: a.group_id },
-          { label: b.label, id: b.group_id },
-        ),
-      ),
-    }));
-}
-function useMatrix(
-  source: Source,
-  {
-    root,
-    axes,
-    rowCursor,
-    columnCursor,
-    rowLimit = 12,
-    columnLimit = 8,
-    enabled = true,
-  }: {
-    root?: string;
-    axes: "rack_leaf" | "server_leaf" | "leaf_spine";
-    rowCursor?: string;
-    columnCursor?: string;
-    rowLimit?: number;
-    columnLimit?: number;
-    enabled?: boolean;
-  },
-) {
-  return useTopologyMatrix(
-    source,
-    {
-      root_id: root ?? source.source.root_id,
-      axes,
-      row_cursor: rowCursor,
-      column_cursor: columnCursor,
-      row_limit: rowLimit,
-      column_limit: columnLimit,
-    },
-    enabled,
-  );
-}
 
-export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
-  const { t } = useTranslation();
-  const p = source.params;
-  const networkLayer = p.get("global_layer") === "network";
-  const detailId = p.get("global_detail");
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const [wires, setWires] = useState<
-    { bundle: S["TopologyBundle"]; path: string }[]
-  >([]);
-  const hierarchy = useSubgraph(source, {
-    view: "hierarchy",
-    relationship: "all",
-    limit: 12,
-    bundle_limit: 24,
-    bundle_cursor: p.get("global_uplink_cursor") || undefined,
-    cursor: p.get("global_group_cursor") || undefined,
-  });
-  const summaries = useSubgraph(source, { view: "racks", limit: 12 });
-  const search = useSubgraph(
-    source,
-    {
-      view: "assets",
-      q: p.get("q") || undefined,
-      limit: 8,
-      cursor: p.get("global_search_cursor") || undefined,
-    },
-    !!p.get("q"),
-  );
-  const members = useConnections(
-    source,
-    {
-      member_query_ref: p.get("member") || undefined,
-      root_id: p.get("member_root") ?? source.source.root_id,
-      limit: 24,
-      cursor: p.get("member_cursor") || undefined,
-    },
-    !!p.get("member"),
-  );
-  const incomplete = useConnections(source, { status: "incomplete", limit: 1 });
-  const pods = useMemo(
-    () => globalLocationContainers([...(hierarchy.data?.groups ?? [])]),
-    [hierarchy.data],
-  );
-  const selectedPod = pods.find((pod) => pod.id === p.get("global_pod"));
-  useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const measure = () => {
-      if (!networkLayer) {
-        setWires([]);
-        return;
-      }
-      const bounds = canvas.getBoundingClientRect();
-      const boxes = new Map<string, DOMRect>();
-      canvas
-        .querySelectorAll<HTMLElement>("[data-pod-id]")
-        .forEach((element) =>
-          boxes.set(element.dataset.podId!, element.getBoundingClientRect()),
-        );
-      const owner = new Map<string, string>();
-      pods.forEach((pod) =>
-        pod.racks.forEach((rack) => owner.set(rack.group_id, pod.id)),
-      );
-      const paths: { bundle: S["TopologyBundle"]; path: string }[] = [];
-      for (const bundle of hierarchy.data?.bundles ?? []) {
-        const leftId = owner.get(bundle.source_group_id),
-          rightId = owner.get(bundle.target_group_id);
-        if (!leftId || !rightId || leftId === rightId || bundle.internal)
-          continue;
-        const a = boxes.get(leftId),
-          b = boxes.get(rightId);
-        if (!a || !b) continue;
-        const rightward = a.left < b.left;
-        const sameColumn = Math.abs(a.left - b.left) < 2;
-        const x1 = (sameColumn || rightward ? a.right : a.left) - bounds.left;
-        const x2 =
-          (sameColumn ? b.right : rightward ? b.left : b.right) - bounds.left;
-        const y1 = a.top + 24 - bounds.top,
-          y2 = b.top + 24 - bounds.top;
-        const bend = sameColumn ? x1 + 12 : (x1 + x2) / 2;
-        paths.push({
-          bundle,
-          path: `M ${x1} ${y1} C ${bend} ${y1}, ${bend} ${y2}, ${x2} ${y2}`,
-        });
-      }
-      setWires(paths);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(canvas);
-    canvas
-      .querySelectorAll<HTMLElement>("[data-pod-id]")
-      .forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [hierarchy.data, pods, detailId, networkLayer]);
-  useEffect(() => {
-    const id = p.get("global_pod");
-    if (!id || !p.get("selected")) return;
-    canvasRef.current
-      ?.querySelector<HTMLElement>(`[data-pod-id="${CSS.escape(id)}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [p, pods]);
-  const chooseCell = (cell: S["TopologyMatrixCell"], root?: string) =>
-    set({
-      member: cell.member_query_ref,
-      member_root: root ?? source.source.root_id ?? null,
-      row: cell.row_id,
-      col: cell.column_id,
-      member_cursor: null,
-      selected: null,
-      bundle: null,
-    });
-  return (
-    <div className="space-y-4">
-      <nav
-        aria-label={t("topo.globalLocation")}
-        className="flex flex-wrap items-center gap-1 text-sm"
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          className="px-0"
-          onClick={() =>
-            set({
-              global_pod: null,
-              global_detail: null,
-              root: null,
-              global_group_cursor: null,
-              global_uplink_cursor: null,
-              member: null,
-              member_cursor: null,
-              selected: null,
-              row: null,
-              col: null,
-              bundle: null,
-            })
-          }
-        >
-          <Layers className="size-4" />
-          {t("topo.globalProject")}
-        </Button>
-        {selectedPod?.parentLabels.map((label, i) => (
-          <span key={i} className="flex items-center gap-1">
-            <ChevronRight className="size-3 text-muted-foreground" />
-            {label}
-          </span>
-        ))}
-        {selectedPod && (
-          <span className="flex items-center gap-1">
-            <ChevronRight className="size-3 text-muted-foreground" />
-            {selectedPod.name}
-          </span>
-        )}
-      </nav>
-      {p.get("q") && (
-        <section className="rounded-lg border bg-surface p-3">
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <Search className="size-4" />
-            {t("topo.searchResults")}
-          </div>
-          <QueryState query={search} />
-          <div className="flex flex-wrap gap-2">
-            {search.data?.nodes.map((n) => (
-              <Button
-                key={n.asset.asset_id}
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const pod =
-                    pods.find((pod) =>
-                      pod.racks.some(
-                        (rack) => rack.ci_id === n.placement?.rack_id,
-                      ),
-                    ) ??
-                    (!n.placement?.rack_id
-                      ? pods.find((pod) => pod.ungrouped)
-                      : undefined);
-                  set({
-                    selected: n.asset.asset_id,
-                    selected_kind: "asset",
-                    global_pod:
-                      pod?.id ??
-                      (n.placement?.rack_id
-                        ? `rack:${n.placement.rack_id}`
-                        : null),
-                    global_detail:
-                      pod?.id ??
-                      (n.placement?.rack_id
-                        ? `rack:${n.placement.rack_id}`
-                        : null),
-                    ...(!pod && n.placement?.rack_id
-                      ? {
-                          root: n.placement.rack_id,
-                          global_group_cursor: null,
-                          global_uplink_cursor: null,
-                        }
-                      : {}),
-                    member: null,
-                    member_cursor: null,
-                  });
-                }}
-              >
-                {n.asset.display_name}
-                {n.placement?.rack_name && (
-                  <span className="text-muted-foreground">
-                    {n.placement.rack_name}
-                  </span>
-                )}
-              </Button>
-            ))}
-          </div>
-          {search.data && !search.data.nodes.length && (
-            <p className="py-2 text-sm text-muted-foreground">
-              {t("topo.noMatchingDevice")}
-            </p>
-          )}
-          {search.data && (
-            <Pager
-              more={search.data.has_more}
-              cursor={search.data.next_cursor}
-              name="global_search_cursor"
-              set={set}
-            />
-          )}
-        </section>
-      )}
-      <QueryState query={hierarchy} />
-      {hierarchy.data && (
-        <section
-          className="overflow-hidden rounded-xl border bg-surface"
-          aria-label={t("topo.globalCanvas")}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-            <div className="flex items-center gap-3">
-              <Layers className="size-4 text-primary" />
-              <span className="text-sm font-semibold">
-                {t("topo.locationOrganization")}
-              </span>
-              <Counts coverage={hierarchy.data.coverage} />
-            </div>
-            <Button
-              size="sm"
-              variant={networkLayer ? "secondary" : "outline"}
-              aria-pressed={networkLayer}
-              onClick={() =>
-                set({
-                  global_layer: networkLayer ? null : "network",
-                  bundle: null,
-                  member: null,
-                  member_cursor: null,
-                })
-              }
-            >
-              <Network className="size-4" />
-              {t("topo.networkAssociations")}
-            </Button>
-          </div>
-          {networkLayer && (
-            <Backbone source={source} select={chooseCell} set={set} />
-          )}
-          <div
-            ref={canvasRef}
-            className={
-              "relative grid items-start gap-4 bg-muted/20 p-4 " +
-              (pods.length > 1 ? "lg:grid-cols-3" : "")
-            }
-          >
-            {pods.map((pod) => (
-              <PodCluster
-                key={pod.id}
-                pod={pod}
-                source={source}
-                summaries={summaries.data?.rack_summaries ?? []}
-                mixedLocations={pod.ungrouped}
-                uplinks={(networkLayer
-                  ? (hierarchy.data.bundles ?? [])
-                  : []
-                ).filter(
-                  (b) =>
-                    !b.internal &&
-                    pod.racks.some(
-                      (r) =>
-                        r.group_id === b.source_group_id ||
-                        r.group_id === b.target_group_id,
-                    ),
-                )}
-                groupLabels={
-                  new Map(
-                    [
-                      ...(hierarchy.data.groups ?? []),
-                      ...(hierarchy.data.boundary_groups ?? []),
-                    ].map((g) => [g.group_id, g.label]),
-                  )
-                }
-                set={set}
-                select={chooseCell}
-              />
-            ))}
-            <svg
-              className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
-              aria-label={t("topo.globalWires")}
-            >
-              {wires.map(({ bundle, path }) => (
-                <path
-                  key={bundle.bundle_id}
-                  d={path}
-                  fill="none"
-                  stroke="var(--primary)"
-                  strokeOpacity={
-                    p.get("bundle") && p.get("bundle") !== bundle.bundle_id
-                      ? 0.15
-                      : 0.55
-                  }
-                  strokeWidth={Math.min(
-                    5,
-                    1 + Math.log2(1 + bundle.connection_count) / 2,
-                  )}
-                  pointerEvents="stroke"
-                  className="cursor-pointer"
-                  onClick={() =>
-                    set({
-                      bundle: bundle.bundle_id,
-                      member: bundle.member_query_ref,
-                      member_root: source.source.root_id ?? null,
-                      member_cursor: null,
-                      selected: null,
-                    })
-                  }
-                >
-                  <title>
-                    {t("topo.cableCount", { count: bundle.cable_count })}
-                  </title>
-                </path>
-              ))}
-            </svg>
-          </div>
-          <Pager
-            more={hierarchy.data.has_more}
-            cursor={hierarchy.data.next_cursor}
-            name="global_group_cursor"
-            set={set}
-          />
-          {hierarchy.data.bundle_has_more && (
-            <Pager
-              more
-              cursor={hierarchy.data.bundle_next_cursor ?? null}
-              name="global_uplink_cursor"
-              set={set}
-            />
-          )}
-          {!!incomplete.data?.coverage.total && (
-            <div className="flex justify-end border-t px-4 py-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  set({
-                    view: "cabling",
-                    mode: "inventory",
-                    status: "incomplete",
-                    member: null,
-                    member_cursor: null,
-                    selected: null,
-                    q: null,
-                  })
-                }
-              >
-                {t("topo.incompleteCount", {
-                  count: incomplete.data.coverage.total,
-                })}
-                <ArrowUpRight className="size-3" />
-              </Button>
-            </div>
-          )}
-        </section>
-      )}
-      {p.get("member") && (
-        <>
-          <QueryState query={members} />
-          {members.data && (
-            <Members
-              data={members.data}
-              set={set}
-              title={t("topo.selectedConnections")}
-            />
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-function AxisPaging({
-  source,
-  set,
+type Source = ReturnType<typeof useTopologySource>;
+type ClusterData = {
+  cluster: LocationCluster;
+  source: Source;
+  set: SetView;
+  width: number;
+  height: number;
+  summaries: S["TopologyRackSummary"][];
+};
+const deviceIcon = (type: string) =>
+  type === "server" ? Server : type === "switch" ? Network : Box;
+
+function WindowControl({
   name,
   label,
   window,
+  source,
+  set,
 }: {
-  source: Source;
-  set: SetView;
   name: string;
   label: string;
   window?: S["TopologyAxisWindow"];
+  source: Source;
+  set: SetView;
 }) {
   const { t } = useTranslation();
   if (!window?.has_more && !source.params.get(name)) return null;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 text-xs">
+      <span className="text-muted-foreground">{label}</span>
       {source.params.get(name) && (
         <Button
-          size="sm"
           variant="ghost"
+          size="sm"
+          className="h-7 px-2"
           onClick={() =>
             set({ [name]: null, member: null, member_cursor: null })
           }
         >
-          {t("topo.firstAxis", { axis: label })}
+          {t("topo.reset")}
         </Button>
       )}
       <Button
+        variant="ghost"
         size="sm"
-        variant="outline"
-        disabled={!window?.has_more || !window.next_cursor}
+        className="h-7 px-2"
+        disabled={!window?.has_more}
         onClick={() =>
           set({
-            [name]: window!.next_cursor,
+            [name]: window?.next_cursor ?? null,
             member: null,
             member_cursor: null,
           })
         }
       >
-        {t("topo.moreAxis", { axis: label })}
+        {t("topo.next")}
       </Button>
     </div>
   );
 }
-function Backbone({
-  source,
-  select,
-  set,
-}: {
-  source: Source;
-  select: (cell: S["TopologyMatrixCell"], root?: string) => void;
-  set: SetView;
-}) {
+
+function ClusterNode({ data, id }: NodeProps<Node<ClusterData>>) {
   const { t } = useTranslation();
-  const p = source.params,
-    open = p.get("global_uplinks_open") === "1";
-  const roles = useSubgraph(source, {
-    view: "fabric",
-    group_by: "role",
-    relationship: "leaf_spine",
-    limit: 100,
-    bundle_limit: 100,
-    bundle_cursor: p.get("global_role_cursor") || undefined,
-  });
-  const groups = [
-    ...(roles.data?.groups ?? []),
-    ...(roles.data?.boundary_groups ?? []),
-  ];
-  const spine = groups.find(
-      (g) => g.kind === "role_group" && g.role === "spine",
-    ),
-    leaf = groups.find((g) => g.kind === "role_group" && g.role === "leaf");
-  const bundles = roles.data?.bundles ?? [];
-  const query = useMatrix(source, {
-    axes: "leaf_spine",
-    root: p.get("global_uplink_leaf") || undefined,
-    rowLimit: 8,
-    columnLimit: 8,
-    rowCursor: p.get("uplink_leaf_cursor") || undefined,
-    columnCursor: p.get("uplink_spine_cursor") || undefined,
-    enabled: open,
-  });
-  const rows = [...(query.data?.rows?.items ?? [])].sort((a, b) => order(a, b));
-  const short = (label: string) => label.split("-").at(-1) ?? label;
-  if (roles.data && !spine && !leaf && !bundles.length) return null;
-  return (
-    <div className="border-b px-4 py-3">
-      {roles.error && <QueryState query={roles} />}
-      {roles.isPending && (
-        <div className="h-9 animate-pulse rounded-md bg-muted" />
-      )}
-      {roles.data && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-1 items-center gap-4">
-            <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-              <Network className="size-4 text-primary" />
-              Spine
-              <span className="font-mono text-muted-foreground">
-                {spine?.asset_count ?? "—"}
-              </span>
-            </div>
-            <div className="relative flex min-w-32 flex-1 flex-wrap items-center justify-center gap-2">
-              <div className="absolute inset-x-0 top-1/2 border-t-2 border-primary/20" />
-              {bundles.map((bundle) => (
-                <Button
-                  key={bundle.bundle_id}
-                  size="sm"
-                  variant={
-                    p.get("member") === bundle.member_query_ref
-                      ? "secondary"
-                      : "outline"
-                  }
-                  className="relative h-8 bg-surface text-xs"
-                  title={
-                    bundle.media_type !== "unknown"
-                      ? bundle.media_type
-                      : undefined
-                  }
-                  onClick={() =>
-                    set({
-                      bundle: bundle.bundle_id,
-                      member: bundle.member_query_ref,
-                      member_root: source.source.root_id ?? null,
-                      member_cursor: null,
-                      selected: null,
-                    })
-                  }
-                >
-                  {bundle.connection_count} 连接 · {bundle.cable_count} 线缆
-                </Button>
-              ))}
-            </div>
-            <div className="shrink-0 text-sm font-semibold">
-              Leaf{" "}
-              <span className="font-mono text-muted-foreground">
-                {leaf?.asset_count ?? "—"}
-              </span>
-            </div>
-          </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              set({
-                global_uplinks_open: open ? null : "1",
-                global_uplink_leaf: null,
-                uplink_leaf_cursor: null,
-                uplink_spine_cursor: null,
-              })
-            }
-          >
-            {open ? t("topo.collapseUplinks") : t("topo.expandUplinks")}
-            <ChevronRight className={"size-3 " + (open ? "rotate-90" : "")} />
-          </Button>
-        </div>
-      )}
-      {roles.data?.bundle_has_more && (
-        <Pager
-          more
-          cursor={roles.data.bundle_next_cursor ?? null}
-          set={set}
-          name="global_role_cursor"
-        />
-      )}
-      {open && (
-        <div className="mt-3 rounded-lg border bg-muted/15 p-3">
-          <QueryState query={query} />
-          {query.data && (
-            <>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  Leaf × Spine · 当前窗口 {query.data.rows?.items.length}/
-                  {query.data.rows?.total} Leaf ·{" "}
-                  {query.data.columns?.items.length}/{query.data.columns?.total}{" "}
-                  Spine
-                </span>
-                <div className="flex gap-2">
-                  <AxisPaging
-                    source={source}
-                    set={set}
-                    name="uplink_leaf_cursor"
-                    label="Leaf"
-                    window={query.data.rows}
-                  />
-                  <AxisPaging
-                    source={source}
-                    set={set}
-                    name="uplink_spine_cursor"
-                    label="Spine"
-                    window={query.data.columns}
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                {rows.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="min-w-44 justify-start px-0 text-xs"
-                      onClick={() =>
-                        set({ selected: row.id, selected_kind: "asset" })
-                      }
-                    >
-                      {row.label}
-                    </Button>
-                    {query.data.cells
-                      .filter((cell) => cell.row_id === row.id)
-                      .map((cell) => (
-                        <Button
-                          key={cell.member_query_ref}
-                          size="sm"
-                          variant={
-                            p.get("member") === cell.member_query_ref
-                              ? "secondary"
-                              : "outline"
-                          }
-                          className="h-auto bg-surface px-2 py-1.5 text-xs"
-                          onClick={() =>
-                            select(
-                              cell,
-                              p.get("global_uplink_leaf") ||
-                                source.source.root_id,
-                            )
-                          }
-                        >
-                          {short(cell.column_label)}
-                          <span className="ml-1 text-muted-foreground">
-                            {cell.connection_count}连接 /{" "}
-                            {cell.cable_count ?? "?"}线缆
-                            {cell.media_type !== "unknown"
-                              ? " · " + cell.media_type
-                              : ""}
-                          </span>
-                        </Button>
-                      ))}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+  const { cluster: c, source, set, width, height, summaries } = data;
+  const p = source.params;
+  const updateNode = useUpdateNodeInternals();
+  const focusedRack = c.racks.find(
+    (rack) => rack.ci_id === p.get("global_focus"),
   );
-}
-function PodCluster({
-  pod,
-  source,
-  summaries,
-  mixedLocations,
-  uplinks,
-  groupLabels,
-  set,
-  select,
-}: {
-  pod: Pod;
-  source: Source;
-  summaries: S["TopologyRackSummary"][];
-  mixedLocations: boolean;
-  uplinks: S["TopologyBundle"][];
-  groupLabels: Map<string, string>;
-  set: SetView;
-  select: (cell: S["TopologyMatrixCell"], root?: string) => void;
-}) {
-  const { t } = useTranslation();
-  const p = source.params,
-    expanded = p.get("global_detail") === pod.id;
-  const showMatrix = expanded;
-  const rowName = `global_rows_${pod.id}`,
-    columnName = `global_columns_${pod.id}`;
-  const query = useMatrix(source, {
-    root: pod.ciId,
-    axes: expanded ? "server_leaf" : "rack_leaf",
-    rowCursor: p.get(rowName) || undefined,
-    columnCursor: p.get(columnName) || undefined,
-    enabled: !pod.ungrouped && showMatrix,
-  });
+  const focus =
+    focusedRack?.ci_id ?? (p.get("global_focus") === c.ciId ? c.ciId : null);
+  useEffect(() => {
+    updateNode(id);
+  }, [focus, id, c.racks, updateNode]);
+  const rowKey = `global_rows_${c.id}`,
+    colKey = `global_columns_${c.id}`;
+  const matrix = useTopologyMatrix(
+    source,
+    {
+      axes: focus ? "server_leaf" : "rack_leaf",
+      root_id: focus ?? c.ciId ?? source.source.root_id,
+      row_limit: 12,
+      column_limit: width > 700 ? 6 : 4,
+      row_cursor: p.get(rowKey) ?? undefined,
+      column_cursor: p.get(colKey) ?? undefined,
+    },
+    !c.unplaced,
+  );
   const directory = useSubgraph(
     source,
     {
       view: "assets",
-      root_id: pod.ciId,
+      root_id: focus ?? source.source.root_id,
       limit: 12,
-      cursor: p.get("global_directory_cursor") || undefined,
+      cursor: p.get("global_directory_cursor") ?? undefined,
     },
-    expanded && !pod.ungrouped,
+    !!focus && p.get("global_directory") === "1",
   );
   const unplaced = useSubgraph(
     source,
     {
       view: "hierarchy",
       group_id: "unplaced",
-      limit: 100,
-      cursor: p.get("global_unplaced_cursor") || undefined,
+      limit: 12,
+      cursor: p.get("global_unplaced_cursor") ?? undefined,
     },
-    expanded && pod.ungrouped,
+    c.unplaced && p.get("global_directory") === c.id,
   );
-  const rows = [...(query.data?.rows?.items ?? [])].sort((a, b) => order(a, b)),
-    columns = [...(query.data?.columns?.items ?? [])].sort((a, b) =>
-      order(a, b),
-    );
-  const cellMap = new Map<string, S["TopologyMatrixCell"][]>();
-  for (const cell of query.data?.cells ?? []) {
+  const rowMap = new Map(matrix.data?.rows?.items.map((row) => [row.id, row]));
+  const columns = matrix.data?.columns?.items ?? [];
+  const rows = focus
+    ? (matrix.data?.rows?.items ?? [])
+    : c.racks
+        .filter((rack) => rack.ci_id)
+        .map((rack) => ({
+          id: rack.ci_id!,
+          label: rack.label,
+          kind: "rack" as const,
+          role: rack.role,
+        }));
+  const cells = new Map<string, S["TopologyMatrixCell"][]>();
+  for (const cell of matrix.data?.cells ?? []) {
     const key = cell.row_id + "|" + cell.column_id;
-    cellMap.set(key, [...(cellMap.get(key) ?? []), cell]);
+    cells.set(key, [...(cells.get(key) ?? []), cell]);
   }
+  const title = c.unplaced
+    ? t("globalTopo.unplaced")
+    : c.upperUnknown
+      ? t("globalTopo.locationUnknown")
+      : c.label;
+  const select = (cell: S["TopologyMatrixCell"]) =>
+    set({
+      member: cell.member_query_ref,
+      member_root: focus ?? c.ciId ?? source.source.root_id ?? null,
+      row: cell.row_id,
+      col: cell.column_id,
+      member_cursor: null,
+      selected: null,
+      selected_kind: null,
+      bundle: null,
+      global_cluster: c.id,
+    });
   return (
     <section
-      data-pod-id={pod.id}
-      className={
-        "min-w-0 overflow-hidden rounded-lg border bg-surface " +
-        (expanded ? "xl:col-span-full " : "") +
-        (p.get("global_pod") === pod.id ? "border-primary/50" : "")
-      }
-      aria-label={pod.name}
+      className="relative overflow-hidden rounded-lg border border-border-strong bg-surface shadow-sm"
+      style={{
+        width,
+        height:
+          c.unplaced && p.get("global_directory") === c.id
+            ? 330
+            : focus && matrix.data
+              ? 200 +
+                Math.max(1, rows.length) * 36 +
+                (p.get("global_directory") === "1" ? 200 : 0)
+              : height,
+      }}
+      aria-label={title}
+      data-location-cluster={c.id}
     >
-      <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <div className="flex items-center gap-3">
-          <Layers className="size-4 text-primary" />
-          <div>
-            <h2 className="text-sm font-semibold">
-              {pod.ungrouped ? t("topo.ungroupedLocation") : pod.name}
-            </h2>
-          </div>
+      {c.racks
+        .filter((rack) => !focus || rack.ci_id === focus || focus === c.ciId)
+        .flatMap((rack, index) => [
+          <Handle
+            key={rack.group_id + ":in"}
+            type="target"
+            position={Position.Right}
+            id={rack.group_id + ":in"}
+            style={{
+              top: focus ? 76 : 144 + index * 36,
+              background: "var(--primary)",
+              opacity: 0.5,
+            }}
+          />,
+          <Handle
+            key={rack.group_id + ":left"}
+            type="target"
+            position={Position.Left}
+            id={rack.group_id + ":left"}
+            style={{
+              top: focus ? 76 : 144 + index * 36,
+              background: "var(--primary)",
+              opacity: 0.5,
+            }}
+          />,
+          <Handle
+            key={rack.group_id + ":out"}
+            type="source"
+            position={Position.Right}
+            id={rack.group_id + ":out"}
+            style={{
+              top: focus ? 76 : 144 + index * 36,
+              background: "var(--primary)",
+              opacity: 0.5,
+            }}
+          />,
+        ])}
+      <header className="flex h-14 items-center justify-between gap-3 border-b bg-muted/25 px-4">
+        <div className="min-w-0">
+          {!!c.ancestors.length && (
+            <p className="truncate text-xs text-muted-foreground">
+              {c.ancestors.map((a) => a.label).join(" / ")}
+            </p>
+          )}
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Layers className="size-4 text-primary" />
+            {title}
+          </h2>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            set({
-              global_pod: pod.id,
-              global_detail: expanded ? null : pod.id,
-              [rowName]: null,
-              [columnName]: null,
-              member: null,
-              member_cursor: null,
-            })
-          }
-        >
-          {expanded ? t("topo.locationOverview") : t("topo.localStructure")}
-          <ArrowUpRight className="size-3" />
-        </Button>
+        {!c.unplaced && (
+          <div className="flex items-center gap-1">
+            {focus && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="nodrag h-8"
+                onClick={() =>
+                  set({
+                    global_focus: null,
+                    global_directory: null,
+                    member: null,
+                    selected: null,
+                    [rowKey]: null,
+                    [colKey]: null,
+                  })
+                }
+              >
+                {t("globalTopo.overview")}
+              </Button>
+            )}
+            {c.ciId && !focus && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="nodrag h-8"
+                onClick={() =>
+                  set({
+                    global_focus: c.ciId,
+                    global_cluster: c.id,
+                    member: null,
+                    [rowKey]: null,
+                    [colKey]: null,
+                  })
+                }
+              >
+                <Maximize2 className="size-3" />
+                {t("globalTopo.local")}
+              </Button>
+            )}
+          </div>
+        )}
       </header>
-      {!showMatrix && !pod.ungrouped && (
-        <div className="divide-y px-4">
-          {pod.racks.map((rack) => (
-            <div key={rack.group_id} className="py-3">
-              <RackIndex
-                compact
-                source={source}
-                row={{
-                  id: rack.ci_id!,
-                  label: rack.label,
-                  kind: "rack",
-                  role: null,
-                }}
-                known={summaries.find((r) => r.rack_id === rack.ci_id)}
-                pod={pod}
+      {c.unplaced ? (
+        <div className="nodrag space-y-3 p-4">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              set({
+                global_directory:
+                  p.get("global_directory") === c.id ? null : c.id,
+              })
+            }
+          >
+            <List className="size-4" />
+            {t("globalTopo.assets")}
+          </Button>
+          {p.get("global_directory") === c.id && (
+            <>
+              <QueryState query={unplaced} />
+              <div className="flex max-h-28 flex-wrap gap-2 overflow-auto">
+                {unplaced.data?.groups
+                  ?.filter((g) => g.ci_id && g.kind === "device")
+                  .map((g) => (
+                    <Button
+                      key={g.group_id}
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        set({ selected: g.ci_id, selected_kind: "asset" })
+                      }
+                    >
+                      {g.label}
+                    </Button>
+                  ))}
+              </div>
+              <Pager
+                more={unplaced.data?.has_more ?? false}
+                cursor={unplaced.data?.next_cursor ?? null}
+                name="global_unplaced_cursor"
                 set={set}
               />
-            </div>
-          ))}
-        </div>
-      )}
-      {showMatrix && !pod.ungrouped && <QueryState query={query} />}
-      {mixedLocations ? (
-        <div className="px-4 py-4 text-sm text-muted-foreground">
-          {t("topo.noRackPlacement")}
+            </>
+          )}
         </div>
       ) : (
-        showMatrix &&
-        query.data && (
-          <>
-            <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
-              <span>{expanded ? "Server" : "Rack"} × Leaf</span>
-              <span>
-                当前窗口{" "}
-                {query.data.cells.reduce((n, c) => n + c.connection_count, 0)}{" "}
-                连接 · {query.data.rows?.total ?? 0}{" "}
-                {expanded ? "台服务器" : "个机柜"} /{" "}
-                {query.data.columns?.total ?? 0} 台 Leaf
-              </span>
-            </div>
-            <div className="max-h-[330px] overflow-auto">
-              <table className="w-full border-separate border-spacing-0 text-xs">
-                <thead className="sticky top-0 z-20 bg-surface">
-                  <tr>
-                    <th className="sticky left-0 z-30 min-w-36 border-b border-r bg-surface px-3 py-2 text-left font-medium">
-                      {expanded
-                        ? t("topo.serverLabel")
-                        : t("topo.registeredServers")}
+        <>
+          <div className="flex h-9 items-center justify-between gap-3 border-b px-4 text-xs">
+            <span className="font-medium">
+              {t(focus ? "globalTopo.serverLeaf" : "globalTopo.rackLeaf")}
+              {focusedRack ? " · " + focusedRack.label : ""}
+            </span>
+            <span className="text-muted-foreground">
+              {t("globalTopo.noRecords")}
+            </span>
+          </div>
+          <div
+            className="nodrag nowheel overflow-auto"
+            style={{ maxHeight: height - 174 }}
+          >
+            {matrix.error && <QueryState query={matrix} />}
+            {matrix.isPending && (
+              <div className="h-1 animate-pulse bg-primary/20" />
+            )}
+            <table
+              className="w-full border-separate border-spacing-0 text-xs"
+              style={{
+                tableLayout: "fixed",
+                minWidth: 300 + Math.max(1, columns.length) * 100,
+              }}
+              aria-label={t(
+                focus ? "globalTopo.serverLeaf" : "globalTopo.rackLeaf",
+              )}
+            >
+              <thead className="sticky top-0 z-20 bg-surface">
+                <tr>
+                  <th
+                    className="sticky left-0 z-30 border-b border-r bg-surface px-3 py-2 text-left font-medium"
+                    style={{ width: 300 }}
+                  >
+                    {t(focus ? "globalTopo.server" : "globalTopo.rack")}
+                  </th>
+                  {columns.map((column) => (
+                    <th
+                      key={column.id}
+                      className="border-b bg-surface px-1 py-2 text-center font-medium"
+                      style={{ width: 100 }}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto max-w-28 truncate p-0 font-mono text-xs"
+                        title={column.label}
+                        onClick={() =>
+                          set({ selected: column.id, selected_kind: "asset" })
+                        }
+                      >
+                        <span className="block w-20 truncate">
+                          {column.label.split("-").length > 2
+                            ? column.label.split("-").at(-3) +
+                              "/" +
+                              column.label.split("-").at(-1)
+                            : column.label}
+                        </span>
+                      </Button>
                     </th>
-                    {columns.map((col) => {
-                      const name = col.label.split("-");
-                      const main = name.pop();
-                      return (
-                        <th
-                          key={col.id}
-                          className="min-w-16 max-w-24 border-b px-1 py-2 text-center font-medium"
-                          title={col.label}
-                        >
+                  ))}
+                  {!columns.length && (
+                    <th className="min-w-64 border-b px-4 py-2 text-left font-normal text-muted-foreground">
+                      {matrix.isPending ? "…" : t("globalTopo.noLeaf")}
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const summary = summaries.find((s) => s.rack_id === row.id);
+                  const preview = summary?.placement_preview ?? [];
+                  return (
+                    <tr
+                      key={row.id}
+                      data-location-rack={focus ? undefined : row.id}
+                    >
+                      <th className="sticky left-0 z-10 h-9 border-b border-r bg-surface px-3 py-1 text-left font-normal">
+                        <div className="flex items-center gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-auto max-w-24 truncate px-1 text-xs"
+                            className="h-7 max-w-52 justify-start truncate p-0 font-medium"
+                            title={row.label}
                             onClick={() =>
-                              set({ selected: col.id, selected_kind: "asset" })
+                              focus
+                                ? set({
+                                    selected: row.id,
+                                    selected_kind: "asset",
+                                  })
+                                : set({
+                                    global_focus: row.id,
+                                    global_cluster: c.id,
+                                    global_directory: null,
+                                    member: null,
+                                    selected: null,
+                                    [rowKey]: null,
+                                    [colKey]: null,
+                                  })
                             }
                           >
-                            <span className="truncate">{main}</span>
-                          </Button>
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <th className="sticky left-0 z-10 border-b border-r bg-surface px-3 py-1 text-left font-normal">
-                        {expanded ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-auto max-w-52 justify-start whitespace-normal px-0 text-left"
-                            onClick={() =>
-                              set({
-                                selected: row.id,
-                                selected_kind: "asset",
-                                global_pod: pod.id,
-                              })
-                            }
-                          >
+                            {focus ? (
+                              <Server className="size-3.5 text-primary" />
+                            ) : (
+                              <Layers className="size-3.5 text-muted-foreground" />
+                            )}
                             {row.label}
                           </Button>
-                        ) : (
-                          <RackIndex
-                            source={source}
-                            row={row}
-                            known={summaries.find((s) => s.rack_id === row.id)}
-                            pod={pod}
-                            set={set}
-                          />
-                        )}
+                          {!focus && (
+                            <div className="flex items-center gap-1">
+                              {preview.slice(0, 12).map((asset) => {
+                                const Icon = deviceIcon(asset.asset_type);
+                                return (
+                                  <Button
+                                    key={asset.asset_id}
+                                    variant={
+                                      p.get("selected") === asset.asset_id
+                                        ? "secondary"
+                                        : "ghost"
+                                    }
+                                    size="icon-sm"
+                                    className="size-6 rounded-sm border border-border/60 p-1 text-primary"
+                                    aria-label={asset.display_name}
+                                    title={`${asset.display_name} · U${asset.u_start}`}
+                                    onClick={() =>
+                                      set({
+                                        selected: asset.asset_id,
+                                        selected_kind: "asset",
+                                        global_cluster: c.id,
+                                        rack: row.id,
+                                      })
+                                    }
+                                  >
+                                    <Icon className="size-3.5" />
+                                  </Button>
+                                );
+                              })}
+                              {summary &&
+                                summary.device_count > preview.length && (
+                                  <span className="text-muted-foreground">
+                                    +{summary.device_count - preview.length}
+                                  </span>
+                                )}
+                            </div>
+                          )}
+                        </div>
                       </th>
-                      {columns.map((col) => {
-                        const cells = cellMap.get(row.id + "|" + col.id) ?? [];
+                      {columns.map((column) => {
+                        const members =
+                          cells.get(row.id + "|" + column.id) ?? [];
                         return (
                           <td
-                            key={col.id}
+                            key={column.id}
                             className={
-                              "border-b px-1 py-2 text-center " +
-                              (cells.some(
-                                (c) => c.member_query_ref === p.get("member"),
-                              )
+                              "h-9 border-b px-2 py-1 text-center " +
+                              (p.get("row") === row.id &&
+                              p.get("col") === column.id
                                 ? "bg-primary/10"
                                 : "")
                             }
                           >
-                            {cells.length ? (
+                            {members.length ? (
                               <div className="flex justify-center gap-1">
-                                {cells.map((cell) => (
+                                {members.map((cell) => (
                                   <Button
                                     key={cell.member_query_ref}
+                                    size="sm"
                                     variant={
                                       p.get("member") === cell.member_query_ref
                                         ? "secondary"
                                         : "ghost"
                                     }
-                                    size="sm"
-                                    className="h-7 min-w-8 px-1 font-mono text-xs text-primary"
-                                    title={`${cell.connection_count}连接 / ${cell.cable_count ?? "?"}线缆${cell.media_type !== "unknown" ? " · " + cell.media_type : ""}`}
-                                    onClick={() =>
-                                      select(
-                                        cell,
-                                        pod.ciId ?? source.source.root_id,
-                                      )
-                                    }
+                                    className="h-7 min-w-7 bg-primary/5 px-2 font-mono text-xs text-primary"
+                                    aria-label={`${row.label} ↔ ${column.label} · ${cell.connection_count} ${t("globalTopo.connections")} · ${cell.media_type}`}
+                                    title={`${cell.connection_count} ${t("globalTopo.connections")} / ${cell.cable_count ?? "?"} ${t("globalTopo.cables")} · ${cell.media_type}`}
+                                    onClick={() => select(cell)}
                                   >
                                     {cell.connection_count}
                                   </Button>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-muted-foreground">
-                                {query.data.window_complete ? "·" : "—"}
+                              <span
+                                className="text-muted-foreground"
+                                title={
+                                  rowMap.has(row.id)
+                                    ? t("globalTopo.noRecords")
+                                    : t("globalTopo.deferred")
+                                }
+                              >
+                                {rowMap.has(row.id) &&
+                                matrix.data?.window_complete
+                                  ? "·"
+                                  : "—"}
                               </span>
                             )}
                           </td>
                         );
                       })}
+                      {!columns.length && (
+                        <td className="border-b px-4 text-muted-foreground">
+                          —
+                        </td>
+                      )}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && (
-                <p className="p-6 text-sm text-muted-foreground">
-                  {t("topo.noRegisteredObjects")}
-                </p>
-              )}
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="nodrag flex min-h-9 flex-wrap items-center justify-between gap-2 border-t px-3 py-1 text-xs text-muted-foreground">
+            <span>
+              {matrix.data
+                ? `${matrix.data.rows?.items.length ?? 0}/${matrix.data.rows?.total ?? "?"} × ${columns.length}/${matrix.data.columns?.total ?? "?"}`
+                : "…"}
+              {matrix.data?.coverage.excluded
+                ? ` · ${t("globalTopo.excluded")} ${matrix.data.coverage.excluded}`
+                : ""}
+            </span>
+            <div className="flex gap-2">
+              <WindowControl
+                name={rowKey}
+                label={t("globalTopo.rowWindow")}
+                window={matrix.data?.rows}
+                source={source}
+                set={set}
+              />
+              <WindowControl
+                name={colKey}
+                label={t("globalTopo.columnWindow")}
+                window={matrix.data?.columns}
+                source={source}
+                set={set}
+              />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-              <span className="text-xs text-muted-foreground">
-                行 {rows.length}/{query.data.rows?.total} · 列 {columns.length}/
-                {query.data.columns?.total}
-              </span>
-              <div className="flex gap-2">
-                <AxisPaging
-                  source={source}
-                  set={set}
-                  name={rowName}
-                  label={expanded ? "服务器" : "机柜"}
-                  window={query.data.rows}
-                />
-                <AxisPaging
-                  source={source}
-                  set={set}
-                  name={columnName}
-                  label="Leaf"
-                  window={query.data.columns}
-                />
-              </div>
-            </div>
-          </>
-        )
-      )}
-      {uplinks.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
-          <span className="text-xs text-muted-foreground">
-            {t("topo.uplinksLabel")}
-          </span>
-          {uplinks.map((bundle) => {
-            const local = pod.racks.some(
-              (r) => r.group_id === bundle.source_group_id,
-            )
-              ? bundle.source_group_id
-              : bundle.target_group_id;
-            const remote =
-              local === bundle.source_group_id
-                ? bundle.target_group_id
-                : bundle.source_group_id;
-            return (
+          </div>
+          {focus && (
+            <div className="nodrag border-t px-3 py-2">
               <Button
-                key={bundle.bundle_id}
-                variant={
-                  p.get("bundle") === bundle.bundle_id ? "secondary" : "outline"
-                }
+                variant="ghost"
                 size="sm"
-                className="h-7 text-xs"
+                className="h-7"
                 onClick={() =>
                   set({
-                    bundle: bundle.bundle_id,
-                    member: bundle.member_query_ref,
-                    member_root: source.source.root_id ?? null,
-                    member_cursor: null,
-                    selected: null,
+                    global_directory:
+                      p.get("global_directory") === "1" ? null : "1",
                   })
                 }
               >
-                {groupLabels.get(local) ?? "位置"} ↔{" "}
-                {groupLabels.get(remote) ?? "未落位"} · {bundle.cable_count}{" "}
-                线缆
+                <List className="size-3" />
+                {t("globalTopo.assets")}
               </Button>
-            );
-          })}
-        </div>
-      )}
-      {expanded && (
-        <div className="border-t px-4 py-3">
-          <div className="mb-2 text-xs font-semibold text-muted-foreground">
-            {t("topo.directory")}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {directory.data?.nodes
-              .filter((n) => n.asset.asset_type !== "rack")
-              .map((n) => (
-                <Button
-                  key={n.asset.asset_id}
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    set({ selected: n.asset.asset_id, selected_kind: "asset" })
-                  }
-                >
-                  {n.asset.display_name}
-                </Button>
-              ))}
-            {unplaced.data?.groups
-              ?.filter((g) => g.parent_group_id === "unplaced" && g.ci_id)
-              .map((g) => (
-                <Button
-                  key={g.group_id}
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    set({ selected: g.ci_id!, selected_kind: "asset" })
-                  }
-                >
-                  {g.label}
-                </Button>
-              ))}
-          </div>
-          {directory.data && (
-            <Pager
-              more={directory.data.has_more}
-              cursor={directory.data.next_cursor}
-              name="global_directory_cursor"
-              set={set}
-            />
+              {p.get("global_directory") === "1" && (
+                <>
+                  <QueryState query={directory} />
+                  <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-auto">
+                    {directory.data?.nodes
+                      .filter((n) => n.asset.asset_type !== "rack")
+                      .map((n) => (
+                        <Button
+                          key={n.asset.ci_id}
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            set({
+                              selected: n.asset.ci_id,
+                              selected_kind: "asset",
+                            })
+                          }
+                        >
+                          {n.asset.display_name}
+                        </Button>
+                      ))}
+                  </div>
+                  <Pager
+                    more={directory.data?.has_more ?? false}
+                    cursor={directory.data?.next_cursor ?? null}
+                    name="global_directory_cursor"
+                    set={set}
+                  />
+                </>
+              )}
+            </div>
           )}
-          {unplaced.data?.has_more && (
-            <Pager
-              more
-              cursor={unplaced.data.next_cursor}
-              set={set}
-              name="global_unplaced_cursor"
-            />
-          )}
-        </div>
+        </>
       )}
     </section>
   );
 }
-function RackIndex({
-  source,
-  row,
-  known,
-  pod,
-  set,
-  compact = false,
-}: {
-  source: Source;
-  row: S["TopologyAxisItem"];
-  compact?: boolean;
-  known?: S["TopologyRackSummary"];
-  pod: Pod;
-  set: SetView;
-}) {
-  const { t } = useTranslation();
-  const detail = useSubgraph(
-    source,
-    { view: "racks", root_id: row.id, limit: 1 },
-    !known,
-  );
-  const summary = known ?? detail.data?.rack_summaries?.[0];
-  const devices = summary?.placement_preview ?? [];
+
+function LocationBundle({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  style,
+  label,
+  data,
+}: EdgeProps) {
+  const sameContainer = !!data?.sameContainer;
+  const x = sameContainer
+    ? Math.max(sourceX, targetX) + 28 + Number(data?.lane ?? 0)
+    : (sourceX + targetX) / 2;
+  const path = `M ${sourceX} ${sourceY} C ${x} ${sourceY}, ${x} ${targetY}, ${targetX} ${targetY}`;
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-2">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-auto min-w-6 justify-start px-0 font-semibold"
-        aria-label={row.label}
-        title={row.label}
-        onClick={() =>
-          set({
-            view: "racks",
-            rack: row.id,
-            mode: "spatial",
-            selected: null,
-            member_cursor: null,
-            mapping_cursor: null,
-            port_cursor: null,
-          })
+    <BaseEdge
+      id={id}
+      path={path}
+      style={style}
+      interactionWidth={14}
+      label={label}
+      labelX={x}
+      labelY={(sourceY + targetY) / 2}
+      labelStyle={{ fill: "var(--foreground)", fontSize: 12 }}
+      labelBgStyle={{ fill: "var(--surface)" }}
+    />
+  );
+}
+function LocationFrame({
+  data,
+}: NodeProps<
+  Node<{ label: string; level: string; width: number; height: number }>
+>) {
+  return (
+    <div
+      className="pointer-events-none rounded-xl border border-dashed border-border-strong bg-muted/10"
+      style={{ width: data.width, height: data.height }}
+    >
+      <div className="flex items-center gap-2 px-4 py-2 text-sm font-semibold">
+        <Layers className="size-4 text-muted-foreground" />
+        {data.label}
+        <span className="text-xs font-normal uppercase text-muted-foreground">
+          {data.level}
+        </span>
+      </div>
+    </div>
+  );
+}
+const nodeTypes = {
+  locationCluster: ClusterNode,
+  locationFrame: LocationFrame,
+};
+const edgeTypes = { locationBundle: LocationBundle };
+
+export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
+  const { t } = useTranslation();
+  const p = source.params;
+  const searchText = p.get("q") ?? "";
+  const searchRef = useRef<HTMLInputElement>(null);
+  const network = p.get("global_layer") === "network";
+  const hierarchy = useSubgraph(source, {
+    view: "hierarchy",
+    relationship: "all",
+    limit: 12,
+    bundle_limit: 24,
+    cursor: p.get("global_group_cursor") ?? undefined,
+    bundle_cursor: p.get("global_uplink_cursor") ?? undefined,
+  });
+  const summaries = useSubgraph(source, { view: "racks", limit: 100 });
+  const search = useSubgraph(
+    source,
+    { view: "assets", q: p.get("q") ?? undefined, limit: 8 },
+    !!p.get("q"),
+  );
+  const focused = useSubgraph(
+    source,
+    {
+      view: "assets",
+      root_id: p.get("selected") ?? undefined,
+      q: p.get("selected") ?? undefined,
+      limit: 1,
+    },
+    !!p.get("selected") && (p.get("selected_kind") ?? "asset") === "asset",
+  );
+  const incomplete = useConnections(source, { status: "incomplete", limit: 1 });
+  const members = useConnections(
+    source,
+    {
+      member_query_ref: p.get("member") ?? undefined,
+      root_id: p.get("member_root") ?? source.source.root_id,
+      cursor: p.get("member_cursor") ?? undefined,
+      limit: 24,
+    },
+    !!p.get("member"),
+  );
+  const mainGroups = useMemo(
+    () => hierarchy.data?.groups ?? [],
+    [hierarchy.data],
+  );
+  const clusters = useMemo(
+    () => locationClusters(mainGroups, hierarchy.data?.boundary_groups ?? []),
+    [mainGroups, hierarchy.data],
+  );
+  const layout = useMemo(
+    () => compoundLocationLayout(clusters, !!p.get("global_focus")),
+    [clusters, p],
+  );
+  const owners = new Map(
+    clusters.flatMap((c) =>
+      c.racks.map((rack) => [rack.group_id, c.id] as const),
+    ),
+  );
+  const nodeAsset = focused.data?.nodes[0];
+  const selectedCluster = clusters.find(
+    (c) =>
+      c.id === p.get("global_cluster") ||
+      c.racks.some((rack) => rack.ci_id === nodeAsset?.placement?.rack_id),
+  );
+  const chooseAsset = (node: S["TopologyNode"]) => {
+    const rack = node.placement?.rack_id;
+    const cluster = clusters.find((c) => c.racks.some((r) => r.ci_id === rack));
+    set({
+      selected: node.asset.ci_id,
+      selected_kind: "asset",
+      global_cluster: cluster?.id ?? null,
+      global_focus: rack ?? null,
+      global_directory: null,
+      member: null,
+      bundle: null,
+      ...(rack && !cluster
+        ? { root: rack, global_group_cursor: null, global_uplink_cursor: null }
+        : {}),
+    });
+  };
+  const nodes: Node[] = layout.map((frame) => ({
+    id: frame.id,
+    type: frame.cluster ? "locationCluster" : "locationFrame",
+    position: { x: frame.x, y: frame.y },
+    parentId: frame.parentId,
+    data: frame.cluster
+      ? {
+          cluster: frame.cluster,
+          source,
+          set,
+          summaries: summaries.data?.rack_summaries ?? [],
+          width: frame.width,
+          height: frame.height,
         }
-      >
-        {compact ? (
-          <Layers className="size-4 text-muted-foreground" />
-        ) : (
-          row.label
-        )}
-      </Button>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        {devices.map((server) => (
+      : {
+          label: frame.ancestor!.label,
+          level: frame.ancestor!.location_level ?? "",
+          width: frame.width,
+          height: frame.height,
+        },
+    draggable: false,
+    selectable: false,
+    style: {
+      pointerEvents: frame.cluster ? "all" : "none",
+      width: frame.width,
+      height: frame.height,
+    },
+  }));
+  const groupLabels = new Map(
+    [
+      ...(hierarchy.data?.groups ?? []),
+      ...(hierarchy.data?.boundary_groups ?? []),
+    ].map((g) => [g.group_id, g.label]),
+  );
+  const visibleBundles = (hierarchy.data?.bundles ?? []).filter(
+    (bundle) => !bundle.internal,
+  );
+  const edges: Edge[] = network
+    ? visibleBundles
+        .filter(
+          (b) =>
+            owners.has(b.source_group_id) &&
+            owners.has(b.target_group_id) &&
+            (!p.get("global_focus") ||
+              [b.source_group_id, b.target_group_id].every((id) => {
+                const group = mainGroups.find((g) => g.group_id === id);
+                const cluster = clusters.find((c) => c.id === owners.get(id));
+                return (
+                  !cluster?.racks.some(
+                    (r) => r.ci_id === p.get("global_focus"),
+                  ) || group?.ci_id === p.get("global_focus")
+                );
+              })),
+        )
+        .map((bundle, index) => {
+          const a = owners.get(bundle.source_group_id)!,
+            z = owners.get(bundle.target_group_id)!;
+          return {
+            id: bundle.bundle_id,
+            source: a,
+            target: z,
+            sourceHandle: bundle.source_group_id + ":out",
+            targetHandle: bundle.target_group_id + (a === z ? ":in" : ":left"),
+            type: "locationBundle",
+            label: bundle.connection_count,
+            data: { sameContainer: a === z, lane: (index % 4) * 8 },
+            style: {
+              stroke: "var(--primary)",
+              strokeWidth: Math.min(
+                5,
+                1 + Math.log2(1 + bundle.connection_count) / 2,
+              ),
+              opacity:
+                p.get("bundle") && p.get("bundle") !== bundle.bundle_id
+                  ? 0.12
+                  : 0.6,
+            },
+          };
+        })
+    : [];
+  const selectBundle = (bundle: S["TopologyBundle"]) =>
+    set({
+      bundle: bundle.bundle_id,
+      member: bundle.member_query_ref,
+      member_root: source.source.root_id ?? null,
+      member_cursor: null,
+      selected: null,
+      selected_kind: null,
+    });
+  const rendered =
+    summaries.data?.rack_summaries?.filter((s) =>
+      mainGroups.some((g) => g.ci_id === s.rack_id),
+    ) ?? [];
+  return (
+    <section
+      className="overflow-hidden rounded-xl border bg-surface"
+      aria-label={t("globalTopo.title")}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <nav
+          className="flex min-w-0 items-center gap-2 text-sm"
+          aria-label={t("globalTopo.project")}
+        >
           <Button
-            key={server.asset_id}
-            variant={
-              source.params.get("selected") === server.asset_id
-                ? "secondary"
-                : "ghost"
-            }
-            className="size-7 rounded-md border border-border bg-muted/30 p-1 text-primary"
-            title={`${server.display_name} · U${server.u_start}`}
-            aria-label={server.display_name}
+            variant="ghost"
+            size="sm"
+            className="h-8 px-0"
             onClick={() =>
               set({
-                selected: server.asset_id,
-                selected_kind: "asset",
-                global_pod: pod.id,
+                root: null,
+                global_focus: null,
+                global_cluster: null,
+                global_directory: null,
+                global_group_cursor: null,
+                global_uplink_cursor: null,
+                selected: null,
+                member: null,
+                bundle: null,
+                row: null,
+                col: null,
               })
             }
           >
-            {server.asset_type === "server" ? (
-              <Server className="size-4" />
-            ) : server.asset_type === "switch" ? (
-              <Network className="size-4" />
-            ) : (
-              <Layers className="size-4" />
-            )}
+            <Layers className="size-4" />
+            {t("globalTopo.project")}
           </Button>
-        ))}
-        {summary && summary.device_count > devices.length && (
-          <span className="text-xs text-muted-foreground">
-            +{summary.device_count - devices.length}
-          </span>
-        )}
-        {summary && (
-          <span className="mt-2 block w-full text-xs text-muted-foreground">
-            {t("topo.serverLabel")} {summary.server_count} ·{" "}
-            {t("topo.switchCount", { count: summary.switch_count })}
-            {summary.expected_gpu_count != null && (
-              <>
-                {" "}
-                · {t("topo.expectedGpuLabel")} {summary.expected_gpu_count}
-              </>
+          {selectedCluster?.ancestors.map((ancestor) => (
+            <span
+              key={ancestor.group_id}
+              className="flex items-center gap-1 text-muted-foreground"
+            >
+              <ChevronRight className="size-3" />
+              {ancestor.label}
+            </span>
+          ))}
+          {selectedCluster && (
+            <span className="flex items-center gap-1">
+              <ChevronRight className="size-3 text-muted-foreground" />
+              {selectedCluster.upperUnknown
+                ? t("globalTopo.locationUnknown")
+                : selectedCluster.label}
+            </span>
+          )}
+        </nav>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+            <Input
+              ref={searchRef}
+              className="h-9 w-72 bg-surface pl-9 pr-8"
+              aria-label={t("globalTopo.search")}
+              placeholder={t("globalTopo.search")}
+              value={searchText}
+              onChange={(e) => {
+                set({ q: e.target.value || null });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && search.data?.nodes[0])
+                  chooseAsset(search.data.nodes[0]);
+              }}
+            />
+            {searchText && (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="absolute right-1 top-1 size-7"
+                aria-label={t("globalTopo.clearSearch")}
+                onClick={() => {
+                  set({ q: null });
+                  searchRef.current?.focus();
+                }}
+              >
+                <X className="size-3" />
+              </Button>
             )}
+          </div>
+          <Button
+            size="sm"
+            variant={network ? "secondary" : "outline"}
+            aria-pressed={network}
+            onClick={() => set({ global_layer: network ? null : "network" })}
+          >
+            <Network className="size-4" />
+            {t("globalTopo.network")}
+          </Button>
+        </div>
+      </header>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/15 px-4 py-2 text-xs text-muted-foreground">
+        <span className="flex flex-wrap gap-3">
+          <span>{t("globalTopo.sourceWindow")}</span>
+          <span>
+            {mainGroups.filter((g) => g.kind === "rack").length}{" "}
+            {t("globalTopo.rackCount")}
           </span>
-        )}
-        {summary?.device_count === 0 && (
-          <span className="text-xs text-muted-foreground">—</span>
-        )}
-        {!summary && (
-          <span className="text-xs text-muted-foreground">
-            {detail.isPending ? "…" : t("topo.notLoaded")}
+          <span>
+            {rendered.reduce((sum, s) => sum + s.server_count, 0)}{" "}
+            {t("globalTopo.serverCount")}
           </span>
-        )}
+          <span>
+            {rendered.reduce((sum, s) => sum + s.switch_count, 0)}{" "}
+            {t("globalTopo.switchCount")}
+          </span>
+          {rendered.length > 0 &&
+            rendered.every((s) => s.expected_gpu_count != null) && (
+              <span>
+                {rendered.reduce(
+                  (sum, s) => sum + (s.expected_gpu_count ?? 0),
+                  0,
+                )}{" "}
+                {t("globalTopo.expectedGpu")}
+              </span>
+            )}
+        </span>
+        {hierarchy.data && <Counts coverage={hierarchy.data.coverage} />}
       </div>
-    </div>
+      {p.get("q") && (
+        <div className="border-b px-4 py-2">
+          <QueryState query={search} />
+          <div className="flex flex-wrap gap-1">
+            {search.data?.nodes.map((node) => (
+              <Button
+                key={node.asset.ci_id}
+                variant={
+                  p.get("selected") === node.asset.ci_id ? "secondary" : "ghost"
+                }
+                size="sm"
+                onClick={() => chooseAsset(node)}
+              >
+                {node.asset.display_name}
+                {node.placement?.rack_name && (
+                  <span className="text-muted-foreground">
+                    {node.placement.rack_name}
+                  </span>
+                )}
+              </Button>
+            ))}
+            {search.data && !search.data.nodes.length && (
+              <span className="py-2 text-sm text-muted-foreground">
+                {t("globalTopo.noMatches")}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+      <QueryState query={hierarchy} />
+      {hierarchy.data && (
+        <>
+          <div
+            className={
+              p.get("member")
+                ? "h-[420px]"
+                : "h-[min(67vh,680px)] min-h-[440px]"
+            }
+            data-testid="global-hybrid-canvas"
+          >
+            {!nodes.length ? (
+              <p className="p-8 text-sm text-muted-foreground">
+                {t("globalTopo.noLocationObjects")}
+              </p>
+            ) : (
+              <ReactFlow
+                key={[
+                  source.source.cmdb_revision_id,
+                  source.source.root_id,
+                  p.get("global_group_cursor"),
+                ].join(":")}
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                defaultViewport={{
+                  x: Number(p.get("global_x") ?? 0),
+                  y: Number(p.get("global_y") ?? 0),
+                  zoom: Number(p.get("global_zoom") ?? 1),
+                }}
+                minZoom={0.6}
+                maxZoom={1.5}
+                nodesDraggable={false}
+                nodesConnectable={false}
+                deleteKeyCode={null}
+                onMoveEnd={(event, viewport) =>
+                  event &&
+                  set({
+                    global_x: String(Math.round(viewport.x)),
+                    global_y: String(Math.round(viewport.y)),
+                    global_zoom: String(viewport.zoom),
+                  })
+                }
+                onEdgeClick={(_, edge) => {
+                  const bundle = visibleBundles.find(
+                    (b) => b.bundle_id === edge.id,
+                  );
+                  if (bundle) selectBundle(bundle);
+                }}
+              >
+                <Background color="var(--border)" gap={24} />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            )}
+          </div>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
+            <span>
+              {network ? t("globalTopo.recordsOnly") : t("globalTopo.layout")}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              {!!incomplete.data?.coverage.total && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 text-xs"
+                  onClick={() =>
+                    set({
+                      view: "cabling",
+                      mode: "inventory",
+                      status: "incomplete",
+                      selected: null,
+                      member: null,
+                    })
+                  }
+                >
+                  {t("globalTopo.incomplete")} ·{" "}
+                  {incomplete.data.coverage.total}
+                  <ArrowUpRight className="size-3" />
+                </Button>
+              )}
+              {(hierarchy.data.has_more || p.get("global_group_cursor")) && (
+                <div className="flex items-center gap-1">
+                  <span>{t("globalTopo.locationWindow")}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2"
+                    onClick={() =>
+                      set({
+                        global_group_cursor: null,
+                        global_focus: null,
+                        member: null,
+                      })
+                    }
+                  >
+                    {t("topo.reset")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7"
+                    disabled={!hierarchy.data.has_more}
+                    onClick={() =>
+                      set({
+                        global_group_cursor: hierarchy.data!.next_cursor,
+                        global_focus: null,
+                        selected: null,
+                        member: null,
+                      })
+                    }
+                  >
+                    {t("topo.next")}
+                  </Button>
+                </div>
+              )}
+              {network &&
+                (hierarchy.data.bundle_has_more ||
+                  p.get("global_uplink_cursor")) && (
+                  <div className="flex items-center gap-1">
+                    <span>{t("globalTopo.bundleWindow")}</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2"
+                      onClick={() =>
+                        set({ global_uplink_cursor: null, member: null })
+                      }
+                    >
+                      {t("topo.reset")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7"
+                      disabled={!hierarchy.data.bundle_has_more}
+                      onClick={() =>
+                        set({
+                          global_uplink_cursor:
+                            hierarchy.data!.bundle_next_cursor ?? null,
+                          member: null,
+                        })
+                      }
+                    >
+                      {t("topo.next")}
+                    </Button>
+                  </div>
+                )}
+            </div>
+          </footer>
+          {network && (
+            <details className="border-t">
+              <summary className="cursor-pointer px-4 py-2 text-xs font-medium">
+                {t("globalTopo.viewMembers")} · {visibleBundles.length}{" "}
+                {t("globalTopo.bundleWindow")}
+              </summary>
+              <div className="flex max-h-36 flex-wrap gap-2 overflow-auto px-4 pb-3">
+                {visibleBundles.map((b) => (
+                  <Button
+                    key={b.bundle_id}
+                    size="sm"
+                    variant={
+                      p.get("bundle") === b.bundle_id ? "secondary" : "outline"
+                    }
+                    onClick={() => selectBundle(b)}
+                  >
+                    {groupLabels.get(b.source_group_id) ?? "—"} ↔{" "}
+                    {groupLabels.get(b.target_group_id) ?? "—"} ·{" "}
+                    {b.connection_count}
+                  </Button>
+                ))}
+              </div>
+            </details>
+          )}
+        </>
+      )}
+      {p.get("member") && (
+        <div className="border-t">
+          <div className="flex items-center justify-between bg-muted/20 px-4 py-2">
+            <span className="text-sm font-semibold">
+              {t("globalTopo.members")}
+            </span>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("globalTopo.closeMembers")}
+              onClick={() =>
+                set({
+                  member: null,
+                  member_cursor: null,
+                  bundle: null,
+                  row: null,
+                  col: null,
+                })
+              }
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+          <div className="max-h-80 overflow-auto">
+            <QueryState query={members} />
+            {members.data && (
+              <Members
+                data={members.data}
+                set={set}
+                title={t("globalTopo.members")}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
