@@ -24,7 +24,7 @@ export function EngineeringEvidence({
         <span className="text-muted-foreground">
           {t("topo.scopeEvidence", {
             connections: new Set(rows.map((c) => c.connection_id)).size,
-            cables: new Set(rows.map((c) => c.cable_id).filter(Boolean)).size,
+            cables: new Set(rows.map((c) => c.cable_id)).size,
             ports: new Set(rows.flatMap((c) => (c.b ? [c.a, c.b] : [c.a])))
               .size,
           })}

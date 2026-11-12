@@ -228,105 +228,7 @@ export function GraphView({
         data: { label, subtitle, kind, items, select, active: selected === id },
         draggable: false,
       });
-    if (s.mode === "live") {
-      const groups = new Map<string, Device[]>();
-      const groupOf = (d: Device) =>
-        fabric
-          ? ["leaf", "spine"].includes(d.device_role ?? "")
-            ? d.asset_id
-            : d.asset_type === "server"
-              ? "hosts:" + (d.rack_id || "unplaced")
-              : "other:" + d.asset_id
-          : d.asset_type === "rack"
-            ? d.asset_id
-            : d.rack_id || "unplaced";
-      for (const d of s.devices.filter(
-        (d) =>
-          (pod === "all" || d.pod_id === pod) &&
-          (!fabric || d.asset_type !== "rack"),
-      )) {
-        const key = groupOf(d);
-        groups.set(key, [...(groups.get(key) ?? []), d]);
-      }
-      const positions = [0, 0, 0, 0];
-      const nodeFor = new Map<string, string>();
-      for (const [key, ds] of [...groups].sort(([a], [b]) =>
-        a.localeCompare(b),
-      )) {
-        const first = ds[0],
-          rack = s.racks.find(
-            (r) => r.rack_id === key || r.rack_id === first.rack_id,
-          );
-        const column = fabric
-          ? first.device_role === "spine"
-            ? 0
-            : first.device_role === "leaf"
-              ? 1
-              : first.asset_type === "server"
-                ? 2
-                : 3
-          : positions.reduce(
-              (best, n, i) => (n < positions[best] ? i : best),
-              0,
-            );
-        const row = positions[column]++;
-        const label =
-          key === "unplaced"
-            ? t("topo.unplacedScope")
-            : fabric && !key.startsWith("hosts:")
-              ? first.display_name
-              : (rack?.name ?? t("topo.unplacedScope"));
-        add(
-          key,
-          label,
-          `${ds.length} ${t("topo.devices")}`,
-          fabric ? (first.device_role ?? "unknown") : "pod",
-          column * 380,
-          row * 300,
-          ds.map((d) => ({
-            id: d.asset_id,
-            label: d.display_name,
-            value: d.asset_type,
-          })),
-          inspect,
-        );
-        for (const d of ds) nodeFor.set(d.asset_id, key);
-      }
-      const portsById = new Map(s.ports.map((p) => [p.port_id, p]));
-      for (const c of s.cables) {
-        const a = portsById.get(c.a),
-          b = c.b ? portsById.get(c.b) : undefined;
-        const x = a && nodeFor.get(a.owner_asset_id),
-          y = b && nodeFor.get(b.owner_asset_id);
-        if (!x || !y || c.integrity !== "complete") continue;
-        const [from, to] = [x, y].sort();
-        const id = [from, to, c.fact_state, c.fabric_id, c.media_type].join(
-          ":",
-        );
-        bundles[id] = [...(bundles[id] ?? []), c];
-      }
-      for (const [id, cs] of Object.entries(bundles)) {
-        const c = cs[0],
-          a = portsById.get(c.a)!,
-          b = portsById.get(c.b!)!;
-        const [source, target] = [
-          nodeFor.get(a.owner_asset_id)!,
-          nodeFor.get(b.owner_asset_id)!,
-        ].sort();
-        edges.push({
-          id,
-          source,
-          target,
-          label: `${cs.length} · ${c.media_type}`,
-          type: "smoothstep",
-          style: {
-            stroke: "var(--primary)",
-            strokeWidth: Math.min(5, 1 + Math.log2(cs.length + 1)),
-          },
-          selected: bundle === id,
-        });
-      }
-    } else if (!fabric) {
+    if (!fabric) {
       add(
         "backbone",
         t("topo.spineRole"),
@@ -523,11 +425,7 @@ export function GraphView({
     <div className="space-y-4">
       <div className="topo-surface overflow-hidden">
         <Heading
-          title={
-            fabric
-              ? t(s.mode === "live" ? "topo.fabric" : "topo.network")
-              : t("topo.scope")
-          }
+          title={fabric ? t("topo.network") : t("topo.scope")}
           detail={fabric ? t("topo.bundleHint") : t("topo.rackLayout")}
           action={
             <span className="font-mono text-xs text-muted-foreground">
@@ -538,10 +436,6 @@ export function GraphView({
         <div
           className={fabric ? "h-[760px]" : "h-[620px]"}
           data-testid="topology-graph"
-          data-connection-count={Object.values(bundles).reduce(
-            (n, cs) => n + cs.length,
-            0,
-          )}
         >
           <ReactFlow
             key={`${fabric}-${pod}`}
@@ -549,8 +443,8 @@ export function GraphView({
             edges={edges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ padding: 0.08, maxZoom: 1, minZoom: 0.1 }}
-            minZoom={0.1}
+            fitViewOptions={{ padding: 0.08, maxZoom: 1, minZoom: 0.85 }}
+            minZoom={0.2}
             maxZoom={1.7}
             nodesDraggable={false}
             nodesConnectable={false}
@@ -680,7 +574,7 @@ function BundleDetail({
         <>
           <div className="space-y-2 p-5">
             {rows.slice(page * 12, page * 12 + 12).map((c) => (
-              <div key={c.view_key} className="flex items-center gap-3">
+              <div key={c.cable_id} className="flex items-center gap-3">
                 <Button
                   variant="outline"
                   className="h-auto min-w-0 flex-1 justify-start py-3 text-left"
@@ -692,9 +586,9 @@ function BundleDetail({
                 <Button
                   className="font-mono text-xs"
                   variant="ghost"
-                  onClick={() => inspect(c.view_key)}
+                  onClick={() => inspect(c.cable_id)}
                 >
-                  CN-{c.view_key.slice(-4)}
+                  CB-{c.cable_id.slice(-4)}
                 </Button>
                 <div className="h-px w-4 bg-primary" />
                 <Button

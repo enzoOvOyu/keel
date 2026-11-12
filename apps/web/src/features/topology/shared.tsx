@@ -126,9 +126,9 @@ export function CableTable({
           <Button
             variant="link"
             className="px-0 font-mono"
-            onClick={() => onSelect(row.original.view_key)}
+            onClick={() => onSelect(row.original.cable_id)}
           >
-            CN-{row.original.view_key.slice(-4)}
+            CB-{row.original.cable_id.slice(-4)}
           </Button>
         ),
       },
@@ -198,7 +198,7 @@ export function CableTable({
             <TableRow
               key={r.id}
               data-state={
-                r.original.view_key === selected ? "selected" : undefined
+                r.original.cable_id === selected ? "selected" : undefined
               }
             >
               {r.getVisibleCells().map((c) => (

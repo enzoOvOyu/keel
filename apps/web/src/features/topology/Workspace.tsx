@@ -51,7 +51,7 @@ const defaults: Record<string, string> = {
   trace: "physical",
   racks: "gallery",
 };
-export function MockTopologyWorkspace() {
+export function TopologyWorkspace() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const route = useParams();
@@ -110,7 +110,7 @@ export function MockTopologyWorkspace() {
     const a = endpoint(s, c.a),
       b = endpoint(s, c.b);
     return (
-      `${a.device?.display_name} ${a.port?.name} ${b.device?.display_name} ${b.port?.name} CN-${c.view_key.slice(-4)} ${c.view_key} ${c.connection_id} ${c.source_locator}`
+      `${a.device?.display_name} ${a.port?.name} ${b.device?.display_name} ${b.port?.name} CB-${c.cable_id.slice(-4)} ${c.cable_id} ${c.connection_id} ${c.source_locator}`
         .toLowerCase()
         .includes(q.toLowerCase()) &&
       (params.get("status") !== "incomplete" || !c.b) &&
@@ -121,7 +121,7 @@ export function MockTopologyWorkspace() {
     );
   });
   const device = s.devices.find((d) => d.asset_id === selected),
-    cable = s.cables.find((c) => c.view_key === selected),
+    cable = s.cables.find((c) => c.cable_id === selected),
     port = s.ports.find((p) => p.port_id === selected),
     owner =
       device ?? s.devices.find((d) => d.asset_id === port?.owner_asset_id);
@@ -461,7 +461,7 @@ export function MockTopologyWorkspace() {
                   <div>
                     <span className="topo-label">{t("topo.planned")}</span>
                     <h2 className="mt-3 break-words text-lg">
-                      {owner?.display_name ?? `CN-${cable?.view_key.slice(-4)}`}
+                      {owner?.display_name ?? `CB-${cable?.cable_id.slice(-4)}`}
                     </h2>
                     {port && (
                       <p className="mt-1 font-mono text-sm">{port.name}</p>
@@ -602,16 +602,16 @@ export function MockTopologyWorkspace() {
                     {selectedRows.slice(0, 8).map((c) => (
                       <div
                         className="mb-2 border-b pb-2 last:border-0"
-                        key={c.view_key}
+                        key={c.cable_id}
                       >
                         <Button
                           variant="ghost"
                           className="h-auto w-full justify-start px-0 text-left"
-                          onClick={() => inspect(c.view_key)}
+                          onClick={() => inspect(c.cable_id)}
                         >
                           <span className="min-w-0">
                             <span className="block font-mono text-xs">
-                              CN-{c.view_key.slice(-4)}
+                              CB-{c.cable_id.slice(-4)}
                             </span>
                             <span className="block truncate text-xs font-normal text-muted-foreground">
                               {endpoint(s, c.a).port?.name} →{" "}
@@ -625,7 +625,7 @@ export function MockTopologyWorkspace() {
                             set({
                               view: "trace",
                               mode: "physical",
-                              trace: c.view_key,
+                              trace: c.cable_id,
                               selected: null,
                               q: null,
                               status: null,
@@ -705,5 +705,3 @@ export function MockTopologyWorkspace() {
     </div>
   );
 }
-
-export { LiveTopologyWorkspace as TopologyWorkspace } from "./LiveWorkspace";

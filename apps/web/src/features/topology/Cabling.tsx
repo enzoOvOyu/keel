@@ -257,14 +257,14 @@ export function Cabling({
                     y2 = c.b ? 62 + portIds.indexOf(c.b) * 32 : y1 + 20;
                   return (
                     <g
-                      key={c.view_key}
+                      key={c.cable_id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`CN-${c.view_key.slice(-4)}`}
+                      aria-label={`CB-${c.cable_id.slice(-4)}`}
                       className="cursor-pointer"
-                      onClick={() => inspect(c.view_key)}
+                      onClick={() => inspect(c.cable_id)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") inspect(c.view_key);
+                        if (e.key === "Enter") inspect(c.cable_id);
                       }}
                     >
                       <title>{c.source_locator}</title>
@@ -282,7 +282,7 @@ export function Cabling({
                         y1={y1}
                         y2={y2}
                         stroke={c.b ? "var(--primary)" : "var(--warning)"}
-                        strokeWidth={selected === c.view_key ? 5 : 2}
+                        strokeWidth={selected === c.cable_id ? 5 : 2}
                       />
                       <rect
                         x={x - 5}

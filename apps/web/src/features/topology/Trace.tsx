@@ -33,11 +33,7 @@ export function Trace({
   inspect: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const cable = trace
-    ? rows.find((c) => c.view_key === trace)
-    : s.mode === "mock"
-      ? rows[0]
-      : undefined;
+  const cable = trace ? rows.find((c) => c.cable_id === trace) : rows[0];
   const a = cable ? endpoint(s, cable.a) : null,
     b = cable ? endpoint(s, cable.b) : null;
   return (
@@ -51,9 +47,9 @@ export function Trace({
         {mode === "physical" && (
           <Choice
             label={t("topo.traceStart")}
-            value={cable?.view_key ?? "none"}
+            value={cable?.cable_id ?? "none"}
             options={rows.map((c) => ({
-              id: c.view_key,
+              id: c.cable_id,
               label: `${endpoint(s, c.a).device?.display_name} / ${endpoint(s, c.a).port?.name} → ${endpoint(s, c.b).device?.display_name ?? "?"}`,
             }))}
             onChange={(v) => set({ trace: v, selected: null })}
@@ -74,11 +70,7 @@ export function Trace({
             <Heading
               title={t("topo.route")}
               detail={t("topo.notDirection")}
-              action={
-                <span className="topo-label">
-                  {t("topo." + cable.fact_state)}
-                </span>
-              }
+              action={<span className="topo-label">{t("topo.planned")}</span>}
             />
             <div className="topo-route overflow-x-auto">
               <div className="flex min-w-[660px] items-center justify-center px-8 py-10">
@@ -90,8 +82,8 @@ export function Trace({
                     Icon: Network,
                   },
                   {
-                    id: cable.view_key,
-                    name: `CN-${cable.view_key.slice(-4)}`,
+                    id: cable.cable_id,
+                    name: `CB-${cable.cable_id.slice(-4)}`,
                     sub:
                       cable.length_mm === null
                         ? "—"
@@ -158,10 +150,10 @@ export function Trace({
                     <Button
                       className="h-auto w-full justify-start gap-3 py-3"
                       variant={
-                        c.view_key === cable.view_key ? "secondary" : "ghost"
+                        c.cable_id === cable.cable_id ? "secondary" : "ghost"
                       }
-                      key={c.view_key}
-                      onClick={() => set({ trace: c.view_key })}
+                      key={c.cable_id}
+                      onClick={() => set({ trace: c.cable_id })}
                     >
                       <GitBranch className="size-4 text-primary" />
                       <span className="text-left">
@@ -170,7 +162,7 @@ export function Trace({
                           {endpoint(s, c.b).port?.name ?? "?"}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                          CN-{c.view_key.slice(-4)}
+                          CB-{c.cable_id.slice(-4)}
                         </span>
                       </span>
                       <ArrowRight className="ml-auto size-3" />
