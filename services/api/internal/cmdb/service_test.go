@@ -1180,6 +1180,8 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				for _, assetID := range []string{aid, device} {
 					call(owner, "POST", "/cmdb/ci/"+assetID+"/project-assignments", map[string]any{"project_id": pr, "valid_from": at}, "topology-rack-assign-"+assetID, 0, 201)
 				}
+				provenance, _ := json.Marshal(body["provenance"])
+				mappingComponents := seedTopologyMappingFixture(exec, tenant, owner, device, otherDevice, provenance)
 				manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{aid, device}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"rack-topology-test"}}, "topology-rack-capture", 0, 201)["data"].(map[string]any)
 				rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
 				graphPath := "/topology/subgraph?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid + "&limit=1"
@@ -1198,6 +1200,9 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 					t.Fatal("rack page or occupancy incorrect", rackView)
 				}
 				verifyTopologyRackSummary(t, call, owner, graphPath, aid, rackView)
+				exec(`UPDATE cmdb.ci SET display_name='Later current component label' WHERE ci_id=ANY($1::uuid[])`, mappingComponents)
+				verifyTopologyMappingWindow(t, call, owner, graphPath[strings.Index(graphPath, "?"):], aid, device, otherDevice, mappingComponents)
+				exec(`UPDATE cmdb.ci SET display_name='Captured mapping component' WHERE ci_id=ANY($1::uuid[])`, mappingComponents)
 				model := rackView["rack"].(map[string]any)["model"].(map[string]any)
 				if model["specification"].(map[string]any)["infrastructure"].(map[string]any)["rack_height_u"] != float64(52) {
 					t.Fatal("pinned rack geometry missing", model)
@@ -1224,6 +1229,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				rearQuery := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rearRevision
 				rearOne := call(owner, "GET", "/topology/racks/"+aid+"/detail"+rearQuery+"&limit=1", nil, "", 0, 200)
 				rearAll := call(owner, "GET", "/topology/racks/"+aid+"/detail"+rearQuery+"&limit=200", nil, "", 0, 200)
+				verifyTopologyMappingWindow(t, call, owner, rearQuery+"&limit=1", aid, device, uuid.NewString(), mappingComponents)
 				if rearOne["has_more"] != true || rearOne["occupied_u"] != float64(2) || !reflect.DeepEqual(rearOne["summary"], rearAll["summary"]) || !reflect.DeepEqual(rearOne["free_u_intervals"], rearAll["free_u_intervals"]) {
 					t.Fatal("full rack union depends on page or double-counts rear half U", rearOne, rearAll)
 				}

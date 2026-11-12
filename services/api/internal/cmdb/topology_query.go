@@ -526,15 +526,25 @@ func (s *Service) topologyRack(w http.ResponseWriter, r *http.Request) error {
 	if len(roots) != 1 {
 		return iam.Missing
 	}
-	nodes, total, more, next, e := s.topologyNodes(r, t, id, "!rack")
-	if e != nil {
-		return e
+	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "placements"
 	}
 	devices := []api.TopologyNode{}
-	for _, n := range nodes {
-		if n.Asset.AssetId != id {
-			devices = append(devices, n)
-		}
+	var total, visible int
+	var more bool
+	var next *string
+	var mapping *api.TopologyRackMapping
+	unit := "asset"
+	if view == "placements" {
+		devices, total, more, next, e = s.topologyNodes(r, t, id, "!rack")
+		visible = len(devices)
+	} else {
+		mapping, total, visible, more, next, e = s.topologyRackMapping(r, t, id, view)
+		unit = map[string]string{"components": "component", "expected_components": "expectation", "slots": "slot", "realizations": "realization"}[view]
+	}
+	if e != nil {
+		return e
 	}
 	summaries, e := s.topologyRackSummaries(r, t, []uuid.UUID{id})
 	if e != nil {
@@ -548,10 +558,10 @@ func (s *Service) topologyRack(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	gaps := []api.TopologyRequirementGap{}
+	gaps := []api.TopologyRequirementGap{{RequirementIds: []string{"R07"}, Kind: "projection_unavailable", ObjectId: &id, AffectedViews: []api.TopologyRequirementGapAffectedViews{"racks"}, AffectedCapability: "actual_power_connections", Message: "Actual PDU feed and PowerConnection projection has no canonical captured source; model rated power remains available", Action: "implementation", Count: 1}}
 	if summary.ModelRevisionId != nil && roots[0].Asset.ModelRevisionId != nil && *summary.ModelRevisionId != *roots[0].Asset.ModelRevisionId {
 		gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"R02", "R03"}, Kind: "source_conflict", ObjectId: &id, AffectedViews: []api.TopologyRequirementGapAffectedViews{"racks"}, AffectedCapability: "rack_geometry", Message: "Captured placement uses an earlier rack model; geometry uses the placement source", Action: "review", Count: 1})
 	}
-	iam.JSON(w, 200, api.TopologyRack{Context: t.Context, Rack: roots[0], Devices: devices, Coverage: topologyCoverage(total, total, len(devices), "asset", more), HasMore: more, NextCursor: next, OccupiedU: summary.OccupiedU, PowerConnectionState: "unavailable", Summary: &summary, FreeUIntervals: &free, Gaps: &gaps})
+	iam.JSON(w, 200, api.TopologyRack{Context: t.Context, Rack: roots[0], Devices: devices, Coverage: topologyCoverage(total, total, visible, unit, more), Mapping: mapping, HasMore: more, NextCursor: next, OccupiedU: summary.OccupiedU, PowerConnectionState: "unavailable", Summary: &summary, FreeUIntervals: &free, Gaps: &gaps})
 	return nil
 }
