@@ -111,9 +111,12 @@ export function TopologyPreparation() {
         }),
       ),
   });
+  const outdatedCheck =
+    !!readiness.data &&
+    readiness.data.rule_revision !== "topology-preparation-v4";
   const issues = useInfiniteQuery({
     queryKey: [...key, "issues", readiness.data?.readiness_id],
-    enabled: !!readiness.data,
+    enabled: !!readiness.data && !outdatedCheck,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -184,8 +187,15 @@ export function TopologyPreparation() {
       .map((a) => [a.asset_id, a.display_name]),
   );
   const groups = new Map<string, S["KickoffRuleResult"][]>();
-  for (const issue of issues.data?.pages.flatMap((p) => p.items) || []) {
+  const unavailable: S["KickoffRuleResult"][] = [];
+  for (const issue of outdatedCheck
+    ? []
+    : issues.data?.pages.flatMap((p) => p.items) || []) {
     if (issue.rule_id === "PORT_SPECIFICATIONS_UNKNOWN") continue;
+    if (issue.preparation_context?.input_state === "contract_unavailable") {
+      unavailable.push(issue);
+      continue;
+    }
     const rack =
       issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
       (issue.rule_id === "MODEL_REQUIRED" &&
@@ -306,6 +316,22 @@ export function TopologyPreparation() {
               {w("采用识别结果", "Adopt recognized results")}
               <ArrowRight />
             </Link>
+          </Button>
+        </div>
+      )}
+      {outdatedCheck && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm"
+        >
+          <p>
+            {w(
+              "准备规则已更新；旧检查保留用于追溯，需要重新计算当前补录清单。",
+              "Preparation rules changed. The previous check remains historical; recalculate the current input tasks.",
+            )}
+          </p>
+          <Button size="sm" disabled={!can || busy} onClick={calculate}>
+            {w("按当前规则重新计算", "Recalculate with current rules")}
           </Button>
         </div>
       )}
@@ -458,8 +484,8 @@ export function TopologyPreparation() {
           <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
             <p className="text-sm font-medium">
               {w(
-                "规划端接与型号预期能力",
-                "Planned connections and expected model capabilities",
+                "规划输入与能力边界",
+                "Planning inputs and capability boundaries",
               )}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -479,6 +505,21 @@ export function TopologyPreparation() {
               </Link>
             </Button>
           </div>
+          <p className="text-xs leading-6 text-muted-foreground">
+            {w(
+              "仅当前视图确需且固定版本确实缺少的项目事实进入补录。Fabric/Provision 实施观测（N05/N10/R11）、逻辑转发（L05）等待交付；测绘坐标、精细几何和供电观测（G06/R07–R10）按需降级，不要求人工虚构。",
+              "Tasks contain only missing project facts required by selected views. Fabric/Provision observations (N05/N10/R11) and forwarding (L05) await delivery. Survey coordinates, detailed geometry and power evidence (G06/R07–R10) degrade independently.",
+            )}
+          </p>
+          {unavailable.length > 0 && (
+            <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+              {w(
+                "消费或写入能力待交付，不属于人工补录：",
+                "Consumer or write capability pending; no manual input required: ",
+              )}
+              {unavailable.map((item) => item.message).join(" · ")}
+            </div>
+          )}
           {[...groups].map(([code, items]) => (
             <details key={code} className="rounded-xl border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">
@@ -497,8 +538,8 @@ export function TopologyPreparation() {
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
                 {code === "RACK_CONFIGURATION"
                   ? w(
-                      "已知机柜名称及设备落位。选择 48U、52U 或实际厂商配置，即可复用 U 容量；同一批机柜一次关联。影响：机柜图与落位范围。",
-                      "Rack names and placements are available. Associate a 48U, 52U or vendor configuration for a group to supply U capacity for rack views.",
+                      "缺少容量仅影响精确机柜立面与 U 容量（R01/R04），不阻塞其他规划视图。未绑定的机柜可整组关联适用的已发布型号；已有型号保留原绑定并核对规格。",
+                      "Missing capacity affects exact rack elevation and U capacity (R01/R04). Bind published configurations in groups for unbound racks; inspect existing bindings and specifications separately.",
                     )
                   : code === "NETWORK_ROLE_UNKNOWN"
                     ? w(
@@ -588,13 +629,13 @@ export function TopologyPreparation() {
               {w("加载更多缺口", "More gaps")}
             </Button>
           )}
-          {!readiness.data.unknown_count && (
+          {!outdatedCheck && !groups.size && !issues.hasNextPage && (
             <div className="flex items-center gap-3 rounded-xl border p-5">
               <Check className="size-5 text-success" />
               <p className="text-sm">
                 {w(
-                  "当前已实现的准备检查没有发现缺项，尚未发布。",
-                  "No gaps were found by the implemented preparation checks. This revision is not published.",
+                  "当前准备检查未发现需要人工补录的项目事实；能力依赖另列，尚未发布。",
+                  "No project facts require manual input under the current checks. Capability dependencies remain separate. This revision is not published.",
                 )}
               </p>
             </div>

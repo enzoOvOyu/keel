@@ -333,7 +333,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 		} else if warnings > 0 {
 			state = "needs_review"
 		}
-		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, issues)
+		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, v.Views, issues)
 		if err != nil {
 			return id, nil, err
 		}
@@ -342,7 +342,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 			c := entry["preparation_context"].(map[string]any)
 			summary[c["input_state"].(string)]++
 		}
-		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v3", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v4", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e

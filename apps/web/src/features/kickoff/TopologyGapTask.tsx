@@ -68,7 +68,12 @@ export function TopologyGapTask({
     !!engineering.data?.permissions.includes("cmdb.assets.update");
   const loadedAsset = assets.find((a) => a.asset_id === item.entity_ref);
   const assetQuery = useQuery({
-    queryKey: ["cmdb", "gap-asset", item.entity_ref],
+    queryKey: [
+      "cmdb",
+      "gap-asset",
+      engineering.data?.project_id,
+      item.entity_ref,
+    ],
     enabled: !loadedAsset,
     queryFn: async () =>
       unwrap(
@@ -82,6 +87,7 @@ export function TopologyGapTask({
     queryKey: [
       "kickoff",
       "gap-template",
+      engineering.data?.project_id,
       revisionId,
       context?.model_revision_id,
     ],
@@ -173,7 +179,17 @@ export function TopologyGapTask({
             ),
           )),
         );
-      setBinding(targets);
+      // A gap task may be stale: preserve bindings confirmed since calculation.
+      const unbound = targets.filter((target) => !target.model_revision_id);
+      if (!unbound.length) {
+        throw new Error(
+          w(
+            "所选对象已有型号绑定，请刷新清单并核对原型号规格。",
+            "Selected objects already have model bindings. Refresh the gaps and inspect their specifications.",
+          ),
+        );
+      }
+      setBinding(unbound);
     } catch (error) {
       setBindingError(error);
     } finally {
@@ -339,6 +355,12 @@ export function TopologyGapTask({
                 )
                 .join(" / ")}
             </p>
+            {!!context?.requirement_ids.length && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {w("需求编号：", "Requirements: ")}
+                {context.requirement_ids.join(" / ")}
+              </p>
+            )}
             {modelName && (
               <p className="mt-2 text-sm">
                 {w("识别型号：", "Recognized model: ")}
@@ -413,7 +435,7 @@ export function TopologyGapTask({
             </details>
           ) : null}
           {canWrite && item.rule_id === "PLACEMENT_REQUIRED" && (
-            <AdoptPlacementGroup items={items} updated={updated} />
+            <AdoptPlacementGroup items={groupItems} updated={updated} />
           )}
           {canWrite &&
             item.rule_id === "PORTS_REQUIRED" &&
@@ -491,7 +513,19 @@ export function TopologyGapTask({
               planning
               onSaved={updated}
             />
-          ) : (item.rule_id === "MODEL_REQUIRED" || rackTask) && asset ? (
+          ) : item.rule_id === "RACK_GEOMETRY_REQUIRED" ? (
+            <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+              {w(
+                "机柜已有型号绑定；原型号缺少柜高，只影响精确立面与容量。核对已绑定型号的规格或通过 CMDB 明确审阅型号变更后重新计算，不通过批量补录替换已有绑定。",
+                "This rack already has a model binding. Missing height affects exact elevation and capacity. Inspect its specifications or explicitly review a model change in CMDB, then recalculate.",
+              )}
+              <Button className="mt-3" variant="outline" asChild>
+                <Link to={`/cmdb/assets/${item.entity_ref}`}>
+                  {w("查看机柜与型号", "Inspect rack and model")}
+                </Link>
+              </Button>
+            </div>
+          ) : item.rule_id === "MODEL_REQUIRED" && asset ? (
             <div className="space-y-4 rounded-lg border p-4">
               <p className="text-sm leading-6">
                 {rackTask

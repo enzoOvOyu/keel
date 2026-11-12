@@ -25,7 +25,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			severity = "error"
 			blocks = append(blocks, "topology")
 		}
-		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v3", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
+		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v4", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
 	}
 	if len(targets) == 0 {
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
@@ -54,27 +54,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			return nil, e
 		}
 		seen[id] = true
-		// Cable inventory is consumed by connection edges, not device placement/model gates.
-		if kind == "cable" {
-			continue
-		}
-		if model == nil {
-			add(id, "model_revision_id", "MODEL_REQUIRED", "Optional model enrichment: reuse catalog specifications when available; missing catalog models do not block adoption", false)
-		}
-		if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
-			add(id, "placement", "PLACEMENT_REQUIRED", "Rack and U position are not recorded", true)
-		}
-		if wanted["rack_detail"] && kind == "rack" && (geometry == nil || !*geometry) {
-			add(id, "model.specification.infrastructure.rack_height_u", "RACK_GEOMETRY_REQUIRED", "Rack geometry must come from a reviewed model configuration", true)
-		}
-		if wanted["network_architecture"] && kind == "switch" && role == "" {
-			add(id, "device_role", "NETWORK_ROLE_UNKNOWN", "Network role is unknown; retain this device in the unclassified group", false)
-		}
-		// C07: 型号能力保持 expected；端口技术/速率及模板到实例映射由实施证据补充，
-		// 不作为规划拓扑的人工补录差额。已有来源字段与端接完整性仍按原规则保留。
-		if (wanted["physical_cabling"] || wanted["link_tracing"]) && (kind == "switch" || kind == "server") && count == 0 {
-			add(id, "ports", "PORTS_REQUIRED", "No physical ports are recorded; expected templates are shown separately", true)
-		}
+		appendTopologyPreparationGaps(id, kind, role, model, placement, count, geometry, wanted, add)
 	}
 	if e = rows.Err(); e != nil {
 		return nil, e
@@ -85,4 +65,30 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		}
 	}
 	return out, nil
+}
+
+// Only missing facts for the requested planning display become user tasks.
+// The placement identity alone establishes rack location; Pod ancestry is separate.
+func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, placement *uuid.UUID, count int, geometry *bool, wanted map[string]bool, add func(uuid.UUID, string, string, string, bool)) {
+	// Cable inventory is consumed by connection edges, not device placement/model gates.
+	if kind == "cable" {
+		return
+	}
+	if wanted["rack_detail"] && kind == "rack" && model == nil {
+		add(id, "model_revision_id", "MODEL_REQUIRED", "R01: associate a reviewed rack model for an exact elevation; the rack directory and other planning views remain available", false)
+	}
+	if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
+		add(id, "placement", "PLACEMENT_REQUIRED", "G02/R02: no planned rack placement is recorded; retain the device in the unplaced directory", false)
+	}
+	if wanted["rack_detail"] && kind == "rack" && model != nil && (geometry == nil || !*geometry) {
+		add(id, "model.specification.infrastructure.rack_height_u", "RACK_GEOMETRY_REQUIRED", "R01/R04: rack height is unavailable in the bound model; exact elevation and capacity remain unavailable, other planning views remain available", false)
+	}
+	if wanted["network_architecture"] && kind == "switch" && role == "" {
+		add(id, "device_role", "NETWORK_ROLE_UNKNOWN", "Network role is unknown; retain this device in the unclassified group", false)
+	}
+	// C07: 型号能力保持 expected；端口技术/速率及模板到实例映射由实施证据补充，
+	// 不作为规划拓扑的人工补录差额。已有来源字段与端接完整性仍按原规则保留。
+	if (wanted["physical_cabling"] || wanted["link_tracing"]) && (kind == "switch" || kind == "server") && count == 0 {
+		add(id, "ports", "PORTS_REQUIRED", "No physical ports are recorded; expected templates are shown separately", true)
+	}
 }

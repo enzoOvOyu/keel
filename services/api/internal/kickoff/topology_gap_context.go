@@ -17,7 +17,7 @@ type topologyContextReader interface {
 	TopologyPreparationContexts(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]map[string]any, error)
 }
 
-func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, issues []k.KickoffRuleResult) ([]map[string]any, error) {
+func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, selectedViews []string, issues []k.KickoffRuleResult) ([]map[string]any, error) {
 	adapter, ok := s.CMDB.(topologyContextReader)
 	if !ok {
 		return nil, iam.Unavailable
@@ -102,24 +102,33 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		requirement, views := []string{}, []string{}
 		switch issue.RuleId {
 		case "MODEL_REQUIRED":
-			requirement = []string{"G03", "C07", "R01"}
-			views = []string{"global", "physical_cabling", "rack_detail"}
+			requirement = []string{"R01"}
+			views = []string{"rack_detail"}
 		case "PLACEMENT_REQUIRED":
 			requirement = []string{"G02", "R02"}
 			views = []string{"global", "rack_detail"}
 		case "RACK_GEOMETRY_REQUIRED":
-			requirement = []string{"R01"}
+			requirement = []string{"R01", "R04"}
 			views = []string{"rack_detail"}
 		case "PORTS_REQUIRED":
-			requirement = []string{"C01", "C02", "C07", "L01"}
+			requirement = []string{"C01", "C02", "L01"}
 			views = []string{"physical_cabling", "link_tracing"}
 
 		case "NETWORK_ROLE_UNKNOWN":
 			requirement = []string{"N01"}
 			views = []string{"network_architecture"}
 		}
+		applicable := []string{}
+		for _, view := range views {
+			for _, selected := range selectedViews {
+				if view == selected {
+					applicable = append(applicable, view)
+					break
+				}
+			}
+		}
 		c["requirement_ids"] = requirement
-		c["affected_views"] = views
+		c["affected_views"] = applicable
 		c["input_state"] = "missing"
 		c["source_candidates"] = []map[string]any{}
 		c["recognized_ports"] = recognizedPorts[id]
@@ -141,9 +150,6 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 			}
 		}
 		delete(c, "source_details")
-		if v, ok := c["model_u_height"].(float64); ok && !pinned["u_height"] {
-			values["u_height"] = v
-		}
 		refs := []map[string]any{}
 		conflicting := map[string]bool{}
 		for _, src := range sources[id] {
@@ -172,6 +178,10 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 					}
 				}
 			}
+		}
+		// Catalog dimensions are fallback expectations, never conflicting instance values.
+		if values["u_height"] == nil && c["model_u_height"] != nil {
+			values["u_height"] = c["model_u_height"]
 		}
 		fields := []string{}
 		for key := range conflicting {
