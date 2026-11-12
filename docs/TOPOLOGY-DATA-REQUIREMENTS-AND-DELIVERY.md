@@ -874,3 +874,21 @@ DC → Region → 当前范围                      [网络关联开关] [设备
 - 当前 test-b300 固定快照仍不含可读的 DC 上级投影；此为既有 G01 数据/投影边界记录，不阻塞机柜与物理连接展示，也不要求用户补 Pod。未来只补正式位置投影，不修改冻结 CMDB 核心模型。
 
 本次仅改前端，无 API/schema/业务规则变更。真实浏览器已走通 1440×900 / 1920×1080、机柜选择、关联查询、矩阵成员及返回概览，无 pageerror；TypeScript/目标 ESLint 验证。截图 `/tmp/keel-topology-projection/rack-map-*.png`。不宣称整个五视图或生产性能已验收。
+
+### 16.2 Network：角色骨架、正交通道与按需成员
+
+用户进一步明确禁止无限扇出、线穿节点、标签覆盖、不同事实层混画。本轮依照 topology.md §4.2、§14.1 和 TOPOLOGY-FIVE-WORKSPACES.md §3.2 修改 Network：
+
+| 设计要求 | 当前展示与行为 |
+|---|---|
+| 先骨架后连接 | 取消首次自动展开 Spine；角色与位置分组只取 Q1，单列实体排列，现有角色仍可点击按需展开。没有完整 Fabric 身份时不冒充单一 Fabric。 |
+| 正交路由 / 固定锚点 | XYFlow 左右固定锚点；相邻层走列间空白通道，同层走侧方通道，跨越中间层走全部节点上方。Host 取消两列错位，避免连线穿过同层另一列。 |
+| 语义分隔 | 总览只绘制当前选择的 network_scope + fact_state + media_type + technology 类别。不同类别保留各自服务端 bundle/成员引用并可在选择区切换，不作为同一束合并。兼容束可共用呈现通道；共线路段、分叉与转弯不创建网络对象或推导额外邻接。 |
+| 按需展开 | 概览显示兼容服务端束；显式选择束/设备或展开角色后，画布聚焦当前确切束并保留其余骨架上下文。全部当前窗口束保留在共享 Select/目录，可逐一核查，不截断成员数量。 |
+| 无标签碰撞 | 从总览边线上移除标签；两端名称、准确 Connection 数、事实层、已知介质在独立选择区展示，成员由 Q3 固定版本分页。 |
+| 非带宽编码 | 图中线宽不随记录数、速率或流量变化；planned 虚线、expected 点线、observed 实线、verified 加重实线，选中事实层同时有文字。不存在的运行证据不伪造。 |
+| 局部双端 | “核查双端”直接打开真实 A/B 端口配对；原局部成员图改为每条 Connection 一行并对齐双端，保留真实 CI/Port/Connection ID，消除去重后节点错位导致的交叉。重复出现的端口只是同一稳定 ID 的逐条展示，不创建新端口。 |
+
+仅参考公开展示方法，不引入新图形库：Cisco Nexus Dashboard Insights 的网络上下文/设备下钻；yWorks Hierarchical Layout 的分层正交路由；React Flow Multiple Handles 的稳定锚点。链接分别为 https://www.cisco.com/c/en/us/td/docs/dcn/ndi/6x/articles-651/ndi-topology-ndfc.html 、https://live.yworks.com/demos/layout-features/hierarchical/ 、https://reactflow.dev/examples/layout/elkjs-multiple-handles 。未安装 yFiles/G6/ELK 或修改既定组件栈。
+
+真实 test-b300 浏览器返回 17 个总览 bundle 图元，选择→双端分页数据正常，零 pageerror、零 Topology HTTP 失败；截图 network-modern-1440.png / network-modern-pairs.png。新增一个路由关键路径测试覆盖相邻、同层、跳层通道；TypeScript 和目标 ESLint 检查。本轮不宣称已完成未知 Fabric/IB/NVLink 类型化投影；既有 N02/N09/N10 缺项仍在台账，不改冻结 CMDB 核心或新增 API。

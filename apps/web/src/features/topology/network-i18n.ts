@@ -1,5 +1,8 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  inspectBundle: ["连接束", "Connection bundle"],
+  inspectPairs: ["核查双端", "Inspect endpoint pairs"],
+  records: ["条连接", "connections"],
   attribution: [
     "网络归属未登记 · 用途筛选 ≠ Fabric",
     "Fabric attribution unavailable · purpose filter ≠ Fabric",
@@ -31,8 +34,8 @@ const copy: Record<string, [string, string]> = {
   bundleWindow: ["连接束窗口", "Bundle window"],
   memberWindow: ["成员窗口", "Member window"],
   countLegend: [
-    "线宽＝记录数（有上限）；转弯与交叉不是设备",
-    "Width = bounded record count; bends and crossings are not devices",
+    "选择连接束查看双端；虚线为规划，点线为预期",
+    "Select a bundle to inspect endpoints; dashed = planned, dotted = expected",
   ],
   pairLegend: [
     "A / B 为原始端点顺序，不表示流向；每一条线对应一条真实 Connection",

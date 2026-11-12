@@ -61,7 +61,7 @@ test("selection survives URL roundtrip and return target stays in project", () =
 });
 
 test("network columns keep explicit roles without inferring a plane from names", async () => {
-  const { networkViewModel, networkBundleWidth } =
+  const { networkViewModel } =
     await import("../apps/web/src/features/topology/network-view-model");
   const group = (label: string, role: string | null) => ({
     group_id: label,
@@ -86,8 +86,6 @@ test("network columns keep explicit roles without inferring a plane from names",
       bundles: [],
     }).columns.map((column) => column.role),
   ).toEqual(["hca", "nvswitch", "unclassified"]);
-  expect(networkBundleWidth(100000)).toBe(5);
-  expect(networkBundleWidth(1)).toBeLessThan(networkBundleWidth(10));
 });
 
 test("location grouping uses captured ancestors and never names or boundary-only racks", async () => {
@@ -129,5 +127,23 @@ test("location grouping uses captured ancestors and never names or boundary-only
   const boxes = compoundLocationLayout(result, false);
   expect(boxes.find((box) => box.id === "pod")?.parentId).toBe(
     "location-frame:dc",
+  );
+});
+
+test("network orthogonal routing stays in corridors and bypasses skipped tiers", async () => {
+  const { networkBundleRoute } =
+    await import("../apps/web/src/features/topology/network-view-model");
+  // Nodes occupy x=24..234, 394..604, 764..974. Center anchor y=110.
+  expect(networkBundleRoute(234, 110, 394, 198, false, false)).toBe(
+    "M 234 110 H 314 V 198 H 394",
+  );
+  expect(networkBundleRoute(234, 110, 764, 110, false, true)).toBe(
+    "M 234 110 H 274 V -24 H 724 V 110 H 764",
+  );
+  expect(networkBundleRoute(234, 110, 234, 286, true, false)).toBe(
+    "M 234 110 H 274 V 286 H 234",
+  );
+  expect(networkBundleRoute(234, 110, 394, 198, false, false, 1)).not.toEqual(
+    networkBundleRoute(234, 110, 394, 198, false, false, 0),
   );
 });

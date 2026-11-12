@@ -23,9 +23,9 @@ export function networkViewModel(
   );
   let columnX = 24;
   const columns = roles.map((role) => {
-    const width = role === "host" ? 444 : 210;
+    const width = 210;
     const x = columnX;
-    columnX += width + 112;
+    columnX += width + 160;
     return {
       role,
       x,
@@ -44,8 +44,8 @@ export function networkViewModel(
       group,
       column: x,
       position: {
-        x: column.x + (column.role === "host" ? (y % 2) * 234 : 0),
-        y: (column.role === "host" ? Math.floor(y / 2) : y) * 84 + 70,
+        x: column.x,
+        y: y * 88 + 78,
       },
       boundary: boundaryIds.has(group.group_id),
     })),
@@ -76,6 +76,7 @@ export function networkViewModel(
         source: left.group.group_id,
         target: right.group.group_id,
         sameColumn: left.column === right.column,
+        skippedTier: Math.abs(left.column - right.column) > 1,
         lane: semanticKeys.indexOf(
           [
             bundle.network_scope,
@@ -99,6 +100,23 @@ export function networkViewModel(
   };
 }
 
-export function networkBundleWidth(count: number) {
-  return Math.min(5, 1 + Math.log2(1 + count) / 2);
+/** Route one inspected bundle through empty inter-tier corridors; bypass skipped tiers above nodes. */
+export function networkBundleRoute(
+  sourceX: number,
+  sourceY: number,
+  targetX: number,
+  targetY: number,
+  sameColumn: boolean,
+  skippedTier: boolean,
+  lane = 0,
+) {
+  if (sameColumn) {
+    const channel = Math.max(sourceX, targetX) + 40 + lane * 8;
+    return `M ${sourceX} ${sourceY} H ${channel} V ${targetY} H ${targetX}`;
+  }
+  if (skippedTier) {
+    return `M ${sourceX} ${sourceY} H ${sourceX + 40} V ${-24 - lane * 12} H ${targetX - 40} V ${targetY} H ${targetX}`;
+  }
+  const channel = (sourceX + targetX) / 2 + lane * 8;
+  return `M ${sourceX} ${sourceY} H ${channel} V ${targetY} H ${targetX}`;
 }
