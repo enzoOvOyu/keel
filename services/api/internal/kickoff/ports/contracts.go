@@ -114,6 +114,7 @@ type ImportRelationQuery struct {
 	MountingFace                                          string
 }
 type ImportRelationPlan struct {
+	SourceEndpoints []SourceEndpoint `json:"source_endpoints,omitempty"`
 	Action                string                           `json:"action,omitempty"`
 	Previous              string                           `json:"previous,omitempty"`
 	EndPlacementID        *uuid.UUID                       `json:"end_placement_id,omitempty"`

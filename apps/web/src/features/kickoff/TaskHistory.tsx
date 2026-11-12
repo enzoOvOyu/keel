@@ -1,3 +1,4 @@
+import { PreparationTaskHistory } from "./PreparationTasks";
 import { useSearchParams, Link } from "@/routing";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -101,6 +102,7 @@ export function KickoffTaskHistory() {
       <ErrorNotice
         error={imports.error || job.error || adoption.error || chunks.error}
       />
+      <PreparationTaskHistory />
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="space-y-2">
           <h2 className="mb-3 text-sm font-semibold">

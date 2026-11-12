@@ -113,6 +113,9 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		case "PORTS_REQUIRED":
 			requirement = []string{"C01", "C02", "C07", "L01"}
 			views = []string{"physical_cabling", "link_tracing"}
+		case "PORT_SPECIFICATIONS_UNKNOWN":
+			requirement = []string{"C02", "C07", "N01"}
+			views = []string{"physical_cabling", "network_architecture"}
 		case "NETWORK_ROLE_UNKNOWN":
 			requirement = []string{"N01"}
 			views = []string{"network_architecture"}

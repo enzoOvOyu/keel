@@ -261,3 +261,9 @@ asset_retirement records asset revision, previous lifecycle, reason, actor and e
 ### Schema 29: captured component labels
 
 `revision_member.display_name` preserves the component label at capture; new component member content hashes include the label. This is presentation metadata attached to exact typed member versions, not a second JSON fact store. Existing immutable snapshots are not rewritten or backfilled from current CI labels. A pre-label snapshot with component members cannot serve that new engineering section and returns an explicit availability error. Other typed facts continue to use their immutable history FKs.
+
+### 2026-11-12 — Source-backed planning connections
+
+Explicit, reviewed device/port names can create planned Port/Connection facts before full specifications are available. `port_kind=unknown` and empty `supported_speed_bps` mean unprovided capability, never zero capability or observed hardware. Exact root-template names may enrich from the bound published Model Revision; no inferred breakout, component ownership, MAC, or cable-speed-to-port-capability conversion.
+
+Migration 42 adds `unknown` to the internal physical connection technology category only for incomplete planned connections. Existing CI identities, immutable connection endpoints, bitemporal periods, port occupancy, scope authorization and provenance remain enforced. Known incompatible technologies remain rejected; observed connections still require compatible known technology and observed backing ports. Endpoint specification enrichment preserves history and may enrich an unknown planned connection only without contradicting its other endpoint. Unknown specifications remain a preparation warning, never a compatibility/acceptance success.

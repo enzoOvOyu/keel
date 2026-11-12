@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -211,6 +212,61 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	}
 	if len(vs) == 0 {
 		return failure("CHUNK_REVIEW_REQUIRED")
+	}
+	// Resolve frozen connection intents in one batch. Missing external objects
+	// form their own execution group, never roll back unrelated valid connections.
+	pending := []reviewCandidate{}
+	positions := []int{}
+	for i, v := range vs {
+		if v.Plan != nil && v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" {
+			pending = append(pending, v)
+			positions = append(positions, i)
+		}
+	}
+	if len(pending) > 0 {
+		if e = s.resolveCandidates(ctx, p, j.ProjectID, dep, pending); e != nil {
+			return e
+		}
+		for i, pos := range positions {
+			vs[pos].Plan = pending[i].Plan
+		}
+	}
+	unresolved := []uuid.UUID{}
+	usable := []reviewCandidate{}
+	examples := []string{}
+	for _, v := range vs {
+		if v.Plan != nil && v.Plan.Issue != "" {
+			unresolved = append(unresolved, v.ID)
+			if len(examples) < 3 {
+				a := attributes(v)
+				examples = append(examples, textField(a, "endpoint_a")+" ↔ "+textField(a, "endpoint_b"))
+			}
+		} else {
+			usable = append(usable, v)
+		}
+	}
+	if len(unresolved) > 0 {
+		detailFields := map[string]any{"code": "CONNECTION_DEPENDENCY_UNRESOLVED", "message": "部分端接对象尚未关联：" + strings.Join(examples, "；"), "retryable": true, "stage": "commit", "chunk_id": chunk, "evidence_refs": []uuid.UUID{}, "request_id": j.ID}
+		detail := marsh(detailFields)
+		if len(usable) == 0 {
+			if _, e = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET commit_state='failed',commit_failure=$2 WHERE chunk_id=$1`, chunk, detail); e != nil {
+				return e
+			}
+			return tx.Commit(ctx)
+		}
+		blocked := uuid.New()
+		detailFields["chunk_id"] = blocked
+		detail = marsh(detailFields)
+		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count,commit_state,commit_failure) SELECT $2,import_id,source_document_id,'normalize','succeeded',normalization_revision,0,$3,'failed',$4 FROM kickoff.chunk_run WHERE chunk_id=$1`, chunk, blocked, len(unresolved), detail); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE candidate_id=ANY($1::uuid[])`, unresolved, blocked); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET row_count=$2 WHERE chunk_id=$1`, chunk, len(usable)); e != nil {
+			return e
+		}
+		vs = usable
 	}
 	result := []map[string]any{}
 	baseline, advanced := map[string]int64{}, map[string]int64{}

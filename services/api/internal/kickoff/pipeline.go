@@ -43,6 +43,9 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 	if e := json.Unmarshal(j.Payload, &input); e != nil {
 		return e
 	}
+	if input.Operation == "topology_preparation" {
+		return s.handleTopologyPreparation(ctx, j)
+	}
 	if input.Operation == "review_task" {
 		return s.handleReviewTask(ctx, j)
 	}

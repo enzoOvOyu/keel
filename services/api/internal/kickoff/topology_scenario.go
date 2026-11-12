@@ -145,23 +145,37 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 	iam.JSON(w, 200, result)
 	return nil
 }
+
+type topologyPatch struct {
+	Expected    int64 `json:"expected_revision"`
+	Preparation struct {
+		Key    string      `json:"scenario_key"`
+		Assets []uuid.UUID `json:"asset_ids"`
+		Views  []string    `json:"view_scope"`
+	} `json:"preparation"`
+	Remove []uuid.UUID `json:"remove_asset_ids"`
+}
+
 func (s *Service) patchTopology(w http.ResponseWriter, r *http.Request, p uuid.UUID, d *uuid.UUID) error {
-	var in struct {
-		Expected    int64 `json:"expected_revision"`
-		Preparation struct {
-			Key    string      `json:"scenario_key"`
-			Assets []uuid.UUID `json:"asset_ids"`
-			Views  []string    `json:"view_scope"`
-		} `json:"preparation"`
-		Remove []uuid.UUID `json:"remove_asset_ids"`
-	}
-	if iam.Decode(r, &in) != nil || in.Expected < 1 || in.Preparation.Key != "topology" || len(in.Preparation.Assets) > 200 || len(in.Remove) > 200 {
+	var in topologyPatch
+	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
+	}
+	raw, e := s.saveTopology(r, p, d, in)
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, json.RawMessage(raw))
+	return nil
+}
+func (s *Service) saveTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, in topologyPatch) (json.RawMessage, error) {
+	if in.Expected < 1 || in.Preparation.Key != "topology" || len(in.Preparation.Assets) > 200 || len(in.Remove) > 200 {
+		return nil, iam.Invalid
 	}
 	allowed := map[string]bool{"global": true, "network_architecture": true, "physical_cabling": true, "link_tracing": true, "rack_detail": true}
 	for _, v := range in.Preparation.Views {
 		if !allowed[v] {
-			return iam.Invalid
+			return nil, iam.Invalid
 		}
 	}
 	_, out, e := s.writeResponse(r, "topology_draft", map[string]any{"project_id": p, "deployment_id": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
@@ -215,10 +229,9 @@ func (s *Service) patchTopology(w http.ResponseWriter, r *http.Request, p uuid.U
 		return v.ID, marsh(draftJSON(v, p, d)), e
 	})
 	if e != nil {
-		return e
+		return nil, e
 	}
-	iam.JSON(w, 200, json.RawMessage(out))
-	return nil
+	return out, nil
 }
 func (s *Service) checkTopologyMembers(r *http.Request, p uuid.UUID, d *uuid.UUID, ids []uuid.UUID) error {
 	if len(ids) == 0 {
@@ -256,16 +269,24 @@ func (s *Service) validateTopology(w http.ResponseWriter, r *http.Request, p uui
 	if iam.Decode(r, &in) != nil || in.ExpectedRevision < 1 {
 		return iam.Invalid
 	}
-	adapter, ok := s.CMDB.(topologyPreparationFacts)
-	if !ok {
-		return iam.Unavailable
-	}
-	manifest, e := adapter.ReadRevision(r.Context(), *iam.Current(r), in.CmdbRevisionId)
+	raw, e := s.calculateTopology(r, p, d, in)
 	if e != nil {
 		return e
 	}
+	iam.JSON(w, 200, json.RawMessage(raw))
+	return nil
+}
+func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, in k.KickoffValidateScenario) (json.RawMessage, error) {
+	adapter, ok := s.CMDB.(topologyPreparationFacts)
+	if !ok {
+		return nil, iam.Unavailable
+	}
+	manifest, e := adapter.ReadRevision(r.Context(), *iam.Current(r), in.CmdbRevisionId)
+	if e != nil {
+		return nil, e
+	}
 	if manifest.ProjectId != p || !sameUUID(manifest.DeploymentId, d) {
-		return iam.Missing
+		return nil, iam.Missing
 	}
 	_, raw, e := s.writeResponse(r, "topology_validate", map[string]any{"project_id": p, "deployment_id": d, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		v, e := s.loadTopology(r, p, d, tx)
@@ -312,17 +333,21 @@ func (s *Service) validateTopology(w http.ResponseWriter, r *http.Request, p uui
 			return id, nil, e
 		}
 
-		for index, issue := range issues {
-			if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_issue(readiness_id,result_id,payload) VALUES($1,$2,$3)`, id, issue.ResultId, marsh(contexts[index])); e != nil {
+		if len(issues) > 0 {
+			records := make([][]any, 0, len(issues))
+			for index, issue := range issues {
+				records = append(records, []any{id, issue.ResultId, marsh(contexts[index])})
+			}
+			if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"kickoff", "scenario_topology_issue"}, []string{"readiness_id", "result_id", "payload"}, pgx.CopyFromRows(records)); e != nil {
 				return id, nil, e
 			}
 		}
+
 		_, e = tx.Exec(r.Context(), `UPDATE kickoff.scenario_topology SET readiness_id=$2,cmdb_revision_id=$3,state=$4,revision=revision+1,updated_at=now() WHERE scenario_id=$1`, v.ID, id, in.CmdbRevisionId, state)
 		return id, marsh(payload), e
 	})
 	if e != nil {
-		return e
+		return nil, e
 	}
-	iam.JSON(w, 200, json.RawMessage(raw))
-	return nil
+	return raw, nil
 }

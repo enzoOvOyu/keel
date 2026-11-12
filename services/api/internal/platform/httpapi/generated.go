@@ -4219,6 +4219,33 @@ func (e KickoffMappingFieldNormalizer) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPreparationTaskState.
+const (
+	KickoffPreparationTaskStateCancelled KickoffPreparationTaskState = "cancelled"
+	KickoffPreparationTaskStateFailed    KickoffPreparationTaskState = "failed"
+	KickoffPreparationTaskStateQueued    KickoffPreparationTaskState = "queued"
+	KickoffPreparationTaskStateRunning   KickoffPreparationTaskState = "running"
+	KickoffPreparationTaskStateSucceeded KickoffPreparationTaskState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPreparationTaskState enum.
+func (e KickoffPreparationTaskState) Valid() bool {
+	switch e {
+	case KickoffPreparationTaskStateCancelled:
+		return true
+	case KickoffPreparationTaskStateFailed:
+		return true
+	case KickoffPreparationTaskStateQueued:
+		return true
+	case KickoffPreparationTaskStateRunning:
+		return true
+	case KickoffPreparationTaskStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffProvisionPreparationScenarioKey.
 const (
 	KickoffProvisionPreparationScenarioKeyProvisioning KickoffProvisionPreparationScenarioKey = "provisioning"
@@ -5797,6 +5824,33 @@ func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	case KickoffRunReviewTaskJSONBodyActionCommit:
 		return true
 	case KickoffRunReviewTaskJSONBodyActionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffCreatePreparationTaskJSONBodyViewScope.
+const (
+	KickoffCreatePreparationTaskJSONBodyViewScopeGlobal              KickoffCreatePreparationTaskJSONBodyViewScope = "global"
+	KickoffCreatePreparationTaskJSONBodyViewScopeLinkTracing         KickoffCreatePreparationTaskJSONBodyViewScope = "link_tracing"
+	KickoffCreatePreparationTaskJSONBodyViewScopeNetworkArchitecture KickoffCreatePreparationTaskJSONBodyViewScope = "network_architecture"
+	KickoffCreatePreparationTaskJSONBodyViewScopePhysicalCabling     KickoffCreatePreparationTaskJSONBodyViewScope = "physical_cabling"
+	KickoffCreatePreparationTaskJSONBodyViewScopeRackDetail          KickoffCreatePreparationTaskJSONBodyViewScope = "rack_detail"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCreatePreparationTaskJSONBodyViewScope enum.
+func (e KickoffCreatePreparationTaskJSONBodyViewScope) Valid() bool {
+	switch e {
+	case KickoffCreatePreparationTaskJSONBodyViewScopeGlobal:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeLinkTracing:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeNetworkArchitecture:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopePhysicalCabling:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeRackDetail:
 		return true
 	default:
 		return false
@@ -10293,6 +10347,28 @@ type KickoffPreparationPage struct {
 	ScenarioRevisionId openapi_types.UUID   `json:"scenario_revision_id"`
 }
 
+// KickoffPreparationTask defines model for KickoffPreparationTask.
+type KickoffPreparationTask struct {
+	CmdbRevisionId *openapi_types.UUID `json:"cmdb_revision_id,omitempty"`
+	CreatedAt      time.Time           `json:"created_at"`
+	Failure        *struct {
+		Code      *string `json:"code,omitempty"`
+		Message   *string `json:"message,omitempty"`
+		RequestId *string `json:"request_id,omitempty"`
+		Stage     *string `json:"stage,omitempty"`
+	} `json:"failure,omitempty"`
+	Processed   int                         `json:"processed"`
+	ReadinessId *openapi_types.UUID         `json:"readiness_id,omitempty"`
+	Stage       string                      `json:"stage"`
+	State       KickoffPreparationTaskState `json:"state"`
+	TaskId      openapi_types.UUID          `json:"task_id"`
+	Total       int                         `json:"total"`
+	UpdatedAt   time.Time                   `json:"updated_at"`
+}
+
+// KickoffPreparationTaskState defines model for KickoffPreparationTask.State.
+type KickoffPreparationTaskState string
+
 // KickoffProfileBinding defines model for KickoffProfileBinding.
 type KickoffProfileBinding struct {
 	GroupId           openapi_types.UUID `json:"group_id"`
@@ -10477,7 +10553,7 @@ type KickoffReviewLane string
 // KickoffReviewState defines model for KickoffReviewState.
 type KickoffReviewState string
 
-// KickoffReviewTask defines model for KickoffReviewTask.
+// KickoffReviewTask ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately.
 type KickoffReviewTask struct {
 	Accepted       int                         `json:"accepted"`
 	Committed      int                         `json:"committed"`
@@ -13315,6 +13391,30 @@ type KickoffListPreparationParams struct {
 	ScenarioRevisionId openapi_types.UUID  `form:"scenario_revision_id" json:"scenario_revision_id"`
 }
 
+// KickoffListPreparationTasksParams defines parameters for KickoffListPreparationTasks.
+type KickoffListPreparationTasksParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreatePreparationTaskJSONBody defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskJSONBody struct {
+	ViewScope []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
+}
+
+// KickoffCreatePreparationTaskParams defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
+// KickoffCreatePreparationTaskJSONBodyViewScope defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskJSONBodyViewScope string
+
 // KickoffGetReadinessParams defines parameters for KickoffGetReadiness.
 type KickoffGetReadinessParams struct {
 	ProjectId          openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -13946,6 +14046,9 @@ type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
+
+// KickoffCreatePreparationTaskJSONRequestBody defines body for KickoffCreatePreparationTask for application/json ContentType.
+type KickoffCreatePreparationTaskJSONRequestBody KickoffCreatePreparationTaskJSONBody
 
 // KickoffPublishScenarioJSONRequestBody defines body for KickoffPublishScenario for application/json ContentType.
 type KickoffPublishScenarioJSONRequestBody = KickoffPublish
@@ -16882,6 +16985,12 @@ type ServerInterface interface {
 	// KickoffListPreparation 读取准备草稿 / Read preparation draft
 	// (GET /kickoff/scenarios/{scenarioKey}/preparation)
 	KickoffListPreparation(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffListPreparationParams)
+	// KickoffListPreparationTasks List Topology preparation tasks
+	// (GET /kickoff/scenarios/{scenarioKey}/preparation-tasks)
+	KickoffListPreparationTasks(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffListPreparationTasksParams)
+	// KickoffCreatePreparationTask Calculate Topology gaps in the background
+	// (POST /kickoff/scenarios/{scenarioKey}/preparation-tasks)
+	KickoffCreatePreparationTask(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffCreatePreparationTaskParams)
 	// KickoffGetReadiness kickoffGetReadiness / 查询
 	// (GET /kickoff/scenarios/{scenarioKey}/readiness)
 	KickoffGetReadiness(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetReadinessParams)
@@ -33862,6 +33971,190 @@ func (siw *ServerInterfaceWrapper) KickoffListPreparation(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListPreparationTasks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListPreparationTasks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListPreparationTasksParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListPreparationTasks(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffCreatePreparationTask operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCreatePreparationTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scenarioKey" -------------
+	var scenarioKey KickoffScenarioKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scenarioKey", r.PathValue("scenarioKey"), &scenarioKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scenarioKey", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCreatePreparationTaskParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreatePreparationTask(w, r, scenarioKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetReadiness operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetReadiness(w http.ResponseWriter, r *http.Request) {
 
@@ -37463,6 +37756,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation-tasks", wrapper.KickoffListPreparationTasks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation-tasks", wrapper.KickoffCreatePreparationTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/readiness", wrapper.KickoffGetReadiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/readiness/results", wrapper.KickoffListReadinessResults)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/releases", wrapper.KickoffListReleases)

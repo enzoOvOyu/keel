@@ -238,11 +238,15 @@ func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbCo
 	if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, valid, known); e != nil {
 		return commandResult{}, e
 	}
+	technology := a.Technology
+	if in.FactState == "planned" && (a.Technology == "unknown" || b.Technology == "unknown") {
+		technology = "unknown"
+	}
 	id, period := uuid.New(), uuid.New()
 	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) VALUES($1,$2,'connection','Physical connection','inventoried')`, id, tenant); e != nil {
 		return commandResult{}, e
 	}
-	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,cable_id,connection_kind,technology) VALUES($1,$2,$3,$4,$5,$6,$7,'physical',$8)`, tenant, id, a.ID, b.ID, a.Port, b.Port, in.CableCiId, a.Technology); e != nil {
+	if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.physical_connection(tenant_id,ci_id,endpoint_a_id,endpoint_b_id,physical_port_a_id,physical_port_b_id,cable_id,connection_kind,technology) VALUES($1,$2,$3,$4,$5,$6,$7,'physical',$8)`, tenant, id, a.ID, b.ID, a.Port, b.Port, in.CableCiId, technology); e != nil {
 		return commandResult{}, connectionError(e)
 	}
 	prov := domainProvenance(r, known, in.SourceRef)

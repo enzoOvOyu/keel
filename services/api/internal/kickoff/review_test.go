@@ -245,7 +245,7 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Fatal("missing model/placement/ports were not reported", checked)
 	}
 	summary := checked["gap_summary"].(map[string]any)
-	if summary["source_available"].(float64) != 2 || summary["missing"].(float64) < 1 {
+	if summary["source_available"].(float64) != 3 || summary["missing"].(float64) != 0 {
 		t.Fatal("P5 source and missing values were mixed", checked)
 	}
 	results := call("GET", "/kickoff/scenarios/topology/readiness/results?project_id="+projectID.String()+"&readiness_id="+checked["readiness_id"].(string), nil, "", 200)
@@ -382,5 +382,85 @@ func TestReviewCommitTransaction(t *testing.T) {
 	if e = pool.QueryRow(ctx, `SELECT count(*) FROM kickoff.change_set WHERE import_id=$1`, importID).Scan(&count); e != nil || count != 3 {
 		t.Fatal("dependency change sets", count, e)
 	}
+
+	t.Run("source connection adoption freezes before dependency commit", func(t *testing.T) {
+		exec(`UPDATE kickoff.import_job SET state='awaiting_review' WHERE import_id=$1`, importID)
+		chunk = uuid.New()
+		exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',0,1)`, chunk, importID, source)
+		id := addRow([]string{"endpoint_a", "endpoint_b"}, []string{"mixed-node/eth3", "mixed-node/eth4"})
+		current := call("GET", "/kickoff/candidates/"+id.String(), nil, "", 200)
+		task := call("POST", base+"/review-tasks", map[string]any{"items": []any{map[string]any{"candidate_id": id, "expected_revision": current["revision"]}}}, "source-task", 202)
+		path := "/kickoff/review-tasks/" + task["task_id"].(string) + "/run"
+		waitTask := func(state string) map[string]any {
+			t.Helper()
+			until := time.Now().Add(30 * time.Second)
+			for time.Now().Before(until) {
+				rows := call("GET", base+"/review-tasks", nil, "", 200)["items"].([]any)
+				for _, row := range rows {
+					v := row.(map[string]any)
+					if v["task_id"] == task["task_id"] {
+						if v["state"] == state {
+							return v
+						}
+						if v["state"] == "failed" {
+							t.Fatal(v)
+						}
+					}
+				}
+				time.Sleep(150 * time.Millisecond)
+			}
+			t.Fatal("task did not reach "+state, call("GET", base+"/chunks", nil, "", 200))
+			return nil
+		}
+		ready := waitTask("ready")
+		if ready["ready"] != float64(1) {
+			t.Fatal(ready)
+		}
+		call("POST", path, map[string]any{"action": "accept", "reason": "Review explicit source endpoints"}, "source-freeze", 202)
+		frozen := waitTask("frozen")
+		if frozen["committed"] != float64(0) {
+			t.Fatal("freeze wrote facts", frozen)
+		}
+		call("POST", path, map[string]any{"action": "commit", "reason": "Commit reviewed source endpoints"}, "source-commit", 202)
+		done := waitTask("succeeded")
+		if done["committed"] != float64(1) {
+			t.Fatal(done)
+		}
+		var n int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.network_port_period WHERE tenant_id=$1 AND name IN('eth3','eth4') AND fact_state='planned' AND port_kind='unknown' AND cardinality(supported_speed_bps)=0`, tenant).Scan(&n); e != nil || n != 2 {
+			t.Fatal("missing honest planned endpoints", n, e)
+		}
+		var a, b uuid.UUID
+		if err := pool.QueryRow(ctx, `SELECT endpoint_a_id,endpoint_b_id FROM cmdb.physical_connection WHERE ci_id=(SELECT result_ci_id FROM kickoff.candidate WHERE candidate_id=$1)`, id).Scan(&a, &b); err != nil {
+			t.Fatal(err)
+		}
+		call("POST", "/cmdb/connections", map[string]any{"a_termination_point_ci_id": a, "z_termination_point_ci_id": b, "connection_type": "physical", "fact_state": "observed", "valid_from": time.Now().UTC(), "source_ref": "fixture-observation"}, "unknown-is-not-observed", 422)
+		replay := call("POST", path, map[string]any{"action": "commit", "reason": "Commit reviewed source endpoints"}, "source-commit", 202)
+		_ = replay
+	})
+	t.Run("persistent topology preparation", func(t *testing.T) {
+		path := "/kickoff/scenarios/topology/preparation-tasks?project_id=" + projectID.String()
+		created := call("POST", path, map[string]any{"view_scope": []string{"global", "physical_cabling"}}, "background-topology", 202)
+		until := time.Now().Add(30 * time.Second)
+		for time.Now().Before(until) {
+			rows := call("GET", path, nil, "", 200)["items"].([]any)
+			for _, raw := range rows {
+				v := raw.(map[string]any)
+				if v["task_id"] == created["task_id"] {
+					if v["state"] == "failed" {
+						t.Fatal(v)
+					}
+					if v["state"] == "succeeded" {
+						if v["cmdb_revision_id"] == nil || v["readiness_id"] == nil {
+							t.Fatal(v)
+						}
+						return
+					}
+				}
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+		t.Fatal("background preparation did not complete")
+	})
 
 }

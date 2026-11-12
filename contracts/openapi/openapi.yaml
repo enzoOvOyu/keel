@@ -118,6 +118,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles~1{profileId}~1revisions
   /kickoff/mapping-profiles/{profileId}/revisions/{revisionId}:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1mapping-profiles~1{profileId}~1revisions~1{revisionId}
+  /kickoff/scenarios/{scenarioKey}/preparation-tasks:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation-tasks
   /kickoff/scenarios/{scenarioKey}:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}
   /kickoff/scenarios/{scenarioKey}/validate:

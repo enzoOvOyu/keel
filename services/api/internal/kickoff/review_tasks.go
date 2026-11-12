@@ -25,7 +25,7 @@ type reviewTaskInput struct {
 	} `json:"items"`
 }
 
-const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb))`
+const reviewTaskJSON = `jsonb_build_object('task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
 
 func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -333,7 +333,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 				v.Revision++
 			}
 			next = "prepared"
-			if v.State == "suggested" || v.State == "accepted" {
+			if adoptableCandidate(v) {
 				ready++
 			}
 			if len(v.Enrichment) > 0 {
@@ -343,7 +343,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			}
 		} else if v.State == "accepted" && action == "accept" {
 			accepted++
-		} else if action == "reject" || v.State == "suggested" {
+		} else if action == "reject" || adoptableCandidate(v) {
 			decision, err := recordDecision(r, tx, v, action, reason)
 			if err != nil {
 				return false, err
@@ -439,4 +439,24 @@ func (s *Service) reviewIdle(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 		return &iam.Failure{Status: 409, Code: "ADOPTION_IN_PROGRESS", Message: "当前导入正在采用，请等待完成或取消待确认的选择。"}
 	}
 	return nil
+}
+
+func adoptableCandidate(v reviewCandidate) bool {
+	if v.State == "suggested" || v.State == "accepted" {
+		return true
+	}
+	if textField(v.Content, "entity_type") != "physical_connection" || v.Issue != "CONNECTION_ENDPOINTS_REQUIRED" || len(candidateEvidence(v)) == 0 {
+		return false
+	}
+	a := attributes(v)
+	x, y := textField(a, "endpoint_a"), textField(a, "endpoint_b")
+	if x == "" || y == "" || x == y {
+		return false
+	}
+	for _, rule := range v.Rules {
+		if rule["rule_id"] != "CONNECTION_ENDPOINTS_REQUIRED" {
+			return false
+		}
+	}
+	return true
 }

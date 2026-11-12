@@ -1,5 +1,10 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  advancedSource: [
+    "高级：读取指定历史版本",
+    "Advanced: read a specific historical revision",
+  ],
+  prepareSource: ["准备项目拓扑数据", "Prepare project topology data"],
   morePorts: ["载入更多端口", "Load more ports"],
   notRegistered: ["未登记", "Not registered"],
   geometryMissing: [

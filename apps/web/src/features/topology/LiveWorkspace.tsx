@@ -1,7 +1,7 @@
 import "./i18n";
 import "./topology.css";
-import { useCallback, useMemo, useState } from "react";
-import { useSearchParams, useParams } from "@/routing";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams, useParams } from "@/routing";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -85,6 +85,30 @@ export function LiveTopologyWorkspace() {
   );
   const inspect = useCallback((id: string) => set({ selected: id }), [set]);
   const context = scope.data;
+  const preparation = useQuery({
+    queryKey: [
+      "topology-preparation-source",
+      context?.project_id,
+      context?.deployment_id,
+    ],
+    enabled: !!context?.project_id && !revision,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/kickoff/scenarios/{scenarioKey}", {
+          params: {
+            path: { scenarioKey: "topology" },
+            query: {
+              project_id: context!.project_id!,
+              deployment_id: context?.deployment_id || undefined,
+            },
+          },
+        }),
+      ),
+  });
+  useEffect(() => {
+    if (!revision && preparation.data?.cmdb_revision_id)
+      set({ cmdb_revision: preparation.data.cmdb_revision_id });
+  }, [revision, preparation.data?.cmdb_revision_id, set]);
   const query: TopologyQuery = {
     project_id: context?.project_id ?? "",
     deployment_id: context?.deployment_id ?? undefined,
@@ -431,7 +455,12 @@ export function LiveTopologyWorkspace() {
             <p className="max-w-xl text-center text-sm text-muted-foreground">
               {t("topo.chooseSourceHint")}
             </p>
-            <Button onClick={() => setSourceOpen(true)}>
+            <Button asChild>
+              <Link to="/kickoff/scenarios/topology">
+                {t("topo.prepareSource", { defaultValue: "准备项目拓扑数据" })}
+              </Link>
+            </Button>
+            <Button variant="ghost" onClick={() => setSourceOpen(true)}>
               {t("topo.data")}
             </Button>
           </section>
@@ -609,43 +638,50 @@ export function LiveTopologyWorkspace() {
             <SheetDescription>{t("topo.chooseSourceHint")}</SheetDescription>
           </SheetHeader>
           <div className="space-y-5 p-6">
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                set({
-                  cmdb_revision: input.trim(),
-                  release_id: releaseInput.trim() || null,
-                  selected: null,
-                  rack: null,
-                  member: null,
-                  trace: null,
-                  q: null,
-                });
-                setSourceOpen(false);
-              }}
-            >
-              <label className="block text-sm" htmlFor="live-revision">
-                CMDB Revision
-              </label>
-              <Input
-                id="live-revision"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                required
-              />
-              <label className="block text-sm" htmlFor="live-release">
-                Release · {t("topo.optional")}
-              </label>
-              <Input
-                id="live-release"
-                value={releaseInput}
-                onChange={(e) => setReleaseInput(e.target.value)}
-              />
-              <Button type="submit" disabled={!context?.project_id}>
-                {t("topo.readRevision")}
-              </Button>
-            </form>
+            <details>
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                {t("topo.advancedSource", {
+                  defaultValue: "高级：读取指定历史版本",
+                })}
+              </summary>
+              <form
+                className="mt-3 space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  set({
+                    cmdb_revision: input.trim(),
+                    release_id: releaseInput.trim() || null,
+                    selected: null,
+                    rack: null,
+                    member: null,
+                    trace: null,
+                    q: null,
+                  });
+                  setSourceOpen(false);
+                }}
+              >
+                <label className="block text-sm" htmlFor="live-revision">
+                  CMDB Revision
+                </label>
+                <Input
+                  id="live-revision"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  required
+                />
+                <label className="block text-sm" htmlFor="live-release">
+                  Release · {t("topo.optional")}
+                </label>
+                <Input
+                  id="live-release"
+                  value={releaseInput}
+                  onChange={(e) => setReleaseInput(e.target.value)}
+                />
+                <Button type="submit" disabled={!context?.project_id}>
+                  {t("topo.readRevision")}
+                </Button>
+              </form>
+            </details>
             {session?.permissions.includes("cmdb.assets.update") && (
               <div className="space-y-2 border-t pt-4">
                 <Button

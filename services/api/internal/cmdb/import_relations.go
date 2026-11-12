@@ -56,6 +56,9 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				ids = append(ids, id)
 			} else if a, _, ok := strings.Cut(ep, "/"); ok {
 				names = append(names, a)
+				if id, e := uuid.Parse(a); e == nil {
+					ids = append(ids, id)
+				}
 			}
 		}
 	}
@@ -85,6 +88,11 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		return nil, e
 	}
 	lookup := func(name string, id *uuid.UUID) (ref, bool) {
+		if id == nil {
+			if parsed, e := uuid.Parse(name); e == nil {
+				id = &parsed
+			}
+		}
 		if id != nil {
 			v, ok := byID[*id]
 			return v, ok
@@ -108,7 +116,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	for _, q := range inputs {
 		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
 	if e != nil {
 		return nil, e
 	}
@@ -120,6 +128,10 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		}
 		endpoints[v.id.String()] = append(endpoints[v.id.String()], v)
 		endpoints[v.name] = append(endpoints[v.name], v)
+		if owner, ok := byID[v.owner]; ok {
+			key := v.owner.String() + "/" + strings.TrimPrefix(v.name, owner.name+"/")
+			endpoints[key] = append(endpoints[key], v)
+		}
 	}
 	e = rows.Err()
 	rows.Close()
@@ -331,6 +343,22 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				plan.Summary = "Endpoint identity is ambiguous or both ends refer to the same port; resolve the conflicting identity"
 				break
 			}
+			if (len(a) == 0 || len(b) == 0) && q.Action != "remove" {
+				source := []ports.SourceEndpoint{}
+				for _, name := range []string{q.EndpointA, q.EndpointB} {
+					ownerName, portName, ok := strings.Cut(name, "/")
+					owner, found := lookup(ownerName, nil)
+					if !ok || !found || strings.TrimSpace(portName) == "" {
+						break
+					}
+					source = append(source, ports.SourceEndpoint{AssetID: owner.id, Name: portName})
+				}
+				if len(source) == 2 && source[0] != source[1] {
+					plan.SourceEndpoints = source
+					plan.Summary = byID[source[0].AssetID].name + "/" + source[0].Name + " ↔ " + byID[source[1].AssetID].name + "/" + source[1].Name
+					break
+				}
+			}
 			if len(a) != 1 || len(b) != 1 || a[0].id == b[0].id {
 				plan.Issue = "CONNECTION_ENDPOINTS_REQUIRED"
 				plan.Summary = "Select two unambiguous existing project endpoints (asset/port or canonical ID)"
@@ -382,6 +410,10 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 		return out, e
 	}
 	r := importContext(context.WithValue(ctx, importEvidenceKey{}, evidence), &p)
+	if len(plan.SourceEndpoints) > 0 {
+		return s.applySourceConnection(r, tx, evidence, project, dep, plan.SourceEndpoints)
+	}
+
 	ids := []uuid.UUID{}
 	for key := range plan.Revisions {
 		id, e := uuid.Parse(key)

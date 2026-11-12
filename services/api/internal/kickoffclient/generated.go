@@ -153,16 +153,16 @@ func (e CmdbInfrastructureProfileSchemaVersion) Valid() bool {
 
 // Defines values for CmdbModelRevisionCatalogScope.
 const (
-	Global CmdbModelRevisionCatalogScope = "global"
-	Tenant CmdbModelRevisionCatalogScope = "tenant"
+	CmdbModelRevisionCatalogScopeGlobal CmdbModelRevisionCatalogScope = "global"
+	CmdbModelRevisionCatalogScopeTenant CmdbModelRevisionCatalogScope = "tenant"
 )
 
 // Valid indicates whether the value is a known member of the CmdbModelRevisionCatalogScope enum.
 func (e CmdbModelRevisionCatalogScope) Valid() bool {
 	switch e {
-	case Global:
+	case CmdbModelRevisionCatalogScopeGlobal:
 		return true
-	case Tenant:
+	case CmdbModelRevisionCatalogScopeTenant:
 		return true
 	default:
 		return false
@@ -808,6 +808,33 @@ func (e KickoffMappingFieldNormalizer) Valid() bool {
 	case KickoffMappingFieldNormalizerTrim:
 		return true
 	case KickoffMappingFieldNormalizerUnit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPreparationTaskState.
+const (
+	KickoffPreparationTaskStateCancelled KickoffPreparationTaskState = "cancelled"
+	KickoffPreparationTaskStateFailed    KickoffPreparationTaskState = "failed"
+	KickoffPreparationTaskStateQueued    KickoffPreparationTaskState = "queued"
+	KickoffPreparationTaskStateRunning   KickoffPreparationTaskState = "running"
+	KickoffPreparationTaskStateSucceeded KickoffPreparationTaskState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPreparationTaskState enum.
+func (e KickoffPreparationTaskState) Valid() bool {
+	switch e {
+	case KickoffPreparationTaskStateCancelled:
+		return true
+	case KickoffPreparationTaskStateFailed:
+		return true
+	case KickoffPreparationTaskStateQueued:
+		return true
+	case KickoffPreparationTaskStateRunning:
+		return true
+	case KickoffPreparationTaskStateSucceeded:
 		return true
 	default:
 		return false
@@ -1621,6 +1648,33 @@ func (e KickoffRunReviewTaskJSONBodyAction) Valid() bool {
 	}
 }
 
+// Defines values for KickoffCreatePreparationTaskJSONBodyViewScope.
+const (
+	KickoffCreatePreparationTaskJSONBodyViewScopeGlobal              KickoffCreatePreparationTaskJSONBodyViewScope = "global"
+	KickoffCreatePreparationTaskJSONBodyViewScopeLinkTracing         KickoffCreatePreparationTaskJSONBodyViewScope = "link_tracing"
+	KickoffCreatePreparationTaskJSONBodyViewScopeNetworkArchitecture KickoffCreatePreparationTaskJSONBodyViewScope = "network_architecture"
+	KickoffCreatePreparationTaskJSONBodyViewScopePhysicalCabling     KickoffCreatePreparationTaskJSONBodyViewScope = "physical_cabling"
+	KickoffCreatePreparationTaskJSONBodyViewScopeRackDetail          KickoffCreatePreparationTaskJSONBodyViewScope = "rack_detail"
+)
+
+// Valid indicates whether the value is a known member of the KickoffCreatePreparationTaskJSONBodyViewScope enum.
+func (e KickoffCreatePreparationTaskJSONBodyViewScope) Valid() bool {
+	switch e {
+	case KickoffCreatePreparationTaskJSONBodyViewScopeGlobal:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeLinkTracing:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeNetworkArchitecture:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopePhysicalCabling:
+		return true
+	case KickoffCreatePreparationTaskJSONBodyViewScopeRackDetail:
+		return true
+	default:
+		return false
+	}
+}
+
 // CmdbBreakoutMode defines model for CmdbBreakoutMode.
 type CmdbBreakoutMode struct {
 	ChildCount                    int      `json:"child_count"`
@@ -2373,6 +2427,28 @@ type KickoffPreparationPage struct {
 	ScenarioRevisionId openapi_types.UUID   `json:"scenario_revision_id"`
 }
 
+// KickoffPreparationTask defines model for KickoffPreparationTask.
+type KickoffPreparationTask struct {
+	CmdbRevisionId *openapi_types.UUID `json:"cmdb_revision_id,omitempty"`
+	CreatedAt      time.Time           `json:"created_at"`
+	Failure        *struct {
+		Code      *string `json:"code,omitempty"`
+		Message   *string `json:"message,omitempty"`
+		RequestId *string `json:"request_id,omitempty"`
+		Stage     *string `json:"stage,omitempty"`
+	} `json:"failure,omitempty"`
+	Processed   int                         `json:"processed"`
+	ReadinessId *openapi_types.UUID         `json:"readiness_id,omitempty"`
+	Stage       string                      `json:"stage"`
+	State       KickoffPreparationTaskState `json:"state"`
+	TaskId      openapi_types.UUID          `json:"task_id"`
+	Total       int                         `json:"total"`
+	UpdatedAt   time.Time                   `json:"updated_at"`
+}
+
+// KickoffPreparationTaskState defines model for KickoffPreparationTask.State.
+type KickoffPreparationTaskState string
+
 // KickoffProfileBinding defines model for KickoffProfileBinding.
 type KickoffProfileBinding struct {
 	GroupId           openapi_types.UUID `json:"group_id"`
@@ -2557,7 +2633,7 @@ type KickoffReviewLane string
 // KickoffReviewState defines model for KickoffReviewState.
 type KickoffReviewState string
 
-// KickoffReviewTask defines model for KickoffReviewTask.
+// KickoffReviewTask ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately.
 type KickoffReviewTask struct {
 	Accepted       int                         `json:"accepted"`
 	Committed      int                         `json:"committed"`
@@ -3286,6 +3362,30 @@ type KickoffListPreparationParams struct {
 	ScenarioRevisionId openapi_types.UUID  `form:"scenario_revision_id" json:"scenario_revision_id"`
 }
 
+// KickoffListPreparationTasksParams defines parameters for KickoffListPreparationTasks.
+type KickoffListPreparationTasksParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// KickoffCreatePreparationTaskJSONBody defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskJSONBody struct {
+	ViewScope []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
+}
+
+// KickoffCreatePreparationTaskParams defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskParams struct {
+	ProjectId      openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId   *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken     string              `json:"X-CSRF-Token"`
+	IdempotencyKey string              `json:"Idempotency-Key"`
+}
+
+// KickoffCreatePreparationTaskJSONBodyViewScope defines parameters for KickoffCreatePreparationTask.
+type KickoffCreatePreparationTaskJSONBodyViewScope string
+
 // KickoffGetReadinessParams defines parameters for KickoffGetReadiness.
 type KickoffGetReadinessParams struct {
 	ProjectId          openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -3397,6 +3497,9 @@ type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
+
+// KickoffCreatePreparationTaskJSONRequestBody defines body for KickoffCreatePreparationTask for application/json ContentType.
+type KickoffCreatePreparationTaskJSONRequestBody KickoffCreatePreparationTaskJSONBody
 
 // KickoffPublishScenarioJSONRequestBody defines body for KickoffPublishScenario for application/json ContentType.
 type KickoffPublishScenarioJSONRequestBody = KickoffPublish
@@ -4427,6 +4530,25 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation (the `KickoffListPreparation` operationId).
 	KickoffListPreparation(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffListPreparationTasks List Topology preparation tasks
+	//
+	// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffListPreparationTasks` operationId).
+	KickoffListPreparationTasks(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCreatePreparationTaskWithBody Calculate Topology gaps in the background
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+	KickoffCreatePreparationTaskWithBody(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCreatePreparationTask Calculate Topology gaps in the background
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+	KickoffCreatePreparationTask(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, body KickoffCreatePreparationTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetReadiness kickoffGetReadiness / 查询
 	//
@@ -5824,6 +5946,55 @@ func (c *Client) KickoffUpdateScenario(ctx context.Context, scenarioKey KickoffS
 // Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation (the `KickoffListPreparation` operationId).
 func (c *Client) KickoffListPreparation(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffListPreparationRequest(c.Server, scenarioKey, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffListPreparationTasks List Topology preparation tasks
+//
+// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffListPreparationTasks` operationId).
+func (c *Client) KickoffListPreparationTasks(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationTasksParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListPreparationTasksRequest(c.Server, scenarioKey, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCreatePreparationTaskWithBody Calculate Topology gaps in the background
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+func (c *Client) KickoffCreatePreparationTaskWithBody(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCreatePreparationTaskRequestWithBody(c.Server, scenarioKey, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCreatePreparationTask Calculate Topology gaps in the background
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+func (c *Client) KickoffCreatePreparationTask(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, body KickoffCreatePreparationTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCreatePreparationTaskRequest(c.Server, scenarioKey, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9313,6 +9484,203 @@ func NewKickoffListPreparationRequest(server string, scenarioKey KickoffScenario
 	return req, nil
 }
 
+// NewKickoffListPreparationTasksRequest constructs an http.Request for the KickoffListPreparationTasks method
+func NewKickoffListPreparationTasksRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffListPreparationTasksParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "scenarioKey", scenarioKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenarios/%s/preparation-tasks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewKickoffCreatePreparationTaskRequest calls the generic KickoffCreatePreparationTask builder with application/json body
+func NewKickoffCreatePreparationTaskRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, body KickoffCreatePreparationTaskJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffCreatePreparationTaskRequestWithBody(server, scenarioKey, params, "application/json", bodyReader)
+}
+
+// NewKickoffCreatePreparationTaskRequestWithBody constructs an http.Request for the KickoffCreatePreparationTask method, with any body, and a specified content type
+func NewKickoffCreatePreparationTaskRequestWithBody(server string, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "scenarioKey", scenarioKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenarios/%s/preparation-tasks", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetReadinessRequest constructs an http.Request for the KickoffGetReadiness method
 func NewKickoffGetReadinessRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffGetReadinessParams) (*http.Request, error) {
 	var err error
@@ -10499,6 +10867,27 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation (the `KickoffListPreparation` operationId).
 	KickoffListPreparationWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationParams, reqEditors ...RequestEditorFn) (*KickoffListPreparationResponse, error)
+
+	// KickoffListPreparationTasksWithResponse List Topology preparation tasks
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffListPreparationTasks` operationId).
+	KickoffListPreparationTasksWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationTasksParams, reqEditors ...RequestEditorFn) (*KickoffListPreparationTasksResponse, error)
+
+	// KickoffCreatePreparationTaskWithBodyWithResponse Calculate Topology gaps in the background
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+	KickoffCreatePreparationTaskWithBodyWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCreatePreparationTaskResponse, error)
+
+	// KickoffCreatePreparationTaskWithResponse Calculate Topology gaps in the background
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+	KickoffCreatePreparationTaskWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, body KickoffCreatePreparationTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCreatePreparationTaskResponse, error)
 
 	// KickoffGetReadinessWithResponse kickoffGetReadiness / 查询
 	//
@@ -15174,6 +15563,180 @@ func (r KickoffListPreparationResponse) ContentType() string {
 	return ""
 }
 
+type KickoffListPreparationTasksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		HasMore    bool                     `json:"has_more"`
+		Items      []KickoffPreparationTask `json:"items"`
+		NextCursor *string                  `json:"next_cursor,omitempty"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON200() *struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []KickoffPreparationTask `json:"items"`
+	NextCursor *string                  `json:"next_cursor,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffListPreparationTasksResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListPreparationTasksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListPreparationTasksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListPreparationTasksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListPreparationTasksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffCreatePreparationTaskResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffPreparationTask
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON202() *KickoffPreparationTask {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffCreatePreparationTaskResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffCreatePreparationTaskResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffCreatePreparationTaskResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffCreatePreparationTaskResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffCreatePreparationTaskResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetReadinessResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -16730,6 +17293,45 @@ func (c *ClientWithResponses) KickoffListPreparationWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseKickoffListPreparationResponse(rsp)
+}
+
+// KickoffListPreparationTasksWithResponse List Topology preparation tasks
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffListPreparationTasks` operationId).
+func (c *ClientWithResponses) KickoffListPreparationTasksWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffListPreparationTasksParams, reqEditors ...RequestEditorFn) (*KickoffListPreparationTasksResponse, error) {
+	rsp, err := c.KickoffListPreparationTasks(ctx, scenarioKey, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListPreparationTasksResponse(rsp)
+}
+
+// KickoffCreatePreparationTaskWithBodyWithResponse Calculate Topology gaps in the background
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+func (c *ClientWithResponses) KickoffCreatePreparationTaskWithBodyWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCreatePreparationTaskResponse, error) {
+	rsp, err := c.KickoffCreatePreparationTaskWithBody(ctx, scenarioKey, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCreatePreparationTaskResponse(rsp)
+}
+
+// KickoffCreatePreparationTaskWithResponse Calculate Topology gaps in the background
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/{scenarioKey}/preparation-tasks (the `KickoffCreatePreparationTask` operationId).
+func (c *ClientWithResponses) KickoffCreatePreparationTaskWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffCreatePreparationTaskParams, body KickoffCreatePreparationTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCreatePreparationTaskResponse, error) {
+	rsp, err := c.KickoffCreatePreparationTask(ctx, scenarioKey, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCreatePreparationTaskResponse(rsp)
 }
 
 // KickoffGetReadinessWithResponse kickoffGetReadiness / 查询
@@ -20640,6 +21242,146 @@ func ParseKickoffListPreparationResponse(rsp *http.Response) (*KickoffListPrepar
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffListPreparationTasksResponse parses an HTTP response from a KickoffListPreparationTasksWithResponse call
+func ParseKickoffListPreparationTasksResponse(rsp *http.Response) (*KickoffListPreparationTasksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListPreparationTasksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			HasMore    bool                     `json:"has_more"`
+			Items      []KickoffPreparationTask `json:"items"`
+			NextCursor *string                  `json:"next_cursor,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffCreatePreparationTaskResponse parses an HTTP response from a KickoffCreatePreparationTaskWithResponse call
+func ParseKickoffCreatePreparationTaskResponse(rsp *http.Response) (*KickoffCreatePreparationTaskResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffCreatePreparationTaskResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffPreparationTask
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error

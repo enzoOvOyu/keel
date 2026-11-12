@@ -868,3 +868,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 恢复“型号匹配与配置”及原目录/整组查看关联功能。review-queues新增可选group_by=source_model，仅做按设备类型/厂商/来源型号的独立只读分组，包含已确认设备；group_id可直接筛选已有轻量candidate-selection接口，不全量下载文件详情。无数据库迁移或业务写入规则变化。
 - ModelGroupBinding继续复用原目录选择与批量关联命令，只关联未入库且未忽略的设备，数量显示与实际范围一致；冻结状态明确提示先取消冻结，已入库对象回CMDB修改。
 - OpenAPI、Go/TS生成同步；TS/目标lint、Go构建通过。真实123项目独立分组返回13组967台，浏览器展开入口、打开mm-GPU组及已冻结提示/目录选择加载通过。仅只读验收，未取消冻结或修改型号数据。临时会话清理，5174和后端已更新。用户原设计/代码变更保持独立。
+
+## 2026-11-12 — Kickoff adoption / Topology preparation repair
+
+- Adoption now freezes complete evidenced source connection intent independently of existing CMDB endpoints. Explicit commit batch-resolves confirmed aliases to stable CI IDs, materializes planned ports, reuses known endpoints, and invokes canonical connection services. Missing external owners are separated into retained failed groups, preserving unrelated valid groups. Device model enrichment remains optional; unknown port capability is never fabricated.
+- Schema 43 repairs old ready-task counters only; polling uses stored preparation counters rather than re-evaluating every historical batch.
+- Schema 41 stores durable Topology preparation jobs; existing scoped worker performs membership, exact revision capture and calculation, with current/failure state in task history. Topology automatically opens the project preparation Revision. UI changes are functional wiring only; user explicitly postponed visual optimization.
+- Schema 42 permits unknown technology only for incomplete planned connections; known compatibility, observed evidence, temporal occupancy, immutable CI/endpoints and provenance remain enforced. Unknown specifications appear as preparation warnings. See database contract addendum.
+- Project 123: previous 967 devices remain committed. Existing 7,154 connections can now be adopted; source-only ISP-1/2/3/4 owners remain genuine scope gaps. No new AI recognition or provider calls. Actual 967-device background calculation completed after page navigation and saved fixed Revision. Production connection adoption/commit remains an explicit operator action.
+- Focused integration verifies source freeze does not write CMDB, explicit commit creates planned endpoints/connection, idempotent replay, rejection of observed unknown connections, and durable preparation; Go/TS compilation and browser wiring checked.

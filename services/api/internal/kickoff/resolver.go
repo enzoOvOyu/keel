@@ -90,6 +90,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	inputs := make([]ports.ImportLookup, 0, len(vs))
 	for i := range vs {
 		v := &vs[i]
+		if textField(v.Content, "entity_type") != "device" {
+			continue
+		}
 		a := attributes(*v)
 		v.PlanningKey = planningKey(project, a)
 		target := idField(v.Resolution, "target_ci_id")
@@ -98,9 +101,13 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		}
 		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: textField(a, "display_name"), AssetType: textField(a, "asset_type"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
 	}
-	matches, e := s.CMDB.LookupImports(ctx, p, project, dep, inputs)
-	if e != nil {
-		return e
+	var e error
+	matches := []ports.ImportMatch{}
+	if len(inputs) > 0 {
+		matches, e = s.CMDB.LookupImports(ctx, p, project, dep, inputs)
+		if e != nil {
+			return e
+		}
 	}
 	byID := map[string]ports.ImportMatch{}
 	for _, m := range matches {
@@ -108,7 +115,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	}
 
 	duplicates := map[uuid.UUID]bool{}
-	if len(vs) > 0 {
+	if len(inputs) > 0 {
 		raw, _ := json.Marshal(inputs)
 		rows, err := s.IAM.Pool.Query(ctx, `SELECT i.item_id FROM jsonb_to_recordset($2::jsonb) AS i(item_id uuid,name text,asset_type text) JOIN kickoff.candidate c ON c.import_id=$1 AND c.content->>'entity_type'='device' AND c.content->'attributes'->>'display_name'=i.name AND c.content->'attributes'->>'asset_type'=i.asset_type AND c.review_state NOT IN('rejected','superseded') AND c.committed_at IS NULL GROUP BY i.item_id HAVING count(*)>1`, vs[0].ImportID, raw)
 		if err != nil {
@@ -165,6 +172,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	}
 	relationPlans := map[string]ports.ImportRelationPlan{}
 	if len(relationInputs) > 0 {
+		if e = s.resolveSourceEndpointAliases(ctx, p, project, dep, relationInputs); e != nil {
+			return e
+		}
 		adapter, ok := s.CMDB.(ports.CMDBImportRelations)
 		if !ok {
 			return iam.Unavailable

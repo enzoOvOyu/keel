@@ -1,6 +1,7 @@
+import { usePreparationTasks } from "./PreparationTasks";
 import { KickoffLayout } from "./Layout";
 import { TopologyGapTask } from "./TopologyGapTask";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@/routing";
 import {
   useQuery,
@@ -129,70 +130,19 @@ export function TopologyPreparation() {
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const background = usePreparationTasks();
+  const latest = background.data?.pages[0].items[0];
+  const active = latest && ["queued", "running"].includes(latest.state);
+  useEffect(() => {
+    if (latest?.state === "succeeded")
+      void cache.invalidateQueries({
+        queryKey: ["kickoff", "topology-preparation"],
+      });
+  }, [latest?.task_id, latest?.state, cache]);
   const prepare = useMutation({
-    mutationFn: async () => {
-      let current = scenario.data!;
-      const targets: S["CmdbAsset"][] = [];
-      let cursor: string | undefined;
-      do {
-        const page = unwrap(
-          await api.GET("/cmdb/assets", {
-            params: { query: { project_id: project!, limit: 200, cursor } },
-          }),
-        );
-        targets.push(...page.items);
-        cursor = page.next_cursor || undefined;
-      } while (cursor);
-      if (!targets.length)
-        throw Error(
-          w(
-            "请先将识别并确认的设备关联到当前项目。",
-            "First associate the reviewed devices with this project.",
-          ),
-        );
-      const ids = targets.map((a) => a.asset_id);
-      for (let n = 0; n < ids.length; n += 200) {
-        current = unwrap(
-          await api.PATCH("/kickoff/scenarios/{scenarioKey}", {
-            params: {
-              path: { scenarioKey: "topology" },
-              query,
-              header: {
-                ...csrfHeaders(),
-                "Idempotency-Key": crypto.randomUUID(),
-              },
-            },
-            body: {
-              expected_revision: current.revision,
-              preparation: {
-                scenario_key: "topology",
-                asset_ids: ids.slice(n, n + 200),
-                view_scope:
-                  chosen as S["KickoffTopologyPreparation"]["view_scope"],
-              },
-            },
-          }),
-        );
-      }
-      const pinned = unwrap(
-        await api.POST("/cmdb/revisions", {
-          params: {
-            header: {
-              ...csrfHeaders(),
-              "Idempotency-Key": crypto.randomUUID(),
-            },
-          },
-          body: {
-            project_id: project!,
-            deployment_id: deployment,
-            asset_ids: ids,
-            source_revision_ids: [current.scenario_revision_id],
-            valid_at: new Date().toISOString(),
-          },
-        }),
-      );
-      return unwrap(
-        await api.POST("/kickoff/scenarios/{scenarioKey}/validate", {
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/kickoff/scenarios/{scenarioKey}/preparation-tasks", {
           params: {
             path: { scenarioKey: "topology" },
             query,
@@ -202,17 +152,16 @@ export function TopologyPreparation() {
             },
           },
           body: {
-            expected_revision: current.revision,
-            cmdb_revision_id: pinned.data.cmdb_revision.revision_id,
+            view_scope: chosen as S["KickoffTopologyPreparation"]["view_scope"],
           },
         }),
-      );
-    },
-    onSuccess: () => setChanged(false),
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: key });
+      ),
+    onSuccess: () => {
+      setChanged(false);
+      void background.refetch();
     },
   });
+  const busy = prepare.isPending || !!active;
   const names = new Map(
     assets.data?.pages
       .flatMap((p) => p.items)
@@ -335,11 +284,7 @@ export function TopologyPreparation() {
             "工程信息已更新，重新计算后会从清单中移除已补齐项。",
             "Engineering information changed. Recalculate to remove resolved inputs.",
           )}
-          <Button
-            size="sm"
-            onClick={() => prepare.mutate()}
-            disabled={prepare.isPending}
-          >
+          <Button size="sm" onClick={() => prepare.mutate()} disabled={busy}>
             {w("更新补录清单", "Refresh remaining inputs")}
           </Button>
         </div>
@@ -353,7 +298,7 @@ export function TopologyPreparation() {
             <label key={id} className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={chosen.includes(id)}
-                disabled={prepare.isPending}
+                disabled={busy}
                 onCheckedChange={(v) =>
                   setEditedViews((old) =>
                     v
@@ -378,22 +323,49 @@ export function TopologyPreparation() {
               !can ||
               !chosen.length ||
               scenario.isLoading ||
-              prepare.isPending ||
+              busy ||
               !assets.data?.pages[0].items.length
             }
             onClick={() => prepare.mutate()}
           >
-            {prepare.isPending ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <ScanLine />
-            )}
-            {prepare.isPending
+            {busy ? <Loader2 className="animate-spin" /> : <ScanLine />}
+            {busy
               ? w("正在整理差额", "Calculating gaps")
               : w("计算需要补充的信息", "Find missing information")}
           </Button>
         </div>
       </section>
+      {(active || latest?.state === "failed") && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+        >
+          <div>
+            <p className="font-medium">
+              {active
+                ? w(
+                    "后台正在整理补充信息，可离开此页继续工作。",
+                    "Calculation continues in the background.",
+                  )
+                : w("本次计算未完成", "Calculation failed")}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {latest?.failure?.message ||
+                (latest?.stage === "capture"
+                  ? w("正在固定工程数据版本", "Capturing revision")
+                  : latest?.stage === "calculate"
+                    ? w(
+                        "正在对照五个视图整理真实缺口",
+                        "Calculating view requirements",
+                      )
+                    : `${latest?.processed ?? 0} / ${latest?.total ?? 0}`)}
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/kickoff/tasks">{w("查看任务记录", "Task history")}</Link>
+          </Button>
+        </div>
+      )}
       {assets.isLoading ? (
         <Skeleton className="h-36" />
       ) : !assets.data?.pages[0].items.length ? (

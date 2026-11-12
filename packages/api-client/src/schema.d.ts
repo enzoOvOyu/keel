@@ -697,6 +697,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/scenarios/{scenarioKey}/preparation-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Topology preparation tasks */
+        get: operations["kickoffListPreparationTasks"];
+        put?: never;
+        /** Calculate Topology gaps in the background */
+        post: operations["kickoffCreatePreparationTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/scenarios/{scenarioKey}": {
         parameters: {
             query?: never;
@@ -5718,6 +5736,7 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
+        /** @description ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately. */
         KickoffReviewTask: {
             /** Format: date-time */
             frozen_at?: string | null;
@@ -5879,6 +5898,29 @@ export interface components {
             intent: components["schemas"]["KickoffIntent"];
             fields: components["schemas"]["KickoffMappingField"][];
             reason: string;
+        };
+        KickoffPreparationTask: {
+            /** Format: uuid */
+            task_id: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            stage: string;
+            total: number;
+            processed: number;
+            /** Format: uuid */
+            cmdb_revision_id?: string | null;
+            /** Format: uuid */
+            readiness_id?: string | null;
+            failure?: {
+                code?: string;
+                message?: string;
+                stage?: string;
+                request_id?: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         KickoffScenarioPatch: {
             /** Format: int64 */
@@ -11111,6 +11153,83 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListPreparationTasks: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Persistent preparation task */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["KickoffPreparationTask"][];
+                        has_more: boolean;
+                        next_cursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreatePreparationTask: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                scenarioKey: components["schemas"]["KickoffScenarioKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    view_scope: ("global" | "network_architecture" | "physical_cabling" | "link_tracing" | "rack_detail")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Persistent preparation task */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPreparationTask"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
