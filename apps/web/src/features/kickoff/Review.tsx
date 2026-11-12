@@ -52,6 +52,22 @@ import { useEngineering } from "../project/context";
 
 type Candidate = components["schemas"]["KickoffCandidate"];
 type Selection = components["schemas"]["KickoffCandidateSelection"];
+const recognizedConnection = (c: Candidate) => {
+  const attrs = c.content.attributes as Record<string, unknown>;
+  const endpointA = String(attrs.endpoint_a || "").trim();
+  const endpointB = String(attrs.endpoint_b || "").trim();
+  return (
+    c.review_lane === "dependency" &&
+    c.content.entity_type === "physical_connection" &&
+    c.rule_results.some(
+      (rule) => rule.rule_id === "CONNECTION_ENDPOINTS_REQUIRED",
+    ) &&
+    !!endpointA &&
+    !!endpointB &&
+    endpointA !== endpointB &&
+    c.content.field_evidence.length > 0
+  );
+};
 const selectable = (c: Selection) =>
   !c.committed &&
   !["accepted", "rejected", "superseded"].includes(c.review_state);
@@ -132,19 +148,24 @@ export function ReviewRows({
       ? w("已入库", "Committed")
       : c.review_lane === "processing"
         ? w("尚未识别", "Not yet interpreted")
-        : c.review_lane === "dependency"
-          ? w("等待关联", "Awaiting association")
-          : c.review_lane === "reference"
-            ? w("来源资料", "Source reference")
-            : {
-                suggested: w("待确认", "Ready for review"),
-                needs_input: w("待处理", "Needs input"),
-                accepted: w("已确认", "Approved"),
-                rejected: w("已忽略", "Rejected"),
-                blocked: w("已阻断", "Blocked"),
-                unresolved: w("待识别", "Unresolved"),
-                superseded: w("已替代", "Superseded"),
-              }[c.review_state] || c.review_state;
+        : recognizedConnection(c)
+          ? w(
+              "端接已识别 · 待入库建立关联",
+              "Connections recognized · association at commit",
+            )
+          : c.review_lane === "dependency"
+            ? w("等待关联", "Awaiting association")
+            : c.review_lane === "reference"
+              ? w("来源资料", "Source reference")
+              : {
+                  suggested: w("待确认", "Ready for review"),
+                  needs_input: w("待处理", "Needs input"),
+                  accepted: w("已确认", "Approved"),
+                  rejected: w("已忽略", "Rejected"),
+                  blocked: w("已阻断", "Blocked"),
+                  unresolved: w("待识别", "Unresolved"),
+                  superseded: w("已替代", "Superseded"),
+                }[c.review_state] || c.review_state;
   const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
       create: w("创建规划资产", "Create planned asset"),
@@ -243,13 +264,15 @@ export function ReviewRows({
               : "text-muted-foreground"
           }
         >
-          {row.original.review_lane === "dependency"
-            ? w("关联后校验", "Validate after binding")
-            : row.original.review_lane === "reference"
-              ? w("保留为参考", "Retained reference")
-              : row.original.risk === "high"
-                ? w("入库前批量审阅", "Batch review before commit")
-                : w("规划变更", "Planning change")}
+          {recognizedConnection(row.original)
+            ? w("入库时自动解析端点", "Resolve endpoints at commit")
+            : row.original.review_lane === "dependency"
+              ? w("关联后校验", "Validate after binding")
+              : row.original.review_lane === "reference"
+                ? w("保留为参考", "Retained reference")
+                : row.original.risk === "high"
+                  ? w("入库前批量审阅", "Batch review before commit")
+                  : w("规划变更", "Planning change")}
         </span>
       ),
     },
@@ -879,6 +902,7 @@ export function CandidateReview({
     },
   });
   const dependency = candidate.review_lane === "dependency";
+  const connectionPendingCommit = recognizedConnection(candidate);
   const reference = candidate.review_lane === "reference";
   const hasChoices = !!candidate.choices?.length;
   const issue = candidate.rule_results.map((r) => r.rule_id);
@@ -887,10 +911,10 @@ export function CandidateReview({
         "这是保留的参考信息，可包含物料汇总、备注、分组标题或辅助列。按需查看来源或忽略，无需将其逐条批准为资产。",
         "This retained reference may contain material summaries, notes, group headings or supporting columns. Inspect or ignore it as needed; it does not require approval as an asset.",
       )
-    : dependency && candidate.content.entity_type === "physical_connection"
+    : connectionPendingCommit
       ? w(
-          "来源已给出两端名称。需要先建立或关联对应设备与端口，再由系统解析正式端点；无需在这里重新抄写端接表。",
-          "The source supplies endpoint names. Establish or associate the devices and ports before formal endpoint resolution; do not transcribe the cable sheet again.",
+          "两端设备名与端口已识别。确认候选 → 采用 → 入库后，系统自动建立正式设备、端口与端接关联；只有真实缺失或歧义需要处理。",
+          "Device names and ports at both ends are recognized. Confirm candidates → adopt → commit to establish canonical device, port and connection associations automatically. Only actual missing information or ambiguity needs attention.",
         )
       : issue.includes("MODEL_REVISION_REQUIRED") ||
           issue.includes("MODEL_CATALOG_NOTICE")
@@ -931,11 +955,16 @@ export function CandidateReview({
         <h3 className="text-sm font-semibold">
           {reference
             ? w("已保留的场景资料", "Retained scenario reference")
-            : dependency
-              ? w("等待入库依赖", "Waiting for commit dependencies")
-              : candidate.review_state === "suggested"
-                ? w("已识别，可采用", "Recognized and ready to adopt")
-                : w("当前需要处理什么", "What needs a decision")}
+            : connectionPendingCommit
+              ? w(
+                  "端接已识别 · 待入库建立关联",
+                  "Connections recognized · association at commit",
+                )
+              : dependency
+                ? w("等待入库依赖", "Waiting for commit dependencies")
+                : candidate.review_state === "suggested"
+                  ? w("已识别，可采用", "Recognized and ready to adopt")
+                  : w("当前需要处理什么", "What needs a decision")}
         </h3>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{prompt}</p>
       </div>
@@ -1080,12 +1109,17 @@ export function CandidateReview({
             className="rounded-lg border p-4"
           >
             <summary className="cursor-pointer text-sm font-medium">
-              {dependency || reference
+              {connectionPendingCommit
                 ? w(
-                    "修正来源或选择关联对象",
-                    "Correct source or choose association",
+                    "查看或修正来源（可选）",
+                    "Inspect or correct sources (optional)",
                   )
-                : w("处理此问题", "Resolve this issue")}
+                : dependency || reference
+                  ? w(
+                      "修正来源或选择关联对象",
+                      "Correct source or choose association",
+                    )
+                  : w("处理此问题", "Resolve this issue")}
             </summary>
             <div className="mt-4 space-y-3">
               <details

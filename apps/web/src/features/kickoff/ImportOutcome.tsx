@@ -57,6 +57,13 @@ export function ImportOutcome({
   );
   const attention = groups.filter((g) => g.review_lane === "attention");
   const dependencies = groups.filter((g) => g.review_lane === "dependency");
+  const connectionDependencyCount = dependencies
+    .filter((g) => g.issue_type === "CONNECTION_ENDPOINTS_REQUIRED")
+    .reduce((total, g) => total + g.count, 0);
+  const onlyConnectionDependencies =
+    !more &&
+    connectionDependencyCount > 0 &&
+    connectionDependencyCount === counts?.dependency;
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
@@ -84,13 +91,24 @@ export function ImportOutcome({
           ),
         ];
       case "CONNECTION_ENDPOINTS_REQUIRED":
-        return [
-          w("设备与端口关联", "Device and port associations"),
-          w(
-            "两端名称与来源已保留。入库时自动解析设备与端口依赖；只有无法唯一关联的端点需要补充，不必逐条核查每根线。",
-            "Endpoint names and evidence are retained. Commit resolves device and port dependencies; only endpoints without a unique match need attention, not every cable.",
-          ),
-        ];
+        return g.review_lane === "dependency"
+          ? [
+              w(
+                "端接已识别 · 待入库建立关联",
+                "Connections recognized · association at commit",
+              ),
+              w(
+                "两端设备名与端口已识别。确认候选 → 采用 → 入库后自动建立正式关联；只有真实缺失或歧义需要处理。",
+                "Device names and ports at both ends are recognized. Confirm candidates → adopt → commit to establish canonical associations automatically. Only actual missing information or ambiguity needs attention.",
+              ),
+            ]
+          : [
+              w("设备与端口信息待核对", "Device and port details need review"),
+              w(
+                "查看来源，补齐实际缺失的端点信息或解决歧义。",
+                "Inspect the source to complete missing endpoint information or resolve ambiguity.",
+              ),
+            ];
       case "PLACEMENT_IDENTITIES_REQUIRED":
         return [
           w("设备与机柜关联", "Device and rack associations"),
@@ -224,7 +242,12 @@ export function ImportOutcome({
             ],
             [
               "dependency",
-              w("待关联", "Association pending"),
+              onlyConnectionDependencies
+                ? w(
+                    "端接已识别 · 待入库建立关联",
+                    "Connections recognized · association at commit",
+                  )
+                : w("待入库或补齐", "Pending commit or enrichment"),
               counts ? (counts.dependency ?? 0) : undefined,
             ],
             [

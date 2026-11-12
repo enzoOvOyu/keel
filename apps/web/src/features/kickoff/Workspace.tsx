@@ -1246,8 +1246,15 @@ function ImportDetail({
                     .filter((g) => lane === "all" || g.review_lane === lane)
                     .map((g) => (
                       <SelectItem value={g.group_id} key={g.group_id}>
-                        {g.subject_label || groupLabel(g.issue_type)} ·{" "}
-                        {g.count}
+                        {g.subject_label ||
+                          (g.issue_type === "CONNECTION_ENDPOINTS_REQUIRED" &&
+                          g.review_lane === "dependency"
+                            ? w(
+                                "端接已识别 · 待入库建立关联",
+                                "Connections recognized · association at commit",
+                              )
+                            : groupLabel(g.issue_type))}{" "}
+                        · {g.count}
                       </SelectItem>
                     ))}
                 </SelectContent>
