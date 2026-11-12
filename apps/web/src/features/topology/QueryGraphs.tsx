@@ -45,8 +45,8 @@ function SemanticBundle({
       style={style}
       interactionWidth={10}
       label={label}
-      labelX={lane}
-      labelY={middleY}
+      labelX={data?.labelAtTarget ? targetX - 24 : lane}
+      labelY={data?.labelAtTarget ? targetY : middleY}
       labelBgStyle={{ fill: "var(--surface)" }}
       labelStyle={{ fill: "var(--foreground)", fontSize: 12 }}
     />
@@ -181,6 +181,7 @@ type RoleData = {
   groups: S["TopologyGroup"][];
   set: SetView;
   active: string[];
+  collapsedHandles: S["TopologyGroup"][];
 };
 function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
   return (
@@ -188,10 +189,24 @@ function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
       className="overflow-visible rounded-lg border bg-surface"
       style={{ width: 280 }}
     >
-      <header className="flex justify-between border-b bg-muted/30 px-4 py-3">
+      <header className="relative flex justify-between border-b bg-muted/30 px-4 py-3">
+        {data.collapsedHandles.flatMap((g) => [
+          <Handle
+            key={g.group_id + "in"}
+            id={g.group_id + "-in"}
+            type="target"
+            position={Position.Left}
+          />,
+          <Handle
+            key={g.group_id + "out"}
+            id={g.group_id + "-out"}
+            type="source"
+            position={Position.Right}
+          />,
+        ])}
         <h3 className="text-sm font-semibold">{data.title}</h3>
         <span className="text-xs text-muted-foreground">
-          {data.groups.length}
+          {data.groups.reduce((n, g) => n + g.asset_count, 0)} 台
         </span>
       </header>
       <div className="py-2">
@@ -223,12 +238,29 @@ function RoleColumn({ data }: NodeProps<Node<RoleData>>) {
               className="nodrag h-auto min-w-0 flex-1 justify-start p-0 text-left text-sm"
               onClick={() =>
                 g.kind === "device" && g.ci_id
-                  ? data.set({ selected: g.ci_id, selected_kind: "asset" })
-                  : data.set({ group: g.group_id, local_root: g.ci_id })
+                  ? data.set({
+                      selected: g.ci_id,
+                      selected_kind: "asset",
+                      graph_device: g.group_id,
+                      member: null,
+                      bundle: null,
+                      member_cursor: null,
+                    })
+                  : data.set({
+                      scope: g.group_id,
+                      graph_device: null,
+                      member: null,
+                      bundle: null,
+                      member_cursor: null,
+                      cursor: null,
+                      bundle_cursor: null,
+                    })
               }
             >
               <span className="truncate" title={g.label}>
-                {g.label}
+                {g.kind === "role_group"
+                  ? `展开 ${g.asset_count} 台设备`
+                  : g.label}
               </span>
             </Button>
             {g.kind === "host_group" && (
@@ -269,12 +301,20 @@ export function QueryGraphs({
   const [columns, setColumns] = useState(5);
   const graph = useSubgraph(source, {
     view: fabric ? "fabric" : "hierarchy",
+    group_by: fabric ? "role" : undefined,
     group_id: p.get("scope") || undefined,
     cursor: p.get("cursor") || undefined,
     bundle_cursor: p.get("bundle_cursor") || undefined,
     limit: 100,
     bundle_limit: 500,
   });
+  const aggregate = useSubgraph(
+    source,
+    { view: "fabric", group_by: "role", limit: 100, bundle_limit: 500 },
+    fabric && !!p.get("scope"),
+  );
+  const aggregateData =
+    (p.get("scope") ? aggregate.data : graph.data) ?? graph.data;
   const graphReady = !!graph.data;
   useEffect(() => {
     const el = canvasRef.current;
@@ -306,6 +346,7 @@ export function QueryGraphs({
     source,
     {
       member_query_ref: p.get("member") || undefined,
+      root_id: p.get("member_root") ?? source.source.root_id,
       cursor: p.get("member_cursor") || undefined,
       limit:
         (p.get("bundle_mode") ?? (fabric ? "bipartite" : "inventory")) ===
@@ -327,18 +368,30 @@ export function QueryGraphs({
         a.label.localeCompare(b.label, undefined, { numeric: true }) ||
         a.group_id.localeCompare(b.group_id),
     );
-    const selectedBundle = graph.data?.bundles?.find(
+    const edgeBundles =
+      p.get("scope") && p.get("graph_device")
+        ? (graph.data?.bundles ?? []).filter((b) =>
+            [b.source_group_id, b.target_group_id].includes(
+              p.get("graph_device")!,
+            ),
+          )
+        : (aggregateData?.bundles ?? []);
+    const selectedBundle = edgeBundles.find(
       (b) => b.bundle_id === p.get("bundle"),
     );
     const active = selectedBundle
       ? [selectedBundle.source_group_id, selectedBundle.target_group_id]
-      : [];
+      : p.get("graph_device")
+        ? [p.get("graph_device")!]
+        : [];
     const roleIndex = (g: S["TopologyGroup"]) =>
       g.role === "spine"
         ? 0
         : g.role === "leaf"
           ? 1
-          : g.kind === "host_group"
+          : g.kind === "host_group" ||
+              g.role === "host" ||
+              g.parent_group_id?.startsWith("hosts:")
             ? 2
             : 3;
     const roles = [
@@ -358,7 +411,22 @@ export function QueryGraphs({
                   id: "role-" + i,
                   type: "roleColumn",
                   position: { x: i * 420, y: 30 },
-                  data: { title: roles[i], groups, set, active },
+                  data: {
+                    title: roles[i],
+                    groups,
+                    set,
+                    active,
+                    collapsedHandles: [
+                      ...(aggregateData?.groups ?? []),
+                      ...(aggregateData?.boundary_groups ?? []),
+                    ].filter(
+                      (g) =>
+                        roleIndex(g) === i &&
+                        !groups.some(
+                          (current) => current.group_id === g.group_id,
+                        ),
+                    ),
+                  },
                 },
               ]
             : [],
@@ -382,8 +450,14 @@ export function QueryGraphs({
           },
           draggable: false,
         }));
-    const groupMap = new Map(unique.map((g) => [g.group_id, g]));
-    const edges: Edge[] = (graph.data?.bundles ?? [])
+    const groupMap = new Map(
+      [
+        ...(aggregateData?.groups ?? []),
+        ...(aggregateData?.boundary_groups ?? []),
+        ...unique,
+      ].map((g) => [g.group_id, g]),
+    );
+    const edges: Edge[] = edgeBundles
       .filter((b) => !b.internal)
       .map((b) => {
         const isActive =
@@ -404,16 +478,19 @@ export function QueryGraphs({
           sourceHandle: fabric ? a!.group_id + "-out" : undefined,
           targetHandle: fabric ? z!.group_id + "-in" : undefined,
           label:
-            selectedBundle?.bundle_id === b.bundle_id
-              ? `${b.connection_count} 条连接`
+            selectedBundle?.bundle_id === b.bundle_id || !p.get("graph_device")
+              ? `${b.connection_count}`
               : undefined,
           type: fabric ? "semanticBundle" : "clusterBundle",
-          data: { lane: semanticLane(b) },
+          data: {
+            lane: semanticLane(b),
+            labelAtTarget: z?.kind === "host_group",
+          },
           zIndex: isActive ? 20 : 0,
           style: {
             stroke: "var(--primary)",
             strokeWidth: isActive ? 3 : 1,
-            opacity: isActive ? 1 : selectedBundle ? 0.12 : fabric ? 0.1 : 0.16,
+            opacity: isActive ? 1 : selectedBundle ? 0.16 : 0.5,
           },
           labelBgStyle: { fill: "var(--surface)" },
           selected: isActive,
@@ -421,7 +498,7 @@ export function QueryGraphs({
         };
       });
     return { nodes, edges };
-  }, [graph.data, previews.data, fabric, p, set, columns]);
+  }, [graph.data, aggregateData, previews.data, fabric, p, set, columns]);
   return (
     <div className="space-y-4">
       {p.get("scope") && (
@@ -429,22 +506,26 @@ export function QueryGraphs({
           size="sm"
           variant="ghost"
           onClick={() =>
-            set({ scope: null, group: null, local_root: null, cursor: null })
+            set({
+              scope: null,
+              graph_device: null,
+              group: null,
+              local_root: null,
+              cursor: null,
+              bundle: null,
+              member: null,
+              member_cursor: null,
+            })
           }
         >
-          返回项目位置总览
+          角色总览
         </Button>
       )}
       <QueryState query={graph} />
       {graph.data && (
         <div className="topo-surface overflow-hidden">
           <Heading
-            title={
-              fabric
-                ? "Fabric Flow · 显式角色与设备组"
-                : "Cluster Map · 登记位置层级"
-            }
-            detail="拖动平移与缩放查看固定窗口；分组和束线表示记录集合，不代表核验或流量"
+            title={fabric ? "Fabric Flow" : "Cluster Map · 登记位置层级"}
             action={
               <Counts
                 coverage={graph.data.connection_coverage ?? graph.data.coverage}
@@ -452,7 +533,7 @@ export function QueryGraphs({
             }
           />
           <div
-            className={fabric ? "h-[930px]" : "h-[720px]"}
+            className={fabric ? "h-[720px]" : "h-[720px]"}
             data-testid="topology-graph"
             ref={canvasRef}
           >
@@ -469,12 +550,16 @@ export function QueryGraphs({
               nodesConnectable={false}
               deleteKeyCode={null}
               onEdgeClick={(_, e) => {
-                const b = graph.data.bundles?.find((b) => b.bundle_id === e.id);
+                const b = [
+                  ...(graph.data.bundles ?? []),
+                  ...(aggregateData?.bundles ?? []),
+                ].find((b) => b.bundle_id === e.id);
                 if (b)
                   set({
                     bundle: b.bundle_id,
                     bundle_mode: fabric ? "bipartite" : "inventory",
                     member: b.member_query_ref,
+                    member_root: source.source.root_id ?? null,
                     member_cursor: null,
                     selected: null,
                   });
@@ -496,6 +581,7 @@ export function QueryGraphs({
                     onClick={() =>
                       set({
                         member: b.member_query_ref,
+                        member_root: source.source.root_id ?? null,
                         member_cursor: null,
                         bundle: b.bundle_id,
                       })
@@ -564,7 +650,6 @@ export function QueryGraphs({
         </summary>
         <Heading
           title="设备目录"
-          detail="按稳定身份定位，同一固定版本"
           action={
             directory.data && <Counts coverage={directory.data.coverage} />
           }
@@ -718,10 +803,7 @@ function Bipartite({
 }) {
   return (
     <div className="topo-surface">
-      <Heading
-        title="Bipartite · 双端对照"
-        detail="A/B仅为存储顺序，连线不表示流量方向"
-      />
+      <Heading title="Bipartite · 双端对照" />
       <div className="space-y-2 p-4">
         {items.slice(0, 24).map((m) => (
           <Button

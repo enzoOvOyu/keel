@@ -15,9 +15,13 @@ export function QueryCabling({
   const p = source.params,
     mode = p.get("mode") ?? "matrix";
   const axes =
-    ["server_switch", "leaf_spine", "rack_leaf", "port_pair"].find(
-      (x) => x === p.get("axes"),
-    ) ?? "rack_leaf";
+    [
+      "server_switch",
+      "server_leaf",
+      "leaf_spine",
+      "rack_leaf",
+      "port_pair",
+    ].find((x) => x === p.get("axes")) ?? "rack_leaf";
   const matrix = useQuery({
     queryKey: [
       ...source.key,
@@ -27,7 +31,7 @@ export function QueryCabling({
       p.get("column_cursor"),
       p.get("q"),
     ],
-    enabled: source.enabled && mode === "matrix",
+    enabled: source.enabled,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/topology/matrix", {
@@ -35,7 +39,11 @@ export function QueryCabling({
             query: {
               ...source.source,
               axes: axes as
-                "rack_leaf" | "server_switch" | "leaf_spine" | "port_pair",
+                | "rack_leaf"
+                | "server_switch"
+                | "server_leaf"
+                | "leaf_spine"
+                | "port_pair",
               row_cursor: p.get("row_cursor") || undefined,
               column_cursor: p.get("column_cursor") || undefined,
               row_limit: 24,
@@ -48,6 +56,24 @@ export function QueryCabling({
       ),
     retry: false,
   });
+  const incomplete = useConnections(source, {
+    status: "incomplete",
+    limit: 1,
+    q: p.get("q") || undefined,
+  });
+  const openInventory = (status: string | null, member: string | null) =>
+    set({
+      mode: "inventory",
+      status,
+      member,
+      member_root: member ? (source.source.root_id ?? null) : null,
+      member_cursor: null,
+      owner: null,
+      port: null,
+      selected: null,
+      row: null,
+      col: null,
+    });
   const portInventory = useConnections(
     source,
     {
@@ -62,6 +88,9 @@ export function QueryCabling({
     source,
     {
       member_query_ref: p.get("member") || undefined,
+      root_id: p.get("member")
+        ? (p.get("member_root") ?? source.source.root_id)
+        : source.source.root_id,
       cursor: p.get("member_cursor") || undefined,
       asset_id: p.get("owner") || undefined,
       port_id: p.get("port") || undefined,
@@ -71,6 +100,11 @@ export function QueryCabling({
     },
     mode !== "matrix" || !!p.get("member"),
   );
+  const compareAxis = (a: S["TopologyAxisItem"], b: S["TopologyAxisItem"]) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true }) ||
+    a.id.localeCompare(b.id);
+  const rows = [...(matrix.data?.rows?.items ?? [])].sort(compareAxis),
+    columns = [...(matrix.data?.columns?.items ?? [])].sort(compareAxis);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between gap-3">
@@ -86,6 +120,7 @@ export function QueryCabling({
             options={[
               { id: "rack_leaf", label: "Rack × Leaf" },
               { id: "server_switch", label: "Server × Switch" },
+              { id: "server_leaf", label: "Server × Leaf" },
               { id: "leaf_spine", label: "Leaf × Spine" },
               { id: "port_pair", label: "Port Pair" },
             ]}
@@ -103,9 +138,39 @@ export function QueryCabling({
           />
         )}
       </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => openInventory(null, null)}
+        >
+          全部连接
+        </Button>
+        <Button
+          size="sm"
+          variant={p.get("status") === "incomplete" ? "secondary" : "outline"}
+          onClick={() => openInventory("incomplete", null)}
+        >
+          缺端 {incomplete.data?.coverage.total ?? "—"}
+        </Button>
+        <Button
+          size="sm"
+          variant={
+            p.get("member") === matrix.data?.excluded_member_query_ref
+              ? "secondary"
+              : "outline"
+          }
+          disabled={!matrix.data?.excluded_member_query_ref}
+          onClick={() =>
+            openInventory(null, matrix.data!.excluded_member_query_ref!)
+          }
+        >
+          矩阵外 {matrix.data?.coverage.excluded ?? "—"}
+        </Button>
+      </div>
       {p.get("member") && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>已固定单元格/束成员集合 · 表达切换保留同一来源</span>
+          <span>选中连接集合</span>
           <Button
             size="sm"
             variant="ghost"
@@ -124,23 +189,40 @@ export function QueryCabling({
             <div className="topo-surface overflow-hidden">
               <Heading
                 title="Connection Matrix"
-                detail="· 为当前完整窗口无记录，不表示端口空闲；不同介质/事实类别分别下钻"
                 action={<Counts coverage={matrix.data.coverage} />}
               />
               <div className="max-h-[620px] overflow-auto">
                 <table className="topo-matrix">
-                  <thead>
+                  <thead className="sticky top-0 z-20 bg-surface">
                     <tr>
-                      <th>对象 / 对端</th>
-                      {matrix.data.columns?.items.map((c) => (
-                        <th key={c.id}>{c.label}</th>
-                      ))}
+                      <th className="sticky left-0 z-30 bg-surface">
+                        对象 / 对端
+                      </th>
+                      {columns.map((c) => {
+                        const parts = c.label.split("-");
+                        const last = parts.pop();
+                        return (
+                          <th
+                            key={c.id}
+                            className="min-w-36 px-3 py-2 text-center"
+                            title={c.label}
+                          >
+                            <span className="block text-sm">{last}</span>
+                            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                              {parts.join("-")}
+                            </span>
+                          </th>
+                        );
+                      })}
                     </tr>
                   </thead>
                   <tbody>
-                    {matrix.data.rows?.items.map((r) => (
+                    {rows.map((r) => (
                       <tr key={r.id}>
-                        <th>
+                        <th
+                          className="sticky left-0 z-10 bg-surface"
+                          style={{ top: "auto" }}
+                        >
                           <Button
                             size="sm"
                             variant="ghost"
@@ -150,6 +232,9 @@ export function QueryCabling({
                                     view: "racks",
                                     rack: r.id,
                                     mode: "spatial",
+                                    member_cursor: null,
+                                    mapping_cursor: null,
+                                    port_cursor: null,
                                   })
                                 : set({
                                     selected: r.id,
@@ -161,7 +246,7 @@ export function QueryCabling({
                             {r.label}
                           </Button>
                         </th>
-                        {matrix.data.columns?.items.map((c) => {
+                        {columns.map((c) => {
                           const cells = matrix.data.cells.filter(
                             (cell) =>
                               cell.row_id === r.id && cell.column_id === c.id,
@@ -172,7 +257,8 @@ export function QueryCabling({
                                 ? cells.map((cell) => (
                                     <Button
                                       key={cell.member_query_ref}
-                                      aria-label={`${r.label} × ${c.label}: ${cell.connection_count} ${cell.media_type}`}
+                                      aria-label={`${r.label} × ${c.label}: ${cell.connection_count}连接`}
+                                      title={`${cell.connection_count}连接 / ${cell.cable_count ?? "?"}线缆 · ${cell.media_type !== "unknown" ? cell.media_type : "介质未提供"}`}
                                       size="sm"
                                       variant="ghost"
                                       className={
@@ -185,6 +271,8 @@ export function QueryCabling({
                                       onClick={() =>
                                         set({
                                           member: cell.member_query_ref,
+                                          member_root:
+                                            source.source.root_id ?? null,
                                           row: r.id,
                                           col: c.id,
                                           member_cursor: null,
@@ -265,7 +353,7 @@ export function QueryCabling({
                   )}
                   {!p.get("owner") && (
                     <p className="text-xs text-muted-foreground">
-                      选择设备以读取全部已登记端口；下面仅为当前连接页端口。
+                      选择设备，查看全部登记端口。
                     </p>
                   )}
                 </>
@@ -302,6 +390,11 @@ function BioFabric({
   items: S["TopologyConnectionMember"][];
   set: SetView;
 }) {
+  const ownerNames = new Map<string, string>();
+  for (const m of items) {
+    if (m.asset_a) ownerNames.set(m.asset_a.asset_id, m.asset_a.display_name);
+    if (m.asset_b) ownerNames.set(m.asset_b.asset_id, m.asset_b.display_name);
+  }
   const ports = [
     ...new Map(
       items
@@ -314,10 +407,7 @@ function BioFabric({
     width = Math.max(700, 270 + items.length * 42);
   return (
     <div className="topo-surface">
-      <Heading
-        title="BioFabric"
-        detail="端点方点才表示端接；交叉不是连接。最多24个原始Connection列，Cable身份独立保留"
-      />
+      <Heading title="BioFabric" />
       <div className="max-h-[620px] overflow-auto">
         <svg
           width={width}
@@ -333,7 +423,7 @@ function BioFabric({
                 fontSize={12}
                 fill="var(--muted-foreground)"
               >
-                {p.name}
+                {ownerNames.get(p.owner_asset_id) ?? "设备"} / {p.name}
               </text>
               <line
                 x1={230}
@@ -443,10 +533,7 @@ function PortPanel({
   ];
   return (
     <div className="topo-surface">
-      <Heading
-        title="Port Panel · 编号示意"
-        detail="已登记实例端口，含未连接端口；编号示意不是实体面板位置，无连接记录不表示空闲"
-      />
+      <Heading title="端口面板" />
       <div className="grid grid-cols-3 gap-2 p-4 sm:grid-cols-6 lg:grid-cols-8">
         {ports.map((p) => (
           <Button
@@ -469,14 +556,13 @@ function PortPanel({
               {p.name}
             </span>
             <span className="text-xs text-muted-foreground">
-              {
-                items.filter(
-                  (m) =>
-                    m.endpoint_a?.port_id === p.port_id ||
-                    m.endpoint_b?.port_id === p.port_id,
-                ).length
-              }{" "}
-              records
+              {items.some(
+                (m) =>
+                  m.endpoint_a?.port_id === p.port_id ||
+                  m.endpoint_b?.port_id === p.port_id,
+              )
+                ? "本页有连接"
+                : "查看连接"}
             </span>
           </Button>
         ))}
