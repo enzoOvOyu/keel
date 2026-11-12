@@ -167,6 +167,32 @@ func TestImportDomainTransaction(t *testing.T) {
 		exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'fixture-v1','global',$4)`, modelRevision, model, variant, user)
 		exec(`INSERT INTO cmdb.infrastructure_profile(model_revision_id,schema_version,category,rack_height_u) VALUES($1,'cmdb.infrastructure.v1','rack',52)`, modelRevision)
 		exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, modelRevision, user)
+
+		t.Run("exact matching selects a revision per variant and preserves explicit pins", func(t *testing.T) {
+			newer := uuid.New()
+			exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'fixture-v2','global',$4)`, newer, model, variant, user)
+			exec(`INSERT INTO cmdb.infrastructure_profile(model_revision_id,schema_version,category,rack_height_u) VALUES($1,'cmdb.infrastructure.v1','rack',52)`, newer)
+			exec(`UPDATE cmdb.model_revision SET state='published',published_at=now()+interval '1 second',published_by=$2 WHERE model_revision_id=$1`, newer, user)
+			lookup := ports.ImportLookup{ItemID: "model-lookup", AssetType: "rack", ModelName: "Lab 52U fixture", Manufacturer: "P4-Lab-" + manufacturer.String()}
+			found, err := svc.LookupImports(ctx, p, pr, nil, []ports.ImportLookup{lookup})
+			if err != nil || len(found) != 1 || len(found[0].Models) != 1 || found[0].Models[0] != newer {
+				t.Fatal("revision history treated as different configurations", found, err)
+			}
+			lookup.ModelRevisionID = &modelRevision
+			found, err = svc.LookupImports(ctx, p, pr, nil, []ports.ImportLookup{lookup})
+			if err != nil || len(found) != 1 || len(found[0].Models) != 1 || found[0].Models[0] != modelRevision {
+				t.Fatal("explicit revision changed", found, err)
+			}
+			otherVariant, otherRevision := uuid.New(), uuid.New()
+			exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'Other configuration','rack','global')`, otherVariant, model)
+			exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'fixture-other','global',$4)`, otherRevision, model, otherVariant, user)
+			exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, otherRevision, user)
+			lookup.ModelRevisionID = nil
+			found, err = svc.LookupImports(ctx, p, pr, nil, []ports.ImportLookup{lookup})
+			if err != nil || len(found) != 1 || len(found[0].Models) != 2 {
+				t.Fatal("different variants silently collapsed", found, err)
+			}
+		})
 		rack := create("rack-a", "rack", &modelRevision)
 		applyRelation := func(q ports.ImportRelationQuery) ports.ImportResult {
 			t.Helper()

@@ -29,7 +29,9 @@ export function KickoffTaskHistory() {
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
   const [params, setParams] = useSearchParams();
-  const type = ["adoption", "preparation"].includes(params.get("type") || "")
+  const type = ["adoption", "preparation", "model_matching"].includes(
+    params.get("type") || "",
+  )
     ? params.get("type")!
     : "recognition";
   const { label, date } = useTaskLabels();
@@ -76,15 +78,20 @@ export function KickoffTaskHistory() {
     refetchInterval: 3000,
   });
   const adoption = useInfiniteQuery({
-    queryKey: ["kickoff-task-history", id, "adoption"],
-    enabled: !!id && type === "adoption",
+    queryKey: ["kickoff-task-history", id, type],
+    enabled: !!id && ["adoption", "model_matching"].includes(type),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET("/kickoff/imports/{importId}/review-tasks", {
           params: {
             path: { importId: id! },
-            query: { limit: 50, cursor: pageParam },
+            query: {
+              limit: 50,
+              cursor: pageParam,
+              category:
+                type === "model_matching" ? "model_matching" : "adoption",
+            },
           },
         }),
       ),
@@ -93,7 +100,7 @@ export function KickoffTaskHistory() {
   });
   const chunks = useInfiniteQuery({
     queryKey: ["kickoff-task-history", id, "chunks"],
-    enabled: !!id && type !== "preparation",
+    enabled: !!id && ["recognition", "adoption"].includes(type),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -124,6 +131,9 @@ export function KickoffTaskHistory() {
           <TabsTrigger value="recognition">
             {w("资料识别", "Source recognition")}
           </TabsTrigger>
+          <TabsTrigger value="model_matching">
+            {w("型号匹配", "Model matching")}
+          </TabsTrigger>
           <TabsTrigger value="adoption">
             {w("采用与入库", "Adoption & commit")}
           </TabsTrigger>
@@ -139,9 +149,11 @@ export function KickoffTaskHistory() {
               <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4">
                 <div>
                   <h2 className="text-sm font-semibold">
-                    {type === "adoption"
-                      ? w("采用与入库记录", "Adoption and commit history")
-                      : w("资料识别记录", "Recognition history")}
+                    {type === "model_matching"
+                      ? w("型号匹配记录", "Model matching history")
+                      : type === "adoption"
+                        ? w("采用与入库记录", "Adoption and commit history")
+                        : w("资料识别记录", "Recognition history")}
                   </h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {w(
@@ -210,10 +222,15 @@ export function KickoffTaskHistory() {
                         <Skeleton className="m-5 h-24" />
                       ) : !adoption.data?.pages[0]?.items.length ? (
                         <p className="p-8 text-sm text-muted-foreground">
-                          {w(
-                            "本批次尚无采用或参考资料处理任务。",
-                            "No adoption or reference-material task has been started for this batch.",
-                          )}
+                          {type === "model_matching"
+                            ? w(
+                                "本批次尚无型号匹配任务。",
+                                "No model matching tasks for this batch.",
+                              )
+                            : w(
+                                "本批次尚无采用或参考资料处理任务。",
+                                "No adoption or reference-material task has been started for this batch.",
+                              )}
                         </p>
                       ) : (
                         adoption.data.pages
@@ -222,56 +239,79 @@ export function KickoffTaskHistory() {
                             <TaskRecord
                               key={task.task_id}
                               title={
-                                task.action === "reject"
-                                  ? w(
-                                      "忽略参考资料",
-                                      "Ignore reference material",
-                                    )
-                                  : w(
-                                      "候选确认 → 采用冻结 → 入库",
-                                      "Confirm candidates → freeze → commit",
-                                    )
+                                task.action === "match_models"
+                                  ? w("型号精确匹配", "Exact model matching")
+                                  : task.action === "reject"
+                                    ? w(
+                                        "忽略参考资料",
+                                        "Ignore reference material",
+                                      )
+                                    : w(
+                                        "候选确认 → 采用冻结 → 入库",
+                                        "Confirm candidates → freeze → commit",
+                                      )
                               }
                               state={task.state}
                               time={date(task.created_at)}
                               progress={
-                                task.action === "reject"
-                                  ? `${w("已忽略", "Ignored")} ${task.processed - task.skipped} / ${task.total}`
-                                  : `${w("已入库", "Committed")} ${task.committed} / ${task.total}`
+                                task.action === "match_models"
+                                  ? `${w("已处理", "Processed")} ${task.prepared} / ${task.total}`
+                                  : task.action === "reject"
+                                    ? `${w("已忽略", "Ignored")} ${task.processed - task.skipped} / ${task.total}`
+                                    : `${w("已入库", "Committed")} ${task.committed} / ${task.total}`
                               }
                             >
                               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                                {(task.action === "reject"
+                                {(task.action === "match_models"
                                   ? [
                                       [
                                         w("已处理", "Processed"),
-                                        task.processed,
+                                        `${task.prepared}/${task.total}`,
                                       ],
                                       [
-                                        w("已忽略", "Ignored"),
-                                        task.processed - task.skipped,
+                                        w("已匹配", "Matched"),
+                                        task.model_matched,
                                       ],
                                       [
-                                        w("跳过或保留", "Skipped / retained"),
-                                        task.skipped,
+                                        w("未匹配", "Unmatched"),
+                                        task.model_unmatched,
                                       ],
-                                      [
-                                        w("选择范围", "Selected records"),
-                                        task.total,
-                                      ],
+                                      [w("跳过", "Skipped"), task.skipped],
                                     ]
-                                  : [
-                                      [w("已整理", "Prepared"), task.prepared],
-                                      [w("已采用", "Adopted"), task.accepted],
-                                      [
-                                        w("已入库", "Committed"),
-                                        task.committed,
-                                      ],
-                                      [
-                                        w("跳过或保留", "Skipped / retained"),
-                                        task.skipped,
-                                      ],
-                                    ]
+                                  : task.action === "reject"
+                                    ? [
+                                        [
+                                          w("已处理", "Processed"),
+                                          task.processed,
+                                        ],
+                                        [
+                                          w("已忽略", "Ignored"),
+                                          task.processed - task.skipped,
+                                        ],
+                                        [
+                                          w("跳过或保留", "Skipped / retained"),
+                                          task.skipped,
+                                        ],
+                                        [
+                                          w("选择范围", "Selected records"),
+                                          task.total,
+                                        ],
+                                      ]
+                                    : [
+                                        [
+                                          w("已整理", "Prepared"),
+                                          task.prepared,
+                                        ],
+                                        [w("已采用", "Adopted"), task.accepted],
+                                        [
+                                          w("已入库", "Committed"),
+                                          task.committed,
+                                        ],
+                                        [
+                                          w("跳过或保留", "Skipped / retained"),
+                                          task.skipped,
+                                        ],
+                                      ]
                                 ).map(([name, value]) => (
                                   <div key={name}>
                                     <dt className="text-xs text-muted-foreground">
@@ -283,6 +323,14 @@ export function KickoffTaskHistory() {
                                   </div>
                                 ))}
                               </dl>
+                              {task.action === "match_models" && (
+                                <p className="text-xs text-muted-foreground">
+                                  {w(
+                                    "仅匹配设备型号与预期配置，不采用或入库设备、端口与关系。",
+                                    "Matches device models and expected configurations without adopting or committing devices, ports or relationships.",
+                                  )}
+                                </p>
+                              )}
                               {task.error_code && (
                                 <p className="text-destructive">
                                   {task.error_code}
@@ -306,88 +354,90 @@ export function KickoffTaskHistory() {
                       )}
                     </>
                   )}
-                  <details className="border-t">
-                    <summary className="cursor-pointer px-5 py-4 text-xs font-medium text-muted-foreground">
-                      {type === "adoption"
-                        ? w("入库执行分组", "Commit execution groups")
-                        : w("识别处理分组", "Recognition processing groups")}
-                    </summary>
-                    {relevantChunks.map((chunk) => (
-                      <TaskRecord
-                        key={chunk.chunk_id}
-                        title={label(chunk.stage)}
-                        state={
-                          chunk.stage === "commit"
-                            ? chunk.commit_state || chunk.state
-                            : chunk.state
-                        }
-                        time={`${w("执行次数", "Attempt")}: ${chunk.attempt}`}
-                        progress={`${chunk.row_count ?? "—"} ${w("条记录", "records")}`}
-                      >
-                        {(chunk.commit_failure || chunk.failure) && (
-                          <p className="text-destructive">
-                            {(chunk.commit_failure || chunk.failure)?.message} ·{" "}
-                            {(chunk.commit_failure || chunk.failure)?.code}
+                  {type !== "model_matching" && (
+                    <details className="border-t">
+                      <summary className="cursor-pointer px-5 py-4 text-xs font-medium text-muted-foreground">
+                        {type === "adoption"
+                          ? w("入库执行分组", "Commit execution groups")
+                          : w("识别处理分组", "Recognition processing groups")}
+                      </summary>
+                      {relevantChunks.map((chunk) => (
+                        <TaskRecord
+                          key={chunk.chunk_id}
+                          title={label(chunk.stage)}
+                          state={
+                            chunk.stage === "commit"
+                              ? chunk.commit_state || chunk.state
+                              : chunk.state
+                          }
+                          time={`${w("执行次数", "Attempt")}: ${chunk.attempt}`}
+                          progress={`${chunk.row_count ?? "—"} ${w("条记录", "records")}`}
+                        >
+                          {(chunk.commit_failure || chunk.failure) && (
+                            <p className="text-destructive">
+                              {(chunk.commit_failure || chunk.failure)?.message}{" "}
+                              · {(chunk.commit_failure || chunk.failure)?.code}
+                            </p>
+                          )}
+                          <p className="break-all text-xs text-muted-foreground">
+                            {w("分组编号", "Group ID")}: {chunk.chunk_id}
                           </p>
-                        )}
-                        <p className="break-all text-xs text-muted-foreground">
-                          {w("分组编号", "Group ID")}: {chunk.chunk_id}
+                          {type === "recognition" && (
+                            <dl className="grid gap-3 text-xs sm:grid-cols-2">
+                              <div className="min-w-0">
+                                <dt className="text-muted-foreground">
+                                  {w("来源文档", "Source document")}
+                                </dt>
+                                <dd className="mt-1 break-all font-mono">
+                                  {chunk.source_document_id}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">
+                                  {w(
+                                    "来源起始行 / 记录数",
+                                    "Source row start / record count",
+                                  )}
+                                </dt>
+                                <dd className="mt-1 tabular-nums">
+                                  {chunk.row_start ?? "—"} /{" "}
+                                  {chunk.row_count ?? "—"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-muted-foreground">
+                                  {w("检查点版本", "Checkpoint revision")}
+                                </dt>
+                                <dd className="mt-1 tabular-nums">
+                                  {chunk.checkpoint_revision}
+                                </dd>
+                              </div>
+                            </dl>
+                          )}
+                        </TaskRecord>
+                      ))}
+                      {!relevantChunks.length && (
+                        <p className="px-5 pb-4 text-xs text-muted-foreground">
+                          {chunks.isPending
+                            ? w("正在读取分组…", "Loading groups…")
+                            : w(
+                                "当前已加载记录中没有此类分组。",
+                                "No groups of this type in loaded records.",
+                              )}
                         </p>
-                        {type === "recognition" && (
-                          <dl className="grid gap-3 text-xs sm:grid-cols-2">
-                            <div className="min-w-0">
-                              <dt className="text-muted-foreground">
-                                {w("来源文档", "Source document")}
-                              </dt>
-                              <dd className="mt-1 break-all font-mono">
-                                {chunk.source_document_id}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-muted-foreground">
-                                {w(
-                                  "来源起始行 / 记录数",
-                                  "Source row start / record count",
-                                )}
-                              </dt>
-                              <dd className="mt-1 tabular-nums">
-                                {chunk.row_start ?? "—"} /{" "}
-                                {chunk.row_count ?? "—"}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-muted-foreground">
-                                {w("检查点版本", "Checkpoint revision")}
-                              </dt>
-                              <dd className="mt-1 tabular-nums">
-                                {chunk.checkpoint_revision}
-                              </dd>
-                            </div>
-                          </dl>
-                        )}
-                      </TaskRecord>
-                    ))}
-                    {!relevantChunks.length && (
-                      <p className="px-5 pb-4 text-xs text-muted-foreground">
-                        {chunks.isPending
-                          ? w("正在读取分组…", "Loading groups…")
-                          : w(
-                              "当前已加载记录中没有此类分组。",
-                              "No groups of this type in loaded records.",
-                            )}
-                      </p>
-                    )}
-                    {chunks.hasNextPage && (
-                      <Button
-                        variant="ghost"
-                        className="m-3"
-                        disabled={chunks.isFetchingNextPage}
-                        onClick={() => void chunks.fetchNextPage()}
-                      >
-                        {w("加载更多分组", "More groups")}
-                      </Button>
-                    )}
-                  </details>
+                      )}
+                      {chunks.hasNextPage && (
+                        <Button
+                          variant="ghost"
+                          className="m-3"
+                          disabled={chunks.isFetchingNextPage}
+                          onClick={() => void chunks.fetchNextPage()}
+                        >
+                          {w("加载更多分组", "More groups")}
+                        </Button>
+                      )}
+                    </details>
+                  )}
                   <div className="border-t px-5 py-3 text-xs">
                     <Link
                       className={

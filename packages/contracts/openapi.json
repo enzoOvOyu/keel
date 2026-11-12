@@ -2623,6 +2623,18 @@
             }
           },
           {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "adoption",
+                "model_matching"
+              ]
+            },
+            "description": "Optional task category; omitted includes all tasks."
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -28705,6 +28717,16 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "model_matched": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Whole source-model group matched candidate count, not sample count."
+          },
+          "model_unmatched": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Whole source-model group count without a bound configuration."
+          },
           "subject_label": {
             "type": "string",
             "description": "Source model/category label for grouped catalog decisions; never an internal ID."
@@ -28849,6 +28871,7 @@
               "accept",
               "reject",
               "confirm_inferences",
+              "match_models",
               null
             ]
           },
@@ -28978,9 +29001,10 @@
           "action": {
             "type": "string",
             "enum": [
-              "reject"
+              "reject",
+              "match_models"
             ],
-            "description": "Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review."
+            "description": "Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review."
           },
           "filters": {
             "type": "object",

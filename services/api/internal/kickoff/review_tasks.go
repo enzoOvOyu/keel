@@ -33,11 +33,15 @@ func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	return s.page(w, r, `SELECT `+reviewTaskJSON+`,t.task_id::text FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND ($2='' OR t.task_id<nullif($2,'')::uuid) ORDER BY t.task_id DESC LIMIT $3`, id)
+	category := r.URL.Query().Get("category")
+	if category != "" && category != "model_matching" && category != "adoption" {
+		return iam.Invalid
+	}
+	return s.page(w, r, `SELECT `+reviewTaskJSON+`,t.task_id::text FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND ($2='' OR ($2='model_matching' AND t.action='match_models') OR ($2='adoption' AND t.action IS DISTINCT FROM 'match_models')) AND ($3='' OR t.task_id<nullif($3,'')::uuid) ORDER BY t.task_id DESC LIMIT $4`, id, category)
 }
 func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error {
 	var in reviewTaskInput
-	if iam.Decode(r, &in) != nil || (in.Action != "" && in.Action != "reject") {
+	if iam.Decode(r, &in) != nil || (in.Action != "" && in.Action != "reject" && in.Action != "match_models") {
 		return iam.Invalid
 	}
 	id, project, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
@@ -69,6 +73,12 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		// Freeze IDs and revisions in PostgreSQL; selection never depends on a mounted browser.
 		query := `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded')`
 		args := []any{id, in.Filters.State, in.Filters.Group, in.Filters.Lane, task}
+		if in.Action == "match_models" {
+			query += ` AND c.content->>'entity_type'='device' AND c.review_state IN('suggested','needs_input')`
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET action='match_models',reason='Match published model configurations without adoption or CMDB writes' WHERE task_id=$1`, task); e != nil {
+				return task, nil, e
+			}
+		}
 		if len(in.Items) > 0 {
 			query += ` AND EXISTS(SELECT 1 FROM jsonb_to_recordset($6::jsonb) AS x(candidate_id uuid,expected_revision bigint) WHERE x.candidate_id=c.candidate_id AND x.expected_revision=c.revision)`
 			args = append(args, marsh(in.Items))
@@ -271,6 +281,9 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 	if len(ids) == 0 {
 
 		next := "ready"
+		if action == "match_models" {
+			next = "succeeded"
+		}
 		if state == "running" {
 			next = "succeeded"
 			if action == "accept" {
@@ -378,9 +391,9 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			if adoptableCandidate(v) {
 				ready++
 			}
-			if len(v.Enrichment) > 0 {
+			if v.Model != nil {
 				matched++
-			} else if textField(attributes(v), "model_name") != "" && textField(v.Content, "entity_type") == "device" {
+			} else if textField(v.Content, "entity_type") == "device" {
 				unmatched++
 			}
 		} else if action == "confirm_inferences" {
@@ -428,7 +441,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		return false, e
 	}
 	if state == "preparing" {
-		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,inference_count=inference_count+$7,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped, inferenceCount)
+		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,processed=CASE WHEN action='match_models' THEN processed+$2 ELSE processed END,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,inference_count=inference_count+$7,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped, inferenceCount)
 	} else {
 		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET processed=processed+$2,accepted=accepted+$3,skipped=skipped+$4,ready=ready+$5,inference_count=greatest(0,inference_count-$6),updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), accepted, skipped, ready, confirmed)
 	}

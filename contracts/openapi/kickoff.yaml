@@ -1044,6 +1044,10 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: category
+          in: query
+          schema: { type: string, enum: [adoption, model_matching] }
+          description: Optional task category; omitted includes all tasks.
         - name: cursor
           in: query
           schema: { type: string }
@@ -4126,6 +4130,15 @@ components:
       type: object
       additionalProperties: false
       properties:
+        model_matched:
+          type: integer
+          minimum: 0
+          description: Whole source-model group matched candidate count, not sample count.
+        model_unmatched:
+          type: integer
+          minimum: 0
+          description: Whole source-model group count without a bound configuration.
+
         subject_label:
           type: string
           description: Source model/category label for grouped catalog decisions; never an internal ID.
@@ -5458,8 +5471,8 @@ components:
       properties:
         action:
           type: string
-          enum: [reject]
-          description: Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+          enum: [reject, match_models]
+          description: Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review.
         filters:
           type: object
           additionalProperties: false
@@ -5502,7 +5515,7 @@ components:
         ]
       properties:
         inference_count: { type: integer, minimum: 0 }
-        action: { type: [string, "null"], enum: [accept, reject, confirm_inferences, null] }
+        action: { type: [string, "null"], enum: [accept, reject, confirm_inferences, match_models, null] }
         frozen_at: { type: [string, "null"], format: date-time }
         frozen_by: { type: [string, "null"], format: uuid }
         task_id: { type: string, format: uuid }

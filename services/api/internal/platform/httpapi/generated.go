@@ -4467,6 +4467,7 @@ const (
 	KickoffReviewTaskActionAccept            KickoffReviewTaskAction = "accept"
 	KickoffReviewTaskActionConfirmInferences KickoffReviewTaskAction = "confirm_inferences"
 	KickoffReviewTaskActionLessThannil       KickoffReviewTaskAction = "<nil>"
+	KickoffReviewTaskActionMatchModels       KickoffReviewTaskAction = "match_models"
 	KickoffReviewTaskActionReject            KickoffReviewTaskAction = "reject"
 )
 
@@ -4478,6 +4479,8 @@ func (e KickoffReviewTaskAction) Valid() bool {
 	case KickoffReviewTaskActionConfirmInferences:
 		return true
 	case KickoffReviewTaskActionLessThannil:
+		return true
+	case KickoffReviewTaskActionMatchModels:
 		return true
 	case KickoffReviewTaskActionReject:
 		return true
@@ -4524,12 +4527,15 @@ func (e KickoffReviewTaskState) Valid() bool {
 
 // Defines values for KickoffReviewTaskCreateAction.
 const (
-	KickoffReviewTaskCreateActionReject KickoffReviewTaskCreateAction = "reject"
+	KickoffReviewTaskCreateActionMatchModels KickoffReviewTaskCreateAction = "match_models"
+	KickoffReviewTaskCreateActionReject      KickoffReviewTaskCreateAction = "reject"
 )
 
 // Valid indicates whether the value is a known member of the KickoffReviewTaskCreateAction enum.
 func (e KickoffReviewTaskCreateAction) Valid() bool {
 	switch e {
+	case KickoffReviewTaskCreateActionMatchModels:
+		return true
 	case KickoffReviewTaskCreateActionReject:
 		return true
 	default:
@@ -5848,6 +5854,24 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionRelationships:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffListReviewTasksParamsCategory.
+const (
+	Adoption      KickoffListReviewTasksParamsCategory = "adoption"
+	ModelMatching KickoffListReviewTasksParamsCategory = "model_matching"
+)
+
+// Valid indicates whether the value is a known member of the KickoffListReviewTasksParamsCategory enum.
+func (e KickoffListReviewTasksParamsCategory) Valid() bool {
+	switch e {
+	case Adoption:
+		return true
+	case ModelMatching:
 		return true
 	default:
 		return false
@@ -10643,6 +10667,12 @@ type KickoffReviewGroup struct {
 	ImportId          openapi_types.UUID                 `json:"import_id"`
 	IssueType         string                             `json:"issue_type"`
 
+	// ModelMatched Whole source-model group matched candidate count, not sample count.
+	ModelMatched *int `json:"model_matched,omitempty"`
+
+	// ModelUnmatched Whole source-model group count without a bound configuration.
+	ModelUnmatched *int `json:"model_unmatched,omitempty"`
+
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
 	ReviewLane         *KickoffReviewLane         `json:"review_lane,omitempty"`
 	SampleCandidateIds []openapi_types.UUID       `json:"sample_candidate_ids"`
@@ -10709,7 +10739,7 @@ type KickoffReviewTaskState string
 
 // KickoffReviewTaskCreate defines model for KickoffReviewTaskCreate.
 type KickoffReviewTaskCreate struct {
-	// Action Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+	// Action Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review.
 	Action  *KickoffReviewTaskCreateAction `json:"action,omitempty"`
 	Filters *struct {
 		IssueGroupId *string `json:"issue_group_id,omitempty"`
@@ -10724,7 +10754,7 @@ type KickoffReviewTaskCreate struct {
 	} `json:"items,omitempty"`
 }
 
-// KickoffReviewTaskCreateAction Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+// KickoffReviewTaskCreateAction Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review.
 type KickoffReviewTaskCreateAction string
 
 // KickoffReviewTaskPage defines model for KickoffReviewTaskPage.
@@ -13398,9 +13428,14 @@ type KickoffRetryImportParams struct {
 
 // KickoffListReviewTasksParams defines parameters for KickoffListReviewTasks.
 type KickoffListReviewTasksParams struct {
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	// Category Optional task category; omitted includes all tasks.
+	Category *KickoffListReviewTasksParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+	Cursor   *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// KickoffListReviewTasksParamsCategory defines parameters for KickoffListReviewTasks.
+type KickoffListReviewTasksParamsCategory string
 
 // KickoffCreateReviewTaskParams defines parameters for KickoffCreateReviewTask.
 type KickoffCreateReviewTaskParams struct {
@@ -32850,6 +32885,19 @@ func (siw *ServerInterfaceWrapper) KickoffListReviewTasks(w http.ResponseWriter,
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params KickoffListReviewTasksParams
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "cursor" -------------
 

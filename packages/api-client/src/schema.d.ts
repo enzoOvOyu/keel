@@ -5756,6 +5756,10 @@ export interface components {
             normalization_rule_revision: string | null;
         };
         KickoffReviewGroup: {
+            /** @description Whole source-model group matched candidate count, not sample count. */
+            model_matched?: number;
+            /** @description Whole source-model group count without a bound configuration. */
+            model_unmatched?: number;
             /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
             subject_label?: string;
             review_lane?: components["schemas"]["KickoffReviewLane"];
@@ -5779,7 +5783,7 @@ export interface components {
         KickoffReviewTask: {
             inference_count?: number;
             /** @enum {string|null} */
-            action?: "accept" | "reject" | "confirm_inferences" | null;
+            action?: "accept" | "reject" | "confirm_inferences" | "match_models" | null;
             /** Format: date-time */
             frozen_at?: string | null;
             /** Format: uuid */
@@ -5813,10 +5817,10 @@ export interface components {
         };
         KickoffReviewTaskCreate: {
             /**
-             * @description Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+             * @description Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review.
              * @enum {string}
              */
-            action?: "reject";
+            action?: "reject" | "match_models";
             filters?: {
                 review_lane?: components["schemas"]["KickoffReviewLane"];
                 review_state?: components["schemas"]["KickoffReviewState"];
@@ -10780,6 +10784,8 @@ export interface operations {
     kickoffListReviewTasks: {
         parameters: {
             query?: {
+                /** @description Optional task category; omitted includes all tasks. */
+                category?: "adoption" | "model_matching";
                 cursor?: string;
                 limit?: number;
             };

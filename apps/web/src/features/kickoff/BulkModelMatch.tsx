@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -21,13 +22,11 @@ import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { ModelGroupBinding } from "./ModelGroupBinding";
 import { TemplateDetails } from "../cmdb/CatalogDetails";
+import { Link } from "@/routing";
+import { useTaskLabels } from "./TaskRecord";
+import { activeAdoption } from "./ReviewTasks";
 
 type S = components["schemas"];
-type Command = {
-  importId: string;
-  body: S["KickoffReconcileRequest"];
-  key: string;
-};
 function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
@@ -60,10 +59,11 @@ function ModelMatchWindow({
   const cache = useQueryClient();
   const projectId = scope.data?.project_id || "";
   const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
-  const [progress, setProgress] = useState({ imports: 0, processed: 0 });
-  const pending = useRef<
-    { jobs: string[]; index: number; command?: Command } | undefined
-  >(undefined);
+  const [submitted, setSubmitted] = useState<string[]>([]);
+  const [busyImports, setBusyImports] = useState<string[]>([]);
+  const requestKeys = useRef(new Map<string, string>());
+  const refreshed = useRef("");
+  const { label: taskLabel } = useTaskLabels();
   const allowed = !!scope.data?.permissions.includes("kickoff.review.approve");
   const groups = useInfiniteQuery({
     queryKey: [
@@ -92,101 +92,119 @@ function ModelMatchWindow({
       ),
     getNextPageParam: (page) => page.next_cursor || undefined,
   });
-  const match = useMutation({
-    mutationFn: async () => {
-      if (!pending.current) {
-        const imports: S["KickoffImport"][] = job ? [job] : [];
-        if (!job) {
-          let cursor: string | undefined;
-          do {
-            const page = unwrap(
-              await api.GET("/kickoff/imports", {
-                params: {
-                  query: { project_id: projectId, limit: 100, cursor },
-                },
-              }),
-            );
-            imports.push(...page.items);
-            cursor = page.next_cursor || undefined;
-          } while (cursor);
-        }
-        pending.current = {
-          jobs: imports
-            .filter((item) =>
-              ["awaiting_review", "partially_committed"].includes(item.state),
-            )
-            .map((item) => item.import_id),
-          index: 0,
-        };
-        setProgress({ imports: 0, processed: 0 });
-      }
-      const run = pending.current;
-      while (run.index < run.jobs.length) {
-        const importId = run.jobs[run.index];
-        if (!run.command) {
-          const current = unwrap(
-            await api.GET("/kickoff/imports/{importId}", {
-              params: { path: { importId } },
-            }),
-          );
-          if (current.review_revision == null)
-            throw new Error(
-              w("请刷新导入任务后重试", "Refresh the import before retrying"),
-            );
-          run.command = {
-            importId,
-            body: { expected_review_revision: current.review_revision },
-            key: crypto.randomUUID(),
-          };
-        }
-        const command = run.command;
-        const result = unwrap(
-          await api.POST("/kickoff/imports/{importId}/reconcile", {
+  const rows = groups.data?.pages.flatMap((p) => p.items) || [];
+  const tracked = [
+    ...new Set(
+      job ? [job.import_id] : [...rows.map((g) => g.import_id), ...submitted],
+    ),
+  ];
+  const taskQueries = useQueries({
+    queries: tracked.map((importId) => ({
+      queryKey: ["kickoff-model-tasks", projectId, importId],
+      queryFn: async () =>
+        unwrap(
+          await api.GET("/kickoff/imports/{importId}/review-tasks", {
             params: {
               path: { importId },
-              header: { ...csrfHeaders(), "Idempotency-Key": command.key },
+              query: { category: "model_matching", limit: 20 },
             },
-            body: command.body,
+          }),
+        ),
+      refetchInterval: 2000,
+    })),
+  });
+  const latestTasks = taskQueries.flatMap(
+    (query) => query.data?.items.slice(0, 1) || [],
+  );
+  const terminal = latestTasks
+    .filter((task) => ["succeeded", "failed", "cancelled"].includes(task.state))
+    .map((task) => `${task.task_id}:${task.state}`)
+    .join(",");
+  useEffect(() => {
+    if (terminal && refreshed.current !== terminal) {
+      refreshed.current = terminal;
+      void cache.invalidateQueries({ queryKey: ["kickoff"] });
+      void cache.invalidateQueries({ queryKey: ["kickoff-review-tasks"] });
+      void cache.invalidateQueries({ queryKey: ["kickoff-task-history"] });
+    }
+  }, [terminal, cache]);
+  const match = useMutation({
+    mutationFn: async () => {
+      const imports: S["KickoffImport"][] = job ? [job] : [];
+      if (!job) {
+        let cursor: string | undefined;
+        do {
+          const page = unwrap(
+            await api.GET("/kickoff/imports", {
+              params: { query: { project_id: projectId, limit: 100, cursor } },
+            }),
+          );
+          imports.push(...page.items);
+          cursor = page.next_cursor || undefined;
+        } while (cursor);
+      }
+      const busy: string[] = [];
+      const eligible = imports.filter((item) =>
+        ["awaiting_review", "partially_committed"].includes(item.state),
+      );
+      for (const item of eligible) {
+        const importId = item.import_id;
+        const existing = unwrap(
+          await api.GET("/kickoff/imports/{importId}/review-tasks", {
+            params: { path: { importId }, query: { limit: 20 } },
           }),
         );
-        setProgress((p) => ({
-          ...p,
-          processed: p.processed + result.processed,
-        }));
-        // 重试保留完全相同的命令与幂等键，成功批次不重复执行。
-        run.command = result.next_cursor
-          ? {
-              importId,
-              body: {
-                expected_review_revision: result.review_revision,
-                cursor: result.next_cursor,
-              },
-              key: crypto.randomUUID(),
-            }
-          : undefined;
-        if (!run.command) {
-          run.index++;
-          setProgress((p) => ({ ...p, imports: run.index }));
+        const active = existing.items.find((task) =>
+          activeAdoption(task.state),
+        );
+        if (active && active.action !== "match_models") {
+          busy.push(item.display_name);
+          continue;
         }
+        if (active) requestKeys.current.delete(importId);
+        if (!active) {
+          let key = requestKeys.current.get(importId);
+          if (!key) {
+            key = crypto.randomUUID();
+            requestKeys.current.set(importId, key);
+          }
+          unwrap(
+            await api.POST("/kickoff/imports/{importId}/review-tasks", {
+              params: {
+                path: { importId },
+                header: { ...csrfHeaders(), "Idempotency-Key": key },
+              },
+              body: { action: "match_models", filters: {} },
+            }),
+          );
+          requestKeys.current.delete(importId);
+        }
+        setSubmitted((previous) =>
+          previous.includes(importId) ? previous : [...previous, importId],
+        );
+        void cache.invalidateQueries({
+          queryKey: ["kickoff-model-tasks", projectId, importId],
+        });
       }
-      pending.current = undefined;
+      setBusyImports(busy);
+      return eligible.length;
     },
     onSettled: () => {
-      void cache.invalidateQueries({ queryKey: ["kickoff"] });
+      void cache.invalidateQueries({
+        queryKey: ["kickoff-model-tasks", projectId],
+      });
+      void cache.invalidateQueries({ queryKey: ["kickoff-review-tasks"] });
     },
   });
-  const rows = groups.data?.pages.flatMap((p) => p.items) || [];
+  const matching = latestTasks.some((task) => activeAdoption(task.state));
   return (
     <Sheet
       open
       onOpenChange={(value) => {
-        if (!value && !match.isPending) close();
+        if (!value) close();
       }}
     >
-      <SheetContent
-        className="w-full overflow-y-auto sm:max-w-3xl"
-        showCloseButton={!match.isPending}
-      >
+      <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
         <SheetHeader>
           <SheetTitle>
             {w("识别型号与配置匹配", "Recognized models and configurations")}
@@ -200,20 +218,29 @@ function ModelMatchWindow({
         <div className="space-y-4 px-4 pb-6">
           <p className="text-sm text-muted-foreground">
             {w(
-              "精确匹配已发布型号并复用预期配置；未匹配型号仍保留来源，不阻止基础设备入库。已确认绑定和来源字段保持不变。",
-              "Match published models exactly and reuse expected configurations. Unmatched models retain their source and do not block basic device adoption. Confirmed bindings and source fields are preserved.",
+              "精确匹配已发布型号并复用预期配置。型号匹配不会采用或入库设备与端口；真实关系的待入库状态单独处理，已确认绑定和来源字段保持不变。",
+              "Match published models and reuse expected configurations. Matching does not adopt or commit devices or ports. Pending relationships are handled separately; confirmed bindings and source fields remain unchanged.",
             )}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button
-              disabled={!allowed || match.isPending || groups.isLoading}
+              disabled={
+                !allowed ||
+                match.isPending ||
+                groups.isLoading ||
+                (!!job &&
+                  (matching ||
+                    !["awaiting_review", "partially_committed"].includes(
+                      job.state,
+                    )))
+              }
               onClick={() => match.mutate()}
             >
               {match.isPending && <Loader2 className="animate-spin" />}
               {match.isPending
-                ? w("正在匹配", "Matching")
-                : match.isError
-                  ? w("继续未完成的匹配", "Resume matching")
+                ? w("正在提交任务…", "Submitting tasks…")
+                : job && matching
+                  ? w("型号匹配进行中", "Model matching in progress")
                   : w("批量精确匹配", "Run exact matching")}
             </Button>
             {!allowed && (
@@ -227,35 +254,65 @@ function ModelMatchWindow({
           </div>
           <p className="text-xs text-muted-foreground">
             {w(
-              "使用现有识别结果刷新型号、设备和端口关联，无需重新解析或调用 AI。匹配期间请保持此窗口打开。",
-              "Refresh model, device and port associations from existing results, without parsing or AI. Keep this window open while matching.",
+              "任务创建后由后台持续匹配，可关闭窗口，进度保留在任务记录中。使用现有设备候选，不重新解析或调用 AI。",
+              "Matching continues in the background after task creation. You can close this window and follow Task history. It uses existing device candidates without parsing or AI calls.",
             )}
           </p>
-          {(match.isPending || match.isSuccess || match.isError) && (
-            <p role="status" className="text-sm">
-              {match.isSuccess
-                ? w("匹配完成", "Matching complete")
-                : w("已处理", "Processed")}{" "}
-              · {progress.processed} {w("条记录", "records")} ·{" "}
-              {progress.imports} {w("个批次完成", "imports completed")}
+          {latestTasks.map((task) => (
+            <section
+              key={task.task_id}
+              className="space-y-2 rounded-lg border p-3 text-xs"
+              aria-label={w("型号匹配任务", "Model matching task")}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">
+                  {w("型号精确匹配", "Exact model matching")} ·{" "}
+                  {taskLabel(task.state)}
+                </span>
+                <Link
+                  className="text-primary hover:underline"
+                  to={`/kickoff/tasks?type=model_matching&import=${task.import_id}`}
+                >
+                  {w("查看匹配记录", "View matching history")}
+                </Link>
+              </div>
+              <p className="tabular-nums">
+                {w("已处理", "Processed")} {task.prepared}/{task.total} ·{" "}
+                {w("已匹配", "Matched")} {task.model_matched} ·{" "}
+                {w("未匹配", "Unmatched")} {task.model_unmatched} ·{" "}
+                {w("跳过", "Skipped")} {task.skipped}
+              </p>
+              {task.error_code && (
+                <p className="break-all font-mono text-destructive">
+                  {task.error_code}
+                </p>
+              )}
+            </section>
+          ))}
+          {match.isSuccess && match.data === 0 && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "当前范围没有可审核的设备批次。",
+                "No reviewable device imports in this scope.",
+              )}
             </p>
           )}
-          <ErrorNotice error={groups.error || match.error} />
-          {match.isError && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                pending.current = undefined;
-                match.reset();
-              }}
-            >
+          {!!busyImports.length && (
+            <p className="text-xs text-warning">
               {w(
-                "结果已改变？从当前版本重新匹配",
-                "Results changed? Restart from current revisions",
+                "以下批次已有其他处理中任务，本次未新建匹配任务",
+                "These imports already have another active task; no matching task was created",
               )}
-            </Button>
+              : {busyImports.join(" · ")}
+            </p>
           )}
+          <ErrorNotice
+            error={
+              groups.error ||
+              match.error ||
+              taskQueries.find((query) => query.error)?.error
+            }
+          />
           {groups.isLoading ? (
             <p role="status">
               {w("正在读取识别型号…", "Loading recognized models…")}
@@ -273,7 +330,7 @@ function ModelMatchWindow({
               key={group.group_id}
               group={group}
               projectId={projectId}
-              allowed={allowed && !match.isPending}
+              allowed={allowed && !match.isPending && !matching}
               bind={() => setBinding(group)}
             />
           ))}
@@ -345,7 +402,6 @@ function ModelGroup({
         .map((c) => [c.model_revision_id, c.model_enrichment!.model_revision]),
     ).values(),
   ];
-  const bound = candidates.filter((c) => c.model_revision_id).length;
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,8 +432,8 @@ function ModelGroup({
         <>
           <div className="flex flex-wrap gap-2">
             <Badge variant="outline">
-              {w("已读取", "Loaded")} {candidates.length}/{group.count} ·{" "}
-              {w("已关联", "Bound")} {bound}
+              {w("全组已匹配", "Matched in group")} {group.model_matched ?? "—"}{" "}
+              · {w("未匹配", "Unmatched")} {group.model_unmatched ?? "—"}
             </Badge>
             {configurations.map((revision) => (
               <Badge variant="secondary" key={revision.model_revision_id}>
@@ -388,11 +444,11 @@ function ModelGroup({
               </Badge>
             ))}
           </div>
-          {candidates.some((c) => !c.model_revision_id) && (
+          {!!group.model_unmatched && (
             <p className="text-xs text-muted-foreground">
               {w(
-                "部分已读取设备未匹配配置：可执行精确匹配，或为同组未绑定设备选择已发布配置。",
-                "Some loaded devices have no configuration. Run exact matching or choose a published configuration for the unbound cohort.",
+                "本组仍有设备未匹配配置：可执行精确匹配，或为未绑定设备选择已发布配置。",
+                "Some devices in this group have no configuration. Run exact matching or choose a published configuration for unbound devices.",
               )}
             </p>
           )}
@@ -411,6 +467,10 @@ function ModelGroup({
           </Button>
           {open && (
             <div className="space-y-4">
+              <p className="text-xs text-muted-foreground">
+                {w("当前来源样例", "Loaded source samples")} {candidates.length}
+                /{group.count}
+              </p>
               {candidates.map((candidate) => (
                 <p className="break-words text-xs" key={candidate.candidate_id}>
                   {String(

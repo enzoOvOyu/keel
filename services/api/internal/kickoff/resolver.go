@@ -208,6 +208,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		// invalidate independently evidenced fields. Domain conflicts below still block.
 		entity := textField(v.Content, "entity_type")
 		if auxiliaryContext(*v) {
+			v.Plan = nil
 			v.State = "needs_input"
 			v.Kind = "no_change"
 			v.Issue = "SOURCE_CONTEXT_REFERENCE"

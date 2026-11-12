@@ -10,6 +10,7 @@ const reviewLaneSQL = `CASE
   AND (coalesce(c.content->'attributes'->'engineering'->>'source.group','')<>''
    OR (coalesce(c.content->'attributes'->'engineering'->>'source.sequence','') NOT IN ('','-') AND c.content->'attributes'->'engineering'->>'source.sequence' !~ '^[+-]?[0-9]+([.][0-9]+)?$'))
   AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['endpoint_a','endpoint_b','endpoint_a_device','endpoint_b_device','endpoint_a_port','endpoint_b_port']) key WHERE coalesce(btrim(c.content->'attributes'->>key),'') NOT IN ('','-')) THEN 'reference'
+ WHEN c.content->>'entity_type'='rack_placement' AND coalesce(c.content->'attributes'->>'display_name','')='' AND coalesce(c.content->'attributes'->>'asset_id','')='' AND coalesce(c.content->'attributes'->>'rack_name','')<>'' AND coalesce(c.content->'attributes'->'engineering'->>'location.device_u_assignments','')<>'' THEN 'reference'
  WHEN c.content->>'entity_type'='unresolved' THEN 'processing'
  WHEN c.review_state='suggested' THEN 'ready'
  WHEN c.review_state<>'needs_input' THEN 'attention'

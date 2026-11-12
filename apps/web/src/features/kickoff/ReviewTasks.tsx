@@ -8,6 +8,7 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { useTaskLabels } from "./TaskRecord";
 export const activeAdoption = (state: string) =>
   ["preparing", "ready", "running", "frozen", "committing"].includes(state);
 export function useAdoption(importId: string) {
@@ -42,6 +43,17 @@ export function ReviewTasks({
   const rows = tasks.data?.items || [],
     task = rows.find((t) => activeAdoption(t.state)),
     last = rows[0];
+  const lastAdoption = rows.find(
+    (row) => row.action !== "match_models" && row.action !== "reject",
+  );
+  const adoptionTask = task?.action === "match_models" ? undefined : task;
+  const modelTask =
+    task?.action === "match_models"
+      ? task
+      : !task && last?.action === "match_models"
+        ? last
+        : undefined;
+  const { label: taskLabel } = useTaskLabels();
   const updated = useRef("");
   const signature = rows.map((t) => t.task_id + ":" + t.state).join(",");
   useEffect(() => {
@@ -100,13 +112,13 @@ export function ReviewTasks({
   const allowed = scope.data?.permissions.includes("kickoff.review.approve");
   const canCommit =
     allowed && scope.data?.permissions.includes("cmdb.assets.update");
-  const step = task
-    ? task.state === "preparing"
+  const step = adoptionTask
+    ? adoptionTask.state === "preparing"
       ? 0
-      : ["ready", "running"].includes(task.state)
+      : ["ready", "running"].includes(adoptionTask.state)
         ? 1
         : 2
-    : last?.state === "succeeded"
+    : lastAdoption?.state === "succeeded"
       ? 3
       : 0;
   return (
@@ -147,11 +159,13 @@ export function ReviewTasks({
           ["preparing", "running", "committing"].includes(task.state) && (
             <span role="status" className="flex items-center gap-2 text-sm">
               <Loader2 className="size-4 animate-spin" />
-              {task.state === "preparing"
-                ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
-                : task.state === "committing"
-                  ? w("正在写入 CMDB…", "Committing to CMDB…")
-                  : `${task.action === "reject" ? w("正在忽略参考信息", "Ignoring reference records") : task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
+              {task.action === "match_models"
+                ? `${w("正在匹配设备型号", "Matching device models")} ${task.prepared}/${task.total}`
+                : task.state === "preparing"
+                  ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
+                  : task.state === "committing"
+                    ? w("正在写入 CMDB…", "Committing to CMDB…")
+                    : `${task.action === "reject" ? w("正在忽略参考信息", "Ignoring reference records") : task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
             </span>
           )}
         {!task && (
@@ -251,6 +265,7 @@ export function ReviewTasks({
         )}
         {allowed &&
           task &&
+          task.action !== "match_models" &&
           ["preparing", "ready", "frozen"].includes(task.state) && (
             <Button
               variant="ghost"
@@ -264,11 +279,37 @@ export function ReviewTasks({
             </Button>
           )}
         <Button variant="link" size="sm" asChild>
-          <Link to={`/kickoff/tasks?type=adoption&import=${importId}`}>
+          <Link
+            to={`/kickoff/tasks?type=${modelTask ? "model_matching" : "adoption"}&import=${importId}`}
+          >
             {w("查看任务记录", "Task history")}
           </Link>
         </Button>
       </div>
+      {modelTask && (
+        <div className="space-y-2 text-xs" role="status">
+          <p className="font-medium">
+            {w("型号匹配", "Model matching")} · {taskLabel(modelTask.state)}
+          </p>
+          <p className="tabular-nums">
+            {w("已处理", "Processed")} {modelTask.prepared}/{modelTask.total} ·{" "}
+            {w("已匹配", "Matched")} {modelTask.model_matched} ·{" "}
+            {w("未匹配", "Unmatched")} {modelTask.model_unmatched} ·{" "}
+            {w("跳过", "Skipped")} {modelTask.skipped}
+          </p>
+          <p className="text-muted-foreground">
+            {w(
+              "此任务只匹配型号，不冻结采用范围，也不将设备、端口或关系入库。",
+              "This task matches models without freezing adoption or committing devices, ports or relationships.",
+            )}
+          </p>
+          {modelTask.error_code && (
+            <p className="break-all font-mono text-destructive">
+              {modelTask.error_code}
+            </p>
+          )}
+        </div>
+      )}
       {task?.state === "ready" && (
         <p className="text-xs text-muted-foreground">
           {w(
@@ -288,23 +329,25 @@ export function ReviewTasks({
           {task.frozen_at ? new Date(task.frozen_at).toLocaleString() : ""}
         </p>
       )}
-      {!task && last?.state === "succeeded" && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {last.action === "reject" ? (
-            <>
-              {w("已忽略参考信息", "Reference records ignored")}{" "}
-              {last.processed - last.skipped} · {w("保留待处理", "Retained")}{" "}
-              {last.skipped}
-            </>
-          ) : (
-            <>
-              {w("上次操作：已确认", "Last action: approved")} {last.accepted} ·{" "}
-              {w("已入库", "Committed")} {last.committed} ·{" "}
-              {w("保留待处理", "Retained")} {last.total - last.committed}
-            </>
-          )}
-        </p>
-      )}
+      {!task &&
+        last?.state === "succeeded" &&
+        last.action !== "match_models" && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {last.action === "reject" ? (
+              <>
+                {w("已忽略参考信息", "Reference records ignored")}{" "}
+                {last.processed - last.skipped} · {w("保留待处理", "Retained")}{" "}
+                {last.skipped}
+              </>
+            ) : (
+              <>
+                {w("上次操作：已确认", "Last action: approved")} {last.accepted}{" "}
+                · {w("已入库", "Committed")} {last.committed} ·{" "}
+                {w("保留待处理", "Retained")} {last.total - last.committed}
+              </>
+            )}
+          </p>
+        )}
       <ErrorNotice error={command.error || tasks.error} />
     </div>
   );
