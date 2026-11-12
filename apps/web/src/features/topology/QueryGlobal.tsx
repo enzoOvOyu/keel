@@ -1,4 +1,5 @@
 import "./global-i18n";
+import { RackMapNode } from "./RackMap";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -130,7 +131,7 @@ function ClusterNode({ data, id }: NodeProps<Node<ClusterData>>) {
       row_cursor: p.get(rowKey) ?? undefined,
       column_cursor: p.get(colKey) ?? undefined,
     },
-    !c.unplaced,
+    !c.unplaced && p.get("global_mode") === "matrix",
   );
   const directory = useSubgraph(
     source,
@@ -172,7 +173,7 @@ function ClusterNode({ data, id }: NodeProps<Node<ClusterData>>) {
   const title = c.unplaced
     ? t("globalTopo.unplaced")
     : c.upperUnknown
-      ? t("globalTopo.locationUnknown")
+      ? t("globalTopo.rackOrganization")
       : c.label;
   const select = (cell: S["TopologyMatrixCell"]) =>
     set({
@@ -262,6 +263,7 @@ function ClusterNode({ data, id }: NodeProps<Node<ClusterData>>) {
                 onClick={() =>
                   set({
                     global_focus: null,
+                    global_mode: null,
                     global_directory: null,
                     member: null,
                     selected: null,
@@ -639,6 +641,24 @@ function LocationBundle({
   label,
   data,
 }: EdgeProps) {
+  if (data?.rackMap) {
+    const a = sourceX + 20,
+      z = targetX - 20;
+    const rail = Math.max(sourceY, targetY) + 136;
+    return (
+      <BaseEdge
+        id={id}
+        path={`M ${sourceX} ${sourceY} L ${a} ${sourceY} L ${a} ${rail} L ${z} ${rail} L ${z} ${targetY} L ${targetX} ${targetY}`}
+        style={style}
+        interactionWidth={14}
+        label={label}
+        labelX={(a + z) / 2}
+        labelY={rail}
+        labelStyle={{ fill: "var(--foreground)", fontSize: 12 }}
+        labelBgStyle={{ fill: "var(--surface)" }}
+      />
+    );
+  }
   const sameContainer = !!data?.sameContainer;
   const x = sameContainer
     ? Math.max(sourceX, targetX) + 28 + Number(data?.lane ?? 0)
@@ -681,6 +701,7 @@ function LocationFrame({
 const nodeTypes = {
   locationCluster: ClusterNode,
   locationFrame: LocationFrame,
+  rackMap: RackMapNode,
 };
 const edgeTypes = { locationBundle: LocationBundle };
 
@@ -689,7 +710,11 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   const p = source.params;
   const searchText = p.get("q") ?? "";
   const searchRef = useRef<HTMLInputElement>(null);
-  const network = p.get("global_layer") === "network";
+  const matrixMode = p.get("global_mode") === "matrix";
+  const network =
+    !matrixMode &&
+    p.get("global_layer") !== "off" &&
+    (p.get("global_layer") === "network" || !!p.get("global_focus"));
   const hierarchy = useSubgraph(source, {
     view: "hierarchy",
     relationship: "all",
@@ -699,6 +724,18 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
     bundle_cursor: p.get("global_uplink_cursor") ?? undefined,
   });
   const summaries = useSubgraph(source, { view: "racks", limit: 100 });
+  const neighborhood = useSubgraph(
+    source,
+    {
+      view: "hierarchy",
+      root_id: p.get("global_focus") ?? undefined,
+      relationship: "all",
+      limit: 12,
+      bundle_limit: 24,
+      bundle_cursor: p.get("global_uplink_cursor") ?? undefined,
+    },
+    !!p.get("global_focus") && !matrixMode,
+  );
   const search = useSubgraph(
     source,
     { view: "assets", q: p.get("q") ?? undefined, limit: 8 },
@@ -730,17 +767,26 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
     [hierarchy.data],
   );
   const clusters = useMemo(
-    () => locationClusters(mainGroups, hierarchy.data?.boundary_groups ?? []),
-    [mainGroups, hierarchy.data],
+    () =>
+      locationClusters(
+        [
+          ...new Map(
+            [
+              ...mainGroups,
+              ...(neighborhood.data?.groups ?? []),
+              ...(neighborhood.data?.boundary_groups ?? []),
+            ]
+              .filter((g) => g.kind === "rack" || mainGroups.includes(g))
+              .map((g) => [g.group_id, g]),
+          ).values(),
+        ],
+        hierarchy.data?.boundary_groups ?? [],
+      ),
+    [mainGroups, hierarchy.data, neighborhood.data],
   );
   const layout = useMemo(
     () => compoundLocationLayout(clusters, !!p.get("global_focus")),
     [clusters, p],
-  );
-  const owners = new Map(
-    clusters.flatMap((c) =>
-      c.racks.map((rack) => [rack.group_id, c.id] as const),
-    ),
   );
   const nodeAsset = focused.data?.nodes[0];
   const selectedCluster = clusters.find(
@@ -756,6 +802,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       selected_kind: "asset",
       global_cluster: cluster?.id ?? null,
       global_focus: rack ?? null,
+      global_uplink_cursor: null,
       global_directory: null,
       member: null,
       bundle: null,
@@ -764,91 +811,215 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
         : {}),
     });
   };
-  const nodes: Node[] = layout.map((frame) => ({
-    id: frame.id,
-    type: frame.cluster ? "locationCluster" : "locationFrame",
-    position: { x: frame.x, y: frame.y },
-    parentId: frame.parentId,
-    data: frame.cluster
-      ? {
-          cluster: frame.cluster,
-          source,
-          set,
-          summaries: summaries.data?.rack_summaries ?? [],
-          width: frame.width,
-          height: frame.height,
-        }
-      : {
-          label: frame.ancestor!.label,
-          level: frame.ancestor!.location_level ?? "",
-          width: frame.width,
-          height: frame.height,
-        },
-    draggable: false,
-    selectable: false,
-    style: {
-      pointerEvents: frame.cluster ? "all" : "none",
-      width: frame.width,
-      height: frame.height,
-    },
-  }));
+  const matrixNodes: Node[] = layout
+    .filter(
+      (frame) =>
+        !frame.cluster ||
+        frame.cluster.racks.some(
+          (rack) => rack.ci_id === p.get("global_focus"),
+        ) ||
+        frame.cluster.unplaced,
+    )
+    .map((frame) => ({
+      id: frame.id,
+      type: frame.cluster ? "locationCluster" : "locationFrame",
+      position: { x: frame.x, y: frame.y },
+      parentId: frame.parentId,
+      data: frame.cluster
+        ? {
+            cluster: frame.cluster,
+            source,
+            set,
+            summaries: summaries.data?.rack_summaries ?? [],
+            width: frame.width,
+            height: frame.height,
+          }
+        : {
+            label: frame.ancestor!.label,
+            level: frame.ancestor!.location_level ?? "",
+            width: frame.width,
+            height: frame.height,
+          },
+      draggable: false,
+      selectable: false,
+      style: {
+        pointerEvents: frame.cluster ? "all" : "none",
+        width: frame.width,
+        height: frame.height,
+      },
+    }));
   const groupLabels = new Map(
     [
       ...(hierarchy.data?.groups ?? []),
       ...(hierarchy.data?.boundary_groups ?? []),
+      ...(neighborhood.data?.groups ?? []),
+      ...(neighborhood.data?.boundary_groups ?? []),
     ].map((g) => [g.group_id, g.label]),
   );
-  const visibleBundles = (hierarchy.data?.bundles ?? []).filter(
+  const bundleResult =
+    !matrixMode && p.get("global_focus") ? neighborhood.data : hierarchy.data;
+  const visibleBundles = (bundleResult?.bundles ?? []).filter(
     (bundle) => !bundle.internal,
   );
-  const edges: Edge[] = network
-    ? visibleBundles
+  const orderRacks = (a: S["TopologyGroup"], b: S["TopologyGroup"]) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true }) ||
+    a.group_id.localeCompare(b.group_id);
+  const primaryRacks = mainGroups
+    .filter((g) => g.kind === "rack")
+    .sort(orderRacks);
+  const primaryIds = new Set(primaryRacks.map((g) => g.group_id));
+  const extraRacks = [
+    ...new Map(
+      [
+        ...(neighborhood.data?.groups ?? []),
+        ...(neighborhood.data?.boundary_groups ?? []),
+      ]
+        .filter((g) => g.kind === "rack" && !primaryIds.has(g.group_id))
+        .map((g) => [g.group_id, g]),
+    ).values(),
+  ].sort(orderRacks);
+  const racks = [...primaryRacks, ...extraRacks];
+  const activeRack = racks.find((rack) => rack.ci_id === p.get("global_focus"));
+  const focusedBundles = activeRack
+    ? visibleBundles.filter(
+        (b) =>
+          b.source_group_id === activeRack.group_id ||
+          b.target_group_id === activeRack.group_id,
+      )
+    : [];
+  const relatedGroups = new Set(
+    focusedBundles.flatMap((b) => [b.source_group_id, b.target_group_id]),
+  );
+  // Render a DC boundary only when its canonical parent is actually returned.
+  // Missing Region/Pod levels create no blank containers or required-input warnings.
+  const locationGroups = [
+    ...mainGroups,
+    ...(hierarchy.data?.boundary_groups ?? []),
+    ...(neighborhood.data?.groups ?? []),
+    ...(neighborhood.data?.boundary_groups ?? []),
+  ];
+  const dcBuckets = new Map<
+    string,
+    { dc?: S["TopologyGroup"]; racks: S["TopologyGroup"][] }
+  >();
+  for (const rack of racks) {
+    const cluster = clusters.find((c) =>
+      c.racks.some((r) => r.group_id === rack.group_id),
+    );
+    const dc = [
+      ...(cluster?.ancestors ?? []),
+      ...locationGroups.filter((g) => g.ci_id === cluster?.ciId),
+    ].find((g) => g.location_level === "datacenter");
+    const key = dc?.group_id ?? "scope";
+    const bucket = dcBuckets.get(key) ?? { dc, racks: [] };
+    bucket.racks.push(rack);
+    dcBuckets.set(key, bucket);
+  }
+  const dcFrames: Node[] = [];
+  const rackPositions = new Map<
+    string,
+    { parentId?: string; position: { x: number; y: number } }
+  >();
+  let mapY = 16;
+  for (const [key, bucket] of dcBuckets) {
+    const height = 64 + Math.ceil(bucket.racks.length / 3) * 292;
+    const parentId = bucket.dc ? "dc-frame:" + key : undefined;
+    if (parentId)
+      dcFrames.push({
+        id: parentId,
+        type: "locationFrame",
+        position: { x: 16, y: mapY },
+        data: {
+          label: bucket.dc!.label,
+          level: "Data Center",
+          width: 1030,
+          height,
+        },
+        draggable: false,
+        selectable: false,
+        style: { pointerEvents: "none", width: 1030, height },
+      });
+    bucket.racks.forEach((rack, index) =>
+      rackPositions.set(rack.group_id, {
+        parentId,
+        position: {
+          x: 24 + (index % 3) * 338,
+          y: 48 + Math.floor(index / 3) * 292 + (parentId ? 0 : mapY),
+        },
+      }),
+    );
+    mapY += height + 24;
+  }
+  const mapNodes: Node[] = racks.map((rack) => ({
+    id: rack.group_id,
+    type: "rackMap",
+    position: rackPositions.get(rack.group_id)!.position,
+    parentId: rackPositions.get(rack.group_id)!.parentId,
+    data: {
+      rack,
+      summary: summaries.data?.rack_summaries?.find(
+        (s) => s.rack_id === rack.ci_id,
+      ),
+      active: rack === activeRack,
+      related: relatedGroups.has(rack.group_id),
+      dimmed:
+        !!activeRack &&
+        rack !== activeRack &&
+        !relatedGroups.has(rack.group_id),
+      selected: p.get("selected"),
+      set,
+    },
+    draggable: false,
+    selectable: false,
+    style: { pointerEvents: "all" },
+  }));
+  const mapEdges: Edge[] = network
+    ? focusedBundles
         .filter(
           (b) =>
-            owners.has(b.source_group_id) &&
-            owners.has(b.target_group_id) &&
-            (!p.get("global_focus") ||
-              [b.source_group_id, b.target_group_id].every((id) => {
-                const group = mainGroups.find((g) => g.group_id === id);
-                const cluster = clusters.find((c) => c.id === owners.get(id));
-                return (
-                  !cluster?.racks.some(
-                    (r) => r.ci_id === p.get("global_focus"),
-                  ) || group?.ci_id === p.get("global_focus")
-                );
-              })),
+            racks.some((r) => r.group_id === b.source_group_id) &&
+            racks.some((r) => r.group_id === b.target_group_id),
         )
-        .map((bundle, index) => {
-          const a = owners.get(bundle.source_group_id)!,
-            z = owners.get(bundle.target_group_id)!;
-          return {
-            id: bundle.bundle_id,
-            source: a,
-            target: z,
-            sourceHandle: bundle.source_group_id + ":out",
-            targetHandle: bundle.target_group_id + (a === z ? ":in" : ":left"),
-            type: "locationBundle",
-            label: bundle.connection_count,
-            data: { sameContainer: a === z, lane: (index % 4) * 8 },
-            style: {
-              stroke: "var(--primary)",
-              strokeWidth: Math.min(
-                5,
-                1 + Math.log2(1 + bundle.connection_count) / 2,
-              ),
-              opacity:
-                p.get("bundle") && p.get("bundle") !== bundle.bundle_id
-                  ? 0.12
-                  : 0.6,
-            },
-          };
-        })
+        .map((b) => ({
+          id: b.bundle_id,
+          source: b.source_group_id,
+          target: b.target_group_id,
+          sourceHandle: "out",
+          targetHandle: "in",
+          type: "locationBundle",
+          data: { rackMap: true },
+          label: b.connection_count,
+          style: {
+            stroke: "var(--primary)",
+            strokeWidth: Math.min(4, 1 + Math.log2(1 + b.connection_count) / 2),
+          },
+          labelStyle: { fill: "var(--foreground)", fontSize: 12 },
+          labelBgStyle: { fill: "var(--surface)" },
+        }))
     : [];
+  // Keep unresolved assets reachable; they are not assigned to an invented rack or Pod.
+  const unplacedNodes = matrixNodes
+    .filter(
+      (n) =>
+        n.type === "locationCluster" &&
+        (n.data as ClusterData).cluster.unplaced,
+    )
+    .map((n) => ({
+      ...n,
+      position: { x: 40, y: mapY },
+    }));
+  const nodes = matrixMode
+    ? matrixNodes
+    : [...dcFrames, ...mapNodes, ...unplacedNodes];
+  const edges = matrixMode ? [] : mapEdges;
   const selectBundle = (bundle: S["TopologyBundle"]) =>
     set({
       bundle: bundle.bundle_id,
       member: bundle.member_query_ref,
-      member_root: source.source.root_id ?? null,
+      member_root:
+        !matrixMode && p.get("global_focus")
+          ? p.get("global_focus")
+          : (source.source.root_id ?? null),
       member_cursor: null,
       selected: null,
       selected_kind: null,
@@ -875,6 +1046,8 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
               set({
                 root: null,
                 global_focus: null,
+                global_mode: null,
+                rack: null,
                 global_cluster: null,
                 global_directory: null,
                 global_group_cursor: null,
@@ -899,16 +1072,45 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
               {ancestor.label}
             </span>
           ))}
-          {selectedCluster && (
+          {selectedCluster && !selectedCluster.upperUnknown && (
             <span className="flex items-center gap-1">
               <ChevronRight className="size-3 text-muted-foreground" />
               {selectedCluster.upperUnknown
-                ? t("globalTopo.locationUnknown")
+                ? t("globalTopo.rackOrganization")
                 : selectedCluster.label}
             </span>
           )}
         </nav>
         <div className="flex items-center gap-2">
+          {p.get("global_focus") && (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  set({
+                    global_focus: null,
+                    rack: null,
+                    global_mode: null,
+                    member: null,
+                    selected: null,
+                    bundle: null,
+                  })
+                }
+              >
+                {t("globalTopo.overview")}
+              </Button>
+              {!matrixMode && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => set({ global_mode: "matrix", member: null })}
+                >
+                  {t("globalTopo.inspectConnections")}
+                </Button>
+              )}
+            </>
+          )}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
             <Input
@@ -944,7 +1146,9 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             size="sm"
             variant={network ? "secondary" : "outline"}
             aria-pressed={network}
-            onClick={() => set({ global_layer: network ? null : "network" })}
+            disabled={!activeRack}
+            title={!activeRack ? t("globalTopo.selectRack") : undefined}
+            onClick={() => set({ global_layer: network ? "off" : "network" })}
           >
             <Network className="size-4" />
             {t("globalTopo.network")}
@@ -953,7 +1157,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/15 px-4 py-2 text-xs text-muted-foreground">
         <span className="flex flex-wrap gap-3">
-          <span>{t("globalTopo.sourceWindow")}</span>
+          <span>{activeRack?.label ?? t("globalTopo.rackOrganization")}</span>
           <span>
             {mainGroups.filter((g) => g.kind === "rack").length}{" "}
             {t("globalTopo.rackCount")}
@@ -1011,6 +1215,46 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       <QueryState query={hierarchy} />
       {hierarchy.data && (
         <>
+          {!matrixMode && activeRack && (
+            <div className="border-t bg-muted/10 px-4 py-3">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="font-medium">
+                  {activeRack.label} · {t("globalTopo.network")}
+                </span>
+                <span className="text-muted-foreground">
+                  {t("globalTopo.recordsOnly")}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {focusedBundles.map((b) => (
+                  <Button
+                    key={b.bundle_id}
+                    variant={
+                      p.get("bundle") === b.bundle_id ? "secondary" : "outline"
+                    }
+                    size="sm"
+                    onClick={() => selectBundle(b)}
+                  >
+                    {groupLabels.get(b.source_group_id)} ↔{" "}
+                    {groupLabels.get(b.target_group_id)}
+                    <span className="font-mono">{b.connection_count}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("globalTopo.connections")}
+                    </span>
+                  </Button>
+                ))}
+                <QueryState query={neighborhood} />
+                {neighborhood.data?.connection_coverage && (
+                  <Counts coverage={neighborhood.data.connection_coverage} />
+                )}
+                {!focusedBundles.length && !neighborhood.isPending && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("globalTopo.noConnectionInWindow")}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
           <div
             className={
               p.get("member")
@@ -1029,15 +1273,16 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                   source.source.cmdb_revision_id,
                   source.source.root_id,
                   p.get("global_group_cursor"),
+                  matrixMode ? "matrix" : "map",
                 ].join(":")}
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 defaultViewport={{
-                  x: Number(p.get("global_x") ?? 0),
-                  y: Number(p.get("global_y") ?? 0),
-                  zoom: Number(p.get("global_zoom") ?? 1),
+                  x: matrixMode ? 0 : Number(p.get("rackmap_x") ?? 0),
+                  y: matrixMode ? 0 : Number(p.get("rackmap_y") ?? 0),
+                  zoom: matrixMode ? 1 : Number(p.get("rackmap_zoom") ?? 1),
                 }}
                 minZoom={0.6}
                 maxZoom={1.5}
@@ -1047,9 +1292,15 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                 onMoveEnd={(event, viewport) =>
                   event &&
                   set({
-                    global_x: String(Math.round(viewport.x)),
-                    global_y: String(Math.round(viewport.y)),
-                    global_zoom: String(viewport.zoom),
+                    [matrixMode ? "global_x" : "rackmap_x"]: String(
+                      Math.round(viewport.x),
+                    ),
+                    [matrixMode ? "global_y" : "rackmap_y"]: String(
+                      Math.round(viewport.y),
+                    ),
+                    [matrixMode ? "global_zoom" : "rackmap_zoom"]: String(
+                      viewport.zoom,
+                    ),
                   })
                 }
                 onEdgeClick={(_, edge) => {
@@ -1125,7 +1376,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                 </div>
               )}
               {network &&
-                (hierarchy.data.bundle_has_more ||
+                (bundleResult?.bundle_has_more ||
                   p.get("global_uplink_cursor")) && (
                   <div className="flex items-center gap-1">
                     <span>{t("globalTopo.bundleWindow")}</span>
@@ -1143,11 +1394,11 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                       size="sm"
                       variant="outline"
                       className="h-7"
-                      disabled={!hierarchy.data.bundle_has_more}
+                      disabled={!bundleResult?.bundle_has_more}
                       onClick={() =>
                         set({
                           global_uplink_cursor:
-                            hierarchy.data!.bundle_next_cursor ?? null,
+                            bundleResult?.bundle_next_cursor ?? null,
                           member: null,
                         })
                       }

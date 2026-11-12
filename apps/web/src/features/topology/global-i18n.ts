@@ -1,5 +1,14 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  devices: ["设备", "devices"],
+  rackOrganization: ["机柜分布", "Rack organization"],
+  inspectConnections: ["核查连接", "Inspect connections"],
+  moreDevices: ["全部设备与连接", "All devices & connections"],
+  noDevicePreview: ["暂无已登记落位", "No registered placements"],
+  noConnectionInWindow: [
+    "当前连接窗口无该柜记录",
+    "No connections for this rack in the current window",
+  ],
   title: ["位置与连接概览", "Location & connection overview"],
   project: ["项目范围", "Project scope"],
   locationUnknown: ["上层位置未登记", "Upper location not registered"],
@@ -11,7 +20,10 @@ const copy: Record<string, [string, string]> = {
   searchResults: ["定位设备", "Locate an asset"],
   noMatches: ["没有匹配的登记设备", "No matching registered assets"],
   network: ["网络关联", "Network associations"],
-  layout: ["Cluster Map / Hybrid Graph", "Cluster Map / Hybrid Graph"],
+  layout: [
+    "按机柜浏览设备，选择机柜查看连接",
+    "Browse devices by rack; select a rack to inspect connections",
+  ],
   rackLeaf: ["Rack × Leaf · 登记连接", "Rack × Leaf · registered connections"],
   serverLeaf: [
     "Server × Leaf · 登记连接",
