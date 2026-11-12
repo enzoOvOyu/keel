@@ -123,9 +123,9 @@ func topologyRelationshipPredicate(relationship string) string {
 func topologyGrouping(view, expand, groupBy, relationship string) string {
 	base := `CASE WHEN a.asset_type='rack' THEN 'rack:'||a.ci_id::text WHEN a.rack_id IS NOT NULL THEN 'rack:'||a.rack_id::text ELSE 'unplaced' END`
 	if view == "fabric" {
-		base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') ELSE 'device:'||a.ci_id::text END`
+		base = `'device:'||a.ci_id::text`
 		if groupBy == "role" {
-			base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') WHEN a.role<>'' THEN 'role:'||a.role ELSE 'role:unclassified' END`
+			base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') WHEN a.source_role<>'' THEN 'role:'||a.source_role ELSE 'role:unclassified' END`
 		}
 	}
 	where := ""
@@ -138,19 +138,25 @@ func topologyGrouping(view, expand, groupBy, relationship string) string {
 		parent = "CASE WHEN " + condition + " THEN " + topologyLiteral(expand) + " ELSE NULL::text END"
 		base = "CASE WHEN " + condition + " THEN 'device:'||a.ci_id::text ELSE (" + base + ") END"
 	}
-	return topologyScopedAssets + `, grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM scoped_assets a WHERE true` + where + `),
+	return topologyScopedAssets + `, filtered_links AS MATERIALIZED(SELECT * FROM links WHERE ` + topologyRelationshipPredicate(relationship) + `),
+ display_assets AS MATERIALIZED (
+ SELECT a.*,p.rack_id,EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id) is_primary
+ FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ WHERE EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id)
+ OR a.ci_id IN(SELECT owner_asset_a_id FROM filtered_links UNION SELECT owner_asset_b_id FROM filtered_links)
+ ), grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM display_assets a WHERE true` + where + `),
  groups AS MATERIALIZED (
  SELECT group_id,
  CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id LIKE 'role:%' THEN 'role_group' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
  CASE WHEN group_id LIKE 'rack:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 6)::uuid),'Rack') WHEN group_id LIKE 'device:%' THEN min(display_name) WHEN group_id='unplaced' THEN '未落位 / Unplaced' WHEN group_id='unclassified' THEN '未分类 / Unclassified' WHEN group_id='hosts:unplaced' THEN '未落位主机 / Unplaced hosts' WHEN group_id LIKE 'hosts:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 7)::uuid),'Hosts') ELSE substring(group_id from 6) END label,
  CASE WHEN group_id LIKE 'rack:%' THEN substring(group_id from 6)::uuid WHEN group_id LIKE 'device:%' THEN substring(group_id from 8)::uuid END ci_id,
- CASE WHEN group_id LIKE 'role:%' THEN substring(group_id from 6) WHEN group_id LIKE 'device:%' THEN nullif(min(role),'') WHEN group_id LIKE 'hosts:%' THEN 'host' END role,
- count(*) FILTER(WHERE asset_type<>'rack')::integer asset_count,
+ CASE WHEN group_id LIKE 'role:%' THEN substring(group_id from 6) WHEN group_id LIKE 'device:%' THEN nullif(min(source_role),'') WHEN group_id LIKE 'hosts:%' THEN 'host' END role,
+ bool_or(is_primary) is_primary,count(*) FILTER(WHERE asset_type<>'rack')::integer asset_count,
  count(DISTINCT CASE WHEN asset_type='rack' THEN ci_id ELSE rack_id END)::integer rack_count,
  CASE WHEN group_id LIKE 'rack:%' THEN 'rack_only' WHEN group_id IN('unplaced','hosts:unplaced') THEN 'unknown' WHEN group_id LIKE 'hosts:%' THEN 'rack_only' WHEN group_id LIKE 'device:%' AND count(rack_id)>0 THEN 'rack_only' ELSE 'not_applicable' END location_state,
  group_id NOT LIKE 'device:%' expandable,min(group_parent_id) parent_group_id
  FROM grouped_assets GROUP BY group_id
-), filtered_links AS MATERIALIZED(SELECT * FROM links WHERE ` + topologyRelationshipPredicate(relationship) + `), grouped_links AS MATERIALIZED(
+), grouped_links AS MATERIALIZED(
  SELECT l.*,least(a.group_id,b.group_id) source_group_id,greatest(a.group_id,b.group_id) target_group_id
  FROM filtered_links l JOIN grouped_assets a ON a.ci_id=l.owner_asset_a_id JOIN grouped_assets b ON b.ci_id=l.owner_asset_b_id WHERE l.integrity='complete'
 ), bundles AS MATERIALIZED(
@@ -185,8 +191,8 @@ func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t t
 	args := append([]any{}, t.Args...)
 	groupLimit := min(t.Limit, 100)
 	args = append(args, t.Cursor.Key, groupLimit+1, cur.Key, limit+1)
-	sql := topologyQueryCTE(t) + topologyGrouping(view, expand, groupBy, relationship) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
- SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets),(SELECT count(*) FROM filtered_links),(SELECT count(*) FROM grouped_links),
+	sql := topologyQueryCTE(t) + topologyGrouping(view, expand, groupBy, relationship) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE is_primary AND group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
+ SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM grouped_assets WHERE is_primary),(SELECT count(*) FROM filtered_links),(SELECT count(*) FROM grouped_links),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
  coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',internal,'fact_state',$3,'network_scope',network_scope,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]')`

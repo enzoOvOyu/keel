@@ -230,6 +230,17 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 	if len(groups) != 4 || groups["hosts:unplaced"]["asset_count"] != float64(1) || groups["role:unclassified"]["asset_count"] != float64(2) || groups["role:leaf"]["kind"] != "role_group" {
 		t.Fatal("role skeleton failed to aggregate explicit/unknown roles", groups)
 	}
+	devices := call(actor, "GET", "/topology/subgraph"+query+"&view=fabric&group_by=device", nil, "", 0, 200)
+	if len(devices["groups"].([]any)) != len(ids) {
+		t.Fatal("device grouping must retain each server and switch", devices)
+	}
+	for _, raw := range devices["groups"].([]any) {
+		g := raw.(map[string]any)
+		if g["kind"] != "device" || g["ci_id"] == nil {
+			t.Fatal("device grouping silently collapsed a CI", g)
+		}
+	}
+
 	expanded := call(actor, "GET", path+"&group_id=role:unclassified", nil, "", 0, 200)
 	expandedIDs := map[string]bool{}
 	for _, raw := range expanded["groups"].([]any) {

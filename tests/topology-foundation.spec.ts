@@ -130,20 +130,36 @@ test("location grouping uses captured ancestors and never names or boundary-only
   );
 });
 
-test("network orthogonal routing stays in corridors and bypasses skipped tiers", async () => {
-  const { networkBundleRoute } =
+test("network device lanes retain OOB roles and route through empty row gaps", async () => {
+  const { networkTierRoute, networkViewModel } =
     await import("../apps/web/src/features/topology/network-view-model");
-  // Nodes occupy x=24..234, 394..604, 764..974. Center anchor y=110.
-  expect(networkBundleRoute(234, 110, 394, 198, false, false)).toBe(
-    "M 234 110 H 314 V 198 H 394",
+  expect(networkTierRoute(98, 124, 262, 324, false, 0)).toBe(
+    "M 98 124 V 130 H 1024 V 318 H 262 V 324",
   );
-  expect(networkBundleRoute(234, 110, 764, 110, false, true)).toBe(
-    "M 234 110 H 274 V -24 H 724 V 110 H 764",
+  expect(networkTierRoute(172, 92, 336, 92, true, 0)).toBe(
+    "M 172 92 H 180 V 130 H 1024 V 54 H 344 V 92 H 336",
   );
-  expect(networkBundleRoute(234, 110, 234, 286, true, false)).toBe(
-    "M 234 110 H 274 V 286 H 234",
-  );
-  expect(networkBundleRoute(234, 110, 394, 198, false, false, 1)).not.toEqual(
-    networkBundleRoute(234, 110, 394, 198, false, false, 0),
-  );
+  const group = (role: string) => ({
+    group_id: role,
+    ci_id: role,
+    label: role,
+    role,
+    kind: "device" as const,
+    parent_group_id: null,
+    asset_count: 1,
+    rack_count: 0,
+    location_state: "recorded" as const,
+    expandable: false,
+  });
+  const model = networkViewModel({
+    groups: [group("oob-leaf"), group("leaf switch"), group("oob-spine")],
+    boundary_groups: [],
+    bundles: [],
+  });
+  expect(model.columns.map((tier) => tier.role)).toEqual([
+    "leaf switch",
+    "oob-spine",
+    "oob-leaf",
+  ]);
+  expect(model.positioned).toHaveLength(3);
 });

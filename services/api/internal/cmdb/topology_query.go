@@ -21,7 +21,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED (
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
@@ -39,7 +39,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  WHERE r.section='interfaces' AND p.fact_state=$3
 ), links AS (
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,ns.network_scope,
- aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,
+ aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,aa.source_role a_source_role,bb.source_role b_source_role,
  aa.asset_revision a_revision,bb.asset_revision b_revision,aa.model_revision_id a_model_revision_id,bb.model_revision_id b_model_revision_id,
  ap.period_id a_port_period_id,bp.period_id b_port_period_id,ap.name a_port_name,bp.name b_port_name,cp.period_id cable_period_id,
  pa.rack_id a_rack,pb.rack_id b_rack,pa.u_start a_u_start,pa.u_height a_u_height,pa.mounting_face a_face,pb.u_start b_u_start,pb.u_height b_u_height,pb.mounting_face b_face,coalesce(cp.media_type,'unknown') media,
@@ -75,7 +75,7 @@ func topologyMemberBody(summary bool) string {
  'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL) END,
  'endpoint_a',CASE WHEN ap.period_id IS NULL THEN NULL ELSE to_jsonb(ap)||jsonb_build_object('port_id',ap.ci_id,'recorded_to',NULL) END,
  'endpoint_b',CASE WHEN bp.period_id IS NULL THEN NULL ELSE to_jsonb(bp)||jsonb_build_object('port_id',bp.ci_id,'recorded_to',NULL) END,
- 'location_a',jsonb_build_object('asset_id',page.owner_asset_a_id,'rack_id',page.a_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.a_rack),'u_start',page.a_u_start,'u_height',page.a_u_height,'mounting_face',page.a_face),'location_b',jsonb_build_object('asset_id',page.owner_asset_b_id,'rack_id',page.b_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.b_rack),'u_start',page.b_u_start,'u_height',page.b_u_height,'mounting_face',page.b_face),'network_scope',page.network_scope,'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_role", summary) + `,'integrity',page.integrity)`
+ 'location_a',jsonb_build_object('asset_id',page.owner_asset_a_id,'rack_id',page.a_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.a_rack),'u_start',page.a_u_start,'u_height',page.a_u_height,'mounting_face',page.a_face),'location_b',jsonb_build_object('asset_id',page.owner_asset_b_id,'rack_id',page.b_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.b_rack),'u_start',page.b_u_start,'u_height',page.b_u_height,'mounting_face',page.b_face),'network_scope',page.network_scope,'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_source_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_source_role", summary) + `,'integrity',page.integrity)`
 	if summary {
 		for _, alias := range []string{"cp", "cable", "ap", "bp"} {
 			body = strings.ReplaceAll(body, "to_jsonb("+alias+")", "(to_jsonb("+alias+")||jsonb_build_object('provenance',"+topologyFirstEvidence(alias+".provenance")+"))")
@@ -254,7 +254,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
  FROM cmdb.model_revision m JOIN members mr ON mr.section='models' AND mr.models_ref=m.model_revision_id
  WHERE m.model_revision_id IN(SELECT a.model_revision_id FROM page JOIN assets a USING(ci_id)))
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
  FROM page JOIN assets a USING(ci_id)
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  LEFT JOIN placements p ON p.asset_id=a.ci_id

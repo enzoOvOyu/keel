@@ -1,5 +1,13 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  roleIndex: ["登记角色与设备数量", "Registered roles and device counts"],
+  deviceScope: ["查看设备连接", "Inspect device connections"],
+  servers: ["服务器", "Servers"],
+  inventoryCount: [
+    "当前范围：{{servers}} 台服务器 · {{switches}} 台交换机",
+    "Scope: {{servers}} servers · {{switches}} switches",
+  ],
+  inventoryPartial: ["设备列表仍有后续窗口", "More device windows available"],
   inspectBundle: ["连接束", "Connection bundle"],
   inspectPairs: ["核查双端", "Inspect endpoint pairs"],
   records: ["条连接", "connections"],
@@ -47,6 +55,10 @@ const copy: Record<string, [string, string]> = {
   ],
   unknownEndpoint: ["端点未登记", "Endpoint not recorded"],
   unknownRole: ["角色未登记", "Role not recorded"],
+  "role_spine switch": ["Spine 交换机", "Spine switches"],
+  "role_leaf switch": ["Leaf 交换机", "Leaf switches"],
+  "role_oob-spine": ["OOB Spine", "OOB Spine"],
+  "role_oob-leaf": ["OOB Leaf", "OOB Leaf"],
   role_spine: ["Spine", "Spine"],
   role_leaf: ["Leaf", "Leaf"],
   role_host: ["计算 / 主机组", "Compute / host groups"],

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ReactFlow,
@@ -23,7 +23,7 @@ import {
   type useTopologySource,
   type S,
 } from "./query";
-import { networkViewModel, networkBundleRoute } from "./network-view-model";
+import { networkViewModel, networkTierRoute } from "./network-view-model";
 import {
   Select,
   SelectTrigger,
@@ -39,27 +39,42 @@ type ObjectData = {
   active: boolean;
   dim: boolean;
   boundary: boolean;
+  asset?: S["TopologyNode"];
   set: SetView;
 };
 function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
   const { t } = useTranslation();
   const { group: g, set } = data;
   const device = g.kind === "device" && !!g.ci_id;
+  const DeviceIcon =
+    data.asset?.asset.asset_type === "server" ? Server : Network;
   return (
     <div
-      className={`relative h-16 w-[210px] border bg-surface px-3 py-2 ${device ? "rounded-md" : "rounded-lg border-dashed"} ${data.active ? "border-primary ring-2 ring-primary/20" : "border-border-strong"} ${data.dim ? "opacity-40" : ""}`}
+      data-ci-id={g.ci_id ?? undefined}
+      data-asset-type={data.asset?.asset.asset_type}
+      className={`relative h-16 w-[148px] border bg-surface px-3 py-2 ${device ? "rounded-md" : "rounded-lg border-dashed"} ${data.active ? "border-primary ring-2 ring-primary/20" : "border-border-strong"} ${data.dim ? "opacity-75" : ""}`}
     >
-      <Handle type="target" position={Position.Left} id="in" />
-      <Handle type="target" position={Position.Right} id="return" />
+      <Handle
+        style={{ opacity: 0 }}
+        type="target"
+        position={Position.Top}
+        id="in"
+      />
+      <Handle
+        style={{ opacity: 0 }}
+        type="target"
+        position={Position.Right}
+        id="return"
+      />
       <div className="flex items-center gap-2">
         {device ? (
-          <Network className="size-4 shrink-0 text-primary" />
+          <DeviceIcon className="size-4 shrink-0 text-primary" />
         ) : (
           <Layers className="size-4 shrink-0 text-muted-foreground" />
         )}
         <Button
           variant="ghost"
-          className="nodrag h-6 min-w-0 flex-1 justify-start px-0 text-left"
+          className="nodrag h-8 min-w-0 flex-1 justify-start px-0 text-left text-xs leading-tight"
           title={g.label}
           onClick={() =>
             device
@@ -67,6 +82,9 @@ function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
                   selected: g.ci_id,
                   selected_kind: "asset",
                   graph_device: g.group_id,
+                  network_asset: g.ci_id,
+                  network_tier: null,
+                  bundle_cursor: null,
                   bundle: null,
                   member: null,
                   member_cursor: null,
@@ -85,7 +103,9 @@ function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
           }
           disabled={!device && !g.expandable}
         >
-          <span className="truncate">{g.label}</span>
+          <span className="line-clamp-2 whitespace-normal break-all">
+            {g.label}
+          </span>
         </Button>
       </div>
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -101,7 +121,18 @@ function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
           {t("network.boundary")}
         </span>
       )}
-      <Handle type="source" position={Position.Right} id="out" />
+      <Handle
+        style={{ opacity: 0 }}
+        type="source"
+        position={Position.Bottom}
+        id="out"
+      />
+      <Handle
+        style={{ opacity: 0 }}
+        type="source"
+        position={Position.Right}
+        id="sideout"
+      />
     </div>
   );
 }
@@ -126,13 +157,12 @@ function BundleEdge({
   style,
   data,
 }: EdgeProps) {
-  const path = networkBundleRoute(
+  const path = networkTierRoute(
     sourceX,
     sourceY,
     targetX,
     targetY,
     !!data?.sameColumn,
-    !!data?.skippedTier,
     Number(data?.lane ?? 0),
   );
   return <BaseEdge id={id} path={path} style={style} interactionWidth={18} />;
@@ -193,18 +223,65 @@ export function QueryNetwork({
   const physical = layer === "physical";
   const mode = p.get("member") ? (p.get("bundle_mode") ?? "flow") : "flow";
   const [directoryOpen, setDirectoryOpen] = useState(false);
+  const canvasScroll = useRef<HTMLDivElement>(null);
+  const inventory = useSubgraph(
+    source,
+    { view: "assets", limit: 100, cursor: p.get("device_cursor") ?? undefined },
+    physical,
+  );
+  const inventoryNext = useSubgraph(
+    source,
+    {
+      view: "assets",
+      limit: 100,
+      cursor: inventory.data?.next_cursor ?? undefined,
+    },
+    physical && !!inventory.data?.has_more,
+  );
+  const inventoryNodes = useMemo(
+    () => [
+      ...(inventory.data?.nodes ?? []),
+      ...(inventoryNext.data?.nodes ?? []),
+    ],
+    [inventory.data, inventoryNext.data],
+  );
+  const defaultDevice = [...inventoryNodes]
+    .filter(
+      (n) => n.asset.asset_type !== "rack" && n.asset.asset_type !== "cable",
+    )
+    .sort(
+      (a, b) =>
+        Number(b.asset.asset_type === "server") -
+          Number(a.asset.asset_type === "server") ||
+        a.asset.display_name.localeCompare(b.asset.display_name, undefined, {
+          numeric: true,
+        }),
+    )[0];
+  const focusAsset = p.get("network_asset") ?? defaultDevice?.asset.ci_id;
+  const deviceGraph = useSubgraph(
+    source,
+    {
+      view: "fabric",
+      group_by: "device",
+      relationship: "all",
+      limit: 100,
+      bundle_limit: 1,
+      cursor: p.get("cursor") ?? undefined,
+    },
+    physical,
+  );
   const graph = useSubgraph(
     source,
     {
       view: "fabric",
-      group_by: "role",
-      group_id: p.get("scope") || undefined,
-      cursor: p.get("cursor") || undefined,
-      bundle_cursor: p.get("bundle_cursor") || undefined,
+      group_by: "device",
+      relationship: "all",
+      root_id: focusAsset,
       limit: 100,
       bundle_limit: 200,
+      bundle_cursor: p.get("bundle_cursor") ?? undefined,
     },
-    physical,
+    physical && !!focusAsset,
   );
   const directory = useSubgraph(
     source,
@@ -227,10 +304,50 @@ export function QueryNetwork({
     physical && !!p.get("member") && mode !== "flow",
   );
   const model = useMemo(
-    () => (graph.data ? networkViewModel(graph.data) : undefined),
-    [graph.data],
+    () =>
+      deviceGraph.data
+        ? networkViewModel(
+            {
+              ...deviceGraph.data,
+              groups: [
+                ...new Map(
+                  [
+                    ...(deviceGraph.data.groups ?? []),
+                    ...(graph.data?.groups ?? []),
+                    ...(graph.data?.boundary_groups ?? []),
+                  ].map((g) => [g.group_id, g]),
+                ).values(),
+              ],
+              boundary_groups: [],
+              bundles: graph.data?.bundles ?? [],
+            },
+            inventoryNodes,
+          )
+        : undefined,
+    [deviceGraph.data, graph.data, inventoryNodes],
   );
-  // Keep roles collapsed on arrival; exact members are loaded only after an explicit selection.
+  const restoredFocus = useRef("");
+  useEffect(() => {
+    if (!model || mode !== "flow") return;
+    const signature = [
+      source.source.cmdb_revision_id,
+      p.get("network_tier"),
+      p.get("network_asset"),
+    ].join(":");
+    if (restoredFocus.current === signature) return;
+    const tier = model.columns.find(
+      (entry) => entry.role === p.get("network_tier"),
+    );
+    const asset = model.positioned.find(
+      (entry) => entry.group.ci_id === p.get("network_asset"),
+    );
+    if (tier || asset)
+      canvasScroll.current?.scrollTo({
+        top: Math.max(0, (tier?.y ?? asset?.position.y ?? 0) - 12),
+      });
+    restoredFocus.current = signature;
+  }, [model, mode, p, source.source.cmdb_revision_id]);
+  // Each diagram object is a canonical CI; focus only bounds displayed incident relations.
   const selectedBundle = graph.data?.bundles?.find(
     (b) => b.bundle_id === p.get("bundle"),
   );
@@ -250,7 +367,7 @@ export function QueryNetwork({
     set({
       bundle: b.bundle_id,
       member: b.member_query_ref,
-      member_root: source.source.root_id ?? null,
+      member_root: focusAsset ?? source.source.root_id ?? null,
       member_cursor: null,
       bundle_mode: "flow",
       selected: null,
@@ -259,12 +376,12 @@ export function QueryNetwork({
   const { nodes, edges } = useMemo(() => {
     if (!model) return { nodes: [], edges: [] };
     const active = new Set(
-      inspectedBundle &&
-        (p.get("bundle") || p.get("graph_device") || p.get("scope"))
-        ? [inspectedBundle.source_group_id, inspectedBundle.target_group_id]
-        : p.get("graph_device")
-          ? [p.get("graph_device")!]
-          : [],
+      selectedBundle
+        ? [selectedBundle.source_group_id, selectedBundle.target_group_id]
+        : model.bundles.flatMap(({ bundle }) => [
+            bundle.source_group_id,
+            bundle.target_group_id,
+          ]),
     );
     const matches = new Set(
       directory.data?.nodes.map((n) => n.asset.asset_id) ?? [],
@@ -273,15 +390,19 @@ export function QueryNetwork({
       ...model.columns.map((column) => ({
         id: `role-label:${column.role}`,
         type: "roleLabel",
-        position: { x: column.x, y: 16 },
+        position: { x: column.x, y: column.y },
         selectable: false,
         data: {
           width: column.width,
-          title: ["spine", "leaf", "host"].includes(column.role)
-            ? t(`network.role_${column.role}`)
-            : column.role === "unclassified"
-              ? t("network.unknownRole")
-              : column.role,
+          title: column.role.startsWith("server:")
+            ? `${t("network.servers")} · ${column.groups.length}`
+            : ["spine", "leaf", "host"].includes(column.role)
+              ? t(`network.role_${column.role}`)
+              : column.role === "unclassified"
+                ? t("network.unknownRole")
+                : t(`network.role_${column.role}`, {
+                    defaultValue: column.role,
+                  }),
         },
       })),
       ...model.positioned.map(({ group, position, boundary }) => ({
@@ -290,6 +411,7 @@ export function QueryNetwork({
         position,
         data: {
           group,
+          asset: inventoryNodes.find((n) => n.asset.ci_id === group.ci_id),
           boundary,
           set,
           active:
@@ -299,29 +421,27 @@ export function QueryNetwork({
         },
       })),
     ];
-    const edges: Edge[] = model.bundles
-      .filter(
-        ({ bundle: b }) =>
-          !inspectedBundle ||
-          (b.network_scope === inspectedBundle.network_scope &&
-            b.fact_state === inspectedBundle.fact_state &&
-            b.media_type === inspectedBundle.media_type &&
-            b.technology === inspectedBundle.technology),
-      )
-      .filter(
-        ({ bundle }) =>
-          !(p.get("bundle") || p.get("graph_device") || p.get("scope")) ||
-          bundle.bundle_id === inspectedBundle?.bundle_id,
-      )
-      .map(({ bundle: b, source: start, target, sameColumn, skippedTier }) => ({
+    const edges: Edge[] = model.bundles.map(
+      ({ bundle: b, source: start, target, sameColumn, skippedTier }) => ({
         id: b.bundle_id,
         source: start,
         target,
-        sourceHandle: "out",
+        sourceHandle: sameColumn ? "sideout" : "out",
         targetHandle: sameColumn ? "return" : "in",
         type: "semanticBundle",
-        data: { sameColumn, skippedTier, lane: 0 },
+        data: {
+          sameColumn,
+          skippedTier,
+          lane:
+            model.bundles.find(
+              (entry) => entry.bundle.bundle_id === b.bundle_id,
+            )?.lane ?? 0,
+        },
         style: {
+          opacity:
+            selectedBundle && selectedBundle.bundle_id !== b.bundle_id
+              ? 0.15
+              : 1,
           stroke: "var(--primary)",
           strokeWidth: b.fact_state === "verified" ? 3 : 2,
           strokeDasharray:
@@ -332,9 +452,10 @@ export function QueryNetwork({
                 : undefined,
           strokeLinecap: b.fact_state === "expected" ? "round" : "butt",
         },
-      }));
+      }),
+    );
     return { nodes, edges };
-  }, [model, inspectedBundle, directory.data, p, set, t]);
+  }, [model, selectedBundle, directory.data, inventoryNodes, p, set, t]);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -387,6 +508,9 @@ export function QueryNetwork({
             </summary>
             <p className="pt-2">{t("network.attributionDetail")}</p>
           </details>
+          <QueryState query={deviceGraph} />
+          <QueryState query={inventory} />
+          <QueryState query={inventoryNext} />
           <QueryState query={graph} />
           {graph.error && (
             <Button
@@ -403,25 +527,6 @@ export function QueryNetwork({
                 title={t("network.structure")}
                 action={
                   <div className="flex items-center gap-2">
-                    {p.get("scope") && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          set({
-                            scope: null,
-                            network_overview: "1",
-                            cursor: null,
-                            bundle_cursor: null,
-                            member: null,
-                            bundle: null,
-                            graph_device: null,
-                          })
-                        }
-                      >
-                        {t("network.overview")}
-                      </Button>
-                    )}
                     <Button
                       size="sm"
                       variant="ghost"
@@ -434,6 +539,69 @@ export function QueryNetwork({
                   </div>
                 }
               />
+              <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+                <span className="text-xs font-medium">
+                  {t("network.deviceScope")}
+                </span>
+                <Select
+                  value={focusAsset ?? ""}
+                  onValueChange={(id) =>
+                    set({
+                      network_asset: id,
+                      network_tier: null,
+                      graph_device: `device:${id}`,
+                      bundle: null,
+                      member: null,
+                      member_cursor: null,
+                      bundle_cursor: null,
+                      selected: null,
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    className="w-80 bg-surface"
+                    aria-label={t("network.deviceScope")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {inventoryNodes
+                      .filter(
+                        (n) =>
+                          n.asset.asset_type !== "rack" &&
+                          n.asset.asset_type !== "cable",
+                      )
+                      .sort((a, b) =>
+                        a.asset.display_name.localeCompare(
+                          b.asset.display_name,
+                          undefined,
+                          { numeric: true },
+                        ),
+                      )
+                      .map((n) => (
+                        <SelectItem key={n.asset.ci_id} value={n.asset.ci_id}>
+                          {n.asset.display_name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">
+                  {t("network.inventoryCount", {
+                    servers: inventoryNodes.filter(
+                      (n) => n.asset.asset_type === "server",
+                    ).length,
+                    switches: inventoryNodes.filter(
+                      (n) => n.asset.asset_type === "switch",
+                    ).length,
+                  })}
+                </span>
+                {((inventory.data?.has_more && !inventoryNext.data) ||
+                  inventoryNext.data?.has_more) && (
+                  <span className="text-xs text-warning">
+                    {t("network.inventoryPartial")}
+                  </span>
+                )}
+              </div>
               <div
                 className="flex flex-wrap items-center gap-3 border-b bg-muted/15 px-4 py-3"
                 data-testid="semantic-bundle-picker"
@@ -485,7 +653,8 @@ export function QueryNetwork({
                           bundle_mode: "bipartite",
                           bundle: inspectedBundle.bundle_id,
                           member: inspectedBundle.member_query_ref,
-                          member_root: source.source.root_id ?? null,
+                          member_root:
+                            focusAsset ?? source.source.root_id ?? null,
                           member_cursor: null,
                           selected: null,
                         });
@@ -558,8 +727,34 @@ export function QueryNetwork({
                   </div>
                 </div>
               )}
+              {mode === "flow" && (
+                <div
+                  className="flex flex-wrap gap-2 border-b px-4 py-2"
+                  aria-label={t("network.roleIndex")}
+                >
+                  {model.columns.map((tier) => (
+                    <Button
+                      key={tier.role}
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={() => set({ network_tier: tier.role })}
+                    >
+                      {tier.role.startsWith("server:")
+                        ? t("network.servers")
+                        : t(`network.role_${tier.role}`, {
+                            defaultValue: tier.role,
+                          })}{" "}
+                      <span className="font-mono text-muted-foreground">
+                        {tier.groups.length}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              )}
               <div
-                className="h-[min(60vh,600px)] min-h-[400px]"
+                ref={canvasScroll}
+                className="h-[min(65vh,680px)] min-h-[400px] overflow-auto"
                 data-testid="topology-graph"
               >
                 {mode === "flow" ? (
@@ -576,15 +771,17 @@ export function QueryNetwork({
                       key={`${source.source.cmdb_revision_id}-${p.get("scope")}-${p.get("cursor")}`}
                       nodes={nodes}
                       edges={edges}
+                      style={{ width: 1140, height: model.height }}
+                      panOnDrag={false}
+                      zoomOnScroll={false}
+                      zoomOnPinch={false}
+                      preventScrolling={false}
                       nodeTypes={nodeTypes}
                       edgeTypes={edgeTypes}
                       defaultViewport={{
-                        x: Number(p.get("network_flow_x") ?? 18),
-                        y: Number(p.get("network_flow_y") ?? 12),
-                        zoom: Math.max(
-                          0.85,
-                          Number(p.get("network_flow_zoom") ?? 1),
-                        ),
+                        x: 0,
+                        y: 0,
+                        zoom: 1,
                       }}
                       onMoveEnd={(event, v) =>
                         event &&
@@ -594,8 +791,8 @@ export function QueryNetwork({
                           network_flow_zoom: String(v.zoom),
                         })
                       }
-                      minZoom={0.85}
-                      maxZoom={1.8}
+                      minZoom={1}
+                      maxZoom={1}
                       nodesDraggable={false}
                       nodesConnectable={false}
                       deleteKeyCode={null}
@@ -607,7 +804,6 @@ export function QueryNetwork({
                       }}
                     >
                       <Background gap={24} color="var(--border)" />
-                      <Controls showInteractive={false} />
                     </ReactFlow>
                   </>
                 ) : (
@@ -660,8 +856,8 @@ export function QueryNetwork({
                     <div className="flex flex-wrap gap-3">
                       <WindowControls
                         title={t("network.groupWindow")}
-                        more={graph.data.has_more}
-                        next={graph.data.next_cursor}
+                        more={deviceGraph.data?.has_more ?? false}
+                        next={deviceGraph.data?.next_cursor ?? null}
                         name="cursor"
                         source={source}
                         set={set}
@@ -798,6 +994,11 @@ export function QueryNetwork({
                         selected: n.asset.asset_id,
                         selected_kind: "asset",
                         graph_device: `device:${n.asset.asset_id}`,
+                        network_asset: n.asset.asset_id,
+                        network_tier: null,
+                        bundle: null,
+                        member: null,
+                        bundle_cursor: null,
                       })
                     }
                   >

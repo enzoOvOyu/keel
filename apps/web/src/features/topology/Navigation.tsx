@@ -87,6 +87,8 @@ export function TopologyNavigation() {
     "global_group_cursor",
     "global_uplink_cursor",
     "network_layer",
+    "network_asset",
+    "network_tier",
     "network_flow_x",
     "network_flow_y",
     "network_flow_zoom",

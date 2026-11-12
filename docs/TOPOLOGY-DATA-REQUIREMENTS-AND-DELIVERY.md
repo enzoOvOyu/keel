@@ -892,3 +892,17 @@ DC → Region → 当前范围                      [网络关联开关] [设备
 仅参考公开展示方法，不引入新图形库：Cisco Nexus Dashboard Insights 的网络上下文/设备下钻；yWorks Hierarchical Layout 的分层正交路由；React Flow Multiple Handles 的稳定锚点。链接分别为 https://www.cisco.com/c/en/us/td/docs/dcn/ndi/6x/articles-651/ndi-topology-ndfc.html 、https://live.yworks.com/demos/layout-features/hierarchical/ 、https://reactflow.dev/examples/layout/elkjs-multiple-handles 。未安装 yFiles/G6/ELK 或修改既定组件栈。
 
 真实 test-b300 浏览器返回 17 个总览 bundle 图元，选择→双端分页数据正常，零 pageerror、零 Topology HTTP 失败；截图 network-modern-1440.png / network-modern-pairs.png。新增一个路由关键路径测试覆盖相邻、同层、跳层通道；TypeScript 和目标 ESLint 检查。本轮不宣称已完成未知 Fabric/IB/NVLink 类型化投影；既有 N02/N09/N10 缺项仍在台账，不改冻结 CMDB 核心或新增 API。
+
+### 16.3 纠正上一轮数据遮蔽：独立 CI、原始角色、真实对端
+
+§16.2 不是网络架构完整验收。本次用户指出的 64 台服务器和 OOB 缺失属实现错误，不能归因于用户资料不完整，也不能用更换线型解释。已定位并修正：
+
+1. `topologyGrouping` 的 `group_by=device` 实际仍把所有 server 聚合为 hosts:rack。现按契约返回每台服务器/交换机的稳定 CI；`group_by=role` 保留为显式聚合查询，网络默认不再使用它代替设备目录。test-b300 的固定版本实际返回 94 个 device：64 server + 30 switch。
+2. 查询把 CMDB 原始 `oob-leaf` / `oob-spine` 归一化成 leaf/spine，抹去已有角色语义。现保留 `source_role` 用于资产/分组/双端显示；归一化 role 仅用于已有矩阵轴及明确的角色关系过滤。角色来自该固定版本的 CMDB 记录，不从 Hostname 推断。6 台 OOB 设备以实际 CI 和登记角色独立可见。
+3. root 查询先剔除对端资产再 JOIN 连接，导致跨柜/设备边界的真实关系消失。现独立保留授权 Revision 中真实连接的边界端点，主范围组仍由 is_primary 控制分页与计数，对端进入 boundary_groups；不扩大租户/项目授权，不读其他 Revision。
+4. 删除默认单一语义类别筛选对其他已登记连接的遮蔽。当前物理端接展示全部已返回的选中设备关联束，分别保留 scope/fact/media/technology、成员引用和数量，不把不同类别合并成一个工程事实；选择束仅高亮，不删除其他关系。
+5. 设备范围通过正式生成 Client 的 Q1 获取，摘要分页按显示预算读取，无全量端口/Cable 下载。全部设备使用稳定 CI 排布，服务器不再由不透明“主机组”代替；原生滚动与角色索引使后续行可达，URL 恢复设备和角色位置，保留真实搜索高亮、双端、成员和唯一详情栏。
+
+**对用户最新 §4.1–4.6 的真实状态：** 当前接口 `TopologyNetworkScope` 只有 key/label/state/source_refs，没有正式 Fabric/Plane 类型和成员投影。登记角色 oob-leaf 能证明角色，不能单独创造 fabric_id 或逻辑连通。因此本次提供的是可确认的规划物理端接与角色组织，不能称作已完成 Ethernet/IB/NVLink/Storage 类型适配。受影响的类型专用实现暂停在契约边界，沿用 N02/N09/N10 台账：需要在既有 scope/context 契约补充稳定 Fabric/Plane 引用、明确类型、成员对象/端口、事实层和固定版本来源，再提供对应正式投影；不另造 Topology API，不改冻结 CI/Relationship 模型。Logical/Operational 继续显示实际缺项，绝不以 Cable 推导 VLAN/VRF/FIB，不将未来 Fabric/Provision 数据源作为当前 Planning 漏项。
+
+**实际验证：** 固定 test-b300 Revision，浏览器断言 64 server、30 switch、其中 6 个 OOB 名称对应的已登记 CI 均存在；设备选择 OOB 后取得 24 个真实关联束并能读取双端成员；零 pageerror / Topology HTTP 失败。API `group_by=device` 为 94 个独立设备；单设备 root 查询保留实际边界对端。TypeScript / 目标 ESLint、一个角色保留/路由空隙测试通过；既有后端集成用例增加 device 粒度断言，但未重复执行整个 CMDB 集成大套件。截图 network-ci-overview.png、network-ci-servers.png、network-ci-oob-pairs.png。本轮修改只读查询投影和前端；无业务事实写入、契约生成、迁移或 CMDB 核心模型变更，不宣称网络架构完整交付。
