@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * topologyGetSubgraph
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Bounded pinned asset nodes with placement and model evidence. Hierarchy clustering and bundle edges are not yet provided by this response.
+         * @description Q1: view=assets preserves pinned asset paging. hierarchy/fabric return server-computed full-scope grouped structure and connection bundles; racks returns gallery summaries. Scope statistics are independent of window pagination. Never reconstruct aggregates from the returned asset page. Location and network membership are separate. Missing upper location hierarchy must not erase valid rack placement. All bundle members resolve through Q3 at the same Revision. No CMDB mutation.
          */
         get: operations["topologyGetSubgraph"];
         put?: never;
@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * topologyGetMatrix
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Bounded nonzero connection cells with exact member selectors. Coverage reports excluded links. This version does not enumerate disconnected axes or implement independent row/column windows.
+         * @description Q2: independent registered row/column axes, including zero-connection objects. Cells aggregate the complete fixed scope for the returned axis rectangle. Coverage counts all scope connections, not current cells. A/B swap preserves membership. Legacy cursor applies to legacy cell mode only; axis-window mode is selected by row_limit/column_limit or axis cursors. A missing cell in a completed window means no recorded connection, not verified disconnected.
          */
         get: operations["topologyGetMatrix"];
         put?: never;
@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * topologyGetConnections
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Exact captured connection members; cable may be null. Endpoint termination-point IDs remain distinct from resolved physical-port IDs.
+         * @description Q3: exact original members of a bundle/matrix/group selector at the same fixed Revision and authorized scope. Opaque member_query_ref binds a reproducible predicate, not a client-provided list of IDs; server re-authorizes and validates all selector fields. Return actual endpoint locations, never page-derived missing placement. Independent cursor <=200 records; counts unaffected by member pagination. Records outside a matrix axis remain accessible here.
          */
         get: operations["topologyGetConnections"];
         put?: never;
@@ -73,7 +73,7 @@ export interface paths {
         };
         /**
          * topologyGetRackDetail
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Pinned rack model, bounded placed devices and full-revision occupied-U union. Unknown geometry is not defaulted. Power connection observations are unavailable; model ratings remain in the model specification.
+         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Pinned rack model, bounded placed devices and full-revision occupied-U union. Unknown geometry is not defaulted. Power connection observations are unavailable; model ratings remain in the model specification. Stage and publication status are independent: missing publication does not prevent a preparation planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.
          */
         get: operations["topologyGetRackDetail"];
         put?: never;
@@ -95,7 +95,7 @@ export interface paths {
         put?: never;
         /**
          * topologyTrace
-         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns UNSUPPORTED.
+         * @description Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters, revision and limit. Current authorization is checked on every request. Release is validated by its owning module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns UNSUPPORTED. Stage and publication status are independent: missing publication does not prevent a preparation planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.
          */
         post: operations["topologyTrace"];
         delete?: never;
@@ -4680,6 +4680,52 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description Server-resolved source binding; never accepts browser-supplied assertions of delivery. Sources reference existing producer contracts, not a new release protocol. */
+        TopologyStageSource: {
+            /** @enum {string} */
+            producer: "kickoff" | "fabric" | "provision";
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            source_revision_ids: string[];
+            /** Format: uuid */
+            release_id: string | null;
+            evidence_refs: string[];
+            /** Format: date-time */
+            observed_at: string | null;
+        };
+        /** @description Partial delivery enriches only its evidenced object set. No implicit stage advancement. */
+        TopologyStageAvailability: {
+            /** @enum {string} */
+            stage: "planning" | "network_implementation" | "installed";
+            /** @enum {string} */
+            state: "available" | "partial" | "unavailable";
+            reason: string | null;
+            sources: components["schemas"]["TopologyStageSource"][];
+        };
+        /** @description Network grouping from explicit approved facts only. Key is a read projection identifier, not a fabricated Fabric CI. Technology/protocol/purpose must not be conflated. */
+        TopologyNetworkScope: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            state: "recorded" | "unclassified";
+            source_refs: string[];
+        };
+        /** @description Requirement IDs refer to the existing data-contract G/N/C/L/R/H/D tables. Only source-backed actual data gaps go to Kickoff supplementation; unavailable query implementation is not missing customer data. No global readiness gate. */
+        TopologyRequirementGap: {
+            requirement_ids: string[];
+            /** @enum {string} */
+            kind: "data_missing" | "source_conflict" | "projection_unavailable" | "producer_pending" | "optional_enrichment";
+            /** Format: uuid */
+            object_id: string | null;
+            field_path: string | null;
+            affected_views: ("global" | "fabric" | "cabling" | "trace" | "racks")[];
+            affected_capability: string;
+            message: string;
+            /** @enum {string} */
+            action: "supplement" | "review" | "implementation" | "await_producer" | "none";
+            /** @description Distinct actual rack CIs represented in this group. */
+            count: number;
+        } & (unknown & unknown & unknown & unknown & unknown);
         TopologyContext: {
             /**
              * @description Summary evidence/template collections are deferred, not known absent. Full remains the default.
@@ -4700,15 +4746,30 @@ export interface components {
             /** @enum {string} */
             delivery_state: "preparation" | "planning";
             /** @enum {string} */
-            network_implementation: "unavailable";
+            network_implementation: "unavailable" | "partial" | "available";
             /** @enum {string} */
-            installed: "unavailable";
+            installed: "unavailable" | "partial" | "available";
+            /** @enum {string} */
+            stage?: "planning" | "network_implementation" | "installed";
+            stage_availability?: components["schemas"]["TopologyStageAvailability"][];
+            network_scopes?: components["schemas"]["TopologyNetworkScope"][];
+            gaps?: components["schemas"]["TopologyRequirementGap"][];
         };
+        /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
         TopologyCoverage: {
             total: number;
             included: number;
             excluded: number;
             partial: boolean;
+            /** @enum {string} */
+            unit?: "asset" | "connection" | "rack" | "segment" | "port";
+            /** @description Distinct actual rack CIs represented in this group. */
+            visible?: number;
+            exclusions?: {
+                reason: string;
+                /** @description Distinct actual rack CIs represented in this group. */
+                count: number;
+            }[];
         };
         /** @description Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version. */
         CmdbReviewedImportDetails: {
@@ -4973,13 +5034,88 @@ export interface components {
             model: components["schemas"]["CmdbPinnedModelRevision"] | null;
             expected_gpu_count: number | null;
         };
+        /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
+        TopologyGroup: {
+            group_id: string;
+            /** @enum {string} */
+            kind: "location" | "rack" | "device" | "host_group" | "unplaced" | "unclassified";
+            label: string;
+            /** Format: uuid */
+            ci_id: string | null;
+            parent_group_id: string | null;
+            role: string | null;
+            /** @description Distinct actual rack CIs represented in this group. */
+            asset_count: number;
+            /** @description Distinct actual rack CIs represented in this group. */
+            rack_count: number;
+            /** @enum {string} */
+            location_state: "recorded" | "rack_only" | "unknown" | "not_applicable";
+            expandable: boolean;
+        };
+        /** @description Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable across highlight/layout changes. */
+        TopologyBundle: {
+            bundle_id: string;
+            source_group_id: string;
+            target_group_id: string;
+            internal: boolean;
+            fact_state: components["schemas"]["CmdbFactState"];
+            network_scope: string | null;
+            media_type: string;
+            technology: string | null;
+            /** @description Distinct actual rack CIs represented in this group. */
+            connection_count: number;
+            /** @description Distinct actual rack CIs represented in this group. */
+            cable_count: number;
+            member_query_ref: string;
+        };
+        /** @description Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never fabricated from device names. */
+        TopologyRackPlacementPreview: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            asset_type: string;
+            u_start: number;
+            u_height: number;
+            mounting_face: string;
+        };
+        /** @description Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default. */
+        TopologyRackSummary: {
+            /** Format: uuid */
+            rack_id: string;
+            name: string;
+            /** Format: uuid */
+            model_revision_id: string | null;
+            rack_height_u: number | null;
+            occupied_u: number | null;
+            /** @description Distinct actual rack CIs represented in this group. */
+            device_count: number;
+            /** @description Distinct actual rack CIs represented in this group. */
+            server_count: number;
+            /** @description Distinct actual rack CIs represented in this group. */
+            switch_count: number;
+            expected_gpu_count: number | null;
+            placement_preview: components["schemas"]["TopologyRackPlacementPreview"][];
+            preview_partial: boolean;
+            /** @description Distinct actual rack CIs represented in this group. */
+            placement_count: number;
+        };
+        /** @description Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes. */
         TopologySubgraph: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
             has_more: boolean;
             next_cursor: string | null;
             nodes: components["schemas"]["TopologyNode"][];
-        };
+            /** @enum {string} */
+            view?: "assets" | "hierarchy" | "fabric" | "racks";
+            groups?: components["schemas"]["TopologyGroup"][];
+            boundary_groups?: components["schemas"]["TopologyGroup"][];
+            bundles?: components["schemas"]["TopologyBundle"][];
+            connection_coverage?: components["schemas"]["TopologyCoverage"];
+            bundle_has_more?: boolean;
+            bundle_next_cursor?: string | null;
+            rack_summaries?: components["schemas"]["TopologyRackSummary"][];
+        } & (unknown & unknown);
         CmdbIPAMConflict: {
             code: string;
             message: string;
@@ -5029,14 +5165,38 @@ export interface components {
             media_type: string;
             connection_count: number;
             member_query_ref: string;
+            /** @description Distinct actual rack CIs represented in this group. */
+            cable_count?: number;
+            network_scope?: string | null;
+            technology?: string | null;
         };
+        TopologyAxisItem: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @enum {string} */
+            kind: "asset" | "rack" | "port";
+            role: string | null;
+        };
+        /** @description Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis. */
+        TopologyAxisWindow: {
+            items: components["schemas"]["TopologyAxisItem"][];
+            /** @description Distinct actual rack CIs represented in this group. */
+            total: number;
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        /** @description In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible category in the returned rectangle; pagination must never silently truncate cells. coverage remains full scope. Legacy cell pagination remains supported. */
         TopologyMatrix: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
             has_more: boolean;
             next_cursor: string | null;
             cells: components["schemas"]["TopologyMatrixCell"][];
-        };
+            rows?: components["schemas"]["TopologyAxisWindow"];
+            columns?: components["schemas"]["TopologyAxisWindow"];
+            window_complete?: boolean;
+        } & (unknown & unknown);
         CmdbConnection: {
             /** Format: uuid */
             connection_id: string;
@@ -5119,6 +5279,17 @@ export interface components {
             component_display_name?: string | null;
             ib_port_guid?: string | null;
         };
+        /** @description Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement. */
+        TopologyEndpointLocation: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            rack_id: string | null;
+            rack_name: string | null;
+            u_start: number | null;
+            u_height: number | null;
+            mounting_face: string | null;
+        };
         TopologyConnectionMember: {
             /**
              * @description True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
@@ -5133,6 +5304,9 @@ export interface components {
             asset_b: components["schemas"]["CmdbAsset"] | null;
             /** @enum {string} */
             integrity: "complete" | "incomplete";
+            location_a?: components["schemas"]["TopologyEndpointLocation"];
+            location_b?: components["schemas"]["TopologyEndpointLocation"];
+            network_scope?: string | null;
         };
         TopologyConnections: {
             context: components["schemas"]["TopologyContext"];
@@ -5140,7 +5314,14 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            ports?: components["schemas"]["CmdbPort"][];
         };
+        /** @description Half-open U interval [start_u,end_u); U1 begins at 1. Preserve half-U precision. */
+        TopologyUInterval: {
+            start_u: number;
+            end_u: number;
+        };
+        /** @description Q5: summary, occupancy and free intervals derive from the full rack placement set, independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest. Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for detailed elevations; do not fetch all project ports. */
         TopologyRack: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
@@ -5151,7 +5332,11 @@ export interface components {
             occupied_u: number | null;
             /** @enum {string} */
             power_connection_state: "unavailable";
+            summary?: components["schemas"]["TopologyRackSummary"];
+            free_u_intervals?: components["schemas"]["TopologyUInterval"][];
+            gaps?: components["schemas"]["TopologyRequirementGap"][];
         };
+        /** @description Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS. */
         TopologyTrace: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
@@ -9897,6 +10082,18 @@ export interface operations {
                 q?: string;
                 asset_type?: string;
                 unplaced?: boolean;
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
+                /** @description Visual query grammar, not lifecycle. */
+                view?: "assets" | "hierarchy" | "fabric" | "racks";
+                /** @description Expand a returned presentation group within the same scope and Revision; not a CMDB CI. */
+                group_id?: string;
+                /** @description Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page. */
+                bundle_cursor?: string;
+                /** @description Visible bundle budget, never a limit on engineering records counted. */
+                bundle_limit?: number;
             };
             header?: never;
             path?: never;
@@ -9947,6 +10144,18 @@ export interface operations {
                 root_id?: string;
                 q?: string;
                 axes?: "server_switch" | "leaf_spine" | "rack_leaf" | "port_pair";
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
+                /** @description Independent stable row-axis cursor. All cells for the returned row/column window are provided. */
+                row_cursor?: string;
+                /** @description Independent stable column-axis cursor. */
+                column_cursor?: string;
+                /** @description Row window, distinct from member record page. */
+                row_limit?: number;
+                /** @description Column window, distinct from member record page. */
+                column_limit?: number;
             };
             header?: never;
             path?: never;
@@ -10002,6 +10211,12 @@ export interface operations {
                 port_id?: string;
                 member_query_ref?: string;
                 status?: "all" | "incomplete";
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
+                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. No full-project port download. */
+                view?: "connections" | "ports";
             };
             header?: never;
             path?: never;
@@ -10049,6 +10264,10 @@ export interface operations {
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
             };
             header?: never;
             path: {
@@ -10098,6 +10317,10 @@ export interface operations {
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
             };
             header: {
                 "X-CSRF-Token": string;

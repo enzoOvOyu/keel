@@ -5068,6 +5068,27 @@ func (e TaskProfileWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for TopologyAxisItemKind.
+const (
+	TopologyAxisItemPropertiesKindAsset TopologyAxisItemKind = "asset"
+	TopologyAxisItemPropertiesKindPort  TopologyAxisItemKind = "port"
+	TopologyAxisItemPropertiesKindRack  TopologyAxisItemKind = "rack"
+)
+
+// Valid indicates whether the value is a known member of the TopologyAxisItemKind enum.
+func (e TopologyAxisItemKind) Valid() bool {
+	switch e {
+	case TopologyAxisItemPropertiesKindAsset:
+		return true
+	case TopologyAxisItemPropertiesKindPort:
+		return true
+	case TopologyAxisItemPropertiesKindRack:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyConnectionMemberIntegrity.
 const (
 	TopologyConnectionMemberIntegrityComplete   TopologyConnectionMemberIntegrity = "complete"
@@ -5124,12 +5145,18 @@ func (e TopologyContextDetailLevel) Valid() bool {
 
 // Defines values for TopologyContextInstalled.
 const (
+	TopologyContextInstalledAvailable   TopologyContextInstalled = "available"
+	TopologyContextInstalledPartial     TopologyContextInstalled = "partial"
 	TopologyContextInstalledUnavailable TopologyContextInstalled = "unavailable"
 )
 
 // Valid indicates whether the value is a known member of the TopologyContextInstalled enum.
 func (e TopologyContextInstalled) Valid() bool {
 	switch e {
+	case TopologyContextInstalledAvailable:
+		return true
+	case TopologyContextInstalledPartial:
+		return true
 	case TopologyContextInstalledUnavailable:
 		return true
 	default:
@@ -5139,13 +5166,139 @@ func (e TopologyContextInstalled) Valid() bool {
 
 // Defines values for TopologyContextNetworkImplementation.
 const (
+	TopologyContextNetworkImplementationAvailable   TopologyContextNetworkImplementation = "available"
+	TopologyContextNetworkImplementationPartial     TopologyContextNetworkImplementation = "partial"
 	TopologyContextNetworkImplementationUnavailable TopologyContextNetworkImplementation = "unavailable"
 )
 
 // Valid indicates whether the value is a known member of the TopologyContextNetworkImplementation enum.
 func (e TopologyContextNetworkImplementation) Valid() bool {
 	switch e {
+	case TopologyContextNetworkImplementationAvailable:
+		return true
+	case TopologyContextNetworkImplementationPartial:
+		return true
 	case TopologyContextNetworkImplementationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyContextStage.
+const (
+	TopologyContextStageInstalled             TopologyContextStage = "installed"
+	TopologyContextStageNetworkImplementation TopologyContextStage = "network_implementation"
+	TopologyContextStagePlanning              TopologyContextStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyContextStage enum.
+func (e TopologyContextStage) Valid() bool {
+	switch e {
+	case TopologyContextStageInstalled:
+		return true
+	case TopologyContextStageNetworkImplementation:
+		return true
+	case TopologyContextStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyCoverageUnit.
+const (
+	TopologyCoverageUnitAsset      TopologyCoverageUnit = "asset"
+	TopologyCoverageUnitConnection TopologyCoverageUnit = "connection"
+	TopologyCoverageUnitPort       TopologyCoverageUnit = "port"
+	TopologyCoverageUnitRack       TopologyCoverageUnit = "rack"
+	TopologyCoverageUnitSegment    TopologyCoverageUnit = "segment"
+)
+
+// Valid indicates whether the value is a known member of the TopologyCoverageUnit enum.
+func (e TopologyCoverageUnit) Valid() bool {
+	switch e {
+	case TopologyCoverageUnitAsset:
+		return true
+	case TopologyCoverageUnitConnection:
+		return true
+	case TopologyCoverageUnitPort:
+		return true
+	case TopologyCoverageUnitRack:
+		return true
+	case TopologyCoverageUnitSegment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGroupKind.
+const (
+	TopologyGroupPropertiesKindDevice       TopologyGroupKind = "device"
+	TopologyGroupPropertiesKindHostGroup    TopologyGroupKind = "host_group"
+	TopologyGroupPropertiesKindLocation     TopologyGroupKind = "location"
+	TopologyGroupPropertiesKindRack         TopologyGroupKind = "rack"
+	TopologyGroupPropertiesKindUnclassified TopologyGroupKind = "unclassified"
+	TopologyGroupPropertiesKindUnplaced     TopologyGroupKind = "unplaced"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGroupKind enum.
+func (e TopologyGroupKind) Valid() bool {
+	switch e {
+	case TopologyGroupPropertiesKindDevice:
+		return true
+	case TopologyGroupPropertiesKindHostGroup:
+		return true
+	case TopologyGroupPropertiesKindLocation:
+		return true
+	case TopologyGroupPropertiesKindRack:
+		return true
+	case TopologyGroupPropertiesKindUnclassified:
+		return true
+	case TopologyGroupPropertiesKindUnplaced:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGroupLocationState.
+const (
+	TopologyGroupPropertiesLocationStateNotApplicable TopologyGroupLocationState = "not_applicable"
+	TopologyGroupPropertiesLocationStateRackOnly      TopologyGroupLocationState = "rack_only"
+	TopologyGroupPropertiesLocationStateRecorded      TopologyGroupLocationState = "recorded"
+	TopologyGroupPropertiesLocationStateUnknown       TopologyGroupLocationState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGroupLocationState enum.
+func (e TopologyGroupLocationState) Valid() bool {
+	switch e {
+	case TopologyGroupPropertiesLocationStateNotApplicable:
+		return true
+	case TopologyGroupPropertiesLocationStateRackOnly:
+		return true
+	case TopologyGroupPropertiesLocationStateRecorded:
+		return true
+	case TopologyGroupPropertiesLocationStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyNetworkScopeState.
+const (
+	TopologyNetworkScopePropertiesStateRecorded     TopologyNetworkScopeState = "recorded"
+	TopologyNetworkScopePropertiesStateUnclassified TopologyNetworkScopeState = "unclassified"
+)
+
+// Valid indicates whether the value is a known member of the TopologyNetworkScopeState enum.
+func (e TopologyNetworkScopeState) Valid() bool {
+	switch e {
+	case TopologyNetworkScopePropertiesStateRecorded:
+		return true
+	case TopologyNetworkScopePropertiesStateUnclassified:
 		return true
 	default:
 		return false
@@ -5161,6 +5314,174 @@ const (
 func (e TopologyRackPowerConnectionState) Valid() bool {
 	switch e {
 	case TopologyRackPowerConnectionStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRequirementGapAction.
+const (
+	TopologyRequirementGapPropertiesActionAwaitProducer  TopologyRequirementGapAction = "await_producer"
+	TopologyRequirementGapPropertiesActionImplementation TopologyRequirementGapAction = "implementation"
+	TopologyRequirementGapPropertiesActionNone           TopologyRequirementGapAction = "none"
+	TopologyRequirementGapPropertiesActionReview         TopologyRequirementGapAction = "review"
+	TopologyRequirementGapPropertiesActionSupplement     TopologyRequirementGapAction = "supplement"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRequirementGapAction enum.
+func (e TopologyRequirementGapAction) Valid() bool {
+	switch e {
+	case TopologyRequirementGapPropertiesActionAwaitProducer:
+		return true
+	case TopologyRequirementGapPropertiesActionImplementation:
+		return true
+	case TopologyRequirementGapPropertiesActionNone:
+		return true
+	case TopologyRequirementGapPropertiesActionReview:
+		return true
+	case TopologyRequirementGapPropertiesActionSupplement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRequirementGapAffectedViews.
+const (
+	TopologyRequirementGapPropertiesAffectedViewsItemsCabling TopologyRequirementGapAffectedViews = "cabling"
+	TopologyRequirementGapPropertiesAffectedViewsItemsFabric  TopologyRequirementGapAffectedViews = "fabric"
+	TopologyRequirementGapPropertiesAffectedViewsItemsGlobal  TopologyRequirementGapAffectedViews = "global"
+	TopologyRequirementGapPropertiesAffectedViewsItemsRacks   TopologyRequirementGapAffectedViews = "racks"
+	TopologyRequirementGapPropertiesAffectedViewsItemsTrace   TopologyRequirementGapAffectedViews = "trace"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRequirementGapAffectedViews enum.
+func (e TopologyRequirementGapAffectedViews) Valid() bool {
+	switch e {
+	case TopologyRequirementGapPropertiesAffectedViewsItemsCabling:
+		return true
+	case TopologyRequirementGapPropertiesAffectedViewsItemsFabric:
+		return true
+	case TopologyRequirementGapPropertiesAffectedViewsItemsGlobal:
+		return true
+	case TopologyRequirementGapPropertiesAffectedViewsItemsRacks:
+		return true
+	case TopologyRequirementGapPropertiesAffectedViewsItemsTrace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRequirementGapKind.
+const (
+	TopologyRequirementGapPropertiesKindDataMissing           TopologyRequirementGapKind = "data_missing"
+	TopologyRequirementGapPropertiesKindOptionalEnrichment    TopologyRequirementGapKind = "optional_enrichment"
+	TopologyRequirementGapPropertiesKindProducerPending       TopologyRequirementGapKind = "producer_pending"
+	TopologyRequirementGapPropertiesKindProjectionUnavailable TopologyRequirementGapKind = "projection_unavailable"
+	TopologyRequirementGapPropertiesKindSourceConflict        TopologyRequirementGapKind = "source_conflict"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRequirementGapKind enum.
+func (e TopologyRequirementGapKind) Valid() bool {
+	switch e {
+	case TopologyRequirementGapPropertiesKindDataMissing:
+		return true
+	case TopologyRequirementGapPropertiesKindOptionalEnrichment:
+		return true
+	case TopologyRequirementGapPropertiesKindProducerPending:
+		return true
+	case TopologyRequirementGapPropertiesKindProjectionUnavailable:
+		return true
+	case TopologyRequirementGapPropertiesKindSourceConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyStageAvailabilityStage.
+const (
+	TopologyStageAvailabilityPropertiesStageInstalled             TopologyStageAvailabilityStage = "installed"
+	TopologyStageAvailabilityPropertiesStageNetworkImplementation TopologyStageAvailabilityStage = "network_implementation"
+	TopologyStageAvailabilityPropertiesStagePlanning              TopologyStageAvailabilityStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyStageAvailabilityStage enum.
+func (e TopologyStageAvailabilityStage) Valid() bool {
+	switch e {
+	case TopologyStageAvailabilityPropertiesStageInstalled:
+		return true
+	case TopologyStageAvailabilityPropertiesStageNetworkImplementation:
+		return true
+	case TopologyStageAvailabilityPropertiesStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyStageAvailabilityState.
+const (
+	TopologyStageAvailabilityPropertiesStateAvailable   TopologyStageAvailabilityState = "available"
+	TopologyStageAvailabilityPropertiesStatePartial     TopologyStageAvailabilityState = "partial"
+	TopologyStageAvailabilityPropertiesStateUnavailable TopologyStageAvailabilityState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the TopologyStageAvailabilityState enum.
+func (e TopologyStageAvailabilityState) Valid() bool {
+	switch e {
+	case TopologyStageAvailabilityPropertiesStateAvailable:
+		return true
+	case TopologyStageAvailabilityPropertiesStatePartial:
+		return true
+	case TopologyStageAvailabilityPropertiesStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyStageSourceProducer.
+const (
+	TopologyStageSourcePropertiesProducerFabric    TopologyStageSourceProducer = "fabric"
+	TopologyStageSourcePropertiesProducerKickoff   TopologyStageSourceProducer = "kickoff"
+	TopologyStageSourcePropertiesProducerProvision TopologyStageSourceProducer = "provision"
+)
+
+// Valid indicates whether the value is a known member of the TopologyStageSourceProducer enum.
+func (e TopologyStageSourceProducer) Valid() bool {
+	switch e {
+	case TopologyStageSourcePropertiesProducerFabric:
+		return true
+	case TopologyStageSourcePropertiesProducerKickoff:
+		return true
+	case TopologyStageSourcePropertiesProducerProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologySubgraphView.
+const (
+	TopologySubgraphViewAssets    TopologySubgraphView = "assets"
+	TopologySubgraphViewFabric    TopologySubgraphView = "fabric"
+	TopologySubgraphViewHierarchy TopologySubgraphView = "hierarchy"
+	TopologySubgraphViewRacks     TopologySubgraphView = "racks"
+)
+
+// Valid indicates whether the value is a known member of the TopologySubgraphView enum.
+func (e TopologySubgraphView) Valid() bool {
+	switch e {
+	case TopologySubgraphViewAssets:
+		return true
+	case TopologySubgraphViewFabric:
+		return true
+	case TopologySubgraphViewHierarchy:
+		return true
+	case TopologySubgraphViewRacks:
 		return true
 	default:
 		return false
@@ -6076,6 +6397,45 @@ func (e TopologyGetConnectionsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetConnectionsParamsStage.
+const (
+	TopologyGetConnectionsStageSchemaInstalled             TopologyGetConnectionsParamsStage = "installed"
+	TopologyGetConnectionsStageSchemaNetworkImplementation TopologyGetConnectionsParamsStage = "network_implementation"
+	TopologyGetConnectionsStageSchemaPlanning              TopologyGetConnectionsParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsStage enum.
+func (e TopologyGetConnectionsParamsStage) Valid() bool {
+	switch e {
+	case TopologyGetConnectionsStageSchemaInstalled:
+		return true
+	case TopologyGetConnectionsStageSchemaNetworkImplementation:
+		return true
+	case TopologyGetConnectionsStageSchemaPlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetConnectionsParamsView.
+const (
+	TopologyConnectionsViewConnections TopologyGetConnectionsParamsView = "connections"
+	TopologyConnectionsViewPorts       TopologyGetConnectionsParamsView = "ports"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsView enum.
+func (e TopologyGetConnectionsParamsView) Valid() bool {
+	switch e {
+	case TopologyConnectionsViewConnections:
+		return true
+	case TopologyConnectionsViewPorts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetMatrixParamsDetail.
 const (
 	TopologyGetMatrixParamsDetailFull    TopologyGetMatrixParamsDetail = "full"
@@ -6154,6 +6514,27 @@ func (e TopologyGetMatrixParamsAxes) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetMatrixParamsStage.
+const (
+	TopologyGetMatrixStageSchemaInstalled             TopologyGetMatrixParamsStage = "installed"
+	TopologyGetMatrixStageSchemaNetworkImplementation TopologyGetMatrixParamsStage = "network_implementation"
+	TopologyGetMatrixStageSchemaPlanning              TopologyGetMatrixParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsStage enum.
+func (e TopologyGetMatrixParamsStage) Valid() bool {
+	switch e {
+	case TopologyGetMatrixStageSchemaInstalled:
+		return true
+	case TopologyGetMatrixStageSchemaNetworkImplementation:
+		return true
+	case TopologyGetMatrixStageSchemaPlanning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetRackDetailParamsDetail.
 const (
 	TopologyGetRackDetailParamsDetailFull    TopologyGetRackDetailParamsDetail = "full"
@@ -6202,6 +6583,27 @@ func (e TopologyGetRackDetailParamsFactState) Valid() bool {
 	case TopologyGetRackDetailParamsFactStateObserved:
 		return true
 	case TopologyGetRackDetailParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetRackDetailParamsStage.
+const (
+	TopologyGetRackDetailStageSchemaInstalled             TopologyGetRackDetailParamsStage = "installed"
+	TopologyGetRackDetailStageSchemaNetworkImplementation TopologyGetRackDetailParamsStage = "network_implementation"
+	TopologyGetRackDetailStageSchemaPlanning              TopologyGetRackDetailParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetRackDetailParamsStage enum.
+func (e TopologyGetRackDetailParamsStage) Valid() bool {
+	switch e {
+	case TopologyGetRackDetailStageSchemaInstalled:
+		return true
+	case TopologyGetRackDetailStageSchemaNetworkImplementation:
+		return true
+	case TopologyGetRackDetailStageSchemaPlanning:
 		return true
 	default:
 		return false
@@ -6262,6 +6664,51 @@ func (e TopologyGetSubgraphParamsFactState) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetSubgraphParamsStage.
+const (
+	TopologyGetSubgraphStageSchemaInstalled             TopologyGetSubgraphParamsStage = "installed"
+	TopologyGetSubgraphStageSchemaNetworkImplementation TopologyGetSubgraphParamsStage = "network_implementation"
+	TopologyGetSubgraphStageSchemaPlanning              TopologyGetSubgraphParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsStage enum.
+func (e TopologyGetSubgraphParamsStage) Valid() bool {
+	switch e {
+	case TopologyGetSubgraphStageSchemaInstalled:
+		return true
+	case TopologyGetSubgraphStageSchemaNetworkImplementation:
+		return true
+	case TopologyGetSubgraphStageSchemaPlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetSubgraphParamsView.
+const (
+	TopologyGetSubgraphViewSchemaAssets    TopologyGetSubgraphParamsView = "assets"
+	TopologyGetSubgraphViewSchemaFabric    TopologyGetSubgraphParamsView = "fabric"
+	TopologyGetSubgraphViewSchemaHierarchy TopologyGetSubgraphParamsView = "hierarchy"
+	TopologyGetSubgraphViewSchemaRacks     TopologyGetSubgraphParamsView = "racks"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetSubgraphParamsView enum.
+func (e TopologyGetSubgraphParamsView) Valid() bool {
+	switch e {
+	case TopologyGetSubgraphViewSchemaAssets:
+		return true
+	case TopologyGetSubgraphViewSchemaFabric:
+		return true
+	case TopologyGetSubgraphViewSchemaHierarchy:
+		return true
+	case TopologyGetSubgraphViewSchemaRacks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyTraceParamsDetail.
 const (
 	TopologyTraceParamsDetailFull    TopologyTraceParamsDetail = "full"
@@ -6310,6 +6757,27 @@ func (e TopologyTraceParamsFactState) Valid() bool {
 	case TopologyTraceParamsFactStateObserved:
 		return true
 	case TopologyTraceParamsFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyTraceParamsStage.
+const (
+	TopologyTraceStageSchemaInstalled             TopologyTraceParamsStage = "installed"
+	TopologyTraceStageSchemaNetworkImplementation TopologyTraceParamsStage = "network_implementation"
+	TopologyTraceStageSchemaPlanning              TopologyTraceParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyTraceParamsStage enum.
+func (e TopologyTraceParamsStage) Valid() bool {
+	switch e {
+	case TopologyTraceStageSchemaInstalled:
+		return true
+	case TopologyTraceStageSchemaNetworkImplementation:
+		return true
+	case TopologyTraceStageSchemaPlanning:
 		return true
 	default:
 		return false
@@ -11547,6 +12015,46 @@ type TenantWrite struct {
 	Name        string             `json:"name"`
 }
 
+// TopologyAxisItem defines model for TopologyAxisItem.
+type TopologyAxisItem struct {
+	Id    openapi_types.UUID   `json:"id"`
+	Kind  TopologyAxisItemKind `json:"kind"`
+	Label string               `json:"label"`
+	Role  *string              `json:"role"`
+}
+
+// TopologyAxisItemKind defines model for TopologyAxisItem.Kind.
+type TopologyAxisItemKind string
+
+// TopologyAxisWindow Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
+type TopologyAxisWindow struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []TopologyAxisItem `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+
+	// Total Distinct actual rack CIs represented in this group.
+	Total int `json:"total"`
+}
+
+// TopologyBundle Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable across highlight/layout changes.
+type TopologyBundle struct {
+	BundleId string `json:"bundle_id"`
+
+	// CableCount Distinct actual rack CIs represented in this group.
+	CableCount int `json:"cable_count"`
+
+	// ConnectionCount Distinct actual rack CIs represented in this group.
+	ConnectionCount int           `json:"connection_count"`
+	FactState       CmdbFactState `json:"fact_state"`
+	Internal        bool          `json:"internal"`
+	MediaType       string        `json:"media_type"`
+	MemberQueryRef  string        `json:"member_query_ref"`
+	NetworkScope    *string       `json:"network_scope"`
+	SourceGroupId   string        `json:"source_group_id"`
+	TargetGroupId   string        `json:"target_group_id"`
+	Technology      *string       `json:"technology"`
+}
+
 // TopologyConnectionMember defines model for TopologyConnectionMember.
 type TopologyConnectionMember struct {
 	AssetA     *CmdbAsset     `json:"asset_a"`
@@ -11559,6 +12067,13 @@ type TopologyConnectionMember struct {
 	EndpointA       *CmdbPort                         `json:"endpoint_a"`
 	EndpointB       *CmdbPort                         `json:"endpoint_b"`
 	Integrity       TopologyConnectionMemberIntegrity `json:"integrity"`
+
+	// LocationA Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
+	LocationA *TopologyEndpointLocation `json:"location_a,omitempty"`
+
+	// LocationB Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
+	LocationB    *TopologyEndpointLocation `json:"location_b,omitempty"`
+	NetworkScope *string                   `json:"network_scope,omitempty"`
 }
 
 // TopologyConnectionMemberIntegrity defines model for TopologyConnectionMember.Integrity.
@@ -11566,11 +12081,14 @@ type TopologyConnectionMemberIntegrity string
 
 // TopologyConnections defines model for TopologyConnections.
 type TopologyConnections struct {
-	Context    TopologyContext            `json:"context"`
+	Context TopologyContext `json:"context"`
+
+	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 	Coverage   TopologyCoverage           `json:"coverage"`
 	HasMore    bool                       `json:"has_more"`
 	Items      []TopologyConnectionMember `json:"items"`
 	NextCursor *string                    `json:"next_cursor"`
+	Ports      *[]CmdbPort                `json:"ports,omitempty"`
 }
 
 // TopologyContext defines model for TopologyContext.
@@ -11581,11 +12099,15 @@ type TopologyContext struct {
 
 	// DetailLevel Summary evidence/template collections are deferred, not known absent. Full remains the default.
 	DetailLevel           *TopologyContextDetailLevel          `json:"detail_level,omitempty"`
+	Gaps                  *[]TopologyRequirementGap            `json:"gaps,omitempty"`
 	Installed             TopologyContextInstalled             `json:"installed"`
 	KnownAt               time.Time                            `json:"known_at"`
 	NetworkImplementation TopologyContextNetworkImplementation `json:"network_implementation"`
+	NetworkScopes         *[]TopologyNetworkScope              `json:"network_scopes,omitempty"`
 	ProjectId             openapi_types.UUID                   `json:"project_id"`
 	ReleaseId             *openapi_types.UUID                  `json:"release_id"`
+	Stage                 *TopologyContextStage                `json:"stage,omitempty"`
+	StageAvailability     *[]TopologyStageAvailability         `json:"stage_availability,omitempty"`
 	ValidAt               time.Time                            `json:"valid_at"`
 }
 
@@ -11601,34 +12123,106 @@ type TopologyContextInstalled string
 // TopologyContextNetworkImplementation defines model for TopologyContext.NetworkImplementation.
 type TopologyContextNetworkImplementation string
 
-// TopologyCoverage defines model for TopologyCoverage.
+// TopologyContextStage defines model for TopologyContext.Stage.
+type TopologyContextStage string
+
+// TopologyCoverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 type TopologyCoverage struct {
-	Excluded int  `json:"excluded"`
-	Included int  `json:"included"`
-	Partial  bool `json:"partial"`
-	Total    int  `json:"total"`
+	Excluded   int `json:"excluded"`
+	Exclusions *[]struct {
+		// Count Distinct actual rack CIs represented in this group.
+		Count  int    `json:"count"`
+		Reason string `json:"reason"`
+	} `json:"exclusions,omitempty"`
+	Included int                   `json:"included"`
+	Partial  bool                  `json:"partial"`
+	Total    int                   `json:"total"`
+	Unit     *TopologyCoverageUnit `json:"unit,omitempty"`
+
+	// Visible Distinct actual rack CIs represented in this group.
+	Visible *int `json:"visible,omitempty"`
 }
 
-// TopologyMatrix defines model for TopologyMatrix.
+// TopologyCoverageUnit defines model for TopologyCoverage.Unit.
+type TopologyCoverageUnit string
+
+// TopologyEndpointLocation Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
+type TopologyEndpointLocation struct {
+	AssetId      openapi_types.UUID  `json:"asset_id"`
+	MountingFace *string             `json:"mounting_face"`
+	RackId       *openapi_types.UUID `json:"rack_id"`
+	RackName     *string             `json:"rack_name"`
+	UHeight      *float32            `json:"u_height"`
+	UStart       *float32            `json:"u_start"`
+}
+
+// TopologyGroup Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets.
+type TopologyGroup struct {
+	// AssetCount Distinct actual rack CIs represented in this group.
+	AssetCount    int                        `json:"asset_count"`
+	CiId          *openapi_types.UUID        `json:"ci_id"`
+	Expandable    bool                       `json:"expandable"`
+	GroupId       string                     `json:"group_id"`
+	Kind          TopologyGroupKind          `json:"kind"`
+	Label         string                     `json:"label"`
+	LocationState TopologyGroupLocationState `json:"location_state"`
+	ParentGroupId *string                    `json:"parent_group_id"`
+
+	// RackCount Distinct actual rack CIs represented in this group.
+	RackCount int     `json:"rack_count"`
+	Role      *string `json:"role"`
+}
+
+// TopologyGroupKind defines model for TopologyGroup.Kind.
+type TopologyGroupKind string
+
+// TopologyGroupLocationState defines model for TopologyGroup.LocationState.
+type TopologyGroupLocationState string
+
+// TopologyMatrix In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible category in the returned rectangle; pagination must never silently truncate cells. coverage remains full scope. Legacy cell pagination remains supported.
 type TopologyMatrix struct {
-	Cells      []TopologyMatrixCell `json:"cells"`
-	Context    TopologyContext      `json:"context"`
-	Coverage   TopologyCoverage     `json:"coverage"`
-	HasMore    bool                 `json:"has_more"`
-	NextCursor *string              `json:"next_cursor"`
+	Cells []TopologyMatrixCell `json:"cells"`
+
+	// Columns Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
+	Columns *TopologyAxisWindow `json:"columns,omitempty"`
+	Context TopologyContext     `json:"context"`
+
+	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
+	Coverage   TopologyCoverage `json:"coverage"`
+	HasMore    bool             `json:"has_more"`
+	NextCursor *string          `json:"next_cursor"`
+
+	// Rows Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
+	Rows           *TopologyAxisWindow `json:"rows,omitempty"`
+	WindowComplete *bool               `json:"window_complete,omitempty"`
 }
 
 // TopologyMatrixCell defines model for TopologyMatrixCell.
 type TopologyMatrixCell struct {
+	// CableCount Distinct actual rack CIs represented in this group.
+	CableCount      *int               `json:"cable_count,omitempty"`
 	ColumnId        openapi_types.UUID `json:"column_id"`
 	ColumnLabel     string             `json:"column_label"`
 	ConnectionCount int                `json:"connection_count"`
 	FactState       CmdbFactState      `json:"fact_state"`
 	MediaType       string             `json:"media_type"`
 	MemberQueryRef  string             `json:"member_query_ref"`
+	NetworkScope    *string            `json:"network_scope,omitempty"`
 	RowId           openapi_types.UUID `json:"row_id"`
 	RowLabel        string             `json:"row_label"`
+	Technology      *string            `json:"technology,omitempty"`
 }
+
+// TopologyNetworkScope Network grouping from explicit approved facts only. Key is a read projection identifier, not a fabricated Fabric CI. Technology/protocol/purpose must not be conflated.
+type TopologyNetworkScope struct {
+	Key        string                    `json:"key"`
+	Label      string                    `json:"label"`
+	SourceRefs []string                  `json:"source_refs"`
+	State      TopologyNetworkScopeState `json:"state"`
+}
+
+// TopologyNetworkScopeState defines model for TopologyNetworkScope.State.
+type TopologyNetworkScopeState string
 
 // TopologyNode defines model for TopologyNode.
 type TopologyNode struct {
@@ -11641,33 +12235,141 @@ type TopologyNode struct {
 	Placement        *CmdbPlacement           `json:"placement"`
 }
 
-// TopologyRack defines model for TopologyRack.
+// TopologyRack Q5: summary, occupancy and free intervals derive from the full rack placement set, independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest. Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for detailed elevations; do not fetch all project ports.
 type TopologyRack struct {
-	Context              TopologyContext                  `json:"context"`
+	Context TopologyContext `json:"context"`
+
+	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 	Coverage             TopologyCoverage                 `json:"coverage"`
 	Devices              []TopologyNode                   `json:"devices"`
+	FreeUIntervals       *[]TopologyUInterval             `json:"free_u_intervals,omitempty"`
+	Gaps                 *[]TopologyRequirementGap        `json:"gaps,omitempty"`
 	HasMore              bool                             `json:"has_more"`
 	NextCursor           *string                          `json:"next_cursor"`
 	OccupiedU            *float32                         `json:"occupied_u"`
 	PowerConnectionState TopologyRackPowerConnectionState `json:"power_connection_state"`
 	Rack                 TopologyNode                     `json:"rack"`
+
+	// Summary Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default.
+	Summary *TopologyRackSummary `json:"summary,omitempty"`
 }
 
 // TopologyRackPowerConnectionState defines model for TopologyRack.PowerConnectionState.
 type TopologyRackPowerConnectionState string
 
-// TopologySubgraph defines model for TopologySubgraph.
-type TopologySubgraph struct {
-	Context    TopologyContext  `json:"context"`
-	Coverage   TopologyCoverage `json:"coverage"`
-	HasMore    bool             `json:"has_more"`
-	NextCursor *string          `json:"next_cursor"`
-	Nodes      []TopologyNode   `json:"nodes"`
+// TopologyRackPlacementPreview Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never fabricated from device names.
+type TopologyRackPlacementPreview struct {
+	AssetId      openapi_types.UUID `json:"asset_id"`
+	AssetType    string             `json:"asset_type"`
+	DisplayName  string             `json:"display_name"`
+	MountingFace string             `json:"mounting_face"`
+	UHeight      float32            `json:"u_height"`
+	UStart       float32            `json:"u_start"`
 }
 
-// TopologyTrace defines model for TopologyTrace.
+// TopologyRackSummary Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default.
+type TopologyRackSummary struct {
+	// DeviceCount Distinct actual rack CIs represented in this group.
+	DeviceCount      int                 `json:"device_count"`
+	ExpectedGpuCount *int                `json:"expected_gpu_count"`
+	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id"`
+	Name             string              `json:"name"`
+	OccupiedU        *float32            `json:"occupied_u"`
+
+	// PlacementCount Distinct actual rack CIs represented in this group.
+	PlacementCount   int                            `json:"placement_count"`
+	PlacementPreview []TopologyRackPlacementPreview `json:"placement_preview"`
+	PreviewPartial   bool                           `json:"preview_partial"`
+	RackHeightU      *float32                       `json:"rack_height_u"`
+	RackId           openapi_types.UUID             `json:"rack_id"`
+
+	// ServerCount Distinct actual rack CIs represented in this group.
+	ServerCount int `json:"server_count"`
+
+	// SwitchCount Distinct actual rack CIs represented in this group.
+	SwitchCount int `json:"switch_count"`
+}
+
+// TopologyRequirementGap Requirement IDs refer to the existing data-contract G/N/C/L/R/H/D tables. Only source-backed actual data gaps go to Kickoff supplementation; unavailable query implementation is not missing customer data. No global readiness gate.
+type TopologyRequirementGap struct {
+	Action             TopologyRequirementGapAction          `json:"action"`
+	AffectedCapability string                                `json:"affected_capability"`
+	AffectedViews      []TopologyRequirementGapAffectedViews `json:"affected_views"`
+
+	// Count Distinct actual rack CIs represented in this group.
+	Count          int                        `json:"count"`
+	FieldPath      *string                    `json:"field_path"`
+	Kind           TopologyRequirementGapKind `json:"kind"`
+	Message        string                     `json:"message"`
+	ObjectId       *openapi_types.UUID        `json:"object_id"`
+	RequirementIds []string                   `json:"requirement_ids"`
+}
+
+// TopologyRequirementGapAction defines model for TopologyRequirementGap.Action.
+type TopologyRequirementGapAction string
+
+// TopologyRequirementGapAffectedViews defines model for TopologyRequirementGap.AffectedViews.
+type TopologyRequirementGapAffectedViews string
+
+// TopologyRequirementGapKind defines model for TopologyRequirementGap.Kind.
+type TopologyRequirementGapKind string
+
+// TopologyStageAvailability Partial delivery enriches only its evidenced object set. No implicit stage advancement.
+type TopologyStageAvailability struct {
+	Reason  *string                        `json:"reason"`
+	Sources []TopologyStageSource          `json:"sources"`
+	Stage   TopologyStageAvailabilityStage `json:"stage"`
+	State   TopologyStageAvailabilityState `json:"state"`
+}
+
+// TopologyStageAvailabilityStage defines model for TopologyStageAvailability.Stage.
+type TopologyStageAvailabilityStage string
+
+// TopologyStageAvailabilityState defines model for TopologyStageAvailability.State.
+type TopologyStageAvailabilityState string
+
+// TopologyStageSource Server-resolved source binding; never accepts browser-supplied assertions of delivery. Sources reference existing producer contracts, not a new release protocol.
+type TopologyStageSource struct {
+	CmdbRevisionId    openapi_types.UUID          `json:"cmdb_revision_id"`
+	EvidenceRefs      []string                    `json:"evidence_refs"`
+	ObservedAt        *time.Time                  `json:"observed_at"`
+	Producer          TopologyStageSourceProducer `json:"producer"`
+	ReleaseId         *openapi_types.UUID         `json:"release_id"`
+	SourceRevisionIds []string                    `json:"source_revision_ids"`
+}
+
+// TopologyStageSourceProducer defines model for TopologyStageSource.Producer.
+type TopologyStageSourceProducer string
+
+// TopologySubgraph Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes.
+type TopologySubgraph struct {
+	BoundaryGroups   *[]TopologyGroup  `json:"boundary_groups,omitempty"`
+	BundleHasMore    *bool             `json:"bundle_has_more,omitempty"`
+	BundleNextCursor *string           `json:"bundle_next_cursor,omitempty"`
+	Bundles          *[]TopologyBundle `json:"bundles,omitempty"`
+
+	// ConnectionCoverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
+	ConnectionCoverage *TopologyCoverage `json:"connection_coverage,omitempty"`
+	Context            TopologyContext   `json:"context"`
+
+	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
+	Coverage      TopologyCoverage       `json:"coverage"`
+	Groups        *[]TopologyGroup       `json:"groups,omitempty"`
+	HasMore       bool                   `json:"has_more"`
+	NextCursor    *string                `json:"next_cursor"`
+	Nodes         []TopologyNode         `json:"nodes"`
+	RackSummaries *[]TopologyRackSummary `json:"rack_summaries,omitempty"`
+	View          *TopologySubgraphView  `json:"view,omitempty"`
+}
+
+// TopologySubgraphView defines model for TopologySubgraph.View.
+type TopologySubgraphView string
+
+// TopologyTrace Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS.
 type TopologyTrace struct {
-	Context    TopologyContext            `json:"context"`
+	Context TopologyContext `json:"context"`
+
+	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 	Coverage   TopologyCoverage           `json:"coverage"`
 	HasMore    bool                       `json:"has_more"`
 	Items      []TopologyConnectionMember `json:"items"`
@@ -11677,6 +12379,12 @@ type TopologyTrace struct {
 
 // TopologyTraceReason defines model for TopologyTrace.Reason.
 type TopologyTraceReason string
+
+// TopologyUInterval Half-open U interval [start_u,end_u); U1 begins at 1. Preserve half-U precision.
+type TopologyUInterval struct {
+	EndU   float32 `json:"end_u"`
+	StartU float32 `json:"start_u"`
+}
 
 // User defines model for User.
 type User struct {
@@ -13944,6 +14652,15 @@ type TopologyGetConnectionsParams struct {
 	PortId         *openapi_types.UUID                    `form:"port_id,omitempty" json:"port_id,omitempty"`
 	MemberQueryRef *string                                `form:"member_query_ref,omitempty" json:"member_query_ref,omitempty"`
 	Status         *TopologyGetConnectionsParamsStatus    `form:"status,omitempty" json:"status,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage *TopologyGetConnectionsParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. No full-project port download.
+	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 }
 
 // TopologyGetConnectionsParamsDetail defines parameters for TopologyGetConnections.
@@ -13957,6 +14674,12 @@ type TopologyGetConnectionsParamsFactState string
 
 // TopologyGetConnectionsParamsStatus defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParamsStatus string
+
+// TopologyGetConnectionsParamsStage defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsStage string
+
+// TopologyGetConnectionsParamsView defines parameters for TopologyGetConnections.
+type TopologyGetConnectionsParamsView string
 
 // TopologyGetMatrixParams defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParams struct {
@@ -13973,6 +14696,24 @@ type TopologyGetMatrixParams struct {
 	RootId         *openapi_types.UUID               `form:"root_id,omitempty" json:"root_id,omitempty"`
 	Q              *string                           `form:"q,omitempty" json:"q,omitempty"`
 	Axes           *TopologyGetMatrixParamsAxes      `form:"axes,omitempty" json:"axes,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage *TopologyGetMatrixParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+
+	// RowCursor Independent stable row-axis cursor. All cells for the returned row/column window are provided.
+	RowCursor *string `form:"row_cursor,omitempty" json:"row_cursor,omitempty"`
+
+	// ColumnCursor Independent stable column-axis cursor.
+	ColumnCursor *string `form:"column_cursor,omitempty" json:"column_cursor,omitempty"`
+
+	// RowLimit Row window, distinct from member record page.
+	RowLimit *int `form:"row_limit,omitempty" json:"row_limit,omitempty"`
+
+	// ColumnLimit Column window, distinct from member record page.
+	ColumnLimit *int `form:"column_limit,omitempty" json:"column_limit,omitempty"`
 }
 
 // TopologyGetMatrixParamsDetail defines parameters for TopologyGetMatrix.
@@ -13987,6 +14728,9 @@ type TopologyGetMatrixParamsFactState string
 // TopologyGetMatrixParamsAxes defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParamsAxes string
 
+// TopologyGetMatrixParamsStage defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsStage string
+
 // TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParams struct {
 	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
@@ -13999,6 +14743,12 @@ type TopologyGetRackDetailParams struct {
 	FactState      *TopologyGetRackDetailParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor         *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage *TopologyGetRackDetailParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 }
 
 // TopologyGetRackDetailParamsDetail defines parameters for TopologyGetRackDetail.
@@ -14009,6 +14759,9 @@ type TopologyGetRackDetailParamsScopeType string
 
 // TopologyGetRackDetailParamsFactState defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParamsFactState string
+
+// TopologyGetRackDetailParamsStage defines parameters for TopologyGetRackDetail.
+type TopologyGetRackDetailParamsStage string
 
 // TopologyGetSubgraphParams defines parameters for TopologyGetSubgraph.
 type TopologyGetSubgraphParams struct {
@@ -14026,6 +14779,24 @@ type TopologyGetSubgraphParams struct {
 	Q              *string                             `form:"q,omitempty" json:"q,omitempty"`
 	AssetType      *string                             `form:"asset_type,omitempty" json:"asset_type,omitempty"`
 	Unplaced       *bool                               `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage *TopologyGetSubgraphParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+
+	// View Visual query grammar, not lifecycle.
+	View *TopologyGetSubgraphParamsView `form:"view,omitempty" json:"view,omitempty"`
+
+	// GroupId Expand a returned presentation group within the same scope and Revision; not a CMDB CI.
+	GroupId *string `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// BundleCursor Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page.
+	BundleCursor *string `form:"bundle_cursor,omitempty" json:"bundle_cursor,omitempty"`
+
+	// BundleLimit Visible bundle budget, never a limit on engineering records counted.
+	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
 }
 
 // TopologyGetSubgraphParamsDetail defines parameters for TopologyGetSubgraph.
@@ -14036,6 +14807,12 @@ type TopologyGetSubgraphParamsScopeType string
 
 // TopologyGetSubgraphParamsFactState defines parameters for TopologyGetSubgraph.
 type TopologyGetSubgraphParamsFactState string
+
+// TopologyGetSubgraphParamsStage defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsStage string
+
+// TopologyGetSubgraphParamsView defines parameters for TopologyGetSubgraph.
+type TopologyGetSubgraphParamsView string
 
 // TopologyTraceJSONBody defines parameters for TopologyTrace.
 type TopologyTraceJSONBody struct {
@@ -14056,7 +14833,13 @@ type TopologyTraceParams struct {
 	FactState      *TopologyTraceParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 	Cursor         *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit          *int                          `form:"limit,omitempty" json:"limit,omitempty"`
-	XCSRFToken     string                        `json:"X-CSRF-Token"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage *TopologyTraceParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+	XCSRFToken   string  `json:"X-CSRF-Token"`
 }
 
 // TopologyTraceParamsDetail defines parameters for TopologyTrace.
@@ -14067,6 +14850,9 @@ type TopologyTraceParamsScopeType string
 
 // TopologyTraceParamsFactState defines parameters for TopologyTrace.
 type TopologyTraceParamsFactState string
+
+// TopologyTraceParamsStage defines parameters for TopologyTrace.
+type TopologyTraceParamsStage string
 
 // TopologyTraceJSONBodyMode defines parameters for TopologyTrace.
 type TopologyTraceJSONBodyMode string
@@ -37190,6 +37976,45 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 		return
 	}
 
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetConnections(w, r, params)
 	}))
@@ -37366,6 +38191,84 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "row_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "row_cursor", r.URL.Query(), &params.RowCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "row_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "row_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "column_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "column_cursor", r.URL.Query(), &params.ColumnCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "column_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "column_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "row_limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "row_limit", r.URL.Query(), &params.RowLimit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "row_limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "row_limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "column_limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "column_limit", r.URL.Query(), &params.ColumnLimit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "column_limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "column_limit", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetMatrix(w, r, params)
 	}))
@@ -37508,6 +38411,32 @@ func (siw *ServerInterfaceWrapper) TopologyGetRackDetail(w http.ResponseWriter, 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
 		}
 		return
 	}
@@ -37701,6 +38630,84 @@ func (siw *ServerInterfaceWrapper) TopologyGetSubgraph(w http.ResponseWriter, r 
 		return
 	}
 
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_id", r.URL.Query(), &params.GroupId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_cursor", r.URL.Query(), &params.BundleCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_limit", r.URL.Query(), &params.BundleLimit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_limit", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetSubgraph(w, r, params)
 	}))
@@ -37834,6 +38841,32 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
 		}
 		return
 	}

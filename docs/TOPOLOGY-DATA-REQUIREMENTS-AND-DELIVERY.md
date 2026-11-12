@@ -491,3 +491,80 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 - `detail=summary` is an additive Topology read projection: stable identities, typed model specifications and engineering facts remain; source details/template collections and additional evidence are deferred. `details_deferred`/context `detail_level` declare this. Selecting an object retrieves `detail=full` at the same Revision; connections support exact `connection_id`. Default remains full. No frozen CMDB schema or fact mutation.
 - Planning facts can render before Fabric/Provision delivery. Unpublished pinned data is labelled planning with fixed version; it does not claim a published Release or actual implementation.
 - Current implementation assembles the summary scope client-side with sequential cursor requests per stream. This fixes current scope completeness; it is not a claim that arbitrary large projects have server-side aggregate graph queries or have passed large-scale performance acceptance.
+
+## 13. 五视图 × 三生命周期实施契约 v1.1（2026-11-12）
+
+本节是用户本次授权的实施基线，配套 `contracts/openapi/topology.yaml` 1.1.0；扩展既有消费投影，不修改冻结 CMDB 核心模型。本节覆盖上文历史实施记录中的前端全量拉取、以资产页冒充子图、画组内自环和固定 Mock 分组做法。`11f90df` 是视觉/交互基准，不是工程结构或数据分布规范。历史完成声明不代表本节已经验收，须按下表逐项以实现证据收口。
+
+### 13.1 统一来源、阶段与缺口
+
+- 五视图和所有下钻使用同一项目/部署、`cmdb_revision_id`、`valid_at/known_at`、适用 Release。页面进入时由已有项目准备结果/已发布来源解析确切版本；不要求用户手填版本，不在每个请求读取 latest。用户明确刷新来源才切换版本。
+- `stage=planning|network_implementation|installed` 表示工程生命周期，不等同 `fact_state`。规划以已确认入库的 planned 事实和独立 expected 型号结构绘制。无正式 Release 可以绘制并标明未发布；`delivery_state=preparation` 只是发布资格，不能成为空图或补录门禁。
+- Network Implementation 引用原规划及 Fabric 合格实施来源；Installed 加上 Provision 合格发现来源。Context `stage_availability` 与 `sources` 必须由服务器解析真实生产者证据，不能仅凭客户端stage或CMDB存在observed字段宣布阶段交付。当前没有对应生产者交付时明确 unavailable，保留规划可用。部分交付仅覆盖实际有证据对象，不能复制规划当实际，也不能把未观测判成缺失设备。未来生产者wire由其既有模块契约提供，Topology本次不新造发布协议。
+- `TopologyRequirementGap` 统一引用本文G/N/C/L/R/H/D需求ID、对象、字段、影响功能、数量与可读原因；`data_missing`才考虑补录，`source_conflict`去审核，`projection_unavailable`属于开发，`producer_pending`等待后续交付，`optional_enrichment`只提示增强。缺Pod不等于缺Rack；未加载不等于未登记；无精确深度不阻挡合法U位展示。
+- 来源优先：同Revision已确认实例事实 > 同来源已审核输入 > 明确绑定型号提供的预期/额定值。型号只补相应可复用空项，不覆盖实例高度、端接、角色和位置，不生成SN/真实接线。
+
+### 13.2 字段映射与表现职责
+
+| 投影字段/对象 | CMDB来源 | 视图使用/计算 |
+| --- | --- | --- |
+| `TopologyGroup.ci_id/label/kind/parent_group_id` | G01真实层级、Asset稳定ID和历史名称、G02固定Placement | 真实层级优先；无Pod可直接显示已知机柜层，不能造两Pod。`group_id`是稳定展示标识，不是新增CI；项目容器不是物理位置事实 |
+| `TopologyGroup.role` | Asset显式device_role与asset_type，适用的已审核network_role | 角色列为显示分类，保留原始角色；server类不能因原文不是compute漏掉；角色未知独立可查，不从名称推断 |
+| `TopologyNetworkScope` | 已有明确network/plane/purpose事实与固定来源引用 | 只显示可追溯的已知归属；用途分组不冒充Fabric身份；没有确定来源保留unclassified。规范缺映射与项目缺事实分开，不把OOB和计算网当同一已确认平面 |
+| `TopologyBundle` | C01–C04端点→owner→真实位置/角色组 | 同范围、版本、事实层、网络、介质/技术、端点组聚合；`internal`表示组内成员，用局部矩阵/清单而非主图自环；交叉处不形成节点 |
+| `TopologyAxisWindow` / `TopologyMatrixCell` | 同Revision登记资产/端口集合及完整连接集合 | 行列轴独立游标，包含已登记但无连接对象；不是仅从非零cells推轴。窗口内返回全部非零类别，未加载轴不同于0记录 |
+| `TopologyConnectionMember.location_a/location_b` | 同Revision的端点owner、Placement、Rack历史名称 | 双端摘要服务Bipartite、BioFabric、Inventory、Trace与跨柜定位；null是来源确实无值，不是当前资产页未包含 |
+| `TopologyRackSummary` / placement_preview | Rack Asset、绑定型号Revision、完整固定Placement集、expected组件 | 全柜统计在分页前算；预览只有轻量U几何，不含全柜证据/端口；预期GPU数量单列，不叫已安装GPU |
+| Rack details / free_u_intervals | R01–R06的型号规格、有效U区间并集 | Gallery/Spatial/Dual/Section共用U模型，半U保留；区间[start_u,end_u)，U1起点1。未知深度使用开放示意；额定电力与实际负载分开 |
+| Trace items / reason | 明确TP、Port、Connection、Cable和来源 | 端口—连接/线缆—端口，不通过交换机推断连续性；无Cable仍保留Connection；多候选显式选择 |
+
+已有真实项目仅作为数据分布参考，不作为硬编码：`test-b300` Revision `275c9e44-b611-4640-95f0-8347b63e1a98`，64服务器、30交换机、20机柜、94已落位设备、1120完整连接；所有引用机柜存在且有柜高，连接有双端设备与线缆规格记录。16个服务器柜没有Leaf，4个网络柜各有5个登记Leaf（其中包含管理网用途设备）；这正是必须按端接而不是同柜关系布局的验收输入。当前consumer返回服务器角色原文`GPU compute server`，不能只匹配`compute`。这些数字不证明全部高级电力、几何、网络归属已齐备。
+
+### 13.3 Q1–Q5 执行语义
+
+**Q1 `/topology/subgraph`**
+- `view=assets`保留现有对象详情/目录分页；`hierarchy`提供Cluster Map；`fabric`提供Fabric Flow；`racks`提供Gallery。不是四种事实库。
+- hierarchy/fabric响应必须有`groups/boundary_groups/bundles/connection_coverage/bundle_has_more/bundle_next_cursor`，即使为空。返回束的两端必须在groups或boundary_groups解析；不能让前端回头扫全资产补端点。
+- 完整范围先聚合，再分页显示组/束；`group_id`展开返回的组；`bundle_cursor`独立控制束窗口。图元预算≤200节点/500束；如果跨页，仍给完整范围计数及可查询成员，不宣称已画全部。组内连接留局部矩阵/成员，不用自环淹没主图。
+- racks返回`rack_summaries`；Gallery只拉可见机柜轻量摘要；`placement_preview/preview_partial`声明缩略落位覆盖。点选单柜读Q5，不加载整个项目端口。
+
+**Q2 `/topology/matrix`**
+- `row_limit/column_limit`或任一轴cursor进入轴窗口模式；默认24×16。兼容旧cell游标但正式页面用轴窗口。
+- `rows/columns/window_complete`必回；当前矩形所有cells不受旧limit截断；全范围coverage与可见窗口计数分开。独立轴分页，0连接对象可见；A/B互换保持集合。
+- 每cell可按事实/网络/介质技术分类，`connection_count`与distinct`cable_count`分别统计。没有cell仅表示该完整矩形中没有记录，非空闲/断线证明。
+
+**Q3 `/topology/connections`**
+- 束、矩阵、对象的`member_query_ref`是服务器签发/绑定的可复算选择条件，不是浏览器传一批IDs自称成员。绑定主体授权范围、project/deployment、Revision、stage/fact、筛选/排序；服务器检查selector类型/字段并重新授权，不能回退全量集合。
+- refs可由明确条件验证或现有签名机制保护；不为此引入新存储。分页每页≤200，精确成员总数与上级统计一致。无Cable不造CI；Connection作为关系选择主键，Cable保持独立可空身份。
+- BioFabric按成员页展开≤24列；Bipartite按≤12条；展开束≤24条；Inventory保留当前轴外的连接入口。分页只是明细展示，不是事实缺失。
+
+**Q4 `/topology/trace`**
+- 明确起点和必要候选，返回同版本有序items和停止原因。规划物理段不依赖Fabric/Provision，不将未核验当不可绘图。多跳仅明确patch-through，逻辑FIB未具备只影响逻辑查询。
+
+**Q5 `/topology/racks/{rack_id}/detail`**
+- summary、占用U、free_u_intervals必须先按整柜集合计算，再给设备页；精确立面按单柜逐页取得所需落位，不能把一页设备当整柜。
+- 同柜端接与跨柜对端通过Q3；端口索引从已登记实例读取，未连接端口仍可列出。型号expected端口模板不是已实现物理端口，不生成实际映射。
+- 额定电力存在就显示；无PDU实例/PowerConnection不画实际供电图。布局草稿按项目/Revision/rack隔离，保存不写CMDB。
+
+**计数与性能共识**：`TopologyCoverage.unit`声明口径；在同一互斥分类母集合中total=included+excluded；visible是当前窗口实际代表的成员数，不是图元数量。distinct Cable数不能替代Connection数。先窄标量过滤/聚合，再展开当前对象证据，复用现有SQL索引与固定成员引用；不下载全项目连接到浏览器再分组，不用截前50条换取性能。
+
+### 13.4 实施验收（不得以编译/无控制台错误代替）
+
+| 编号 | 输入/动作 | 可执行断言 |
+| --- | --- | --- |
+| V1 | 固定真实Revision请求hierarchy/fabric，改变limit/翻页 | full-scope connection total不变；所有返回bundle端点可解析；同一成员在同一分类内不重不漏；窗口之外有游标/明确计数 |
+| V2 | A/B颠倒、跨柜、多Leaf、组内连接 | 分组成员集合不变；无同柜假连线；组内成员仍可局部矩阵/清单查到，不被丢弃或默认改画自环 |
+| V3 | Q2返回一个轴窗口并点击cell | 窗口包含合法零连接轴；Q3全部页ID集合数等于cell connection_count，distinct cable数等于cable_count；换窗口不改总量 |
+| V4 | 同一成员进入BioFabric→证据→Trace→Rack | Connection/TP/Port/asset/rack IDs和Revision全程一致；跨柜定位正确；不按名字重新关联 |
+| V5 | 当前真实数据94落位/20柜/1120连接 | 不产生“前端未加载=位置未登记”；角色原文不漏服务器；未分类网络不被自动标为RoCE/OOB/Fabric |
+| V6 | 单柜设备limit=1与完整单柜 | occupied_u/summary/free intervals一致；半U和双面不重复；型号尺寸不足只影响对应精度；Gallery与Dual同设备U一致 |
+| V7 | planning无Release、后续阶段未交付 | 规划正常绘图并明确未发布；未来阶段不伪造，不能阻断规划；不额外要求SN/型号/Pod满足全部功能 |
+| V8 | 项目/范围/版本切换、返回、选择高亮 | 无旧响应覆盖；无全项目cursor drain；布局选择不乱跳；身份、权限、来源不漂移 |
+| V9 | 不可用投影、后续producer、可选精度、真实缺值 | 只有适用真实缺值进入P5；按需求ID去重和批量处理；已确认实例值不被型号默认覆盖 |
+| V10 | 浏览器打开五视图总览和选中态 | 保持11f90df视觉语法：ClusterMap/FabricFlow/Matrix/Metro/Gallery-Dual-Spatial；没有把它们替换成普通图/列表；关键文字可读，关联点击正确 |
+
+阶段交付通过上面实际断言后记录代码commit、真实范围、浏览器结果与性能；超大规模SLO必须另有测量，不能由当前样本或Mock外推。本次root负责契约和审查，GPT-6.1 Sol负责实现与聚焦联调；wire变更由root统一更新本文件及现有OpenAPI，禁止前后端自行另造字段。
+
+补充端口面板查询：Q3 `view=ports&asset_id=<设备CI>` 返回同版本该设备登记端口 `ports`（包含未连接端口），`items=[]`，共用游标及`coverage.unit=port`。必须明确设备范围，不能前端扫描全项目ports后筛选。`view=connections`默认行为不变。新增枚举显式命名避免生成Go常量污染既有Readiness枚举。
+
+契约校验：`scripts/check-topology-contract.py` 验证聚合响应的条件必需字段、矩阵窗口成对字段和缺口类别；它只验证wire结构，V1–V10领域/浏览器验收仍须由实际服务证明。
