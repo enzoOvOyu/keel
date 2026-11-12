@@ -40,6 +40,21 @@ export const topologyPages = [
 export function TopologyNavigation() {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
+  const pinned = new URLSearchParams();
+  const current = new URLSearchParams(search);
+  for (const key of [
+    "revision",
+    "cmdb_revision",
+    "network",
+    "root",
+    "deployment_id",
+    "stage",
+    "release",
+    "release_id",
+  ])
+    if (current.has(key)) pinned.set(key, current.get(key)!);
+  const destination = (path: string) =>
+    path + (pinned.size ? "?" + pinned.toString() : "");
   const selectedView =
     new URLSearchParams(search).get("view") ||
     pathname.split("/")[2] ||
@@ -69,7 +84,7 @@ export function TopologyNavigation() {
             {topologyPages.map(([key, path, Icon]) => (
               <DropdownMenuItem key={path} asChild>
                 <Link
-                  to={path}
+                  to={destination(path)}
                   aria-current={selected(path) ? "page" : undefined}
                   onClick={close}
                 >
@@ -107,7 +122,7 @@ export function TopologyNavigation() {
               <SidebarMenuSubItem key={path}>
                 <SidebarMenuSubButton asChild isActive={selected(path)}>
                   <Link
-                    to={path}
+                    to={destination(path)}
                     onClick={close}
                     aria-current={selected(path) ? "page" : undefined}
                   >

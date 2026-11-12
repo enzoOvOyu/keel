@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Device, Rack, Port } from "./model";
 export function Elevation({
@@ -16,6 +16,9 @@ export function Elevation({
   explode = false,
   cutaway = false,
   ports = [],
+  selectedIds = [],
+  onDraftMove,
+  onDraftStart,
 }: {
   rack: Rack;
   devices: Device[];
@@ -31,9 +34,13 @@ export function Elevation({
   explode?: boolean;
   cutaway?: boolean;
   ports?: Port[];
+  selectedIds?: string[];
+  onDraftMove?: (id: string, u: number) => void;
+  onDraftStart?: () => void;
 }) {
   const { t } = useTranslation(),
     id = useId().replaceAll(":", "");
+  const drag = useRef<{ id: string; y: number; u: number } | null>(null);
   const scale = compact ? 4 : 11,
     top = 40,
     bottom = top + rack.height_u * scale,
@@ -43,6 +50,18 @@ export function Elevation({
   const ds = devices.filter((d) => d.rack_id === rack.rack_id && d.placement);
   const activeId =
     ports.find((p) => p.port_id === selected)?.owner_asset_id ?? selected;
+  if (section)
+    return (
+      <SectionElevation
+        rack={rack}
+        devices={ds}
+        selected={activeId}
+        selectedIds={selectedIds}
+        drafts={drafts}
+        onSelect={onSelect}
+        focus={focus}
+      />
+    );
   return (
     <svg
       viewBox={`${spatial && explode ? -70 : 0} 0 ${width + (spatial ? 115 : 0) + (spatial && explode ? 70 : 0)} ${bottom + 42}`}
@@ -155,12 +174,17 @@ export function Elevation({
           u = drafts[d.asset_id] ?? p.u_start,
           y = top + (rack.height_u - (u - 1) - p.u_height) * scale,
           h = p.u_height * scale,
-          active = activeId === d.asset_id,
+          active = activeId === d.asset_id || selectedIds.includes(d.asset_id),
           offset = spatial && explode && active ? -60 : 0;
         const ps = ports.filter((p) => p.owner_asset_id === d.asset_id),
           switchDevice = d.asset_type !== "server";
         return (
-          <g key={d.asset_id} opacity={focus && activeId && !active ? 0.22 : 1}>
+          <g
+            key={d.asset_id}
+            opacity={
+              focus && (activeId || selectedIds.length) && !active ? 0.22 : 1
+            }
+          >
             {offset !== 0 && (
               <>
                 <rect
@@ -192,7 +216,49 @@ export function Elevation({
               role="button"
               tabIndex={compact ? -1 : 0}
               aria-label={`${d.display_name} U${u}`}
+              data-asset-id={d.asset_id}
               className="cursor-pointer outline-none focus:stroke-ring"
+              onPointerDown={(e) => {
+                if (!onDraftMove || compact || e.button !== 0) return;
+                const matrix = e.currentTarget.ownerSVGElement?.getScreenCTM();
+                if (!matrix) return;
+                const point = new DOMPoint(
+                  e.clientX,
+                  e.clientY,
+                ).matrixTransform(matrix.inverse());
+                drag.current = { id: d.asset_id, y: point.y, u };
+                onDraftStart?.();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                e.preventDefault();
+              }}
+              onPointerMove={(e) => {
+                if (
+                  !drag.current ||
+                  drag.current.id !== d.asset_id ||
+                  !e.currentTarget.hasPointerCapture(e.pointerId)
+                )
+                  return;
+                const matrix = e.currentTarget.ownerSVGElement?.getScreenCTM();
+                if (!matrix) return;
+                const point = new DOMPoint(
+                  e.clientX,
+                  e.clientY,
+                ).matrixTransform(matrix.inverse());
+                onDraftMove?.(
+                  d.asset_id,
+                  Math.round(
+                    (drag.current.u + (drag.current.y - point.y) / scale) * 2,
+                  ) / 2,
+                );
+              }}
+              onPointerUp={(e) => {
+                drag.current = null;
+                if (e.currentTarget.hasPointerCapture(e.pointerId))
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+              }}
+              onPointerCancel={() => {
+                drag.current = null;
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect(d.asset_id);
@@ -328,6 +394,158 @@ export function Elevation({
         className="fill-muted-foreground"
       >
         {rack.name} · {rack.height_u}U{rear ? " · " + t("topo.portIndex") : ""}
+      </text>
+    </svg>
+  );
+}
+
+function SectionElevation({
+  rack,
+  devices,
+  selected,
+  selectedIds,
+  drafts,
+  onSelect,
+  focus,
+}: {
+  rack: Rack;
+  devices: Device[];
+  selected: string;
+  selectedIds: string[];
+  drafts: Record<string, number>;
+  onSelect: (id: string) => void;
+  focus: boolean;
+}) {
+  const height = rack.height_u * 11,
+    top = 42,
+    left = 58,
+    depthWidth = 240;
+  const maximum = Math.max(
+    rack.depth_mm ?? 0,
+    ...devices.map((d) => d.depth_mm ?? 0),
+  );
+  const xScale = maximum > 0 ? depthWidth / maximum : 1;
+  const rackWidth = rack.depth_mm ? rack.depth_mm * xScale : depthWidth;
+  return (
+    <svg
+      viewBox={`0 0 390 ${height + 115}`}
+      className="h-auto max-h-[700px] w-full"
+      role="img"
+      aria-label={`${rack.name} 安装剖面`}
+    >
+      <text x={left} y={18} fontSize={12} fill="var(--muted-foreground)">
+        前端 → 深度方向 → 后端
+      </text>
+      <rect
+        x={left}
+        y={top}
+        width={rackWidth}
+        height={height}
+        fill="var(--surface)"
+        stroke="var(--border-strong)"
+        strokeDasharray={rack.depth_mm ? undefined : "5 4"}
+      />
+      {Array.from({ length: Math.ceil(rack.height_u) }, (_, i) => (
+        <g key={i}>
+          <line
+            x1={left}
+            x2={left + rackWidth}
+            y1={top + i * 11}
+            y2={top + i * 11}
+            stroke="var(--border)"
+          />
+          {i % 5 === 0 && (
+            <text
+              x={left - 9}
+              y={top + i * 11 + 5}
+              textAnchor="end"
+              fontSize={12}
+              fill="var(--muted-foreground)"
+            >
+              {rack.height_u - i}
+            </text>
+          )}
+        </g>
+      ))}
+      {devices.map((d) => {
+        const p = d.placement!,
+          u = drafts[d.asset_id] ?? p.u_start,
+          y = top + (rack.height_u - (u - 1) - p.u_height) * 11,
+          h = p.u_height * 11,
+          known = !!d.depth_mm && !!rack.depth_mm,
+          w = known ? d.depth_mm! * xScale : Math.min(150, rackWidth),
+          x = p.mounting_face === "rear" ? left + rackWidth - w : left,
+          active = selected === d.asset_id || selectedIds.includes(d.asset_id);
+        return (
+          <g
+            key={d.asset_id}
+            role="button"
+            tabIndex={0}
+            aria-label={`${d.display_name} U${u}`}
+            onClick={() => onSelect(d.asset_id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") onSelect(d.asset_id);
+            }}
+            opacity={
+              focus && (selected || selectedIds.length) && !active ? 0.25 : 1
+            }
+            className="cursor-pointer"
+          >
+            <title>
+              {d.display_name} · U{u} · {p.u_height}U ·{" "}
+              {d.depth_mm ? d.depth_mm + " mm" : "深度未提供"}
+            </title>
+            <rect
+              x={x + 2}
+              y={y + 1}
+              width={w - 4}
+              height={Math.max(2, h - 2)}
+              fill={active ? "var(--primary)" : "var(--surface-muted)"}
+              stroke={active ? "var(--primary)" : "var(--border-strong)"}
+              strokeDasharray={known ? undefined : "5 3"}
+            />
+            <text
+              x={x + 8}
+              y={y + Math.min(h / 2 + 4, 18)}
+              fontSize={12}
+              fill={active ? "var(--primary-foreground)" : "var(--foreground)"}
+            >
+              {d.display_name}
+            </text>
+            {h > 45 && (
+              <text
+                x={x + 8}
+                y={y + h - 10}
+                fontSize={12}
+                fill={
+                  active
+                    ? "var(--primary-foreground)"
+                    : "var(--muted-foreground)"
+                }
+              >
+                {known ? d.depth_mm + " mm" : "深度未知 · 开放示意"}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      <text
+        x={left}
+        y={top + height + 24}
+        fontSize={12}
+        fill="var(--muted-foreground)"
+      >
+        {rack.depth_mm
+          ? `机柜深度 ${rack.depth_mm} mm`
+          : "机柜深度未提供 · 虚线不表示实际尺寸"}
+      </text>
+      <text
+        x={left}
+        y={top + height + 46}
+        fontSize={12}
+        fill="var(--muted-foreground)"
+      >
+        U位按登记值绘制 · 深度缺值保留开放示意
       </text>
     </svg>
   );

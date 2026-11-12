@@ -18,6 +18,7 @@ export type Device = Pick<
     "u_start" | "u_height" | "mounting_face"
   > | null;
   expected_gpu_count: number | null;
+  depth_mm?: number | null;
 };
 export type Port = Pick<
   Schema["CmdbPort"],

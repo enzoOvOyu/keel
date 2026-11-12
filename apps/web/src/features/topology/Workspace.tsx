@@ -1,27 +1,20 @@
 import "./i18n";
 import "./topology.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams, useParams } from "@/routing";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams, useParams } from "@/routing";
 import {
-  Network,
   Layers,
+  Network,
   Grid2X2,
   Route,
   Server,
-  Search,
-  Download,
-  Database,
   X,
-  ArrowUpRight,
-  Copy,
-  ChevronRight,
-  Check,
-  LockKeyhole,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
+import { Input } from "@keel/ui/components/input";
 import {
   Sheet,
   SheetContent,
@@ -29,14 +22,14 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@keel/ui/components/sheet";
-import { snapshot, endpoint, members } from "./model";
-import { RevisionEvidence } from "./RevisionEvidence";
-import { EngineeringEvidence } from "./EngineeringEvidence";
-import { GraphView, Directory } from "./Graphs";
-import { Cabling } from "./Cabling";
-import { Trace } from "./Trace";
-import { Racks } from "./Racks";
-import { Choice, Empty, Heading, Go, type SetView } from "./shared";
+import { useIsMobile } from "@keel/ui/hooks/use-mobile";
+import { Heading, Choice, type SetView } from "./shared";
+import { QueryGraphs } from "./QueryGraphs";
+import { QueryCabling } from "./QueryCabling";
+import { QueryTrace } from "./QueryTrace";
+import { QueryRacks } from "./QueryRacks";
+import { QueryState, MemberEndpoint } from "./QueryShared";
+import { useTopologySource, useSubgraph, useConnections } from "./query";
 const views = [
   ["global", Layers],
   ["fabric", Network],
@@ -44,27 +37,18 @@ const views = [
   ["trace", Route],
   ["racks", Server],
 ] as const;
-const defaults: Record<string, string> = {
-  global: "canvas",
-  fabric: "canvas",
-  cabling: "matrix",
-  trace: "physical",
-  racks: "gallery",
-};
 export function TopologyWorkspace() {
-  const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
-  const route = useParams();
-  const requested = params.get("view") ?? route.workspace ?? "global";
-  const view = views.some(([k]) => k === requested) ? requested : "global";
-  const pod = params.get("pod") ?? (view === "global" ? "all" : "pod-1"),
-    q = params.get("q") ?? "",
-    selected = params.get("selected") ?? "",
-    mode = params.get("mode") ?? defaults[view];
+  const { t } = useTranslation(),
+    [p, setParams] = useSearchParams(),
+    route = useParams(),
+    source = useTopologySource();
+  const mobile = useIsMobile();
+  const requested = p.get("view") ?? route.workspace ?? "global",
+    view = views.some(([v]) => v === requested) ? requested : "global";
   const set: SetView = useCallback(
     (values) =>
-      setParams((p) => {
-        const next = new URLSearchParams(p);
+      setParams((old) => {
+        const next = new URLSearchParams(old);
         for (const [k, v] of Object.entries(values)) {
           if (v === null) next.delete(k);
           else next.set(k, v);
@@ -73,118 +57,29 @@ export function TopologyWorkspace() {
       }),
     [setParams],
   );
-  const inspect = useCallback((id: string) => set({ selected: id }), [set]);
-  const [dataOpen, setDataOpen] = useState(false),
-    [copied, setCopied] = useState(false);
   useEffect(() => {
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") set({ selected: null });
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") set({ selected: null });
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
   }, [set]);
-  const fabricFilter = params.get("fabric") ?? "all";
-  const s = useMemo(
-    () => ({
-      ...snapshot,
-      cables: snapshot.cables.filter(
-        (c) => fabricFilter === "all" || c.fabric_id === fabricFilter,
-      ),
-    }),
-    [fabricFilter],
-  );
-  const scopeDevices = s.devices.filter(
-    (d) => pod === "all" || d.pod_id === pod,
-  );
-  const filteredDevices = scopeDevices.filter((d) =>
-    `${d.display_name} ${d.model_name} ${d.asset_id}`
-      .toLowerCase()
-      .includes(q.toLowerCase()),
-  );
-  const scopeRows = s.cables.filter((c) =>
-    [endpoint(s, c.a).device, endpoint(s, c.b).device].some(
-      (d) => d && (pod === "all" || d.pod_id === pod),
-    ),
-  );
-  const rows = scopeRows.filter((c) => {
-    const a = endpoint(s, c.a),
-      b = endpoint(s, c.b);
-    return (
-      `${a.device?.display_name} ${a.port?.name} ${b.device?.display_name} ${b.port?.name} CB-${c.cable_id.slice(-4)} ${c.cable_id} ${c.connection_id} ${c.source_locator}`
-        .toLowerCase()
-        .includes(q.toLowerCase()) &&
-      (params.get("status") !== "incomplete" || !c.b) &&
-      (mode !== "inventory" ||
-        !params.get("owner") ||
-        a.device?.asset_id === params.get("owner") ||
-        b.device?.asset_id === params.get("owner"))
-    );
-  });
-  const device = s.devices.find((d) => d.asset_id === selected),
-    cable = s.cables.find((c) => c.cable_id === selected),
-    port = s.ports.find((p) => p.port_id === selected),
-    owner =
-      device ?? s.devices.find((d) => d.asset_id === port?.owner_asset_id);
-  const selectedRows = cable
-    ? [cable]
-    : port
-      ? s.cables.filter((c) => c.a === port.port_id || c.b === port.port_id)
-      : owner
-        ? members(s, owner.asset_id)
-        : [];
-  const switchView = (v: string) =>
-    set({
-      view: v,
-      matrix_row_page: null,
-      matrix_col_page: null,
-      mode: null,
-      pod: v === "global" ? "all" : pod === "all" ? "pod-1" : pod,
-      selected: null,
-      bundle: null,
-      row: null,
-      col: null,
-      status: null,
-      owner: null,
-      q: null,
-    });
-  const download = () => {
-    const blob = new Blob(
-      [
-        JSON.stringify(
-          {
-            mode: "mock",
-            snapshot_id: s.snapshot_id,
-            generated_at: s.generated_at,
-            view,
-            pod,
-            query: q,
-            devices: filteredDevices,
-            cables: rows,
-          },
-          null,
-          2,
-        ),
-      ],
-      { type: "application/json" },
-    );
-    const url = URL.createObjectURL(blob),
-      a = document.createElement("a");
-    a.href = url;
-    a.download = `topology-MOCK-${view}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const context = useSubgraph(source, { view: "assets", limit: 1 });
+  const c = context.data?.context;
   return (
     <div className="topology-workspace -m-4 md:-m-6">
       <header className="border-b bg-surface px-4 pt-5 md:px-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-              <span>KEEL</span>
-              <ChevronRight className="size-3" />
-              <span>{t("topo.title")}</span>
-              <Badge variant="outline" className="ml-2 font-mono text-[11px]">
-                {t("topo.mock")}
+              KEEL / {t("topo.title")}
+              <Badge variant="outline">
+                CMDB ·{" "}
+                {source.source.stage === "network_implementation"
+                  ? "Network Implementation"
+                  : source.source.stage === "installed"
+                    ? "Installed"
+                    : "Planning"}
               </Badge>
             </div>
             <h1 className="text-2xl">{t("topo." + view)}</h1>
@@ -192,516 +87,441 @@ export function TopologyWorkspace() {
               {t("topo." + view + "Desc")}
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setDataOpen(true)}>
-              <Database className="size-4" />
-              {t("topo.data")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={download}>
-              <Download className="size-4" />
-              {t("topo.export")}
-            </Button>
-          </div>
-        </div>
-        <nav
-          aria-label={t("topo.title")}
-          className="flex gap-1 overflow-x-auto"
-        >
-          {views.map(([v, Icon]) => (
-            <Button
-              key={v}
-              variant="ghost"
-              className={
-                "topo-nav shrink-0 rounded-none px-4 pb-4 pt-3 " +
-                (v === view ? "active" : "")
-              }
-              aria-current={v === view ? "page" : undefined}
-              onClick={() => switchView(v)}
-            >
-              <Icon className="size-4" />
-              {t("topo." + v)}
-            </Button>
-          ))}
-        </nav>
-      </header>
-      <div className="topo-lifecycle flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-surface px-4 py-2.5 text-xs md:px-6">
-        <span className="inline-flex items-center gap-2 font-semibold text-primary">
-          <span className="h-2 w-2 rounded-full bg-primary" />
-          Planning
-        </span>
-        <span className="text-muted-foreground">
-          {t("topo.lifecyclePlanning")}
-        </span>
-        <ChevronRight className="size-3 text-muted-foreground" />
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <LockKeyhole className="size-3" />
-          Network Implementation · {t("topo.waitFabric")}
-        </span>
-        <ChevronRight className="size-3 text-muted-foreground" />
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <LockKeyhole className="size-3" />
-          Installed · {t("topo.waitProvision")}
-        </span>
-        <span className="ml-auto font-mono text-muted-foreground">
-          {s.snapshot_id}
-        </span>
-      </div>
-      <div className="p-4 md:p-6">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Choice
-            value={pod}
-            label={t("topo.scope")}
-            options={[
-              { id: "all", label: t("topo.all") },
-              { id: "pod-1", label: "POD-1" },
-              { id: "pod-2", label: "POD-2" },
-            ]}
-            onChange={(v) =>
-              set({
-                pod: v,
-                matrix_row_page: null,
-                matrix_col_page: null,
-                selected: null,
-                bundle: null,
-                row: null,
-                col: null,
-                rack: null,
-                owner: null,
-                trace: null,
-                q: null,
-              })
-            }
-          />
-          <Choice
-            label="Fabric"
-            value={fabricFilter}
-            options={[
-              { id: "all", label: t("topo.allFabrics") },
-              ...Array.from(
-                new Set(snapshot.cables.map((c) => c.fabric_id)),
-              ).map((id) => ({ id, label: id })),
-            ]}
-            onChange={(fabric) =>
-              set({
-                fabric,
-                bundle: null,
-                row: null,
-                col: null,
-                trace: null,
-                selected: null,
-                matrix_row_page: null,
-                matrix_col_page: null,
-              })
-            }
-          />
-          <div className="relative min-w-48 flex-1 md:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
-            <Input
-              value={q}
-              placeholder={t("topo.search")}
-              aria-label={t("topo.search")}
-              className="h-9 bg-surface pl-9"
-              onChange={(e) =>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              const current = await source.scenario.refetch();
+              if (current.data?.cmdb_revision_id)
                 set({
-                  q: e.target.value || null,
-                  matrix_row_page: null,
-                  matrix_col_page: null,
-                  row: null,
-                  col: null,
+                  revision: current.data.cmdb_revision_id,
+                  selected: null,
+                  member: null,
+                  row_cursor: null,
+                  column_cursor: null,
+                  cursor: null,
+                  bundle_cursor: null,
+                  rack: null,
+                });
+            }}
+          >
+            <RefreshCw className="size-4" />
+            刷新来源
+          </Button>
+        </div>
+      </header>
+      <div className="topo-lifecycle flex flex-wrap gap-3 border-b bg-surface px-6 py-3 text-xs">
+        {(
+          [
+            ["planning", "Planning"],
+            ["network_implementation", "Network Implementation"],
+            ["installed", "Installed"],
+          ] as const
+        ).map(([stage, label]) => {
+          const availability = c?.stage_availability?.find(
+            (a) => a.stage === stage,
+          );
+          const disabled =
+            stage !== "planning" &&
+            (!availability || availability.state === "unavailable");
+          return (
+            <Button
+              key={stage}
+              size="sm"
+              variant={source.source.stage === stage ? "secondary" : "ghost"}
+              disabled={disabled}
+              title={availability?.reason ?? undefined}
+              onClick={() =>
+                set({
+                  stage,
+                  release: source.source.release_id ?? c?.release_id ?? null,
+                  member: null,
+                  member_cursor: null,
+                  branch_cursor: null,
+                  cursor: null,
+                  bundle_cursor: null,
+                  row_cursor: null,
+                  column_cursor: null,
+                  selected: null,
+                  mapping_cursor: null,
                 })
               }
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const exact = filteredDevices.find(
-                    (d) =>
-                      d.asset_id === q ||
-                      d.display_name.toLowerCase() === q.toLowerCase(),
-                  );
-                  const target =
-                    exact ??
-                    (filteredDevices.length === 1
-                      ? filteredDevices[0]
-                      : undefined);
-                  if (target) inspect(target.asset_id);
+            >
+              {label}
+              <span className="text-xs text-muted-foreground">
+                {stage === "planning"
+                  ? c?.release_id
+                    ? "已发布"
+                    : "准备中 / 未发布"
+                  : disabled
+                    ? stage === "installed"
+                      ? "等待 Provision 交付"
+                      : "等待 Fabric 交付"
+                    : availability?.state === "partial"
+                      ? "部分交付"
+                      : "可用"}
+              </span>
+            </Button>
+          );
+        })}
+        <span className="ml-auto break-all font-mono text-muted-foreground">
+          {source.source.cmdb_revision_id}
+        </span>
+      </div>
+      <div className="space-y-4 p-4 md:p-6">
+        {!source.enabled && <QueryState query={source.scenario} />}
+        {!source.enabled &&
+          !source.scenario.isPending &&
+          !source.scenario.error && (
+            <div className="topo-surface p-6 text-sm">
+              当前项目尚未准备 Topology 固定版本，请在 Kickoff 完成拓扑准备。
+            </div>
+          )}
+        {source.enabled && (
+          <>
+            <QueryState query={context} />
+            <div className="flex flex-wrap gap-3">
+              <Choice
+                label="网络范围"
+                value={p.get("network") ?? "all"}
+                options={[
+                  { id: "all", label: "所有已知与未分类网络" },
+                  ...(c?.network_scopes ?? []).map((n) => ({
+                    id: n.key,
+                    label: n.label,
+                  })),
+                ]}
+                onChange={(network) =>
+                  set({
+                    network: network === "all" ? null : network,
+                    cursor: null,
+                    bundle_cursor: null,
+                    member: null,
+                    member_cursor: null,
+                    row_cursor: null,
+                    column_cursor: null,
+                  })
                 }
-              }}
-            />
-          </div>
-          {(q || params.get("status")) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                set({ q: null, status: null, row: null, col: null })
+              />
+              {(view === "global" ||
+                view === "fabric" ||
+                view === "cabling") && (
+                <Input
+                  className="h-9 max-w-sm bg-surface"
+                  aria-label="搜索当前固定版本"
+                  placeholder="搜索设备或稳定身份"
+                  value={p.get("q") ?? ""}
+                  onChange={(e) =>
+                    set({
+                      q: e.target.value || null,
+                      directory_cursor: null,
+                      member_cursor: null,
+                      row_cursor: null,
+                      column_cursor: null,
+                    })
+                  }
+                />
+              )}
+            </div>
+            {!!c?.gaps?.length && (
+              <details className="topo-surface p-3 text-xs">
+                <summary className="cursor-pointer">
+                  来源与精度说明 · {c.gaps.length}
+                </summary>
+                <div className="mt-3 space-y-2">
+                  {c.gaps.map((g, i) => (
+                    <div key={i}>
+                      {g.requirement_ids.join(", ")} · {g.message} · {g.count}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+            <div
+              className={
+                "grid items-start gap-4 " +
+                (p.get("selected") ? "xl:grid-cols-[minmax(0,1fr)_320px]" : "")
               }
             >
-              {t("topo.clear")}
+              <main className="min-w-0">
+                {(view === "global" || view === "fabric") && (
+                  <QueryGraphs
+                    source={source}
+                    fabric={view === "fabric"}
+                    set={set}
+                  />
+                )}
+                {view === "cabling" && (
+                  <QueryCabling source={source} set={set} />
+                )}
+                {view === "trace" && <QueryTrace source={source} set={set} />}
+                {view === "racks" && (
+                  <QueryRacks
+                    key={[
+                      source.source.project_id,
+                      source.source.cmdb_revision_id,
+                      p.get("rack"),
+                    ].join(":")}
+                    source={source}
+                    set={set}
+                  />
+                )}
+              </main>
+              {p.get("selected") &&
+                (mobile ? (
+                  <Sheet
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) set({ selected: null });
+                    }}
+                  >
+                    <SheetContent
+                      className="overflow-y-auto p-0"
+                      showCloseButton={false}
+                    >
+                      <SheetHeader className="sr-only">
+                        <SheetTitle>工程证据</SheetTitle>
+                        <SheetDescription>
+                          固定版本中的身份、双端和来源
+                        </SheetDescription>
+                      </SheetHeader>
+                      <Evidence
+                        key={p.get("selected")}
+                        source={source}
+                        set={set}
+                      />
+                    </SheetContent>
+                  </Sheet>
+                ) : (
+                  <Evidence key={p.get("selected")} source={source} set={set} />
+                ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+function Evidence({
+  source,
+  set,
+}: {
+  source: ReturnType<typeof useTopologySource>;
+  set: SetView;
+}) {
+  const p = source.params,
+    id = p.get("selected")!,
+    kind = p.get("selected_kind") ?? "asset";
+  const asset = useSubgraph(
+    source,
+    { view: "assets", root_id: id, q: id, detail: "full", limit: 1 },
+    kind === "asset",
+  );
+  const records = useConnections(source, {
+    connection_id: kind === "connection" ? id : undefined,
+    asset_id: kind === "asset" ? id : undefined,
+    port_id: kind === "port" ? id : undefined,
+    detail: "full",
+    limit: 12,
+  });
+  const node = asset.data?.nodes[0];
+  return (
+    <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
+      <Heading
+        title="工程证据"
+        action={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="关闭证据"
+            onClick={() => set({ selected: null })}
+          >
+            <X />
+          </Button>
+        }
+      />
+      <div className="space-y-4 p-4">
+        <p className="break-all font-mono text-xs">{id}</p>
+        {kind === "asset" && <QueryState query={asset} />}
+        {node && (
+          <>
+            <h2>{node.asset.display_name}</h2>
+            <dl className="topo-definition">
+              <dt>角色</dt>
+              <dd>{node.asset.device_role ?? node.asset.asset_type}</dd>
+              <dt>事实层</dt>
+              <dd>{node.asset.fact_state}</dd>
+              <dt>型号</dt>
+              <dd>{node.asset.model_name ?? "未知"}</dd>
+              <dt>位置</dt>
+              <dd>
+                {node.placement
+                  ? `${node.placement.rack_name ?? node.placement.rack_id} · U${node.placement.u_start} · ${node.placement.u_height}U`
+                  : "未登记落位"}
+              </dd>
+              <dt>预期GPU</dt>
+              <dd>{node.expected_gpu_count ?? "未知"}</dd>
+            </dl>
+            {node.placement && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  set({
+                    view: "racks",
+                    rack: node.placement!.rack_id,
+                    mode: "spatial",
+                  })
+                }
+              >
+                定位机柜
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                set({
+                  view: "cabling",
+                  mode: "panel",
+                  owner: id,
+                  port: null,
+                  member: null,
+                  selected: null,
+                })
+              }
+            >
+              已登记端口
+            </Button>
+          </>
+        )}
+      </div>
+      <QueryState query={records} />
+      {records.data && (
+        <div className="max-h-[65vh] space-y-4 overflow-y-auto border-t p-4">
+          {records.data.items.map((m) => (
+            <section
+              key={m.connection.connection_id}
+              className="space-y-3 border-b pb-4 last:border-0"
+            >
+              {kind !== "connection" && (
+                <Button
+                  variant="link"
+                  className="h-auto justify-start p-0 text-xs"
+                  onClick={() =>
+                    set({
+                      selected: m.connection.connection_id,
+                      selected_kind: "connection",
+                    })
+                  }
+                >
+                  连接 {m.connection.connection_id.slice(0, 8)} →
+                </Button>
+              )}
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  端点 A
+                </p>
+                <MemberEndpoint member={m} side="a" set={set} />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  端点 B
+                </p>
+                <MemberEndpoint member={m} side="b" set={set} />
+              </div>
+              <dl className="topo-definition text-xs">
+                <dt>事实 / 核验</dt>
+                <dd>
+                  {m.connection.fact_state} · {m.connection.verification_state}
+                </dd>
+                <dt>Cable身份</dt>
+                <dd className="break-all font-mono">
+                  {m.cable?.cable_id ?? "未登记独立Cable"}
+                </dd>
+                <dt>介质 / 长度</dt>
+                <dd>
+                  {m.cable?.media_type && m.cable.media_type !== "unknown"
+                    ? m.cable.media_type
+                    : "未提供介质"}{" "}
+                  ·{" "}
+                  {m.cable?.length_mm == null
+                    ? "未提供长度"
+                    : m.cable.length_mm / 1000 + " m"}
+                </dd>
+                <dt>连接器</dt>
+                <dd>
+                  {m.cable?.connector_a_type &&
+                  m.cable.connector_a_type !== "unknown"
+                    ? m.cable.connector_a_type
+                    : "未提供"}{" "}
+                  /{" "}
+                  {m.cable?.connector_b_type &&
+                  m.cable.connector_b_type !== "unknown"
+                    ? m.cable.connector_b_type
+                    : "未提供"}
+                </dd>
+                <dt>固定版本</dt>
+                <dd className="break-all font-mono">
+                  {source.source.cmdb_revision_id}
+                </dd>
+              </dl>
+              <details className="text-xs">
+                <summary className="cursor-pointer text-muted-foreground">
+                  事实来源 · {m.connection.provenance.length}
+                </summary>
+                {m.connection.provenance.map((e, i) => (
+                  <p key={i} className="mt-2 break-all">
+                    {e.source_system} · {e.source_revision_id}
+                    <br />
+                    {e.evidence_ref}
+                    <br />
+                    {e.observed_at}
+                  </p>
+                ))}
+              </details>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!m.endpoint_a}
+                onClick={() =>
+                  set({
+                    view: "trace",
+                    mode: "physical",
+                    port: m.endpoint_a!.port_id,
+                    candidate: m.connection.connection_id,
+                    selected: null,
+                    member: null,
+                    member_cursor: null,
+                    branch_cursor: null,
+                  })
+                }
+              >
+                从此连接追踪 →
+              </Button>
+            </section>
+          ))}
+          {records.data.has_more && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                set({
+                  view: "cabling",
+                  mode: "inventory",
+                  owner: kind === "asset" ? id : null,
+                  port: kind === "port" ? id : null,
+                  selected: null,
+                  member: null,
+                  member_cursor: null,
+                })
+              }
+            >
+              打开完整连接清单 →
             </Button>
           )}
-          <span className="ml-auto text-xs text-muted-foreground">
-            <span className="font-mono text-foreground">
-              {scopeDevices.length}
-            </span>{" "}
-            {t("topo.devices")} <span className="mx-2">/</span>
-            <span className="font-mono text-foreground">
-              {scopeRows.length}
-            </span>{" "}
-            {t("topo.connections")}
-          </span>
         </div>
-        <EngineeringEvidence rows={scopeRows} view={view} set={set} />
-        <div
-          className={
-            "grid items-start gap-4 " +
-            (selected ? "xl:grid-cols-[minmax(0,1fr)_310px]" : "")
-          }
-        >
-          <div className="min-w-0">
-            {(view === "global" || view === "fabric") &&
-              (q ? (
-                <Directory devices={filteredDevices} s={s} inspect={inspect} />
-              ) : (
-                <GraphView
-                  s={s}
-                  pod={pod}
-                  fabric={view === "fabric"}
-                  selected={selected}
-                  bundle={params.get("bundle") ?? ""}
-                  set={set}
-                  inspect={inspect}
-                />
-              ))}
-            {view === "cabling" && (
-              <Cabling
-                key={pod + q + params.get("status")}
-                s={s}
-                rows={rows}
-                rowPage={Math.max(
-                  0,
-                  Number(params.get("matrix_row_page")) || 0,
-                )}
-                colPage={Math.max(
-                  0,
-                  Number(params.get("matrix_col_page")) || 0,
-                )}
-                mode={
-                  ["matrix", "bio", "panel", "inventory"].includes(mode)
-                    ? mode
-                    : "matrix"
-                }
-                set={set}
-                inspect={inspect}
-                row={params.get("row") ?? ""}
-                col={params.get("col") ?? ""}
-                axes={params.get("axes") ?? "rackLeaf"}
-                owner={params.get("owner") ?? ""}
-                selected={selected}
-              />
-            )}
-            {view === "trace" && (
-              <Trace
-                s={s}
-                rows={rows}
-                trace={params.get("trace") ?? ""}
-                mode={mode}
-                set={set}
-                inspect={inspect}
-              />
-            )}
-            {view === "racks" &&
-              (q ? (
-                <Directory
-                  devices={filteredDevices}
-                  s={s}
-                  inspect={(id) => {
-                    const d = s.devices.find((d) => d.asset_id === id)!;
-                    set({
-                      selected: id,
-                      rack: d.rack_id,
-                      mode: "spatial",
-                      q: null,
-                    });
-                  }}
-                />
-              ) : (
-                <Racks
-                  s={s}
-                  pod={pod}
-                  rackId={params.get("rack") ?? ""}
-                  mode={mode}
-                  overlay={params.get("overlay") ?? "asset"}
-                  selected={selected}
-                  set={set}
-                  inspect={inspect}
-                />
-              ))}
-          </div>
-          {selected && (
-            <aside
-              className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20"
-              aria-label={t("topo.selected")}
-            >
-              <Heading
-                title={t("topo.selected")}
-                action={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("topo.close")}
-                    onClick={() => set({ selected: null })}
-                  >
-                    <X />
-                  </Button>
-                }
-              />
-              {!device && !port && !cable ? (
-                <Empty />
-              ) : (
-                <div className="space-y-5 p-5">
-                  <div>
-                    <span className="topo-label">{t("topo.planned")}</span>
-                    <h2 className="mt-3 break-words text-lg">
-                      {owner?.display_name ?? `CB-${cable?.cable_id.slice(-4)}`}
-                    </h2>
-                    {port && (
-                      <p className="mt-1 font-mono text-sm">{port.name}</p>
-                    )}
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("topo.unverified")}
-                    </p>
-                  </div>
-                  <dl className="topo-definition">
-                    <dt>{t("topo.identity")}</dt>
-                    <dd className="flex items-center gap-1">
-                      <code className="min-w-0 break-all text-xs">
-                        {selected}
-                      </code>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={t("topo.copy")}
-                        onClick={() => {
-                          navigator.clipboard
-                            .writeText(selected)
-                            .then(() => setCopied(true));
-                        }}
-                      >
-                        {copied ? <Check /> : <Copy />}
-                      </Button>
-                    </dd>
-                    {owner && (
-                      <>
-                        <dt>{t("topo.model")}</dt>
-                        <dd>
-                          {owner.model_name}
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t("topo.fixtureModel")}
-                          </p>
-                        </dd>
-                        <dt>{t("topo.location")}</dt>
-                        <dd>
-                          RACK{" "}
-                          {
-                            s.racks.find((r) => r.rack_id === owner.rack_id)
-                              ?.name
-                          }{" "}
-                          · U{owner.placement?.u_start} ·{" "}
-                          {owner.placement?.u_height}U
-                        </dd>
-                        <dt>{t("topo.role")}</dt>
-                        <dd>{owner.device_role}</dd>
-                      </>
-                    )}
-                    {cable && (
-                      <>
-                        <dt>{t("topo.endpointA")}</dt>
-                        <dd>
-                          {endpoint(s, cable.a).device?.display_name}
-                          <span className="block font-mono text-xs text-muted-foreground">
-                            {endpoint(s, cable.a).port?.name}
-                          </span>
-                        </dd>
-                        <dt>{t("topo.endpointB")}</dt>
-                        <dd>
-                          {endpoint(s, cable.b).device?.display_name ??
-                            t("topo.missing")}
-                          <span className="block font-mono text-xs text-muted-foreground">
-                            {endpoint(s, cable.b).port?.name}
-                          </span>
-                        </dd>
-                        <dt>{t("topo.length")}</dt>
-                        <dd>
-                          {cable.length_mm === null
-                            ? "—"
-                            : cable.length_mm / 1000 + " m"}
-                        </dd>
-                      </>
-                    )}
-                    <dt>{t("topo.source")}</dt>
-                    <dd className="break-words text-xs">
-                      {cable?.source_locator ??
-                        "Synthetic fixture / Planning revision 01"}
-                    </dd>
-                    <dt>{t("topo.snapshot")}</dt>
-                    <dd className="break-all font-mono text-xs">
-                      {s.snapshot_id}
-                    </dd>
-                  </dl>
-                  {owner && (
-                    <Go
-                      onClick={() =>
-                        set({
-                          view: "racks",
-                          mode: "spatial",
-                          rack: owner.rack_id,
-                          pod: owner.pod_id,
-                        })
-                      }
-                    >
-                      {t("topo.openRack")}
-                    </Go>
-                  )}
-                  <div className="border-t pt-4">
-                    {owner && (
-                      <div className="mb-5">
-                        <h3 className="mb-3 text-xs font-semibold">
-                          {t("topo.portCount")}
-                        </h3>
-                        <div className="grid grid-cols-3 gap-2">
-                          {s.ports
-                            .filter((p) => p.owner_asset_id === owner.asset_id)
-                            .map((p) => (
-                              <Button
-                                key={p.port_id}
-                                variant={
-                                  p.port_id === selected
-                                    ? "secondary"
-                                    : "outline"
-                                }
-                                size="sm"
-                                className="font-mono text-xs"
-                                onClick={() => inspect(p.port_id)}
-                              >
-                                {p.name}
-                              </Button>
-                            ))}
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {t("topo.schematic")}
-                        </p>
-                      </div>
-                    )}
-                    <h3 className="mb-3 text-xs font-semibold">
-                      {t("topo.mapping")} · {selectedRows.length}
-                    </h3>
-                    {!selectedRows.length && (
-                      <p className="text-xs text-muted-foreground">
-                        {t("topo.noMember")}
-                      </p>
-                    )}
-                    {selectedRows.slice(0, 8).map((c) => (
-                      <div
-                        className="mb-2 border-b pb-2 last:border-0"
-                        key={c.cable_id}
-                      >
-                        <Button
-                          variant="ghost"
-                          className="h-auto w-full justify-start px-0 text-left"
-                          onClick={() => inspect(c.cable_id)}
-                        >
-                          <span className="min-w-0">
-                            <span className="block font-mono text-xs">
-                              CB-{c.cable_id.slice(-4)}
-                            </span>
-                            <span className="block truncate text-xs font-normal text-muted-foreground">
-                              {endpoint(s, c.a).port?.name} →{" "}
-                              {endpoint(s, c.b).port?.name ?? "?"}
-                            </span>
-                          </span>
-                          <ArrowUpRight className="ml-auto size-3" />
-                        </Button>
-                        <Go
-                          onClick={() =>
-                            set({
-                              view: "trace",
-                              mode: "physical",
-                              trace: c.cable_id,
-                              selected: null,
-                              q: null,
-                              status: null,
-                            })
-                          }
-                        >
-                          {t("topo.openTrace")}
-                        </Go>
-                      </div>
-                    ))}
-                    {selectedRows.length > 8 && (
-                      <Go
-                        onClick={() =>
-                          set({
-                            view: "cabling",
-                            mode: "inventory",
-                            owner: owner?.asset_id ?? null,
-                            selected: null,
-                          })
-                        }
-                      >
-                        {t("topo.openCabling")}
-                      </Go>
-                    )}
-                  </div>
-                </div>
-              )}
-            </aside>
-          )}
-        </div>
-      </div>
-      <Sheet open={dataOpen} onOpenChange={setDataOpen}>
-        <SheetContent className="overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("topo.requirements")}</SheetTitle>
-            <SheetDescription>{t("topo.mockDetail")}</SheetDescription>
-          </SheetHeader>
-          <div className="space-y-5 p-6">
-            <RevisionEvidence
-              key={params.get("cmdb_revision") ?? ""}
-              revision={params.get("cmdb_revision") ?? ""}
-              set={set}
-            />
-            <p className="text-sm text-muted-foreground">
-              {t("topo.readiness")}
-            </p>
-            {[
-              "reqIdentity",
-              "reqPlacement",
-              "reqNetwork",
-              "reqConnection",
-              "reqTrace",
-              "reqGeometry",
-              "reqRelease",
-            ].map((k, i) => (
-              <section key={k} className="border-b pb-4">
-                <h3 className="text-sm font-semibold">{t("topo." + k)}</h3>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t(
-                    "topo." +
-                      (i < 4
-                        ? "covered"
-                        : i === 6
-                          ? "notConnected"
-                          : "needEvidence"),
-                  )}
-                </p>
-              </section>
-            ))}
-            <p className="text-xs text-muted-foreground">{t("topo.noPower")}</p>
-            <p className="text-xs text-muted-foreground">
-              {t("topo.exportNote")}
-            </p>
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+      )}
+    </aside>
   );
 }
