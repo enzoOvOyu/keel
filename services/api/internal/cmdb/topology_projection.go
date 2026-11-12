@@ -309,6 +309,12 @@ func topologyEncodeMember(ref topologyMemberRef) string {
 
 func topologyAxisSQL(axes string, row bool) string {
 	kind, filter := "asset", "a.asset_type='switch'"
+	endpoint := "column_id"
+	if row {
+		endpoint = "row_id"
+	}
+	// Keep registered zero-connection scope objects and only the actual boundary endpoints.
+	membership := "(a.ci_id IN(SELECT ci_id FROM scoped_assets) OR a.ci_id IN(SELECT " + endpoint + " FROM matrix_members))"
 	switch axes {
 	case "server_switch", "server_leaf":
 		if !row && axes == "server_leaf" {
@@ -331,9 +337,9 @@ func topologyAxisSQL(axes string, row bool) string {
 			filter = "a.role='spine'"
 		}
 	case "port_pair":
-		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role FROM ports p JOIN scoped_assets a ON a.ci_id=p.owner_asset_id`
+		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role FROM ports p WHERE p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR p.ci_id IN(SELECT ` + endpoint + ` FROM matrix_members)`
 	}
-	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role FROM scoped_assets a WHERE ` + filter
+	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role FROM assets a WHERE ` + membership + ` AND (` + filter + `)`
 }
 func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, extra string) error {
 	rl, e := topologyLimit(r, "row_limit", 24, 100)

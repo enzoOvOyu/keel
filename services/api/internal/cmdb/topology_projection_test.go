@@ -208,6 +208,7 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 	if len(broad["cells"].([]any)) != 2 {
 		t.Fatal("server_switch compatibility changed", broad)
 	}
+	verifyTopologyCrossRackAxes(t, call, actor, project, ids, provenance)
 }
 
 func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.UUID, query string, ids []string) {
@@ -346,6 +347,66 @@ func verifyTopologyMatrixComplement(t *testing.T, call topologyTestCall, actor u
 		legacy := call(actor, "GET", "/topology/matrix"+query+"&axes="+axes, nil, "", 0, 200)
 		if legacy["excluded_member_query_ref"] != excludedRef || legacy["coverage"].(map[string]any)["excluded"] != coverage["excluded"] {
 			t.Fatal("legacy matrix complement differs", axes, legacy)
+		}
+	}
+}
+
+func verifyTopologyCrossRackAxes(t *testing.T, call topologyTestCall, actor, project uuid.UUID, sourceIDs []string, provenance any) {
+	t.Helper()
+	ids := append([]string{}, sourceIDs...)
+	extra := []string{}
+	for _, kind := range []string{"rack", "rack", "server", "switch"} {
+		a := call(actor, "POST", "/cmdb/assets", map[string]any{"display_name": "Cross-rack fixture " + kind, "asset_type": kind, "fact_state": "planned", "provenance": provenance}, "cross-rack-"+uuid.NewString(), 0, 201)["data"].(map[string]any)
+		id := a["ci_id"].(string)
+		extra = append(extra, id)
+		ids = append(ids, id)
+		if kind == "switch" {
+			call(actor, "PATCH", "/cmdb/assets/"+id, map[string]any{"device_role": "leaf"}, "cross-unrelated-leaf", a["revision"], 200)
+		}
+		call(actor, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": project, "valid_from": time.Now().UTC()}, "cross-assign-"+id, 0, 201)
+	}
+	for _, p := range []struct {
+		asset, rack string
+		u           float64
+	}{{sourceIDs[0], extra[0], 1}, {extra[2], extra[0], 3}, {sourceIDs[1], extra[1], 1}, {sourceIDs[2], extra[1], 2}} {
+		call(actor, "POST", "/cmdb/placements", map[string]any{"rack_ci_id": p.rack, "asset_ci_id": p.asset, "u_start": p.u, "u_height": 1, "mounting_face": "front", "fact_state": "planned", "valid_from": time.Now().UTC(), "evidence_ref": "fixture:cross-rack"}, "cross-placement-"+p.asset, 0, 201)
+	}
+	manifest := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"cross-rack-axis-fixture"}}, "cross-rack-capture", 0, 201)["data"].(map[string]any)
+	query := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + manifest["cmdb_revision"].(map[string]any)["revision_id"].(string) + "&root_id=" + extra[0]
+	for _, axes := range []string{"server_leaf", "rack_leaf", "port_pair"} {
+		matrix := call(actor, "GET", "/topology/matrix"+query+"&axes="+axes+"&row_limit=100&column_limit=100", nil, "", 0, 200)
+		rows, cols := map[string]bool{}, map[string]bool{}
+		for _, v := range matrix["rows"].(map[string]any)["items"].([]any) {
+			rows[v.(map[string]any)["id"].(string)] = true
+		}
+		for _, v := range matrix["columns"].(map[string]any)["items"].([]any) {
+			cols[v.(map[string]any)["id"].(string)] = true
+		}
+		cells := matrix["cells"].([]any)
+		if axes != "port_pair" && (len(cells) != 1 || len(cols) != 1 || !cols[sourceIDs[1]] || cols[extra[3]]) {
+			t.Fatal("scoped matrix lost actual cross-rack leaf or loaded unrelated leaf", axes, matrix)
+		}
+		if axes == "server_leaf" && (!rows[sourceIDs[0]] || !rows[extra[2]] || len(rows) != 2) {
+			t.Fatal("scope registered zero-connection server omitted", matrix)
+		}
+		if axes == "rack_leaf" && (!rows[extra[0]] || len(rows) != 1) {
+			t.Fatal("rack axis substituted device identity", matrix)
+		}
+		visible := 0
+		for _, v := range cells {
+			cell := v.(map[string]any)
+			if !rows[cell["row_id"].(string)] || !cols[cell["column_id"].(string)] {
+				t.Fatal("unresolved boundary endpoint", cell)
+			}
+			members := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+url.QueryEscape(cell["member_query_ref"].(string)), nil, "", 0, 200)
+			if members["coverage"].(map[string]any)["total"] != cell["connection_count"] {
+				t.Fatal("cross-rack cell count/member identity mismatch", cell, members)
+			}
+			visible += len(members["items"].([]any))
+		}
+		coverage := matrix["coverage"].(map[string]any)
+		if coverage["total"] != float64(3) || coverage["included"] != float64(visible) {
+			t.Fatal("boundary axes changed scope denominator or omitted eligible members", axes, matrix)
 		}
 	}
 }
