@@ -5321,6 +5321,8 @@ export interface components {
             revision: number;
             failure: components["schemas"]["KickoffFailure"] | null;
         };
+        /** @description Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several. */
+        KickoffEquipmentProfiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
         /** @enum {string} */
         KickoffImportMode: "initial" | "incremental" | "reconcile" | "correction";
         /** @enum {string} */
@@ -5370,6 +5372,7 @@ export interface components {
             failure: components["schemas"]["KickoffFailure"] | null;
         };
         KickoffImport: {
+            equipment_profiles?: components["schemas"]["KickoffEquipmentProfiles"];
             /** @description Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary. */
             review_summary?: {
                 /** @description Source records not yet semantically interpreted. System work, not human ambiguity. */
@@ -5417,6 +5420,7 @@ export interface components {
         /** @enum {string} */
         KickoffIntent: "asset_inventory" | "rack_placement" | "physical_connectivity" | "ip_plan" | "hardware_inventory" | "provisioning_target" | "power_plan";
         KickoffImportCreate: {
+            equipment_profiles?: components["schemas"]["KickoffEquipmentProfiles"];
             /** Format: uuid */
             project_id: string;
             /** Format: uuid */
@@ -5808,6 +5812,11 @@ export interface components {
             has_more: boolean;
         };
         KickoffReviewTaskCreate: {
+            /**
+             * @description Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+             * @enum {string}
+             */
+            action?: "reject";
             filters?: {
                 review_lane?: components["schemas"]["KickoffReviewLane"];
                 review_state?: components["schemas"]["KickoffReviewState"];

@@ -38,18 +38,25 @@ export function ModelGroupBinding({
   const [reason, setReason] = useState("");
   const [done, setDone] = useState(0);
   const attempt = useRef(crypto.randomUUID());
+  const selected = useRef<S["KickoffCandidate"][] | undefined>(undefined);
   const records = useQuery({
-    queryKey: ["kickoff", "model-group", group.group_id],
+    queryKey: [
+      "kickoff",
+      "model-group",
+      scope.data?.project_id,
+      group.import_id,
+      group.group_id,
+    ],
     queryFn: async ({ signal }) => {
-      const all: S["KickoffCandidateSelection"][] = [];
+      const all: S["KickoffCandidate"][] = [];
       let cursor: string | undefined;
       do {
         const page = unwrap(
-          await api.GET("/kickoff/imports/{importId}/candidate-selection", {
+          await api.GET("/kickoff/imports/{importId}/candidates", {
             signal,
             params: {
               path: { importId: group.import_id },
-              query: { issue_group_id: group.group_id, limit: 1000, cursor },
+              query: { issue_group_id: group.group_id, limit: 200, cursor },
             },
           }),
         );
@@ -60,17 +67,21 @@ export function ModelGroupBinding({
     },
   });
   const eligible = (records.data || []).filter(
-    (c) => !c.committed && !["rejected", "superseded"].includes(c.review_state),
+    (c) =>
+      !c.committed_at &&
+      !c.model_revision_id &&
+      ["suggested", "needs_input"].includes(c.review_state),
   );
   const first = records.data?.[0];
-  const type = String(first?.asset_type || "");
-  const name = String(first?.model_name || "");
+  const type = String(first?.content.attributes.asset_type || "");
+  const name = String(first?.content.attributes.model_name || "");
   const apply = useMutation({
     mutationFn: async () => {
-      const items = eligible;
+      selected.current ??= eligible;
+      const items = selected.current;
       for (let offset = done; offset < items.length; offset += 200) {
         const batch = items.slice(offset, offset + 200);
-        unwrap(
+        const result = unwrap(
           await api.POST("/kickoff/reviews/bulk-resolve-model", {
             params: {
               header: {
@@ -89,6 +100,14 @@ export function ModelGroupBinding({
             },
           }),
         );
+        if (result.items.some((item) => item.status === "failed"))
+          throw new Error(
+            result.items.find((item) => item.status === "failed")?.message ||
+              w(
+                "部分设备关联失败，请刷新后查看",
+                "Some associations failed; refresh to inspect results",
+              ),
+          );
         setDone(offset + batch.length);
       }
     },
@@ -126,7 +145,7 @@ export function ModelGroupBinding({
             )}
           </p>
         )}
-        {records.data?.length && records.data.every((c) => c.committed) ? (
+        {records.data?.length && records.data.every((c) => c.committed_at) ? (
           <p className="text-sm text-muted-foreground">
             {w(
               "设备已入库，请在 CMDB 中调整型号关联。",
@@ -140,8 +159,22 @@ export function ModelGroupBinding({
               {w("来源样例：", "Source examples: ")}
               {records.data
                 ?.slice(0, 3)
-                .map((c) => c.display_name)
+                .map((c) =>
+                  String(
+                    c.content.attributes.display_name ||
+                      c.content.attributes.serial_number ||
+                      "—",
+                  ),
+                )
                 .join(" · ")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "仅关联未绑定、未确认且未入库的设备；覆盖已有绑定 0 条。",
+                "Only unbound, undecided, uncommitted devices are included; 0 existing bindings overwritten.",
+              )}
+              {w("可关联", "Eligible")} {eligible.length} /{" "}
+              {records.data?.length ?? 0}
             </p>
             <fieldset disabled={apply.isPending || done > 0}>
               <ModelConfigurationPicker
@@ -176,7 +209,7 @@ export function ModelGroupBinding({
             >
               {apply.isPending
                 ? w("正在关联", "Associating")
-                : w("关联未入库设备", "Associate uncommitted devices")}{" "}
+                : w("关联未绑定设备", "Associate unbound devices")}{" "}
               {done > 0 ? `${done}/` : ""}
               {eligible.length}
             </Button>

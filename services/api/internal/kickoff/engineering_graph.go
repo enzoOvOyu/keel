@@ -286,6 +286,9 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	}
 	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"engineering_role"}, MaxCandidates: len(ids), Context: map[string]any{"groups": summaries, "graph_nodes": len(graph.Nodes), "graph_connections": len(graph.Edges), "scope": "project candidate connection graph, not installed/verified topology"}}
 	texts := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
+	if err := s.equipmentContext(ctx, &input); err != nil {
+		return err
+	}
 	input.Attributes = map[string]any{"group_ref": map[string]any{"type": "string", "enum": enum}, "device_category": map[string]any{"type": "string"}, "roles": texts, "network_purposes": texts, "rationale": map[string]any{"type": "string"}}
 	rows, err = s.IAM.Pool.Query(ctx, `SELECT evidence_id,source_document_id,raw_value,locator FROM kickoff.evidence WHERE import_id=$1 AND evidence_id=ANY($2)`, id, refs)
 	if err != nil {

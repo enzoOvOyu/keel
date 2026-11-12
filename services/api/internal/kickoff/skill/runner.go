@@ -18,7 +18,7 @@ import (
 )
 
 const Version = "engineering-skill-v3"
-const PromptVersion = "engineering-evidence-v4"
+const PromptVersion = "engineering-evidence-v5"
 
 //go:embed definition.md
 var Prompt string
@@ -50,6 +50,7 @@ type Input struct {
 	Task                                             string
 	// Exact applicability is supplied by an authorized task adapter, never an LLM URL.
 	AuthorizedSources []uuid.UUID
+	EquipmentProfiles []string
 	KnowledgeQuery    string
 	KnowledgeFilter   knowledge.Filter
 
@@ -101,15 +102,10 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	if in.RequiresKnowledge && in.PackRevision == nil {
 		return result, errors.New("KNOWLEDGE_PACK_REQUIRED")
 	}
-	if in.RequiresKnowledge && in.KnowledgeQuery != "" && r.Knowledge != nil {
-		chunks, err := r.Knowledge.Search(ctx, *in.PackRevision, in.KnowledgeQuery, in.KnowledgeFilter, 4)
-		if err != nil {
-			return result, err
-		}
-		for _, chunk := range chunks {
-			in.Evidence = append(in.Evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: chunk.Text, Locator: map[string]any{"source_revision_id": chunk.SourceRevisionId, "page": chunk.Page, "section": chunk.Section, "content_hash": chunk.ContentHash, "title": chunk.Title, "publisher": chunk.Publisher, "canonical_url": chunk.CanonicalURL, "document_version": chunk.DocumentVersion}})
-		}
+	if err := r.addReferenceKnowledge(ctx, &in); err != nil {
+		return result, err
 	}
+
 	if in.ImportID == uuid.Nil || in.ProjectID == uuid.Nil || in.SourceID == uuid.Nil || len(in.Evidence) == 0 || len(in.Evidence) > 640 || len(in.Attributes) == 0 || len(in.EntityTypes) == 0 {
 		return result, errors.New("AI_CONTEXT_INVALID")
 	}

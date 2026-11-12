@@ -54,6 +54,9 @@ func (s *Service) explainAmbiguities(ctx context.Context, j jobs.Job, id uuid.UU
 		return err
 	}
 	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: candidates[0].SourceID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"resolution_advice"}, MaxCandidates: len(candidates)}
+	if err := s.equipmentContext(ctx, &input); err != nil {
+		return err
+	}
 	refColumns := map[uuid.UUID]string{}
 	for _, v := range candidates {
 		fields, _ := v.Content["field_evidence"].([]any)

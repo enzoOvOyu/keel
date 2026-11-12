@@ -14,6 +14,7 @@ import (
 )
 
 type reviewTaskInput struct {
+	Action  string `json:"action"`
 	Filters struct {
 		Lane  string `json:"review_lane"`
 		State string `json:"review_state"`
@@ -36,7 +37,7 @@ func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 }
 func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error {
 	var in reviewTaskInput
-	if iam.Decode(r, &in) != nil {
+	if iam.Decode(r, &in) != nil || (in.Action != "" && in.Action != "reject") {
 		return iam.Invalid
 	}
 	id, project, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
@@ -77,6 +78,14 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET total=(SELECT count(*) FROM kickoff.review_task_item WHERE task_id=$1) WHERE task_id=$1`, task); e != nil {
 			return task, nil, e
+		}
+		if in.Action == "reject" {
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task_item SET state='prepared' WHERE task_id=$1`, task); e != nil {
+				return task, nil, e
+			}
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='running',action='reject',reason='User explicitly ignored selected source reference records',prepared=total WHERE task_id=$1`, task); e != nil {
+				return task, nil, e
+			}
 		}
 		var raw json.RawMessage
 		e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
@@ -434,7 +443,7 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 	if len(retry) > 0 && retry[0] {
 		states = append(states, "failed")
 	}
-	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state NOT IN('accepted','rejected','superseded')) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
+	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
 	if e != nil {
 		return false, e
 	}

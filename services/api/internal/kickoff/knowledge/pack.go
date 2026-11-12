@@ -149,7 +149,7 @@ func (s *Service) Search(ctx context.Context, revision uuid.UUID, query string, 
 
 // These labeled retrieval probes cover reference topics, not hardware certification.
 var regressionCases = []struct{ Title, Query, Expected string }{
-	{"H200 Tensor", "SXM NVL", "NVL"}, {"B300", "power supply redundancy", "power"}, {"B200", "power supply redundancy", "power"}, {"H100/H200", "network ports", "port"}, {"Rack Scale", "NVLink compute tray", "tray"}, {"SN5000", "SN5610 ports", "SN5610"}, {"ConnectX-7", "GUID MAC", "MAC"}, {"QM97", "OSFP ports", "OSFP"}, {"Q32", "800 ports", "800"}, {"MIG", "MIG device UUID", "UUID"}, {"Data Center Design", "cooling airflow", "cooling"}, {"Transceivers", "OSFP QSFP112", "OSFP"},
+	{"H200 Tensor", "SXM NVL", "NVL"}, {"DGX B300 User Guide", "power supply redundancy", "power"}, {"DGX B200 User Guide", "power supply redundancy", "power"}, {"DGX H100/H200 User Guide", "network ports", "port"}, {"Rack Scale", "NVLink compute tray", "tray"}, {"SN5000", "SN5610 ports", "SN5610"}, {"ConnectX-7", "GUID MAC", "MAC"}, {"QM97", "OSFP ports", "OSFP"}, {"Q32", "800 ports", "800"}, {"MIG", "MIG device UUID", "UUID"}, {"Data Center Design", "cooling airflow", "cooling"}, {"Transceivers", "OSFP QSFP112", "OSFP"},
 }
 
 func (s *Service) Build(ctx context.Context, j jobs.Job, _ func(json.RawMessage) error) error {

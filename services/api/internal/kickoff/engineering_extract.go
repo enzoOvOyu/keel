@@ -44,10 +44,14 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 		}
 		meaningful := false
 		for _, binding := range region.Bindings {
-			if value(binding.Column) != "" && !strings.HasPrefix(binding.Path, "source.") && !strings.HasSuffix(binding.Path, ".dedup_key") && !strings.HasSuffix(binding.Path, ".first_occurrence") {
+			if value(binding.Column) != "" && value(binding.Column) != "-" && !strings.HasPrefix(binding.Path, "source.") && !strings.HasSuffix(binding.Path, ".dedup_key") && !strings.HasSuffix(binding.Path, ".first_occurrence") {
 				meaningful = true
 				break
 			}
+		}
+		candidateID := id
+		if index > 0 {
+			candidateID = uuid.NewSHA1(id, []byte(fmt.Sprintf("engineering-region:%d", index)))
 		}
 		if len(region.Required) > 0 && present == 0 && !meaningful {
 			parts := []string{}
@@ -58,12 +62,15 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 			}
 			if len(parts) > 0 {
 				groups[region.Name] = strings.Join(parts, " ")
+				n := normalize(row, candidateID, nil, "")
+				n.Content["entity_type"] = "engineering_evidence"
+				n.Content["attributes"].(map[string]any)["source_context"] = true
+				n.Content["attributes"].(map[string]any)["source_note"] = groups[region.Name]
+				n.State = "needs_input"
+				n.Issue = "SOURCE_CONTEXT_REFERENCE"
+				output = append(output, n)
 			}
 			continue
-		}
-		candidateID := id
-		if index > 0 {
-			candidateID = uuid.NewSHA1(id, []byte(fmt.Sprintf("engineering-region:%d", index)))
 		}
 		mappings := []c.KickoffMappingField{}
 		semantic := map[string]any{}

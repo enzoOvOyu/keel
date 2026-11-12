@@ -207,6 +207,13 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		// Optional unmapped columns and informational extraction warnings do not
 		// invalidate independently evidenced fields. Domain conflicts below still block.
 		entity := textField(v.Content, "entity_type")
+		if auxiliaryContext(*v) {
+			v.State = "needs_input"
+			v.Kind = "no_change"
+			v.Issue = "SOURCE_CONTEXT_REFERENCE"
+			v.Rules = []map[string]any{}
+			continue
+		}
 		if plan, ok := relationPlans[v.ID.String()]; ok {
 			v.Plan = &plan
 			v.Kind = "relationship_add"
@@ -294,6 +301,17 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CONFIGURATION_UNAVAILABLE")), "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "conflict_refs": []uuid.UUID{}, "rule_id": "MODEL_CONFIGURATION_UNAVAILABLE", "status": "unknown", "severity": "info", "message": "所选型号配置当前不可用，保留已确认的来源信息，不阻断入库。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}})
 				} else {
 					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CATALOG_NOTICE")), "rule_id": "MODEL_CATALOG_NOTICE", "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "status": "unknown", "severity": "info", "message": "型号尚未唯一匹配，保留来源型号信息；不影响采用，可在后续补录时关联配置。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []uuid.UUID{}})
+				}
+			}
+		}
+
+		// Automatic reuse fills a missing binding. An existing confirmed binding
+		// is replaced only by an explicit operator selection, never name matching.
+		if v.Target != nil && v.Model != nil && idField(v.Resolution, "model_revision_id") == nil {
+			for _, asset := range match.Assets {
+				if asset.CiId == *v.Target && asset.ModelRevisionId != nil && *asset.ModelRevisionId != *v.Model {
+					v.Model = nil
+					break
 				}
 			}
 		}

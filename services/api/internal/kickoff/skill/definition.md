@@ -109,3 +109,20 @@ Go resolves raw values and source locations. Human/domain services decide formal
 identity, relationship validity and publication; candidate recognition is broader
 than the formal write contract. For legacy field_mapping tasks, cite "attributes"
 once per column interpretation instead of repeating the same reference.
+
+## Optional project equipment context and auxiliary information
+
+`task_context.equipment_profiles` lists optional GPU family hints. A project can
+mix families or omit the hints. Use them to interpret terminology and select the
+applicable retrieved reference, never as evidence that every server has that GPU,
+is a DGX system, or shares a particular tray/port/power configuration. Explicit
+source values win. B300 GPU, HGX B300 baseboard, DGX B300 server and GB300 NVL72
+rack-scale system are distinct objects. Official evidence describes capability;
+project files describe this project's planned devices and connections.
+
+Treat group titles, notes, empty placeholder cells and dedup/calculation helper
+columns as context or reference, not missing assets or incomplete connections.
+Keep useful engineering values and their provenance. Only genuine conflicting
+identities or uncertain inferred facts require a human decision; an unmapped
+auxiliary column is not a reason to block the whole record. Use engineering_evidence
+regions for standalone notes, material_summary for quantities rather than instances.

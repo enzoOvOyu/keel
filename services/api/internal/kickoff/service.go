@@ -66,7 +66,7 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 }
 
 const fileJSON = `jsonb_build_object('source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
-const jobJSON = `jsonb_build_object('import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',` + reviewSummarySQL + `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='create'),'enriched',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='enrich'),'updated',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='update'),'conflicting',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND change_kind='conflict' AND review_state NOT IN ('rejected','superseded')),'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',((SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')+(SELECT count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=j.import_id AND k.commit_state='failed' AND c.review_state='accepted')),'skipped',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND review_state='rejected'),'committed',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL)))`
+const jobJSON = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',` + reviewSummarySQL + `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='create'),'enriched',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='enrich'),'updated',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='update'),'conflicting',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND change_kind='conflict' AND review_state NOT IN ('rejected','superseded')),'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',((SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')+(SELECT count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=j.import_id AND k.commit_state='failed' AND c.review_state='accepted')),'skipped',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND review_state='rejected'),'committed',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL)))`
 
 func (s *Service) one(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
 	var out json.RawMessage
@@ -354,6 +354,23 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 	if e := s.scope(r, s.IAM.Pool, in.ProjectId, in.DeploymentId, "kickoff.import.create"); e != nil {
 		return e
 	}
+	profiles := []string{}
+	if in.EquipmentProfiles != nil {
+		seenProfiles := map[string]bool{}
+		for _, value := range *in.EquipmentProfiles {
+			name := string(value)
+			switch name {
+			case "h100", "h200", "b200", "b300", "gb200", "gb300":
+			default:
+				return iam.Invalid
+			}
+			if !seenProfiles[name] {
+				profiles = append(profiles, name)
+				seenProfiles[name] = true
+			}
+		}
+	}
+	sort.Strings(profiles)
 	id, e := s.write(r, "create_import", in, func(tx pgx.Tx) (uuid.UUID, error) {
 		if e := s.scope(r, tx, in.ProjectId, in.DeploymentId, "kickoff.import.create"); e != nil {
 			return uuid.Nil, e
@@ -393,7 +410,7 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 			return uuid.Nil, e
 		}
 		var existing uuid.UUID
-		e := tx.QueryRow(r.Context(), `SELECT import_id FROM kickoff.import_job WHERE tenant_id=$1 AND project_id=$2 AND source_fingerprint=$3 ORDER BY created_at DESC LIMIT 1`, iam.Current(r).TenantID, in.ProjectId, fingerprint).Scan(&existing)
+		e := tx.QueryRow(r.Context(), `SELECT import_id FROM kickoff.import_job WHERE tenant_id=$1 AND project_id=$2 AND source_fingerprint=$3 AND equipment_profiles=$4::text[] ORDER BY created_at DESC LIMIT 1`, iam.Current(r).TenantID, in.ProjectId, fingerprint, profiles).Scan(&existing)
 		if e != nil && e != pgx.ErrNoRows {
 			return uuid.Nil, e
 		}
@@ -419,7 +436,7 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 			return uuid.Nil, e
 		}
 		versions := map[string]any{"project_revision": projectRevision, "schema_version": "1.0.0", "mapping_revision_ids": maps, "knowledge_pack_revision": knowledgeRevision, "base_cmdb_revision_id": nil, "rule_revision": "kickoff-normalize-v1"}
-		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,deployment_id,created_by,display_name,mode,versions,source_fingerprint,reprocess_of_import_id,requested_intents) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, id, iam.Current(r).TenantID, in.ProjectId, in.DeploymentId, iam.Current(r).UserID, in.DisplayName, in.Mode, marsh(versions), fingerprint, in.ReprocessOfImportId, marsh(intentsOrEmpty(in.Intents)))
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,deployment_id,created_by,display_name,mode,versions,source_fingerprint,reprocess_of_import_id,requested_intents,equipment_profiles) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, iam.Current(r).TenantID, in.ProjectId, in.DeploymentId, iam.Current(r).UserID, in.DisplayName, in.Mode, marsh(versions), fingerprint, in.ReprocessOfImportId, marsh(intentsOrEmpty(in.Intents)), profiles)
 		if e != nil {
 			return uuid.Nil, e
 		}

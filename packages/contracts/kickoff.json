@@ -5377,6 +5377,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "equipment_profiles": {
+            "$ref": "#/components/schemas/KickoffEquipmentProfiles"
+          },
           "project_id": {
             "type": "string",
             "format": "uuid"
@@ -5437,6 +5440,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "equipment_profiles": {
+            "$ref": "#/components/schemas/KickoffEquipmentProfiles"
+          },
           "review_summary": {
             "description": "Live candidate triage counts. A dependency is unresolved formal binding, not approved or verified evidence. Independent of historical recognition summary.",
             "type": "object",
@@ -8071,6 +8077,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "reject"
+            ],
+            "description": "Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review."
+          },
           "filters": {
             "type": "object",
             "additionalProperties": false,
@@ -9472,6 +9485,23 @@
             "type": "string",
             "format": "uuid"
           }
+        }
+      },
+      "KickoffEquipmentProfiles": {
+        "description": "Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.",
+        "type": "array",
+        "maxItems": 6,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "h100",
+            "h200",
+            "b200",
+            "b300",
+            "gb200",
+            "gb300"
+          ]
         }
       },
       "Error": {

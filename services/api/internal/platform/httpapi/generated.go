@@ -4522,6 +4522,21 @@ func (e KickoffReviewTaskState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffReviewTaskCreateAction.
+const (
+	KickoffReviewTaskCreateActionReject KickoffReviewTaskCreateAction = "reject"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReviewTaskCreateAction enum.
+func (e KickoffReviewTaskCreateAction) Valid() bool {
+	switch e {
+	case KickoffReviewTaskCreateActionReject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRuleResultSeverity.
 const (
 	KickoffRuleResultSeverityCritical KickoffRuleResultSeverity = "critical"
@@ -10029,6 +10044,9 @@ type KickoffEngineeringPlan struct {
 // KickoffEngineeringPlanRegionsKind defines model for KickoffEngineeringPlan.Regions.Kind.
 type KickoffEngineeringPlanRegionsKind string
 
+// KickoffEquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.
+type KickoffEquipmentProfiles = []string
+
 // KickoffEvidence defines model for KickoffEvidence.
 type KickoffEvidence struct {
 	EvidenceId                openapi_types.UUID `json:"evidence_id"`
@@ -10107,9 +10125,12 @@ type KickoffImport struct {
 
 	// EngineeringSummary Recognition-time aggregate of retained source semantics, inferred role candidates and remaining domain issues; not a release readiness result.
 	EngineeringSummary *map[string]interface{} `json:"engineering_summary,omitempty"`
-	Failure            *KickoffFailure         `json:"failure"`
-	ImportId           openapi_types.UUID      `json:"import_id"`
-	Mode               KickoffImportMode       `json:"mode"`
+
+	// EquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.
+	EquipmentProfiles *KickoffEquipmentProfiles `json:"equipment_profiles,omitempty"`
+	Failure           *KickoffFailure           `json:"failure"`
+	ImportId          openapi_types.UUID        `json:"import_id"`
+	Mode              KickoffImportMode         `json:"mode"`
 
 	// ReviewRevision Monotonic review baseline; commit must use this exact revision.
 	ReviewRevision *int64 `json:"review_revision,omitempty"`
@@ -10138,14 +10159,17 @@ type KickoffImportAiState string
 
 // KickoffImportCreate defines model for KickoffImportCreate.
 type KickoffImportCreate struct {
-	DeploymentId        *openapi_types.UUID   `json:"deployment_id,omitempty"`
-	DisplayName         string                `json:"display_name"`
-	Intents             *[]KickoffIntent      `json:"intents,omitempty"`
-	MappingRevisionIds  *[]openapi_types.UUID `json:"mapping_revision_ids,omitempty"`
-	Mode                KickoffImportMode     `json:"mode"`
-	ProjectId           openapi_types.UUID    `json:"project_id"`
-	ReprocessOfImportId *openapi_types.UUID   `json:"reprocess_of_import_id,omitempty"`
-	SourceDocumentIds   []openapi_types.UUID  `json:"source_document_ids"`
+	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
+	DisplayName  string              `json:"display_name"`
+
+	// EquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.
+	EquipmentProfiles   *KickoffEquipmentProfiles `json:"equipment_profiles,omitempty"`
+	Intents             *[]KickoffIntent          `json:"intents,omitempty"`
+	MappingRevisionIds  *[]openapi_types.UUID     `json:"mapping_revision_ids,omitempty"`
+	Mode                KickoffImportMode         `json:"mode"`
+	ProjectId           openapi_types.UUID        `json:"project_id"`
+	ReprocessOfImportId *openapi_types.UUID       `json:"reprocess_of_import_id,omitempty"`
+	SourceDocumentIds   []openapi_types.UUID      `json:"source_document_ids"`
 }
 
 // KickoffImportMode defines model for KickoffImportMode.
@@ -10685,6 +10709,8 @@ type KickoffReviewTaskState string
 
 // KickoffReviewTaskCreate defines model for KickoffReviewTaskCreate.
 type KickoffReviewTaskCreate struct {
+	// Action Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+	Action  *KickoffReviewTaskCreateAction `json:"action,omitempty"`
 	Filters *struct {
 		IssueGroupId *string `json:"issue_group_id,omitempty"`
 
@@ -10697,6 +10723,9 @@ type KickoffReviewTaskCreate struct {
 		ExpectedRevision int64              `json:"expected_revision"`
 	} `json:"items,omitempty"`
 }
+
+// KickoffReviewTaskCreateAction Optional explicit ignore command; processes the selection in the existing background worker. Omitted means prepare for review.
+type KickoffReviewTaskCreateAction string
 
 // KickoffReviewTaskPage defines model for KickoffReviewTaskPage.
 type KickoffReviewTaskPage struct {

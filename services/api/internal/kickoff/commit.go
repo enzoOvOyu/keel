@@ -76,7 +76,7 @@ func (s *Service) queueCommit(r *http.Request, tx pgx.Tx, id, project uuid.UUID,
 	}
 	for _, chunk := range in.ChunkIds {
 		var ready bool
-		e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) AND NOT EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state NOT IN('accepted','rejected','superseded')) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
+		e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
 		if e != nil || !ready {
 			return id, nil, failure("CHUNK_REVIEW_REQUIRED")
 		}
@@ -125,7 +125,7 @@ func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
 		return e
 	}
 	var chunk uuid.UUID
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT chunk_id FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='queued' ORDER BY row_start,chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE import_id=$1 AND commit_state='queued' ORDER BY (SELECT min(CASE c.content->>'entity_type' WHEN 'device' THEN 0 WHEN 'port' THEN 1 WHEN 'interface' THEN 1 ELSE 2 END) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL),row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
 	if e == pgx.ErrNoRows {
 		return s.finishCommit(ctx, j, input.ImportID)
 	}

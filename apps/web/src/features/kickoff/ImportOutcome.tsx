@@ -1,20 +1,15 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { api, unwrap } from "@keel/api-client/index";
-import { useEngineering } from "../project/context";
-import { ErrorNotice } from "../admin/common";
-import { useState } from "react";
-import { ModelGroupBinding } from "./ModelGroupBinding";
+import { BulkModelMatch } from "./BulkModelMatch";
+import { ReferenceCleanup } from "./ReferenceCleanup";
 import {
   ArrowRight,
   Check,
   CircleAlert,
   Layers3,
-  FileText,
+  MapPin,
   Network,
   Server,
   Sparkles,
 } from "lucide-react";
-import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -45,7 +40,6 @@ export function ImportOutcome({
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
   const counts = job.review_summary;
   const recognized = (job.engineering_summary?.recognized_by_type ||
     {}) as Record<string, number>;
@@ -63,34 +57,6 @@ export function ImportOutcome({
   );
   const attention = groups.filter((g) => g.review_lane === "attention");
   const dependencies = groups.filter((g) => g.review_lane === "dependency");
-  const scope = useEngineering();
-  const modelGroups = useInfiniteQuery({
-    queryKey: [
-      "kickoff",
-      "source-model-groups",
-      job.import_id,
-      job.review_revision,
-    ],
-    enabled: !!scope.data?.project_id,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/kickoff/review-queues", {
-          params: {
-            query: {
-              project_id: job.scope.project_id,
-              deployment_id: job.scope.deployment_id || undefined,
-              import_id: job.import_id,
-              group_by: "source_model",
-              limit: 200,
-              cursor: pageParam,
-            },
-          },
-        }),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
-  });
-  const models = modelGroups.data?.pages.flatMap((p) => p.items) || [];
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
@@ -185,13 +151,6 @@ export function ImportOutcome({
   };
   return (
     <div className="space-y-6">
-      {binding && (
-        <ModelGroupBinding
-          key={binding.group_id}
-          group={binding}
-          close={() => setBinding(undefined)}
-        />
-      )}
       <div className="rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
@@ -206,25 +165,26 @@ export function ImportOutcome({
                       "Some source information is not yet interpreted.",
                     )
                   : w(
-                      "识别结果已整理，请确认真正有歧义的信息",
-                      "Recognition results are organized. Review only genuine ambiguities.",
+                      "实施对象与关系已整理",
+                      "Implementation objects and relationships organized",
                     )}
               </h3>
               <Badge variant="outline">
                 {w("候选结果", "Candidate results")}
               </Badge>
             </div>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              {w("可采用", "Ready for adoption")} {counts?.ready ?? 0} ·{" "}
-              {w("已入库", "Committed")} {job.counts.committed ?? 0} ·{" "}
-              {w("待自动关联", "Association pending")} {counts?.dependency ?? 0}
-              <span className="mt-1 block">
-                {w(
-                  "明确来源信息由系统关联；仅推断或真实冲突需要你确认。",
-                  "The system associates explicit source information. Only inferences or real conflicts need your decision.",
-                )}
-              </span>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {w(
+                "来源明确的信息自动整理；型号规格用于补齐预期结构，冲突与推断按组确认。",
+                "Explicit source information is organized automatically; model specifications enrich expected structures. Review conflicts and inferences by group.",
+              )}
             </p>
+            {!!job.equipment_profiles?.length && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {w("本批识别参考", "Recognition context")}:{" "}
+                {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
+              </p>
+            )}
           </div>
         </div>
         <div className="mt-6 grid gap-4 border-t pt-5 sm:grid-cols-3">
@@ -232,11 +192,7 @@ export function ImportOutcome({
             [
               ["device", Server, w("设备候选", "Device candidates")],
               ["physical_connection", Network, w("端接关系", "Connections")],
-              [
-                "material_summary",
-                FileText,
-                w("物料与汇总", "Material summaries"),
-              ],
+              ["rack_placement", MapPin, w("位置与落位", "Placements")],
             ] as const
           ).map(([key, Icon, label]) => (
             <div key={key} className="flex items-center gap-3">
@@ -253,6 +209,43 @@ export function ImportOutcome({
           ))}
         </div>
       </div>
+      <div className="grid grid-cols-2 divide-x divide-y overflow-hidden rounded-xl border bg-card sm:grid-cols-4 sm:divide-y-0">
+        {(
+          [
+            [
+              "processing",
+              w("系统待识别", "Awaiting recognition"),
+              counts ? (counts.processing ?? 0) : undefined,
+            ],
+            [
+              "attention",
+              w("人工确认", "Human decisions"),
+              counts ? (counts.attention ?? 0) : undefined,
+            ],
+            [
+              "dependency",
+              w("待关联", "Association pending"),
+              counts ? (counts.dependency ?? 0) : undefined,
+            ],
+            [
+              "ready",
+              w("可采用", "Ready to adopt"),
+              counts ? (counts.ready ?? 0) : undefined,
+            ],
+          ] as const
+        ).map(([lane, label, count]) => (
+          <button
+            key={lane}
+            onClick={() => inspect(lane)}
+            className="p-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span className="block text-xs text-muted-foreground">{label}</span>
+            <span className="mt-1 block text-xl font-semibold tabular-nums">
+              {count?.toLocaleString() ?? "—"}
+            </span>
+          </button>
+        ))}
+      </div>
       {incomplete && (
         <section
           className="space-y-3 rounded-xl border bg-card p-5"
@@ -262,10 +255,7 @@ export function ImportOutcome({
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
             <div className="min-w-0 flex-1 space-y-2">
               <h3 className="text-sm font-semibold">
-                {w(
-                  "系统还有资料未识别，不需要你逐条判断",
-                  "Some sources still need processing, not manual review",
-                )}
+                {w("系统识别尚未完成", "Recognition is incomplete")}
               </h3>
               <p className="text-sm text-muted-foreground">
                 {pending.toLocaleString()}{" "}
@@ -283,12 +273,6 @@ export function ImportOutcome({
                       "部分识别或工程角色分析尚未完成，已提取内容和来源证据均保留。",
                       "Some recognition or engineering-role analysis is unfinished. Extracted content and source evidence are retained.",
                     )}
-              </p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {w(
-                  "恢复调用条件后重新识别资料。系统创建新批次，保留当前结果和已入库信息；不需要重新上传文件。",
-                  "Once model access is restored, rerun recognition in a new batch. Current results and committed facts remain; no re-upload is needed.",
-                )}
               </p>
             </div>
           </div>
@@ -342,19 +326,19 @@ export function ImportOutcome({
             <div>
               <p className="text-sm font-medium">
                 {w(
-                  "当前没有需要人工确认的歧义",
+                  "当前没有待确认的工程例外",
                   "No identified ambiguities require your decision",
                 )}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {w(
-                  "系统未完成的识别单独显示，不算作人工任务。已知信息会继续关联，后续场景配置在下方查看。",
-                  "Unfinished recognition is shown separately, not as human work. Known information proceeds through association; scenario configuration is listed below.",
+                  "可采用数据可整组处理；关联依赖与系统未识别资料分别保留。",
+                  "Ready records can be adopted as a group. Association dependencies and unfinished recognition remain separate.",
                 )}
               </p>
             </div>
           </div>
-        ) : (
+        ) : attention.length ? (
           attention.map((g) => {
             const [title, detail] = explain(g);
             return (
@@ -384,113 +368,45 @@ export function ImportOutcome({
               </div>
             );
           })
+        ) : (
+          <Button variant="outline" onClick={() => inspect("attention")}>
+            {w("查看待确认的工程例外", "View engineering exceptions")}
+          </Button>
         )}
       </section>
-      {(!!counts?.dependency ||
-        !!models.length ||
-        modelGroups.isPending ||
-        !!modelGroups.error) && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Layers3 className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">
-              {w("入库前的依赖", "Before committing")}
-            </h3>
-            <span className="text-xs text-muted-foreground">
-              {w(
-                "当前入库 · 后续场景配置",
-                "Commit requirements · Scenario setup",
-              )}
-            </span>
-          </div>
-          <div className="space-y-3 rounded-xl border bg-card p-4 text-xs leading-5">
-            <div className="flex items-start gap-3">
-              <Badge variant="secondary" className="shrink-0">
-                {w("当前入库必需", "Required to commit")}
-              </Badge>
-              <p className="text-muted-foreground">
-                {w(
-                  "来源证据明确，设备身份和连接端点可唯一关联。真正的身份或关系冲突需要处理；未匹配型号不阻断已知信息入库。",
-                  "Clear source evidence and uniquely resolved devices and endpoints. Resolve actual identity or relationship conflicts; unmatched models do not block known data.",
-                )}
-              </p>
-            </div>
-            <div className="flex items-start gap-3">
-              <Badge variant="outline" className="shrink-0">
-                {w("Topology 后续必需", "Required for Topology")}
-              </Badge>
-              <p className="text-muted-foreground">
-                {w(
-                  "完整机柜视图需要关联已发布的机柜型号与几何配置，并补齐设备高度、安装面和落位。已知机柜引用与 U 位可以先入库；这些设置用于后续场景准备，不是当前采用门禁。型号模板可复用已有规格，避免逐台重复填写。",
-                  "A complete rack view needs a published rack model and geometry, device height, mounting face and placement. Known rack references and U positions can be stored first. Complete these settings during scenario preparation; they are not adoption gates. Reuse model specifications instead of entering them per device.",
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="divide-y rounded-xl border bg-card">
-            {(!!models.length ||
-              modelGroups.isPending ||
-              !!modelGroups.error) && (
-              <details className="p-4">
-                <summary className="cursor-pointer text-sm font-medium">
-                  {w("型号匹配与配置", "Model matching and configurations")}
-                  <span className="ml-2 font-normal text-muted-foreground">
-                    {models.length} {w("组型号", "model groups")} ·{" "}
-                    {models.reduce((n, g) => n + g.count, 0).toLocaleString()}{" "}
-                    {w("条记录", "records")}
-                  </span>
-                </summary>
-                <p className="my-3 text-xs leading-5 text-muted-foreground">
-                  {w(
-                    "型号配置自动匹配并复用。这里只用于手工调整；未匹配型号不影响采用，可在后续补录时补充。",
-                    "Model configurations are matched and reused automatically. This optional control adjusts a group manually; unmatched models can be completed later without blocking adoption.",
-                  )}
-                </p>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="/cmdb/models">
-                    {w("打开型号目录", "Open model catalog")}
-                    <ArrowRight />
-                  </Link>
-                </Button>
-                <ErrorNotice
-                  error={modelGroups.error}
-                  retry={() => void modelGroups.refetch()}
-                />
-                {modelGroups.isPending && <Skeleton className="mt-3 h-12" />}
-                <div className="mt-3 max-h-80 divide-y overflow-y-auto rounded-lg border">
-                  {models.map((g) => (
-                    <div
-                      key={g.group_id}
-                      className="flex flex-wrap items-center gap-2 p-3"
-                    >
-                      <span className="min-w-0 flex-1 break-words text-sm">
-                        {g.subject_label ||
-                          w("未确定型号", "Model unspecified")}
-                      </span>
-                      <Badge variant="secondary">{g.count}</Badge>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setBinding(g)}
-                      >
-                        {w("查看并关联", "Inspect & associate")}
-                        <ArrowRight />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-                {modelGroups.hasNextPage && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={modelGroups.isFetchingNextPage}
-                    onClick={() => void modelGroups.fetchNextPage()}
-                  >
-                    {w("加载更多型号", "More models")}
-                  </Button>
-                )}
-              </details>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Layers3 className="size-4 text-muted-foreground" />
+          <h3 className="text-sm font-semibold">
+            {w("工程关联与型号补齐", "Associations and model enrichment")}
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            {w(
+              "当前入库 · 后续场景配置",
+              "Commit requirements · Scenario setup",
             )}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">
+              {w(
+                "按型号复用规格与预期结构",
+                "Reuse model specifications and expected structures",
+              )}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {w(
+                "来源字段优先；型号提供组件、端口、几何等补齐依据。未知型号可后续完善，已知设备与连接继续入库。",
+                "Source fields take precedence. Models provide component, port and geometry specifications. Complete unknown models later while retaining known devices and connections.",
+              )}
+            </p>
+          </div>
+          <BulkModelMatch job={job} />
+        </div>
+        {!!dependencies.filter((g) => !g.issue_type.includes("MODEL"))
+          .length && (
+          <div className="divide-y rounded-xl border bg-card">
             {dependencies
               .filter((g) => !g.issue_type.includes("MODEL"))
               .map((g) => {
@@ -511,21 +427,12 @@ export function ImportOutcome({
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      {g.issue_type.includes("MODEL") && (
-                        <Button size="sm" variant="outline" asChild>
-                          <Link to="/cmdb/models">
-                            {w("型号目录", "Model catalog")}
-                          </Link>
-                        </Button>
-                      )}
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => inspect("dependency", g.group_id)}
                       >
-                        {g.issue_type.includes("MODEL")
-                          ? w("查看并批量关联", "Inspect & bind in bulk")
-                          : w("查看关联依据", "Inspect evidence")}
+                        {w("查看关联依据", "Inspect evidence")}
                         <ArrowRight />
                       </Button>
                     </div>
@@ -533,8 +440,36 @@ export function ImportOutcome({
                 );
               })}
           </div>
+        )}
+      </section>
+      {!!counts?.reference && (
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/10 p-4">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-medium">
+              {w("辅助与参考资料", "Supporting and reference material")} ·{" "}
+              {counts.reference.toLocaleString()}
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {w(
+                "保留物料汇总、说明与上下文；按需查看来源或批量忽略。",
+                "Retain material summaries, notes and context; inspect evidence or ignore the group as needed.",
+              )}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => inspect("reference")}
+          >
+            {w("查看参考资料", "View reference material")}
+          </Button>
+          <ReferenceCleanup importId={job.import_id} count={counts.reference} />
         </section>
       )}
+      <p className="text-xs text-muted-foreground">
+        {w("本批已入库", "Committed in this batch")} ·{" "}
+        {job.counts.committed.toLocaleString()}
+      </p>
       {more && (
         <p className="text-xs text-muted-foreground">
           {w(
@@ -543,19 +478,6 @@ export function ImportOutcome({
           )}
         </p>
       )}
-      <div className="flex flex-wrap gap-3">
-        {!!counts?.ready && (
-          <Button variant="outline" onClick={() => inspect("ready")}>
-            {w("查看可采用数据", "View ready records")} · {counts.ready}
-          </Button>
-        )}
-        {!!counts?.reference && (
-          <Button variant="ghost" onClick={() => inspect("reference")}>
-            {w("查看保留的场景参考资料", "View retained scenario references")} ·{" "}
-            {counts.reference}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

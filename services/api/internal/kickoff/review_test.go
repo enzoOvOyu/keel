@@ -520,6 +520,47 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Fatal("background preparation did not complete")
 	})
 
+	t.Run("reference cleanup keeps source and facts", func(t *testing.T) {
+		ref := uuid.New()
+		exec(`UPDATE kickoff.import_job SET state='awaiting_review',equipment_profiles=ARRAY['h200','b300'] WHERE import_id=$1`, importID)
+		exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) SELECT $1,$3,$4,$5,'needs_input',jsonb_set(content,'{entity_type}','"engineering_evidence"'),'SOURCE_CONTEXT_REFERENCE' FROM kickoff.candidate WHERE candidate_id=$2`, ref, candidate, importID, source, chunk)
+		before := call("GET", base, nil, "", 200)
+		if len(before["equipment_profiles"].([]any)) != 2 {
+			t.Fatal("import context missing", before)
+		}
+		var factsBefore int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.asset WHERE tenant_id=$1`, tenant).Scan(&factsBefore); e != nil {
+			t.Fatal(e)
+		}
+		created := call("POST", base+"/review-tasks", map[string]any{"action": "reject", "filters": map[string]any{"review_lane": "reference"}}, "ignore-reference", 202)
+		deadline := time.Now().Add(10 * time.Second)
+		for time.Now().Before(deadline) {
+			tasks := call("GET", base+"/review-tasks", nil, "", 200)["items"].([]any)
+			for _, raw := range tasks {
+				task := raw.(map[string]any)
+				if task["task_id"] != created["task_id"] {
+					continue
+				}
+				if task["state"] == "failed" {
+					t.Fatal(task)
+				}
+				if task["state"] == "succeeded" {
+					v := call("GET", "/kickoff/candidates/"+ref.String(), nil, "", 200)
+					if v["review_state"] != "rejected" || v["committed_at"] != nil || task["processed"] != float64(1) {
+						t.Fatal("ignore did not preserve candidate", v, task)
+					}
+					var factsAfter int
+					if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.asset WHERE tenant_id=$1`, tenant).Scan(&factsAfter); e != nil || factsBefore != factsAfter {
+						t.Fatal("ignore changed engineering facts", e)
+					}
+					return
+				}
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Fatal("ignore worker did not finish")
+	})
+
 }
 
 func TestReviewTriageSeparatesSystemWork(t *testing.T) {

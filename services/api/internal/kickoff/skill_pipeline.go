@@ -81,6 +81,9 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		manifest = append(manifest, v)
 	}
 	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: true, Evidence: evidence, Context: map[string]any{"workbook": manifest, "headers": headers, "inspection": metadata, "data_rows": count, "column_index_base": 1}}
+	if err := s.equipmentContext(ctx, &input); err != nil {
+		return err
+	}
 	// Previous derived metadata is not evidence for a new interpretation.
 	delete(metadata, "engineering_plan")
 	delete(metadata, "engineering_generation")

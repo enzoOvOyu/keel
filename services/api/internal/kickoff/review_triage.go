@@ -5,6 +5,10 @@ package kickoff
 // later dependency cannot mask an earlier source/identity conflict.
 const reviewLaneSQL = `CASE
  WHEN c.committed_at IS NOT NULL OR c.review_state IN ('accepted','rejected','superseded') THEN 'closed'
+ WHEN c.issue_type='SOURCE_CONTEXT_REFERENCE' OR c.content->>'entity_type'='engineering_evidence' THEN 'reference'
+ WHEN c.content->>'entity_type'='physical_connection'
+  AND coalesce(c.content->'attributes'->'engineering'->>'source.group','')<>''
+  AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['endpoint_a','endpoint_b','endpoint_a_device','endpoint_b_device','endpoint_a_port','endpoint_b_port']) key WHERE coalesce(btrim(c.content->'attributes'->>key),'') NOT IN ('','-')) THEN 'reference'
  WHEN c.content->>'entity_type'='unresolved' THEN 'processing'
  WHEN c.review_state='suggested' THEN 'ready'
  WHEN c.review_state<>'needs_input' THEN 'attention'

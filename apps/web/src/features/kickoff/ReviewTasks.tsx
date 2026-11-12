@@ -151,7 +151,7 @@ export function ReviewTasks({
                 ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
                 : task.state === "committing"
                   ? w("正在写入 CMDB…", "Committing to CMDB…")
-                  : `${task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
+                  : `${task.action === "reject" ? w("正在忽略参考信息", "Ignoring reference records") : task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
             </span>
           )}
         {!task && (
@@ -290,9 +290,19 @@ export function ReviewTasks({
       )}
       {!task && last?.state === "succeeded" && (
         <p role="status" className="text-xs text-muted-foreground">
-          {w("上次操作：已确认", "Last action: approved")} {last.accepted} ·{" "}
-          {w("已入库", "Committed")} {last.committed} ·{" "}
-          {w("保留待处理", "Retained")} {last.total - last.committed}
+          {last.action === "reject" ? (
+            <>
+              {w("已忽略参考信息", "Reference records ignored")}{" "}
+              {last.processed - last.skipped} · {w("保留待处理", "Retained")}{" "}
+              {last.skipped}
+            </>
+          ) : (
+            <>
+              {w("上次操作：已确认", "Last action: approved")} {last.accepted} ·{" "}
+              {w("已入库", "Committed")} {last.committed} ·{" "}
+              {w("保留待处理", "Retained")} {last.total - last.committed}
+            </>
+          )}
         </p>
       )}
       <ErrorNotice error={command.error || tasks.error} />

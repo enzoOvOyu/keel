@@ -1,3 +1,4 @@
+import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
 import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
@@ -237,6 +238,8 @@ export function KickoffWorkspace() {
         <>
           {overview && (
             <KickoffOverview
+              key={key.join(":")}
+              project={project}
               imports={imports.data?.pages.flatMap((p) => p.items) || []}
               loading={imports.isLoading}
               canUpload={can("kickoff.import.create")}
@@ -352,6 +355,8 @@ function UploadPanel({
 }) {
   const w = useWords();
   const input = useRef<HTMLInputElement>(null);
+  const [equipmentProfiles, setEquipmentProfiles] =
+    useEquipmentProfiles(project);
   const [files, setFiles] = useState<File[]>([]);
   const [drag, setDrag] = useState(false);
   const [progress, setProgress] = useState("");
@@ -399,7 +404,11 @@ function UploadPanel({
       const job = unwrap(
         await api.POST("/kickoff/imports", {
           params: {
-            header: headers(stableKey(`import:${mode}:${ids.join(",")}`)),
+            header: headers(
+              stableKey(
+                `import:${mode}:${equipmentProfiles.join(",")}:${ids.join(",")}`,
+              ),
+            ),
           },
           body: {
             project_id: project,
@@ -410,6 +419,7 @@ function UploadPanel({
                 : `${files[0].name} + ${files.length - 1}`,
             mode,
             source_document_ids: ids,
+            equipment_profiles: equipmentProfiles,
           },
         }),
       );
@@ -454,6 +464,13 @@ function UploadPanel({
           </div>
         </div>
         <div className="border-t bg-muted/20 p-5 lg:border-t-0 lg:border-l lg:p-6">
+          <div className="mb-5">
+            <EquipmentProfiles
+              value={equipmentProfiles}
+              onChange={setEquipmentProfiles}
+              disabled={mutation.isPending}
+            />
+          </div>
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -804,6 +821,7 @@ function ImportDetail({
               (f) => f.source_document_id,
             ),
             mapping_revision_ids: old.versions.mapping_revision_ids,
+            equipment_profiles: old.equipment_profiles || [],
             reprocess_of_import_id: id,
           },
         }),

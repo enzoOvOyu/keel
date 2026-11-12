@@ -1,3 +1,5 @@
+import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
+import { BulkModelMatch } from "./BulkModelMatch";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import {
@@ -19,17 +21,21 @@ export function KickoffOverview({
   imports,
   loading,
   canUpload,
+  project,
 }: {
   imports: components["schemas"]["KickoffImport"][];
   loading: boolean;
   canUpload: boolean;
+  project: string;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const [equipmentProfiles, setEquipmentProfiles] =
+    useEquipmentProfiles(project);
   const latestId = imports[0]?.import_id;
   const detail = useQuery({
-    queryKey: ["kickoff", "overview-import", latestId],
+    queryKey: ["kickoff", project, "overview-import", latestId],
     enabled: !!latestId,
     queryFn: async () =>
       unwrap(
@@ -80,20 +86,28 @@ export function KickoffOverview({
                       "Your sources are being organized",
                     )
                   : w(
-                      "看清已知信息，只处理真正的缺口",
-                      "See what is known. Resolve what is missing.",
+                      "工程对象已整理，集中处理关键例外",
+                      "Engineering objects organized. Resolve key exceptions.",
                     )
                 : w(
-                    "让现有资料成为工程的起点",
-                    "Start your engineering work with existing sources",
+                    "导入工程资料，建立实施对象与连接",
+                    "Import sources to establish devices and connections",
                   )}
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">
               {w(
-                "识别资料与证据，确认可用结果，再将工程事实写入 CMDB。场景准备复用这些事实和型号配置，定位剩余信息。",
-                "Recognize sources and evidence, confirm usable results, then commit engineering facts to CMDB. Scenario preparation reuses those facts and model configurations to identify remaining gaps.",
+                "自动整理设备、位置与连接，保留每项信息的来源。按组确认真实冲突，采用并入库后继续场景准备。",
+                "Organize devices, locations and connections with source evidence. Resolve genuine conflicts by group, then adopt, commit and prepare scenarios.",
               )}
             </p>
+            {canUpload && (
+              <div className="mt-5 max-w-xl rounded-lg border bg-muted/10 p-3">
+                <EquipmentProfiles
+                  value={equipmentProfiles}
+                  onChange={setEquipmentProfiles}
+                />
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {(latest || canUpload) && (
                 <Button asChild>
@@ -109,6 +123,7 @@ export function KickoffOverview({
                   </Link>
                 </Button>
               )}
+              <BulkModelMatch />
               {latest && canUpload && (
                 <Button variant="ghost" asChild>
                   <Link to="/kickoff/imports">
@@ -159,7 +174,7 @@ export function KickoffOverview({
                 >
                   <span className="flex items-center gap-2">
                     <CircleAlert className="size-4" />
-                    {w("需要判断", "Decisions needed")}
+                    {w("人工确认", "Human decisions")}
                   </span>
                   <span className="font-medium tabular-nums">
                     {attention?.toLocaleString() ?? "—"}

@@ -884,8 +884,8 @@ export function CandidateReview({
   const issue = candidate.rule_results.map((r) => r.rule_id);
   const prompt = reference
     ? w(
-        "这是一条物料或汇总资料，已保留供场景准备使用，无需逐条批准为资产。",
-        "This material or summary record is retained for scenario preparation. It does not require approval as an asset.",
+        "这是保留的参考信息，可包含物料汇总、备注、分组标题或辅助列。按需查看来源或忽略，无需将其逐条批准为资产。",
+        "This retained reference may contain material summaries, notes, group headings or supporting columns. Inspect or ignore it as needed; it does not require approval as an asset.",
       )
     : dependency && candidate.content.entity_type === "physical_connection"
       ? w(

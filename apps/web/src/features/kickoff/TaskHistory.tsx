@@ -256,8 +256,8 @@ export function KickoffTaskHistory() {
                       ) : !adoption.data?.pages[0]?.items.length ? (
                         <p className="p-8 text-sm text-muted-foreground">
                           {w(
-                            "本批次尚未发起采用任务。",
-                            "No adoption task has been started for this batch.",
+                            "本批次尚无采用或参考资料处理任务。",
+                            "No adoption or reference-material task has been started for this batch.",
                           )}
                         </p>
                       ) : (
@@ -266,24 +266,58 @@ export function KickoffTaskHistory() {
                           .map((task) => (
                             <TaskRecord
                               key={task.task_id}
-                              title={w(
-                                "候选确认 → 采用冻结 → 入库",
-                                "Confirm candidates → freeze → commit",
-                              )}
+                              title={
+                                task.action === "reject"
+                                  ? w(
+                                      "忽略参考资料",
+                                      "Ignore reference material",
+                                    )
+                                  : w(
+                                      "候选确认 → 采用冻结 → 入库",
+                                      "Confirm candidates → freeze → commit",
+                                    )
+                              }
                               state={task.state}
                               time={date(task.created_at)}
-                              progress={`${w("已入库", "Committed")} ${task.committed} / ${task.total}`}
+                              progress={
+                                task.action === "reject"
+                                  ? `${w("已忽略", "Ignored")} ${task.processed - task.skipped} / ${task.total}`
+                                  : `${w("已入库", "Committed")} ${task.committed} / ${task.total}`
+                              }
                             >
                               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                                {[
-                                  [w("已整理", "Prepared"), task.prepared],
-                                  [w("已采用", "Adopted"), task.accepted],
-                                  [w("已入库", "Committed"), task.committed],
-                                  [
-                                    w("跳过或保留", "Skipped / retained"),
-                                    task.skipped,
-                                  ],
-                                ].map(([name, value]) => (
+                                {(task.action === "reject"
+                                  ? [
+                                      [
+                                        w("已处理", "Processed"),
+                                        task.processed,
+                                      ],
+                                      [
+                                        w("已忽略", "Ignored"),
+                                        task.processed - task.skipped,
+                                      ],
+                                      [
+                                        w("跳过或保留", "Skipped / retained"),
+                                        task.skipped,
+                                      ],
+                                      [
+                                        w("选择范围", "Selected records"),
+                                        task.total,
+                                      ],
+                                    ]
+                                  : [
+                                      [w("已整理", "Prepared"), task.prepared],
+                                      [w("已采用", "Adopted"), task.accepted],
+                                      [
+                                        w("已入库", "Committed"),
+                                        task.committed,
+                                      ],
+                                      [
+                                        w("跳过或保留", "Skipped / retained"),
+                                        task.skipped,
+                                      ],
+                                    ]
+                                ).map(([name, value]) => (
                                   <div key={name}>
                                     <dt className="text-xs text-muted-foreground">
                                       {name}

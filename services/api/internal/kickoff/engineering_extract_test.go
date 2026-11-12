@@ -14,8 +14,8 @@ func TestEngineeringExtractionRetainsMeaningAndSeparatesGroupRows(t *testing.T) 
 	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "links", Kind: "physical_connection", Start: 2, End: 100, Required: []int{2, 3, 4, 5}, Groups: []int{1}, Bindings: bindings}}}
 	groups := map[string]string{}
 	group := ingestion.Row{Number: 2, Headers: headers, Cells: []ingestion.Cell{{Raw: "Compute fabric"}}}
-	if got := extractEngineering(group, uuid.New(), plan, groups); len(got) != 0 {
-		t.Fatal("group became a connection")
+	if got := extractEngineering(group, uuid.New(), plan, groups); len(got) != 1 || got[0].Content["entity_type"] != "engineering_evidence" || got[0].Issue != "SOURCE_CONTEXT_REFERENCE" {
+		t.Fatal("group must remain reviewable source context, not a connection")
 	}
 	row := ingestion.Row{Number: 3, Headers: headers}
 	for _, value := range []string{"1", "node-a", "p1s0", "node-b", "p2", "optical-module", "25", "12", "printed-label", "0"} {
