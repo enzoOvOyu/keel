@@ -113,9 +113,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		case "PORTS_REQUIRED":
 			requirement = []string{"C01", "C02", "C07", "L01"}
 			views = []string{"physical_cabling", "link_tracing"}
-		case "PORT_SPECIFICATIONS_UNKNOWN":
-			requirement = []string{"C02", "C07", "N01"}
-			views = []string{"physical_cabling", "network_architecture"}
+
 		case "NETWORK_ROLE_UNKNOWN":
 			requirement = []string{"N01"}
 			views = []string{"network_architecture"}
@@ -191,12 +189,12 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		if issue.RuleId == "PLACEMENT_REQUIRED" && values["rack_name"] != nil && values["u_start"] != nil {
 			c["input_state"] = "source_available"
 		}
-		if issue.RuleId == "PORTS_REQUIRED" || issue.RuleId == "PORT_SPECIFICATIONS_UNKNOWN" {
+		if issue.RuleId == "PORTS_REQUIRED" {
 			if len(recognizedPorts[id]) > 0 {
 				c["input_state"] = "source_available"
 			}
 			if n, ok := c["expected_port_count"].(float64); ok && n > 0 {
-				if len(recognizedPorts[id]) == 0 || issue.RuleId == "PORT_SPECIFICATIONS_UNKNOWN" {
+				if len(recognizedPorts[id]) == 0 {
 					c["input_state"] = "template_available"
 				}
 			}

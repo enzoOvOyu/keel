@@ -123,7 +123,7 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 		if e != nil {
 			return iam.Invalid
 		}
-		return s.page(w, r, `SELECT i.payload,i.result_id::text FROM kickoff.scenario_topology_issue i JOIN kickoff.scenario_topology_check c USING(readiness_id) WHERE c.scenario_id=$1 AND c.readiness_id=$2 AND ($3='' OR i.result_id::text>$3) ORDER BY i.result_id LIMIT $4`, v.ID, id)
+		return s.page(w, r, `SELECT i.payload,i.result_id::text FROM kickoff.scenario_topology_issue i JOIN kickoff.scenario_topology_check c USING(readiness_id) WHERE c.scenario_id=$1 AND c.readiness_id=$2 AND i.payload->>'rule_id'<>'PORT_SPECIFICATIONS_UNKNOWN' AND ($3='' OR i.result_id::text>$3) ORDER BY i.result_id LIMIT $4`, v.ID, id)
 	}
 	if strings.HasSuffix(path, "/readiness") {
 		if v.Readiness == nil {
@@ -133,7 +133,22 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 		if e != nil {
 			return iam.Conflict
 		}
-		return s.one(w, r, `SELECT payload FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND scenario_revision_id=$2 ORDER BY created_at DESC LIMIT 1`, v.ID, version)
+		// 旧检查快照保留原样；读取时仅汇总当前规划阶段可处理的差额，
+		// 防止历史 C07 提示继续成为人工任务/unknown 工作量。
+		return s.one(w, r, `WITH latest AS (
+ SELECT payload,readiness_id FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND scenario_revision_id=$2 ORDER BY created_at DESC LIMIT 1
+), tasks AS (
+ SELECT i.payload FROM kickoff.scenario_topology_issue i JOIN latest l USING(readiness_id) WHERE i.payload->>'rule_id'<>'PORT_SPECIFICATIONS_UNKNOWN'
+), counts AS (
+ SELECT count(*) total,count(*) FILTER(WHERE payload->>'severity' IN('error','critical')) blocking,
+ count(*) FILTER(WHERE payload->>'severity' NOT IN('error','critical')) warnings,
+ jsonb_build_object('missing',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='missing'),
+ 'source_available',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='source_available'),
+ 'template_available',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='template_available'),
+ 'conflict',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='conflict'),
+ 'contract_unavailable',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='contract_unavailable')) summary FROM tasks
+) SELECT latest.payload || jsonb_build_object('unknown_count',counts.total,'blocking_count',counts.blocking,'warning_count',counts.warnings,
+ 'gap_summary',counts.summary,'state',CASE WHEN counts.blocking>0 THEN 'blocked' WHEN counts.warnings>0 THEN 'needs_review' ELSE 'ready' END) FROM latest CROSS JOIN counts`, v.ID, version)
 	}
 	result := draftJSON(v, p, d)
 	var summary map[string]any
@@ -327,7 +342,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 			c := entry["preparation_context"].(map[string]any)
 			summary[c["input_state"].(string)]++
 		}
-		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v2", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v3", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e

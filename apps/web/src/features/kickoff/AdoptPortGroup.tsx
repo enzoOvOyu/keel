@@ -16,18 +16,16 @@ type S = components["schemas"];
 export function AdoptPortGroup({
   assetId,
   ports,
-  templates,
   updated,
 }: {
   assetId: string;
   ports: NonNullable<S["KickoffTopologyGapContext"]["recognized_ports"]>;
-  templates: S["CmdbPortTemplate"][];
   updated: () => void;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const [fallback, setFallback] = useState("");
+  const [fallback, setFallback] = useState("unknown");
   const [confirmed, setConfirmed] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [failures, setFailures] = useState<{ name: string; message: string }[]>(
@@ -38,18 +36,12 @@ export function AdoptPortGroup({
     at: new Date().toISOString(),
   });
   const revisions = useRef(new Map<string, number>());
-  const rows = ports.map((port, index) => {
-    const matches = templates.filter(
-      (t) => t.name === port.name && !t.component_template_ref,
-    );
-    const template = matches.length === 1 ? matches[0] : undefined;
-    return {
-      port,
-      index,
-      kind: template?.port_kind || fallback,
-      speeds: template?.supported_speed_bps || [],
-    };
-  });
+  const rows = ports.map((port, index) => ({
+    port,
+    index,
+    kind: fallback,
+    speeds: [] as number[],
+  }));
   const eligible = rows.filter(
     (r) => r.kind && r.port.evidence_refs.length > 0,
   );
@@ -111,8 +103,8 @@ export function AdoptPortGroup({
       </h4>
       <p className="text-xs leading-5 text-muted-foreground">
         {w(
-          "名称和证据直接来自已识别端接。名称与根端口模板完全匹配时复用其规格；其他端口只补充类型，未提供的支持速率保持未知。不会创建分拆模式或组件归属。",
-          "Names and evidence come from recognized connections. Exact root-template matches supply specifications. Choose a type for other ports; undeclared supported speeds stay unknown. Breakout modes and component ownership are not inferred.",
+          "名称和证据直接来自已识别端接，仅登记资料中的规划端点。技术未明确时保留未知，不按名称套用型号模板；实际物理端口、组件和分拆映射待实施阶段确认。",
+          "Register only source-backed planned endpoints. Keep undeclared technology unknown; names do not map model templates. Physical port, component and breakout mappings await implementation evidence.",
         )}
       </p>
       <Select
@@ -124,16 +116,22 @@ export function AdoptPortGroup({
         }}
       >
         <SelectTrigger
-          aria-label={w("未匹配模板端口的类型", "Type for unmatched ports")}
+          aria-label={w(
+            "来源明确的规划技术（可未知）",
+            "Source-declared planned technology (unknown allowed)",
+          )}
         >
           <SelectValue
             placeholder={w(
-              "仅为规格未知的端口选择类型",
-              "Choose the type for ports with unknown specifications",
+              "资料未明确时保持未知",
+              "Keep unknown unless declared in the source",
             )}
           />
         </SelectTrigger>
         <SelectContent>
+          <SelectItem value="unknown">
+            {w("未知（资料未明确）", "Unknown (not declared)")}
+          </SelectItem>
           <SelectItem value="ethernet">Ethernet</SelectItem>
           <SelectItem value="infiniband">InfiniBand</SelectItem>
           <SelectItem value="management">

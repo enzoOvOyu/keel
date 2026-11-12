@@ -38,6 +38,7 @@ export function ModelBinding({
   assets,
   initialModel,
   initialRevision,
+  onCompleted,
 }: {
   initialModel?: Model;
   initialRevision?: string;
@@ -45,8 +46,13 @@ export function ModelBinding({
   asset: Asset;
   onClose: () => void;
   onUpdated?: () => void;
+  onCompleted?: (outcome: {
+    succeeded_count: number;
+    failed_count: number;
+  }) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const completedIds = useRef(new Set<string>());
   const cache = useQueryClient();
   const [outcome, setOutcome] =
     useState<components["schemas"]["CmdbBulkResult"]>();
@@ -115,13 +121,31 @@ export function ModelBinding({
         }),
       );
     },
-    onSuccess: async (result) => {
-      if (!("items" in result) || result.succeeded_count > 0) onUpdated?.();
-      await cache.invalidateQueries({ queryKey: ["cmdb"] });
+    onSuccess: (result) => {
+      // 先用真实写入回执反馈；无关目录查询的刷新不能阻塞完成/返回。
+      void cache.invalidateQueries({ queryKey: ["cmdb"] });
       if ("items" in result) {
         setOutcome(result);
+        for (const item of result.items)
+          if (item.status === "succeeded")
+            completedIds.current.add(item.item_id);
+        if (result.succeeded_count > 0) onUpdated?.();
+        if (
+          onCompleted &&
+          result.failed_count === 0 &&
+          result.items.every((item) => item.status === "succeeded")
+        ) {
+          const count = completedIds.current.size;
+          toast.success(
+            i18n.language.startsWith("zh")
+              ? `已关联 ${count} 个对象`
+              : `Associated ${count} objects`,
+          );
+          onCompleted({ succeeded_count: count, failed_count: 0 });
+        }
         return;
       }
+      onUpdated?.();
       toast.success(t("catalog.saved"));
       onClose();
     },

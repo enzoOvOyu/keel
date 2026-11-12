@@ -1,12 +1,9 @@
 import { Checkbox } from "@keel/ui/components/checkbox";
-import {
-  NetworkRoleGroup,
-  PortSpecificationsGroup,
-} from "./TopologyGroupInputs";
+import { NetworkRoleGroup } from "./TopologyGroupInputs";
 import { AdoptPortGroup } from "./AdoptPortGroup";
 import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { useEngineering } from "../project/context";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@/routing";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -39,12 +36,14 @@ export function TopologyGapTask({
   close,
   updated,
   revisionId,
+  completed,
 }: {
   items: S["KickoffRuleResult"][];
   assets: S["CmdbAsset"][];
   close: () => void;
   updated: () => void;
   revisionId: string;
+  completed: () => void;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -56,6 +55,7 @@ export function TopologyGapTask({
   );
   const groupItems = items.filter((i) => selected.includes(i.entity_ref));
   const [finished, setFinished] = useState<string[]>([]);
+  const bindingChanged = useRef(false);
   const [binding, setBinding] = useState<S["CmdbAsset"][]>();
   const [chosenRack, setChosenRack] = useState<S["CmdbCatalogEntry"]>();
   const [bindingError, setBindingError] = useState<unknown>();
@@ -189,10 +189,13 @@ export function TopologyGapTask({
         ),
         PLACEMENT_REQUIRED: w("补齐机柜落位", "Complete rack placement"),
         PORT_SPECIFICATIONS_UNKNOWN: w(
-          "完善已有端口规格",
-          "Complete existing port specifications",
+          "端接与型号预期能力（只读）",
+          "Connections and expected model capabilities (read only)",
         ),
-        PORTS_REQUIRED: w("采用端口结构", "Adopt port structures"),
+        PORTS_REQUIRED: w(
+          "登记来源规划端点",
+          "Register source-backed planned endpoints",
+        ),
         NETWORK_ROLE_UNKNOWN: w(
           "网络角色待确认",
           "Network role remains unknown",
@@ -310,8 +313,8 @@ export function TopologyGapTask({
                   )
                 : item.rule_id === "PORTS_REQUIRED"
                   ? w(
-                      "预期模板与登记端口分别保存。只登记需要采用的结构，规划数据不会成为实际观测。",
-                      "Expected templates and registered ports are separate. Adopt the required structure as planning data; it is not an observation.",
+                      "只登记端接资料明确提供的规划端点和技术。型号预期模板独立展示，名称不证明与实际笼位或网卡的对应关系。",
+                      "Register only source-declared planned endpoints and technology. Expected templates are separate; names do not establish physical cage or NIC mappings.",
                     )
                   : w(
                       "下面直接复用现有工程操作和已识别值，不需要重新查找设备。",
@@ -419,7 +422,6 @@ export function TopologyGapTask({
                 key={item.result_id}
                 assetId={item.entity_ref}
                 ports={context.recognized_ports}
-                templates={template.data?.port_templates || []}
                 updated={updated}
               />
             )}
@@ -470,13 +472,12 @@ export function TopologyGapTask({
               done={done}
             />
           ) : item.rule_id === "PORT_SPECIFICATIONS_UNKNOWN" ? (
-            <PortSpecificationsGroup
-              key={context?.model_revision_id}
-              items={groupItems}
-              busyChanged={setSaving}
-              templates={template.data?.port_templates || []}
-              updated={updated}
-            />
+            <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+              {w(
+                "已有来源端接可用于规划拓扑。型号端口模板独立描述预期能力；实际网卡、物理笼位及分拆映射等待 Fabric/Provision 实施证据，不在此补录。",
+                "Source connections support the planned topology. Model port templates describe expected capabilities separately; NIC, cage and breakout mappings await Fabric/Provision implementation evidence.",
+              )}
+            </p>
           ) : item.rule_id === "NETWORK_ROLE_UNKNOWN" ? (
             <NetworkRoleGroup
               items={groupItems}
@@ -489,12 +490,6 @@ export function TopologyGapTask({
               assetId={item.entity_ref}
               planning
               onSaved={updated}
-              templates={template.data?.port_templates || []}
-              templateEvidence={
-                context?.model_revision_id
-                  ? `cmdb:model_revision:${context.model_revision_id}`
-                  : undefined
-              }
             />
           ) : (item.rule_id === "MODEL_REQUIRED" || rackTask) && asset ? (
             <div className="space-y-4 rounded-lg border p-4">
@@ -556,9 +551,21 @@ export function TopologyGapTask({
               initialRevision={chosenRack?.revision?.model_revision_id}
               asset={binding[0]}
               assets={binding}
-              onUpdated={updated}
+              onUpdated={() => {
+                bindingChanged.current = true;
+                updated();
+              }}
+              onCompleted={() => {
+                setBinding(undefined);
+                close();
+                completed();
+              }}
               onClose={() => {
                 setBinding(undefined);
+                if (bindingChanged.current) {
+                  close();
+                  completed();
+                }
               }}
             />
           ) : null}

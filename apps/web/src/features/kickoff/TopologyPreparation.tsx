@@ -1,7 +1,7 @@
 import { usePreparationTasks } from "./PreparationTasks";
 import { KickoffLayout } from "./Layout";
 import { TopologyGapTask } from "./TopologyGapTask";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/routing";
 import {
   useQuery,
@@ -35,6 +35,7 @@ export function TopologyPreparation() {
   const cache = useQueryClient();
   const [task, setTask] = useState<S["KickoffRuleResult"][]>();
   const [changed, setChanged] = useState(false);
+  const [recalculateQueued, setRecalculateQueued] = useState(false);
   const project = scope.data?.project_id;
   const deployment = scope.data?.deployment_id || undefined;
   const key = [
@@ -139,6 +140,7 @@ export function TopologyPreparation() {
         queryKey: ["kickoff", "topology-preparation"],
       });
   }, [latest?.task_id, latest?.state, cache]);
+  const starting = useRef(false);
   const prepare = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -156,12 +158,26 @@ export function TopologyPreparation() {
           },
         }),
       ),
+    onSettled: () => {
+      starting.current = false;
+    },
     onSuccess: () => {
       setChanged(false);
       void background.refetch();
     },
   });
   const busy = prepare.isPending || !!active;
+  const startCalculation = prepare.mutate;
+  const calculate = useCallback(() => {
+    if (starting.current || busy) return;
+    starting.current = true;
+    startCalculation();
+  }, [busy, startCalculation]);
+  useEffect(() => {
+    if (!recalculateQueued || busy) return;
+    setRecalculateQueued(false);
+    calculate();
+  }, [recalculateQueued, busy, calculate]);
   const names = new Map(
     assets.data?.pages
       .flatMap((p) => p.items)
@@ -169,15 +185,12 @@ export function TopologyPreparation() {
   );
   const groups = new Map<string, S["KickoffRuleResult"][]>();
   for (const issue of issues.data?.pages.flatMap((p) => p.items) || []) {
+    if (issue.rule_id === "PORT_SPECIFICATIONS_UNKNOWN") continue;
     const rack =
       issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
       (issue.rule_id === "MODEL_REQUIRED" &&
         issue.preparation_context?.asset_type === "rack");
-    const code = rack
-      ? "RACK_CONFIGURATION"
-      : issue.rule_id === "PORT_SPECIFICATIONS_UNKNOWN"
-        ? `${issue.rule_id}:${issue.preparation_context?.model_revision_id || "unknown"}`
-        : issue.rule_id;
+    const code = rack ? "RACK_CONFIGURATION" : issue.rule_id;
     const group = groups.get(code) || [];
     if (!group.some((i) => i.entity_ref === issue.entity_ref))
       group.push(issue);
@@ -226,6 +239,7 @@ export function TopologyPreparation() {
           items={task}
           assets={assets.data?.pages.flatMap((p) => p.items) || []}
           close={() => setTask(undefined)}
+          completed={() => setRecalculateQueued(true)}
           updated={() => {
             setChanged(true);
             void cache.invalidateQueries({ queryKey: ["cmdb"] });
@@ -304,7 +318,7 @@ export function TopologyPreparation() {
             "工程信息已更新，重新计算后会从清单中移除已补齐项。",
             "Engineering information changed. Recalculate to remove resolved inputs.",
           )}
-          <Button size="sm" onClick={() => prepare.mutate()} disabled={busy}>
+          <Button size="sm" onClick={calculate} disabled={busy}>
             {w("更新补录清单", "Refresh remaining inputs")}
           </Button>
         </div>
@@ -349,7 +363,7 @@ export function TopologyPreparation() {
               busy ||
               !assets.data?.pages[0].items.length
             }
-            onClick={() => prepare.mutate()}
+            onClick={calculate}
           >
             {busy ? <Loader2 className="animate-spin" /> : <ScanLine />}
             {busy
@@ -441,12 +455,34 @@ export function TopologyPreparation() {
               {new Date(readiness.data.calculated_at).toLocaleString()}
             </span>
           </div>
+          <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
+            <p className="text-sm font-medium">
+              {w(
+                "规划端接与型号预期能力",
+                "Planned connections and expected model capabilities",
+              )}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {w(
+                "已登记的来源端接可用于规划拓扑；型号模板独立提供预期端口能力。实际网卡、物理笼位和分拆映射等待 Fabric/Provision 实施证据，不计为当前人工补录任务。资料明确提供的规划技术和速率继续保留。",
+                "Registered source connections support planned topology; model templates separately provide expected port capabilities. NIC, cage and breakout mappings await Fabric/Provision implementation evidence and are not manual preparation tasks. Source-declared planned technology and speeds remain preserved.",
+              )}
+            </p>
+            <Button variant="outline" size="sm" asChild>
+              <Link
+                to={`/topology?cmdb_revision=${readiness.data.cmdb_revision_id}`}
+              >
+                {w(
+                  "查看已登记端接与型号能力",
+                  "Inspect connections and model capabilities",
+                )}
+              </Link>
+            </Button>
+          </div>
           {[...groups].map(([code, items]) => (
             <details key={code} className="rounded-xl border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">
                 {label(code)}
-                {code.startsWith("PORT_SPECIFICATIONS_UNKNOWN:") &&
-                  ` · ${items[0].preparation_context?.suggested_values?.model_name || w("未关联型号", "No model")}`}{" "}
                 {items.every(
                   (i) => i.severity === "warning" || i.severity === "info",
                 ) && (
@@ -464,20 +500,15 @@ export function TopologyPreparation() {
                       "已知机柜名称及设备落位。选择 48U、52U 或实际厂商配置，即可复用 U 容量；同一批机柜一次关联。影响：机柜图与落位范围。",
                       "Rack names and placements are available. Associate a 48U, 52U or vendor configuration for a group to supply U capacity for rack views.",
                     )
-                  : code.startsWith("PORT_SPECIFICATIONS_UNKNOWN")
+                  : code === "NETWORK_ROLE_UNKNOWN"
                     ? w(
-                        "已有端接关系和设备型号。将资料中的端口名称对应到型号模板，一次补齐同组设备的未知规划规格。影响：端口能力与链路说明。",
-                        "Connections and models are available. Map source port names to model templates once for the group to fill missing planned capabilities.",
+                        "这些设备的网络用途尚未明确。为用途相同的设备选择带外管理、管理、Leaf、Spine 或存储网络，避免网络架构中落入未分类组。",
+                        "Confirm shared network roles so these devices can be classified in the network architecture.",
                       )
-                    : code === "NETWORK_ROLE_UNKNOWN"
-                      ? w(
-                          "这些设备的网络用途尚未明确。为用途相同的设备选择带外管理、管理、Leaf、Spine 或存储网络，避免网络架构中落入未分类组。",
-                          "Confirm shared network roles so these devices can be classified in the network architecture.",
-                        )
-                      : w(
-                          "查看已有信息，只补充缺少的工程配置。",
-                          "Reuse known information and complete missing engineering settings.",
-                        )}
+                    : w(
+                        "查看已有信息，只补充缺少的工程配置。",
+                        "Reuse known information and complete missing engineering settings.",
+                      )}
               </p>
               <Button className="mt-3" size="sm" onClick={() => setTask(items)}>
                 {w("处理这一组", "Complete this group")} · {items.length}
