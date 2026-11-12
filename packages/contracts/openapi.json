@@ -287,7 +287,7 @@
           {
             "name": "relationship",
             "in": "query",
-            "description": "Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.",
+            "description": "Engineering relation subset selected before counting or aggregation in hierarchy and fabric views. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.",
             "schema": {
               "type": "string",
               "enum": [

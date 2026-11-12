@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
@@ -66,19 +66,20 @@ export function globalLocationContainers(groups: S["TopologyGroup"][]): Pod[] {
     const parent = ancestors(rack)
       .reverse()
       .find((g) => g.location_level === "pod");
-    const id = parent?.group_id ?? "pod-unregistered";
+    const id = parent?.group_id ?? rack.group_id;
     if (!pods.has(id))
       pods.set(id, {
         id,
-        name: "未分组（Pod未登记）",
+        name: rack.label,
+        ciId: rack.ci_id ?? undefined,
         parentLabels: [],
         racks: [],
         deviceCount: 0,
-        ungrouped: true,
+        ungrouped: false,
       });
     const pod = pods.get(id)!;
     pod.racks.push(rack);
-    if (pod.ungrouped) pod.deviceCount += rack.asset_count;
+    if (!parent) pod.deviceCount += rack.asset_count;
   }
   const unplaced = all.find((g) => g.kind === "unplaced");
   if (unplaced?.asset_count) {
@@ -97,7 +98,7 @@ export function globalLocationContainers(groups: S["TopologyGroup"][]): Pod[] {
   if (!pods.size)
     pods.set("pod-unregistered", {
       id: "pod-unregistered",
-      name: "未分组（Pod未登记）",
+      name: "未分组",
       parentLabels: [],
       racks: [],
       deviceCount: 0,
@@ -171,11 +172,17 @@ function useMatrix(
 }
 export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   const p = source.params;
+  const detailId = p.get("global_detail");
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [wires, setWires] = useState<
+    { bundle: S["TopologyBundle"]; path: string }[]
+  >([]);
   const hierarchy = useSubgraph(source, {
     view: "hierarchy",
-    limit: 100,
-    bundle_limit: 1,
+    relationship: "leaf_spine",
+    limit: 12,
+    bundle_limit: 24,
+    bundle_cursor: p.get("global_uplink_cursor") || undefined,
     cursor: p.get("global_group_cursor") || undefined,
   });
   const summaries = useSubgraph(source, { view: "racks", limit: 12 });
@@ -201,14 +208,57 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   );
   const incomplete = useConnections(source, { status: "incomplete", limit: 1 });
   const pods = useMemo(
-    () =>
-      globalLocationContainers([
-        ...(hierarchy.data?.groups ?? []),
-        ...(hierarchy.data?.boundary_groups ?? []),
-      ]),
+    () => globalLocationContainers([...(hierarchy.data?.groups ?? [])]),
     [hierarchy.data],
   );
   const selectedPod = pods.find((pod) => pod.id === p.get("global_pod"));
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const measure = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const boxes = new Map<string, DOMRect>();
+      canvas
+        .querySelectorAll<HTMLElement>("[data-pod-id]")
+        .forEach((element) =>
+          boxes.set(element.dataset.podId!, element.getBoundingClientRect()),
+        );
+      const owner = new Map<string, string>();
+      pods.forEach((pod) =>
+        pod.racks.forEach((rack) => owner.set(rack.group_id, pod.id)),
+      );
+      const paths: { bundle: S["TopologyBundle"]; path: string }[] = [];
+      for (const bundle of hierarchy.data?.bundles ?? []) {
+        const leftId = owner.get(bundle.source_group_id),
+          rightId = owner.get(bundle.target_group_id);
+        if (!leftId || !rightId || leftId === rightId || bundle.internal)
+          continue;
+        const a = boxes.get(leftId),
+          b = boxes.get(rightId);
+        if (!a || !b) continue;
+        const rightward = a.left < b.left;
+        const sameColumn = Math.abs(a.left - b.left) < 2;
+        const x1 = (sameColumn || rightward ? a.right : a.left) - bounds.left;
+        const x2 =
+          (sameColumn ? b.right : rightward ? b.left : b.right) - bounds.left;
+        const y1 = a.top + 24 - bounds.top,
+          y2 = b.top + 24 - bounds.top;
+        const bend = sameColumn ? x1 + 12 : (x1 + x2) / 2;
+        paths.push({
+          bundle,
+          path: `M ${x1} ${y1} C ${bend} ${y1}, ${bend} ${y2}, ${x2} ${y2}`,
+        });
+      }
+      setWires(paths);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    canvas
+      .querySelectorAll<HTMLElement>("[data-pod-id]")
+      .forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [hierarchy.data, pods, detailId]);
   useEffect(() => {
     const id = p.get("global_pod");
     if (!id || !p.get("selected")) return;
@@ -240,6 +290,9 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             set({
               global_pod: null,
               global_detail: null,
+              root: null,
+              global_group_cursor: null,
+              global_uplink_cursor: null,
               member: null,
               member_cursor: null,
               selected: null,
@@ -291,8 +344,23 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                   set({
                     selected: n.asset.asset_id,
                     selected_kind: "asset",
-                    global_pod: pod?.id ?? null,
-                    global_detail: pod?.id ?? null,
+                    global_pod:
+                      pod?.id ??
+                      (n.placement?.rack_id
+                        ? `rack:${n.placement.rack_id}`
+                        : null),
+                    global_detail:
+                      pod?.id ??
+                      (n.placement?.rack_id
+                        ? `rack:${n.placement.rack_id}`
+                        : null),
+                    ...(!pod && n.placement?.rack_id
+                      ? {
+                          root: n.placement.rack_id,
+                          global_group_cursor: null,
+                          global_uplink_cursor: null,
+                        }
+                      : {}),
                     member: null,
                     member_cursor: null,
                   });
@@ -330,7 +398,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
           <div
             ref={canvasRef}
             className={
-              "grid items-start gap-4 bg-muted/20 p-4 " +
+              "relative grid items-start gap-4 bg-muted/20 p-4 " +
               (pods.length > 1 ? "xl:grid-cols-2" : "")
             }
           >
@@ -340,13 +408,60 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                 pod={pod}
                 source={source}
                 summaries={summaries.data?.rack_summaries ?? []}
-                mixedLocations={
-                  pod.ungrouped && pods.some((item) => !item.ungrouped)
+                mixedLocations={pod.ungrouped}
+                uplinks={(hierarchy.data.bundles ?? []).filter(
+                  (b) =>
+                    !b.internal &&
+                    pod.racks.some(
+                      (r) =>
+                        r.group_id === b.source_group_id ||
+                        r.group_id === b.target_group_id,
+                    ),
+                )}
+                groupLabels={
+                  new Map(
+                    [
+                      ...(hierarchy.data.groups ?? []),
+                      ...(hierarchy.data.boundary_groups ?? []),
+                    ].map((g) => [g.group_id, g.label]),
+                  )
                 }
                 set={set}
                 select={chooseCell}
               />
             ))}
+            <svg
+              className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
+              aria-label="已登记位置间上联"
+            >
+              {wires.map(({ bundle, path }) => (
+                <path
+                  key={bundle.bundle_id}
+                  d={path}
+                  fill="none"
+                  stroke="var(--primary)"
+                  strokeOpacity={
+                    p.get("bundle") && p.get("bundle") !== bundle.bundle_id
+                      ? 0.15
+                      : 0.55
+                  }
+                  strokeWidth="2"
+                  pointerEvents="stroke"
+                  className="cursor-pointer"
+                  onClick={() =>
+                    set({
+                      bundle: bundle.bundle_id,
+                      member: bundle.member_query_ref,
+                      member_root: source.source.root_id ?? null,
+                      member_cursor: null,
+                      selected: null,
+                    })
+                  }
+                >
+                  <title>{bundle.cable_count} 条线缆</title>
+                </path>
+              ))}
+            </svg>
           </div>
           <Pager
             more={hierarchy.data.has_more}
@@ -354,6 +469,14 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             name="global_group_cursor"
             set={set}
           />
+          {hierarchy.data.bundle_has_more && (
+            <Pager
+              more
+              cursor={hierarchy.data.bundle_next_cursor ?? null}
+              name="global_uplink_cursor"
+              set={set}
+            />
+          )}
           {!!incomplete.data?.coverage.total && (
             <div className="flex justify-end border-t px-4 py-2">
               <Button
@@ -641,6 +764,8 @@ function PodCluster({
   source,
   summaries,
   mixedLocations,
+  uplinks,
+  groupLabels,
   set,
   select,
 }: {
@@ -648,6 +773,8 @@ function PodCluster({
   source: Source;
   summaries: S["TopologyRackSummary"][];
   mixedLocations: boolean;
+  uplinks: S["TopologyBundle"][];
+  groupLabels: Map<string, string>;
   set: SetView;
   select: (cell: S["TopologyMatrixCell"], root?: string) => void;
 }) {
@@ -660,6 +787,7 @@ function PodCluster({
     axes: expanded ? "server_leaf" : "rack_leaf",
     rowCursor: p.get(rowName) || undefined,
     columnCursor: p.get(columnName) || undefined,
+    enabled: !pod.ungrouped,
   });
   const directory = useSubgraph(
     source,
@@ -669,7 +797,17 @@ function PodCluster({
       limit: 12,
       cursor: p.get("global_directory_cursor") || undefined,
     },
-    expanded,
+    expanded && !pod.ungrouped,
+  );
+  const unplaced = useSubgraph(
+    source,
+    {
+      view: "hierarchy",
+      group_id: "unplaced",
+      limit: 100,
+      cursor: p.get("global_unplaced_cursor") || undefined,
+    },
+    expanded && pod.ungrouped,
   );
   const rows = [...(query.data?.rows?.items ?? [])].sort((a, b) => order(a, b)),
     columns = [...(query.data?.columns?.items ?? [])].sort((a, b) =>
@@ -718,11 +856,11 @@ function PodCluster({
           <ArrowUpRight className="size-3" />
         </Button>
       </header>
-      <QueryState query={query} />
+      {!pod.ungrouped && <QueryState query={query} />}
       {mixedLocations ? (
-        <p className="px-4 py-5 text-sm text-muted-foreground">
-          未分组位置范围暂不可单独查询。
-        </p>
+        <div className="px-4 py-4 text-sm text-muted-foreground">
+          尚未登记机柜位置
+        </div>
       ) : (
         query.data && (
           <>
@@ -877,6 +1015,45 @@ function PodCluster({
           </>
         )
       )}
+      {uplinks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
+          <span className="text-xs text-muted-foreground">上联</span>
+          {uplinks.map((bundle) => {
+            const local = pod.racks.some(
+              (r) => r.group_id === bundle.source_group_id,
+            )
+              ? bundle.source_group_id
+              : bundle.target_group_id;
+            const remote =
+              local === bundle.source_group_id
+                ? bundle.target_group_id
+                : bundle.source_group_id;
+            return (
+              <Button
+                key={bundle.bundle_id}
+                variant={
+                  p.get("bundle") === bundle.bundle_id ? "secondary" : "outline"
+                }
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() =>
+                  set({
+                    bundle: bundle.bundle_id,
+                    member: bundle.member_query_ref,
+                    member_root: source.source.root_id ?? null,
+                    member_cursor: null,
+                    selected: null,
+                  })
+                }
+              >
+                {groupLabels.get(local) ?? "位置"} ↔{" "}
+                {groupLabels.get(remote) ?? "未落位"} · {bundle.cable_count}{" "}
+                线缆
+              </Button>
+            );
+          })}
+        </div>
+      )}
       {expanded && (
         <div className="border-t px-4 py-3">
           <div className="mb-2 text-xs font-semibold text-muted-foreground">
@@ -897,6 +1074,20 @@ function PodCluster({
                   {n.asset.display_name}
                 </Button>
               ))}
+            {unplaced.data?.groups
+              ?.filter((g) => g.parent_group_id === "unplaced" && g.ci_id)
+              .map((g) => (
+                <Button
+                  key={g.group_id}
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    set({ selected: g.ci_id!, selected_kind: "asset" })
+                  }
+                >
+                  {g.label}
+                </Button>
+              ))}
           </div>
           {directory.data && (
             <Pager
@@ -904,6 +1095,14 @@ function PodCluster({
               cursor={directory.data.next_cursor}
               name="global_directory_cursor"
               set={set}
+            />
+          )}
+          {unplaced.data?.has_more && (
+            <Pager
+              more
+              cursor={unplaced.data.next_cursor}
+              set={set}
+              name="global_unplaced_cursor"
             />
           )}
         </div>

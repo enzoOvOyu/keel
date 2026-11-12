@@ -285,6 +285,17 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 			t.Fatal("filtered selector did not recompute exact relation", members)
 		}
 		call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref+"&relationship=all", nil, "", 0, 409)
+		location := call(actor, "GET", "/topology/subgraph"+query+"&view=hierarchy&relationship="+relationship, nil, "", 0, 200)
+		locationCoverage := location["connection_coverage"].(map[string]any)
+		if locationCoverage["total"] != wantTotal || locationCoverage["included"] != float64(1) {
+			t.Fatal("location bundle used unrelated or incomplete links", relationship, location)
+		}
+		locationBundle := location["bundles"].([]any)[0].(map[string]any)
+		locationRef := url.QueryEscape(locationBundle["member_query_ref"].(string))
+		locationMembers := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+locationRef, nil, "", 0, 200)
+		if len(locationMembers["items"].([]any)) != 1 {
+			t.Fatal("location bundle did not preserve exact members", locationMembers)
+		}
 	}
 	inventory := call(actor, "GET", "/topology/connections"+query+"&status=incomplete", nil, "", 0, 200)
 	if inventory["coverage"].(map[string]any)["total"] != float64(1) {

@@ -103,7 +103,7 @@ func topologyFabricOptions(view, groupBy, relationship string) (string, string, 
 	if relationship == "" {
 		relationship = "all"
 	}
-	if (groupBy != "device" && groupBy != "role") || (relationship != "all" && relationship != "leaf_spine" && relationship != "server_leaf") || (view != "fabric" && (groupBy != "device" || relationship != "all")) {
+	if (groupBy != "device" && groupBy != "role") || (relationship != "all" && relationship != "leaf_spine" && relationship != "server_leaf") || (view != "fabric" && groupBy != "device") {
 		return "", "", iam.Invalid
 	}
 	return groupBy, relationship, nil

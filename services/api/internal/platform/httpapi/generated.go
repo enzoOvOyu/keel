@@ -14973,7 +14973,7 @@ type TopologyGetSubgraphParams struct {
 	// GroupBy Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities.
 	GroupBy *TopologyGetSubgraphParamsGroupBy `form:"group_by,omitempty" json:"group_by,omitempty"`
 
-	// Relationship Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.
+	// Relationship Engineering relation subset selected before counting or aggregation in hierarchy and fabric views. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter.
 	Relationship *TopologyGetSubgraphParamsRelationship `form:"relationship,omitempty" json:"relationship,omitempty"`
 
 	// BundleCursor Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page.

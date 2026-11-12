@@ -10111,7 +10111,7 @@ export interface operations {
                 group_id?: string;
                 /** @description Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities. */
                 group_by?: "device" | "role";
-                /** @description Engineering relation subset selected before counting or aggregation. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter. */
+                /** @description Engineering relation subset selected before counting or aggregation in hierarchy and fabric views. Complete and incomplete records in this subset form the coverage denominator; exact members retain this filter. */
                 relationship?: "all" | "leaf_spine" | "server_leaf";
                 /** @description Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page. */
                 bundle_cursor?: string;
