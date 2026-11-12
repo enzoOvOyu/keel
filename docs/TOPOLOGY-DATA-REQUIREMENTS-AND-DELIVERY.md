@@ -534,6 +534,7 @@ RoCE 信息分类核对 [NVIDIA Cumulus Linux RoCE 文档](https://docs.nvidia.c
 - `axes=server_leaf`专用于服务器到明确 Leaf 的局部矩阵，不用 server_switch 冒充。矩阵 `excluded_member_query_ref` 指向同范围、版本和axes下的精确补集，包含缺端及不适用的端点类别；该集合独立分页、计数等于coverage.excluded，不含仅在行列当前窗口之外的合法成员。
 - `row_limit/column_limit`或任一轴cursor进入轴窗口模式；默认24×16。兼容旧cell游标但正式页面用轴窗口。
 - `rows/columns/window_complete`必回；当前矩形所有cells不受旧limit截断；全范围coverage与可见窗口计数分开。独立轴分页，0连接对象可见；A/B互换保持集合。
+- 范围矩阵的轴包含本范围登记对象及当前真实连接的边界端点。例如服务器柜没有Leaf，也必须显示其柜外Leaf列；不能只从柜内资产选列而画成空矩阵。边界只来自该范围matrix_members，不加载无关项目端点，计数母集合不变。成员下钻携带签发时同一root/scope，不因选择动作更换范围。
 - 每cell可按事实/网络/介质技术分类，`connection_count`与distinct`cable_count`分别统计。没有cell仅表示该完整矩形中没有记录，非空闲/断线证明。
 
 **Q3 `/topology/connections`**

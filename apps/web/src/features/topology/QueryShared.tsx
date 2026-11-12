@@ -28,11 +28,22 @@ export function QueryState({
 }
 export function Counts({ coverage }: { coverage: S["TopologyCoverage"] }) {
   const { t } = useTranslation();
+  const unit = {
+    asset: "设备",
+    connection: "连接",
+    rack: "机柜",
+    segment: "链路段",
+    port: "端口",
+    component: "组件",
+    expectation: "预期组件",
+    slot: "槽位",
+    realization: "实现关系",
+  }[coverage.unit ?? "connection"];
   return (
     <span className="text-xs text-muted-foreground">
-      {coverage.visible ?? coverage.included} / {coverage.total}{" "}
-      {coverage.unit ?? ""} · {t("topo.excludedTotal")} {coverage.excluded}
-      {coverage.partial ? " · 部分窗口 / partial" : ""}
+      {coverage.visible ?? coverage.included} / {coverage.total} {unit} ·{" "}
+      {t("topo.excludedTotal")} {coverage.excluded}
+      {coverage.partial ? " · 当前窗口" : ""}
     </span>
   );
 }
@@ -127,11 +138,14 @@ export function MemberEndpoint({
 export function MemberTable({
   items,
   set,
+  showTrace = true,
 }: {
   items: S["TopologyConnectionMember"][];
   set: SetView;
+  showTrace?: boolean;
 }) {
   const { t } = useTranslation();
+  const [params] = useSearchParams();
   return !items.length ? (
     <Empty />
   ) : (
@@ -142,7 +156,7 @@ export function MemberTable({
             <TableHead>Connection / Cable</TableHead>
             <TableHead>A</TableHead>
             <TableHead>B</TableHead>
-            <TableHead>{t("topo.evidence")}</TableHead>
+            <TableHead>连接状态</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -173,33 +187,49 @@ export function MemberTable({
                 <MemberEndpoint member={m} side="b" set={set} />
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{m.connection.fact_state}</Badge>
+                <Badge variant="outline">
+                  {
+                    {
+                      planned: "规划",
+                      expected: "预期",
+                      observed: "已观测",
+                      verified: "已核验",
+                    }[m.connection.fact_state]
+                  }
+                </Badge>
                 <div className="mt-1 text-xs">
-                  {m.integrity} · {m.cable?.media_type ?? "—"}
+                  {m.integrity === "complete" ? "端接完整" : "缺少端点"}
+                  {m.cable?.media_type && m.cable.media_type !== "unknown"
+                    ? ` · ${m.cable.media_type}`
+                    : ""}
                 </div>
               </TableCell>
               <TableCell>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!m.endpoint_a}
-                  onClick={() =>
-                    set({
-                      view: "trace",
-                      mode: "physical",
-                      port: m.endpoint_a!.port_id,
-                      candidate: m.connection.connection_id,
-                      selected: null,
-                      member: null,
-                      cursor: null,
-                      member_cursor: null,
-                      branch_cursor: null,
-                    })
-                  }
-                >
-                  {t("topo.trace")}
-                  <ArrowRight className="size-3" />
-                </Button>
+                {showTrace && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!m.endpoint_a}
+                    onClick={() =>
+                      set({
+                        view: "trace",
+                        root: params.get("member_root") ?? params.get("root"),
+                        member_root: null,
+                        mode: "physical",
+                        port: m.endpoint_a!.port_id,
+                        candidate: m.connection.connection_id,
+                        selected: null,
+                        member: null,
+                        cursor: null,
+                        member_cursor: null,
+                        branch_cursor: null,
+                      })
+                    }
+                  >
+                    {t("topo.trace")}
+                    <ArrowRight className="size-3" />
+                  </Button>
+                )}
               </TableCell>
             </TableRow>
           ))}

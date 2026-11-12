@@ -13,7 +13,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
 import { Input } from "@keel/ui/components/input";
 import {
   Sheet,
@@ -25,6 +24,7 @@ import {
 import { useIsMobile } from "@keel/ui/hooks/use-mobile";
 import { Heading, Choice, type SetView } from "./shared";
 import { QueryGraphs } from "./QueryGraphs";
+import { QueryGlobal } from "./QueryGlobal";
 import { QueryCabling } from "./QueryCabling";
 import { QueryTrace } from "./QueryTrace";
 import { QueryRacks } from "./QueryRacks";
@@ -68,25 +68,9 @@ export function TopologyWorkspace() {
   const c = context.data?.context;
   return (
     <div className="topology-workspace -m-4 md:-m-6">
-      <header className="border-b bg-surface px-4 pt-5 md:px-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-              KEEL / {t("topo.title")}
-              <Badge variant="outline">
-                CMDB ·{" "}
-                {source.source.stage === "network_implementation"
-                  ? "Network Implementation"
-                  : source.source.stage === "installed"
-                    ? "Installed"
-                    : "Planning"}
-              </Badge>
-            </div>
-            <h1 className="text-2xl">{t("topo." + view)}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("topo." + view + "Desc")}
-            </p>
-          </div>
+      <header className="border-b bg-surface px-4 py-3 md:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl">{t("topo." + view)}</h1>
           <Button
             size="sm"
             variant="outline"
@@ -106,11 +90,11 @@ export function TopologyWorkspace() {
             }}
           >
             <RefreshCw className="size-4" />
-            刷新来源
+            刷新
           </Button>
         </div>
       </header>
-      <div className="topo-lifecycle flex flex-wrap gap-3 border-b bg-surface px-6 py-3 text-xs">
+      <div className="topo-lifecycle flex flex-wrap gap-2 border-b bg-surface px-4 py-1 text-xs md:px-6">
         {(
           [
             ["planning", "Planning"],
@@ -152,11 +136,11 @@ export function TopologyWorkspace() {
                 {stage === "planning"
                   ? c?.release_id
                     ? "已发布"
-                    : "准备中 / 未发布"
+                    : "未发布"
                   : disabled
                     ? stage === "installed"
-                      ? "等待 Provision 交付"
-                      : "等待 Fabric 交付"
+                      ? "尚未交付"
+                      : "尚未交付"
                     : availability?.state === "partial"
                       ? "部分交付"
                       : "可用"}
@@ -164,9 +148,6 @@ export function TopologyWorkspace() {
             </Button>
           );
         })}
-        <span className="ml-auto break-all font-mono text-muted-foreground">
-          {source.source.cmdb_revision_id}
-        </span>
       </div>
       <div className="space-y-4 p-4 md:p-6">
         {!source.enabled && <QueryState query={source.scenario} />}
@@ -185,7 +166,7 @@ export function TopologyWorkspace() {
                 label="网络范围"
                 value={p.get("network") ?? "all"}
                 options={[
-                  { id: "all", label: "所有已知与未分类网络" },
+                  { id: "all", label: "全部网络" },
                   ...(c?.network_scopes ?? []).map((n) => ({
                     id: n.key,
                     label: n.label,
@@ -209,7 +190,7 @@ export function TopologyWorkspace() {
                 <Input
                   className="h-9 max-w-sm bg-surface"
                   aria-label="搜索当前固定版本"
-                  placeholder="搜索设备或稳定身份"
+                  placeholder="搜索设备、SN 或资产编号"
                   value={p.get("q") ?? ""}
                   onChange={(e) =>
                     set({
@@ -223,33 +204,18 @@ export function TopologyWorkspace() {
                 />
               )}
             </div>
-            {!!c?.gaps?.length && (
-              <details className="topo-surface p-3 text-xs">
-                <summary className="cursor-pointer">
-                  来源与精度说明 · {c.gaps.length}
-                </summary>
-                <div className="mt-3 space-y-2">
-                  {c.gaps.map((g, i) => (
-                    <div key={i}>
-                      {g.requirement_ids.join(", ")} · {g.message} · {g.count}
-                    </div>
-                  ))}
-                </div>
-              </details>
-            )}
             <div
               className={
                 "grid items-start gap-4 " +
-                (p.get("selected") ? "xl:grid-cols-[minmax(0,1fr)_320px]" : "")
+                (p.get("selected") && view !== "racks"
+                  ? "xl:grid-cols-[minmax(0,1fr)_290px]"
+                  : "")
               }
             >
               <main className="min-w-0">
-                {(view === "global" || view === "fabric") && (
-                  <QueryGraphs
-                    source={source}
-                    fabric={view === "fabric"}
-                    set={set}
-                  />
+                {view === "global" && <QueryGlobal source={source} set={set} />}
+                {view === "fabric" && (
+                  <QueryGraphs source={source} fabric set={set} />
                 )}
                 {view === "cabling" && (
                   <QueryCabling source={source} set={set} />
@@ -268,6 +234,7 @@ export function TopologyWorkspace() {
                 )}
               </main>
               {p.get("selected") &&
+                view !== "racks" &&
                 (mobile ? (
                   <Sheet
                     open
@@ -280,10 +247,8 @@ export function TopologyWorkspace() {
                       showCloseButton={false}
                     >
                       <SheetHeader className="sr-only">
-                        <SheetTitle>工程证据</SheetTitle>
-                        <SheetDescription>
-                          固定版本中的身份、双端和来源
-                        </SheetDescription>
+                        <SheetTitle>对象详情</SheetTitle>
+                        <SheetDescription>设备与连接详情</SheetDescription>
                       </SheetHeader>
                       <Evidence
                         key={p.get("selected")}
@@ -321,19 +286,25 @@ function Evidence({
     connection_id: kind === "connection" ? id : undefined,
     asset_id: kind === "asset" ? id : undefined,
     port_id: kind === "port" ? id : undefined,
-    detail: "full",
-    limit: 12,
+    detail: "summary",
+    limit: kind === "asset" ? 1 : 12,
   });
   const node = asset.data?.nodes[0];
   return (
     <aside className="topo-surface min-w-0 overflow-hidden xl:sticky xl:top-20">
       <Heading
-        title="工程证据"
+        title={
+          kind === "asset"
+            ? "设备详情"
+            : kind === "port"
+              ? "端口连接"
+              : "连接详情"
+        }
         action={
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="关闭证据"
+            aria-label="关闭详情"
             onClick={() => set({ selected: null })}
           >
             <X />
@@ -341,7 +312,6 @@ function Evidence({
         }
       />
       <div className="space-y-4 p-4">
-        <p className="break-all font-mono text-xs">{id}</p>
         {kind === "asset" && <QueryState query={asset} />}
         {node && (
           <>
@@ -349,8 +319,6 @@ function Evidence({
             <dl className="topo-definition">
               <dt>角色</dt>
               <dd>{node.asset.device_role ?? node.asset.asset_type}</dd>
-              <dt>事实层</dt>
-              <dd>{node.asset.fact_state}</dd>
               <dt>型号</dt>
               <dd>{node.asset.model_name ?? "未知"}</dd>
               <dt>位置</dt>
@@ -399,109 +367,103 @@ function Evidence({
       <QueryState query={records} />
       {records.data && (
         <div className="max-h-[65vh] space-y-4 overflow-y-auto border-t p-4">
-          {records.data.items.map((m) => (
-            <section
-              key={m.connection.connection_id}
-              className="space-y-3 border-b pb-4 last:border-0"
+          {kind === "asset" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                set({
+                  view: "cabling",
+                  mode: "inventory",
+                  owner: id,
+                  selected: null,
+                  member: null,
+                  member_cursor: null,
+                })
+              }
             >
-              {kind !== "connection" && (
+              查看连接 · {records.data.coverage.total}
+            </Button>
+          )}
+          {kind !== "asset" &&
+            records.data.items.map((m) => (
+              <section
+                key={m.connection.connection_id}
+                className="space-y-3 border-b pb-4 last:border-0"
+              >
+                {kind !== "connection" && (
+                  <Button
+                    variant="link"
+                    className="h-auto justify-start p-0 text-xs"
+                    onClick={() =>
+                      set({
+                        selected: m.connection.connection_id,
+                        selected_kind: "connection",
+                      })
+                    }
+                  >
+                    {m.endpoint_a?.name ?? "端口"} ↔{" "}
+                    {m.endpoint_b?.name ?? "端口"}
+                  </Button>
+                )}
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    端点 A
+                  </p>
+                  <MemberEndpoint member={m} side="a" set={set} />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    端点 B
+                  </p>
+                  <MemberEndpoint member={m} side="b" set={set} />
+                </div>
+                <dl className="topo-definition text-xs">
+                  <dt>介质 / 长度</dt>
+                  <dd>
+                    {m.cable?.media_type && m.cable.media_type !== "unknown"
+                      ? m.cable.media_type
+                      : "未提供介质"}{" "}
+                    ·{" "}
+                    {m.cable?.length_mm == null
+                      ? "未提供长度"
+                      : m.cable.length_mm / 1000 + " m"}
+                  </dd>
+                  <dt>连接器</dt>
+                  <dd>
+                    {m.cable?.connector_a_type &&
+                    m.cable.connector_a_type !== "unknown"
+                      ? m.cable.connector_a_type
+                      : "未提供"}{" "}
+                    /{" "}
+                    {m.cable?.connector_b_type &&
+                    m.cable.connector_b_type !== "unknown"
+                      ? m.cable.connector_b_type
+                      : "未提供"}
+                  </dd>
+                </dl>
                 <Button
-                  variant="link"
-                  className="h-auto justify-start p-0 text-xs"
+                  size="sm"
+                  variant="outline"
+                  disabled={!m.endpoint_a}
                   onClick={() =>
                     set({
-                      selected: m.connection.connection_id,
-                      selected_kind: "connection",
+                      view: "trace",
+                      mode: "physical",
+                      port: m.endpoint_a!.port_id,
+                      candidate: m.connection.connection_id,
+                      selected: null,
+                      member: null,
+                      member_cursor: null,
+                      branch_cursor: null,
                     })
                   }
                 >
-                  连接 {m.connection.connection_id.slice(0, 8)} →
+                  从此连接追踪 →
                 </Button>
-              )}
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  端点 A
-                </p>
-                <MemberEndpoint member={m} side="a" set={set} />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  端点 B
-                </p>
-                <MemberEndpoint member={m} side="b" set={set} />
-              </div>
-              <dl className="topo-definition text-xs">
-                <dt>事实 / 核验</dt>
-                <dd>
-                  {m.connection.fact_state} · {m.connection.verification_state}
-                </dd>
-                <dt>Cable身份</dt>
-                <dd className="break-all font-mono">
-                  {m.cable?.cable_id ?? "未登记独立Cable"}
-                </dd>
-                <dt>介质 / 长度</dt>
-                <dd>
-                  {m.cable?.media_type && m.cable.media_type !== "unknown"
-                    ? m.cable.media_type
-                    : "未提供介质"}{" "}
-                  ·{" "}
-                  {m.cable?.length_mm == null
-                    ? "未提供长度"
-                    : m.cable.length_mm / 1000 + " m"}
-                </dd>
-                <dt>连接器</dt>
-                <dd>
-                  {m.cable?.connector_a_type &&
-                  m.cable.connector_a_type !== "unknown"
-                    ? m.cable.connector_a_type
-                    : "未提供"}{" "}
-                  /{" "}
-                  {m.cable?.connector_b_type &&
-                  m.cable.connector_b_type !== "unknown"
-                    ? m.cable.connector_b_type
-                    : "未提供"}
-                </dd>
-                <dt>固定版本</dt>
-                <dd className="break-all font-mono">
-                  {source.source.cmdb_revision_id}
-                </dd>
-              </dl>
-              <details className="text-xs">
-                <summary className="cursor-pointer text-muted-foreground">
-                  事实来源 · {m.connection.provenance.length}
-                </summary>
-                {m.connection.provenance.map((e, i) => (
-                  <p key={i} className="mt-2 break-all">
-                    {e.source_system} · {e.source_revision_id}
-                    <br />
-                    {e.evidence_ref}
-                    <br />
-                    {e.observed_at}
-                  </p>
-                ))}
-              </details>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!m.endpoint_a}
-                onClick={() =>
-                  set({
-                    view: "trace",
-                    mode: "physical",
-                    port: m.endpoint_a!.port_id,
-                    candidate: m.connection.connection_id,
-                    selected: null,
-                    member: null,
-                    member_cursor: null,
-                    branch_cursor: null,
-                  })
-                }
-              >
-                从此连接追踪 →
-              </Button>
-            </section>
-          ))}
-          {records.data.has_more && (
+              </section>
+            ))}
+          {kind !== "asset" && records.data.has_more && (
             <Button
               variant="outline"
               size="sm"
