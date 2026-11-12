@@ -1,0 +1,500 @@
+package cmdb
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/iam"
+	api "keel/services/api/internal/platform/httpapi"
+)
+
+func topologyLiteral(v string) string { return "'" + strings.ReplaceAll(v, "'", "''") + "'" }
+func topologyQueryCTE(t topologyRead) string {
+	if t.NetworkScope == "" {
+		return topologyCTE
+	}
+	return strings.Replace(topologyCTE, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ") "
+}
+func topologyCoverage(total, included, visible int, unit string, partial bool) api.TopologyCoverage {
+	u := api.TopologyCoverageUnit(unit)
+	return api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Visible: &visible, Unit: &u, Partial: partial}
+}
+func topologyLimit(r *http.Request, key string, def, max int) (int, error) {
+	if r.URL.Query().Get(key) == "" {
+		return def, nil
+	}
+	n, e := strconv.Atoi(r.URL.Query().Get(key))
+	if e != nil || n < 1 || n > max {
+		return 0, iam.Invalid
+	}
+	return n, nil
+}
+
+// Independent keysets deliberately omit other window positions from their binding.
+func topologyWindow(r *http.Request, t topologyRead, key string, limit int) (listCursor, string, error) {
+	q := r.URL.Query()
+	for _, v := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor", "row_limit", "column_limit", "bundle_limit", "detail"} {
+		q.Del(v)
+	}
+	binding := revisionHash([]any{topologyMemberBinding(r, t), r.URL.Path, q.Encode(), key, limit})
+	cur := listCursor{}
+	if token := r.URL.Query().Get(key); token != "" {
+		b, e := base64.RawURLEncoding.DecodeString(token)
+		if e != nil || json.Unmarshal(b, &cur) != nil {
+			return cur, binding, iam.Invalid
+		}
+		if cur.Scope != binding {
+			return cur, binding, failure(409, "CURSOR_SCOPE_MISMATCH", "Window belongs to different filters or revision")
+		}
+	}
+	return cur, binding, nil
+}
+func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
+	stage := api.TopologyContextStage("planning")
+	t.Context.Stage = &stage
+	unavailable := "Qualified producer delivery is not available"
+	sources := []api.TopologyStageSource{}
+	if t.Context.ReleaseId != nil {
+		sources = append(sources, api.TopologyStageSource{Producer: "kickoff", CmdbRevisionId: t.Manifest.CmdbRevision.RevisionId, ReleaseId: t.Context.ReleaseId, SourceRevisionIds: t.Manifest.SourceRevisionIds, EvidenceRefs: []string{}})
+	}
+	stages := []api.TopologyStageAvailability{{Stage: "planning", State: "available", Sources: sources}, {Stage: "network_implementation", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}, {Stage: "installed", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}}
+	t.Context.StageAvailability = &stages
+	scopes := []api.TopologyNetworkScope{}
+	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT 'purpose:'||network_purpose,ARRAY['cmdb_revision:'||$2::text||':interfaces'] FROM interfaces WHERE network_purpose<>'' GROUP BY network_purpose ORDER BY network_purpose`, iam.Current(r).TenantID, t.Manifest.CmdbRevision.RevisionId, "planned", uuid.Nil, "")
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key string
+		var refs []string
+		if e = rows.Scan(&key, &refs); e != nil {
+			return e
+		}
+		scopes = append(scopes, api.TopologyNetworkScope{Key: key, Label: "用途 / Purpose: " + strings.TrimPrefix(key, "purpose:"), State: "recorded", SourceRefs: refs})
+	}
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	scopes = append(scopes, api.TopologyNetworkScope{Key: "unclassified", Label: "未分类 / Unclassified", State: "unclassified", SourceRefs: []string{}})
+	t.Context.NetworkScopes = &scopes
+	gaps := []api.TopologyRequirementGap{{RequirementIds: []string{"D07"}, Kind: "producer_pending", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "racks"}, AffectedCapability: "actual_lifecycle", Message: unavailable, Action: "await_producer", Count: 1}, {RequirementIds: []string{"G01"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"global"}, AffectedCapability: "upper_location_hierarchy", Message: "This captured revision has no canonical upper-location hierarchy section; known rack placements remain available", Action: "implementation", Count: 1}}
+	gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"N02"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "cabling"}, AffectedCapability: "fabric_rail_mapping", Message: "Captured interface purpose groups do not establish Fabric or Rail identity; the canonical mapping projection is not available", Action: "implementation", Count: 1})
+	t.Context.Gaps = &gaps
+	return nil
+}
+
+// Scope filtering is separate from display pagination; no page becomes the engineering denominator.
+const topologyScopedAssets = `, scoped_assets AS MATERIALIZED (
+ SELECT a.*,p.rack_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
+ AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5)
+)`
+
+func topologyGrouping(view, expand string) string {
+	base := `CASE WHEN a.asset_type='rack' THEN 'rack:'||a.ci_id::text WHEN a.rack_id IS NOT NULL THEN 'rack:'||a.rack_id::text ELSE 'unplaced' END`
+	if view == "fabric" {
+		base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') ELSE 'device:'||a.ci_id::text END`
+	}
+	where := ""
+	if view == "fabric" {
+		where = " AND a.asset_type<>'rack'"
+	}
+	parent := "NULL::text"
+	if expand != "" {
+		condition := "(" + base + ")=" + topologyLiteral(expand) + " AND a.asset_type<>'rack'"
+		parent = "CASE WHEN " + condition + " THEN " + topologyLiteral(expand) + " ELSE NULL::text END"
+		base = "CASE WHEN " + condition + " THEN 'device:'||a.ci_id::text ELSE (" + base + ") END"
+	}
+	return topologyScopedAssets + `, grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM scoped_assets a WHERE true` + where + `),
+ groups AS MATERIALIZED (
+ SELECT group_id,
+ CASE WHEN group_id LIKE 'rack:%' THEN 'rack' WHEN group_id LIKE 'device:%' THEN 'device' WHEN group_id='unplaced' THEN 'unplaced' WHEN group_id='unclassified' THEN 'unclassified' ELSE 'host_group' END kind,
+ CASE WHEN group_id LIKE 'rack:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 6)::uuid),'Rack') WHEN group_id LIKE 'device:%' THEN min(display_name) WHEN group_id='unplaced' THEN '未落位 / Unplaced' WHEN group_id='unclassified' THEN '未分类 / Unclassified' WHEN group_id='hosts:unplaced' THEN '未落位主机 / Unplaced hosts' WHEN group_id LIKE 'hosts:%' THEN coalesce((SELECT display_name FROM assets WHERE ci_id=substring(group_id from 7)::uuid),'Hosts') ELSE substring(group_id from 6) END label,
+ CASE WHEN group_id LIKE 'rack:%' THEN substring(group_id from 6)::uuid WHEN group_id LIKE 'device:%' THEN substring(group_id from 8)::uuid END ci_id,
+ CASE WHEN group_id LIKE 'role:%' THEN substring(group_id from 6) WHEN group_id LIKE 'device:%' THEN nullif(min(role),'') WHEN group_id LIKE 'hosts:%' THEN 'host' END role,
+ count(*) FILTER(WHERE asset_type<>'rack')::integer asset_count,
+ count(DISTINCT CASE WHEN asset_type='rack' THEN ci_id ELSE rack_id END)::integer rack_count,
+ CASE WHEN group_id LIKE 'rack:%' THEN 'rack_only' WHEN group_id IN('unplaced','hosts:unplaced') THEN 'unknown' WHEN group_id LIKE 'hosts:%' THEN 'rack_only' WHEN group_id LIKE 'device:%' AND count(rack_id)>0 THEN 'rack_only' ELSE 'not_applicable' END location_state,
+ group_id NOT LIKE 'device:%' expandable,min(group_parent_id) parent_group_id
+ FROM grouped_assets GROUP BY group_id
+), grouped_links AS MATERIALIZED(
+ SELECT l.*,least(a.group_id,b.group_id) source_group_id,greatest(a.group_id,b.group_id) target_group_id
+ FROM links l JOIN grouped_assets a ON a.ci_id=l.owner_asset_a_id JOIN grouped_assets b ON b.ci_id=l.owner_asset_b_id WHERE l.integrity='complete'
+), bundles AS MATERIALIZED(
+ SELECT source_group_id,target_group_id,source_group_id=target_group_id internal,coalesce(network_scope,'unclassified') network_scope,media,technology,count(*)::integer connection_count,count(DISTINCT cable_id)::integer cable_count,
+ source_group_id||'|'||target_group_id||'|'||coalesce(network_scope,'unclassified')||'|'||media||'|'||technology key
+ FROM grouped_links GROUP BY source_group_id,target_group_id,network_scope,media,technology
+)`
+}
+
+const topologyGroupBody = `jsonb_build_object('group_id',g.group_id,'kind',g.kind,'label',g.label,'ci_id',g.ci_id,'parent_group_id',g.parent_group_id,'role',g.role,'asset_count',g.asset_count,'rack_count',g.rack_count,'location_state',g.location_state,'expandable',g.expandable)`
+
+func (s *Service) topologyProjection(w http.ResponseWriter, r *http.Request, t topologyRead, view string) error {
+	if view == "racks" {
+		return s.topologyRackGallery(w, r, t)
+	}
+	if view != "hierarchy" && view != "fabric" {
+		return iam.Invalid
+	}
+	expand := r.URL.Query().Get("group_id")
+	limit, e := topologyLimit(r, "bundle_limit", 200, 500)
+	if e != nil {
+		return e
+	}
+	cur, binding, e := topologyWindow(r, t, "bundle_cursor", limit)
+	if e != nil {
+		return e
+	}
+	args := append([]any{}, t.Args...)
+	groupLimit := min(t.Limit, 100)
+	args = append(args, t.Cursor.Key, groupLimit+1, cur.Key, limit+1)
+	sql := topologyQueryCTE(t) + topologyGrouping(view, expand) + `, gp AS MATERIALIZED(SELECT * FROM groups WHERE group_id>$6 ORDER BY group_id LIMIT $7),bp AS MATERIALIZED(SELECT * FROM bundles WHERE key>$8 ORDER BY key LIMIT $9)
+ SELECT (SELECT count(*) FROM scoped_assets),(SELECT count(*) FROM groups),(SELECT count(*) FROM links),(SELECT count(*) FROM grouped_links),
+ coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM gp g),'[]'),
+ coalesce((SELECT jsonb_agg(` + topologyGroupBody + ` ORDER BY g.group_id) FROM groups g WHERE g.group_id IN(SELECT source_group_id FROM bp UNION SELECT target_group_id FROM bp) AND g.group_id NOT IN(SELECT group_id FROM gp)),'[]'),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('bundle_id',key,'source_group_id',source_group_id,'target_group_id',target_group_id,'internal',internal,'fact_state',$3,'network_scope',network_scope,'media_type',media,'technology',technology,'connection_count',connection_count,'cable_count',cable_count,'member_query_ref',key) ORDER BY key) FROM bp),'[]')`
+	var assetTotal, groupTotal, total, included int
+	var gr, br, lr []byte
+	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&assetTotal, &groupTotal, &total, &included, &gr, &br, &lr); e != nil {
+		return e
+	}
+	groups, boundary, bundles := []api.TopologyGroup{}, []api.TopologyGroup{}, []api.TopologyBundle{}
+	for _, v := range []struct {
+		raw []byte
+		out any
+	}{{gr, &groups}, {br, &boundary}, {lr, &bundles}} {
+		if e = json.Unmarshal(v.raw, v.out); e != nil {
+			return e
+		}
+	}
+	more := len(groups) > groupLimit
+	if more {
+		groups = groups[:groupLimit]
+	}
+	var next *string
+	if more {
+		next = nextCatalogCursor(t.Binding, groups[len(groups)-1].GroupId, uuid.Nil)
+	}
+	bmore := len(bundles) > limit
+	if bmore {
+		bundles = bundles[:limit]
+	}
+	// Keep the union of displayed and boundary groups within the node budget.
+	endpointIDs := map[string]bool{}
+	for _, g := range groups {
+		endpointIDs[g.GroupId] = true
+	}
+	for i, b := range bundles {
+		extra := 0
+		if !endpointIDs[b.SourceGroupId] {
+			extra++
+		}
+		if b.TargetGroupId != b.SourceGroupId && !endpointIDs[b.TargetGroupId] {
+			extra++
+		}
+		if len(endpointIDs)+extra > 200 {
+			bundles = bundles[:i]
+			bmore = true
+			break
+		}
+		endpointIDs[b.SourceGroupId], endpointIDs[b.TargetGroupId] = true, true
+	}
+	var bnext *string
+	if bmore {
+		bnext = nextCatalogCursor(binding, bundles[len(bundles)-1].BundleId, uuid.Nil)
+	}
+	visible := 0
+	for i := range bundles {
+		b := &bundles[i]
+		visible += b.ConnectionCount
+		ref := topologyMemberRef{Binding: topologyMemberBinding(r, t), View: view, Group: expand, Row: b.SourceGroupId, Column: b.TargetGroupId, Media: b.MediaType}
+		if b.NetworkScope != nil {
+			ref.Network = *b.NetworkScope
+		}
+		if b.Technology != nil {
+			ref.Technology = *b.Technology
+		}
+		b.MemberQueryRef = topologyEncodeMember(ref)
+		b.BundleId = revisionHash([]any{t.Context.CmdbRevision.SnapshotHash, b.BundleId})
+	}
+	// The lookahead group may be a real bundle endpoint; keep it as a boundary after trimming.
+	all := map[string]api.TopologyGroup{}
+	for _, g := range boundary {
+		all[g.GroupId] = g
+	}
+	var allGroups []api.TopologyGroup
+	_ = json.Unmarshal(gr, &allGroups)
+	for _, g := range allGroups {
+		all[g.GroupId] = g
+	}
+	shown := map[string]bool{}
+	represented := 0
+	for _, g := range groups {
+		shown[g.GroupId] = true
+		represented += g.AssetCount
+		if g.Kind == "rack" {
+			represented++
+		}
+	}
+	boundary = []api.TopologyGroup{}
+	needed := map[string]bool{}
+	for _, b := range bundles {
+		needed[b.SourceGroupId] = true
+		needed[b.TargetGroupId] = true
+	}
+	for _, g := range allGroups {
+		if needed[g.GroupId] && !shown[g.GroupId] {
+			boundary = append(boundary, g)
+			shown[g.GroupId] = true
+		}
+	}
+	for _, g := range all {
+		if needed[g.GroupId] && !shown[g.GroupId] {
+			boundary = append(boundary, g)
+			shown[g.GroupId] = true
+		}
+	}
+	sort.Slice(boundary, func(i, j int) bool { return boundary[i].GroupId < boundary[j].GroupId })
+	v := api.TopologySubgraphView(view)
+	coverage := topologyCoverage(assetTotal, assetTotal, represented, "asset", more)
+	connectionCoverage := topologyCoverage(total, included, visible, "connection", bmore)
+	out := api.TopologySubgraph{Context: t.Context, Nodes: []api.TopologyNode{}, View: &v, Groups: &groups, BoundaryGroups: &boundary, Bundles: &bundles, Coverage: coverage, ConnectionCoverage: &connectionCoverage, HasMore: more, NextCursor: next, BundleHasMore: &bmore, BundleNextCursor: bnext}
+	_ = groupTotal
+	iam.JSON(w, 200, struct {
+		api.TopologySubgraph
+		BundleNextCursor *string `json:"bundle_next_cursor"`
+	}{out, bnext})
+	return nil
+}
+func topologyEncodeMember(ref topologyMemberRef) string {
+	b, _ := json.Marshal(ref)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func topologyAxisSQL(axes string, row bool) string {
+	kind, filter := "asset", "a.asset_type='switch'"
+	switch axes {
+	case "server_switch":
+		if row {
+			filter = "a.asset_type='server'"
+		}
+	case "rack_leaf":
+		if row {
+			kind = "rack"
+			filter = "a.asset_type='rack'"
+		} else {
+			filter = "a.asset_type='switch' AND a.role='leaf'"
+		}
+	case "leaf_spine":
+		if row {
+			filter = "a.role='leaf'"
+		} else {
+			filter = "a.role='spine'"
+		}
+	case "port_pair":
+		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role FROM ports p JOIN scoped_assets a ON a.ci_id=p.owner_asset_id`
+	}
+	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role FROM scoped_assets a WHERE ` + filter
+}
+func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, extra string) error {
+	rl, e := topologyLimit(r, "row_limit", 24, 100)
+	if e != nil {
+		return e
+	}
+	cl, e := topologyLimit(r, "column_limit", 16, 100)
+	if e != nil {
+		return e
+	}
+	rc, rb, e := topologyWindow(r, t, "row_cursor", rl)
+	if e != nil {
+		return e
+	}
+	cc, cb, e := topologyWindow(r, t, "column_cursor", cl)
+	if e != nil {
+		return e
+	}
+	args := append([]any{}, t.Args...)
+	args = append(args, rc.ID, rl+1, cc.ID, cl+1, rl, cl)
+	sql := topologyQueryCTE(t) + extra + topologyScopedAssets + `, row_axis AS MATERIALIZED (` + topologyAxisSQL(axes, true) + `),column_axis AS MATERIALIZED (` + topologyAxisSQL(axes, false) + `),
+ rp AS MATERIALIZED(SELECT * FROM row_axis WHERE id>$6 ORDER BY id LIMIT $7),cp AS MATERIALIZED(SELECT * FROM column_axis WHERE id>$8 ORDER BY id LIMIT $9),
+ rw AS(SELECT * FROM rp ORDER BY id LIMIT $10),cw AS(SELECT * FROM cp ORDER BY id LIMIT $11),
+ cells AS(SELECT row_id,column_id,media,technology,network_scope,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw) GROUP BY row_id,column_id,media,technology,network_scope)
+ SELECT (SELECT count(*) FROM links),(SELECT count(*) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
+ (SELECT count(*) FROM row_axis),(SELECT count(*) FROM column_axis),
+ coalesce((SELECT jsonb_agg(to_jsonb(rp) ORDER BY id) FROM rp),'[]'),coalesce((SELECT jsonb_agg(to_jsonb(cp) ORDER BY id) FROM cp),'[]'),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]')`
+	var total, included, rt, ct int
+	var rr, cr, raw []byte
+	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&total, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
+		return e
+	}
+	rows, cols := api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: rt}, api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: ct}
+	cells := []api.TopologyMatrixCell{}
+	for _, v := range []struct {
+		raw []byte
+		out any
+	}{{rr, &rows.Items}, {cr, &cols.Items}, {raw, &cells}} {
+		if e = json.Unmarshal(v.raw, v.out); e != nil {
+			return e
+		}
+	}
+	if len(rows.Items) > rl {
+		rows.HasMore = true
+		rows.Items = rows.Items[:rl]
+		rows.NextCursor = nextCatalogCursor(rb, "", rows.Items[len(rows.Items)-1].Id)
+	}
+	if len(cols.Items) > cl {
+		cols.HasMore = true
+		cols.Items = cols.Items[:cl]
+		cols.NextCursor = nextCatalogCursor(cb, "", cols.Items[len(cols.Items)-1].Id)
+	}
+	visible := 0
+	for i := range cells {
+		v := &cells[i]
+		visible += v.ConnectionCount
+		ref := topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Row: v.RowId.String(), Column: v.ColumnId.String(), Media: v.MediaType, Network: "unclassified"}
+		if v.NetworkScope != nil {
+			ref.Network = *v.NetworkScope
+		}
+		if v.Technology != nil {
+			ref.Technology = *v.Technology
+		}
+		v.MemberQueryRef = topologyEncodeMember(ref)
+	}
+	complete := true
+	more := rows.HasMore || cols.HasMore
+	iam.JSON(w, 200, api.TopologyMatrix{Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
+	return nil
+}
+
+func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref topologyMemberRef, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
+	if ref.View != "hierarchy" && ref.View != "fabric" {
+		return nil, 0, false, nil, iam.Invalid
+	}
+	args := append([]any{}, t.Args...)
+	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
+	filter := ""
+	if status := r.URL.Query().Get("status"); status == "incomplete" {
+		filter = " AND integrity='incomplete'"
+	} else if status != "" && status != "all" {
+		return nil, 0, false, nil, iam.Invalid
+	}
+	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
+ AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
+ AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))
+ AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `),page AS MATERIALIZED(SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]')`
+	var total int
+	var raw []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
+		return nil, 0, false, nil, e
+	}
+	items := []api.TopologyConnectionMember{}
+	if e := json.Unmarshal(raw, &items); e != nil {
+		return nil, 0, false, nil, e
+	}
+	more := len(items) > t.Limit
+	if more {
+		items = items[:t.Limit]
+	}
+	var next *string
+	if more {
+		next = nextCatalogCursor(t.Binding, "", items[len(items)-1].Connection.ConnectionId)
+	}
+	return items, total, more, next, nil
+}
+
+func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []uuid.UUID) ([]api.TopologyRackSummary, error) {
+	args := append([]any{}, t.Args...)
+	args = append(args, ids)
+	query := topologyQueryCTE(t) + `, rack_stats AS(
+ SELECT a.ci_id,a.display_name,a.model_revision_id,
+ count(p.placement_id)::integer placement_count,
+ CASE WHEN count(p.placement_id)=0 THEN ip.rack_height_u WHEN count(p.rack_height_u)=count(p.placement_id) AND count(DISTINCT p.rack_height_u)=1 THEN min(p.rack_height_u) END height,
+ CASE WHEN count(p.placement_id)=0 THEN a.model_revision_id WHEN count(p.rack_model_revision_id)=count(p.placement_id) AND count(DISTINCT p.rack_model_revision_id)=1 THEN (array_agg(p.rack_model_revision_id))[1] END geometry_model,
+ range_agg(numrange(p.u_start,p.u_start+p.u_height,'[)')) FILTER(WHERE p.placement_id IS NOT NULL) occupied,
+ count(p.asset_id)::integer device_count,count(p.asset_id) FILTER(WHERE d.asset_type='server')::integer server_count,count(p.asset_id) FILTER(WHERE d.asset_type='switch')::integer switch_count,
+ CASE WHEN count(p.asset_id) FILTER(WHERE d.asset_type='server' AND d.model_revision_id IS NULL)>0 THEN NULL ELSE coalesce(sum((SELECT sum(quantity) FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu')),0)::integer END expected_gpu_count
+ FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
+ LEFT JOIN placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
+ GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s`
+	var raw []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
+		return nil, e
+	}
+	out := []api.TopologyRackSummary{}
+	e := json.Unmarshal(raw, &out)
+	return out, e
+}
+func (s *Service) topologyRackGallery(w http.ResponseWriter, r *http.Request, t topologyRead) error {
+	nodes, total, more, next, e := s.topologyNodes(r, t, t.Args[3].(uuid.UUID), "rack")
+	if e != nil {
+		return e
+	}
+	ids := []uuid.UUID{}
+	for _, n := range nodes {
+		ids = append(ids, n.Asset.AssetId)
+	}
+	summaries, e := s.topologyRackSummaries(r, t, ids)
+	if e != nil {
+		return e
+	}
+	v := api.TopologySubgraphView("racks")
+	iam.JSON(w, 200, api.TopologySubgraph{Context: t.Context, View: &v, Nodes: []api.TopologyNode{}, RackSummaries: &summaries, Coverage: topologyCoverage(total, total, len(summaries), "rack", more), HasMore: more, NextCursor: next})
+	return nil
+}
+func (s *Service) topologyRackFree(r *http.Request, t topologyRead, id uuid.UUID, height *float32) ([]api.TopologyUInterval, error) {
+	out := []api.TopologyUInterval{}
+	if height == nil {
+		return out, nil
+	}
+	args := append([]any{}, t.Args...)
+	args[3] = id
+	args = append(args, *height)
+	query := topologyQueryCTE(t) + ` SELECT coalesce(jsonb_agg(jsonb_build_object('start_u',lower(x),'end_u',upper(x)) ORDER BY lower(x)),'[]') FROM unnest(nummultirange(numrange(1,1+$6::numeric,'[)'))-coalesce((SELECT range_agg(numrange(u_start,u_start+u_height,'[)')) FROM placements WHERE rack_id=$4),'{}'::nummultirange)) x`
+	var raw []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
+		return nil, e
+	}
+	e := json.Unmarshal(raw, &out)
+	return out, e
+}
+func (s *Service) topologyPorts(w http.ResponseWriter, r *http.Request, t topologyRead, asset uuid.UUID) error {
+	if asset == uuid.Nil {
+		return iam.Invalid
+	}
+	args := append([]any{}, t.Args...)
+	args = append(args, asset, t.Cursor.ID, t.Limit+1)
+	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED(SELECT * FROM ports WHERE owner_asset_id=$6),page AS(SELECT * FROM eligible WHERE ci_id>$7 ORDER BY ci_id LIMIT $8)
+ SELECT EXISTS(SELECT 1 FROM assets WHERE ci_id=$6),(SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(to_jsonb(p)||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL) ORDER BY p.ci_id) FROM page v JOIN cmdb.network_port_period p ON p.period_id=v.period_id),'[]')`
+	var found bool
+	var total int
+	var raw []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&found, &total, &raw); e != nil {
+		return e
+	}
+	if !found {
+		return iam.Missing
+	}
+	ports := []api.CmdbPort{}
+	if e := json.Unmarshal(raw, &ports); e != nil {
+		return e
+	}
+	more := len(ports) > t.Limit
+	if more {
+		ports = ports[:t.Limit]
+	}
+	var next *string
+	if more {
+		next = nextCatalogCursor(t.Binding, "", ports[len(ports)-1].CiId)
+	}
+	iam.JSON(w, 200, api.TopologyConnections{Context: t.Context, Items: []api.TopologyConnectionMember{}, Ports: &ports, Coverage: topologyCoverage(total, total, len(ports), "port", more), HasMore: more, NextCursor: next})
+	return nil
+}

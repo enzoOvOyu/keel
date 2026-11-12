@@ -456,10 +456,14 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		root = call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
 		endpoint["name"] = "Peer port"
 		peerPort := call(owner, "POST", "/cmdb/assets/"+host+"/ports", endpoint, "pinned-peer-port", root["revision"], 201)["data"].(map[string]any)["ci_id"].(string)
+		root = call(owner, "GET", "/cmdb/assets/"+host, nil, "", 0, 200)["data"].(map[string]any)
+		endpoint["name"] = "Registered unused port"
+		call(owner, "POST", "/cmdb/assets/"+host+"/ports", endpoint, "pinned-unused-port", root["revision"], 201)
 		connection := call(owner, "POST", "/cmdb/connections", map[string]any{"connection_type": "physical", "a_termination_point_ci_id": port, "z_termination_point_ci_id": peerPort, "fact_state": "planned", "valid_from": time.Now().UTC(), "source_ref": "plan:topology"}, "pinned-connection", 0, 201)["data"].(map[string]any)["connection_id"].(string)
 		manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{host}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"engineering-test"}}, "engineering-capture", 0, 201)["data"].(map[string]any)
 		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
 		query := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid
+		verifyTopologyProjectionWindows(t, call, owner, query, host, connection)
 		graph := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
 		if len(graph["nodes"].([]any)) != 1 {
 			t.Fatal("missing pinned graph node", graph)
@@ -487,7 +491,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			t.Fatal("summary lost stable member identity")
 		}
 		call(owner, "GET", "/topology/subgraph"+query+"&detail=invalid", nil, "", 0, 400)
-		call(owner, "GET", memberPath+"&fact_state=observed", nil, "", 0, 409)
+		call(owner, "GET", memberPath+"&fact_state=observed", nil, "", 0, 422)
 		trace := call(owner, "POST", "/topology/trace"+query, map[string]any{"from_port_id": peerPort, "mode": "physical"}, "", 0, 200)
 		if trace["reason"] != "endpoint_boundary" || len(trace["items"].([]any)) != 1 {
 			t.Fatal("physical trace did not resolve reverse endpoint", trace)
@@ -1183,6 +1187,7 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				if rackView["occupied_u"] != float64(2) || len(rackView["devices"].([]any)) != 1 || rackView["has_more"] != false {
 					t.Fatal("rack page or occupancy incorrect", rackView)
 				}
+				verifyTopologyRackSummary(t, call, owner, graphPath, aid, rackView)
 				model := rackView["rack"].(map[string]any)["model"].(map[string]any)
 				if model["specification"].(map[string]any)["infrastructure"].(map[string]any)["rack_height_u"] != float64(52) {
 					t.Fatal("pinned rack geometry missing", model)
@@ -1201,7 +1206,18 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 				placement["mounting_face"] = "both"
 				call(owner, "POST", "/cmdb/placements", placement, "placement-both-conflict", 0, 409)
 				placement["mounting_face"] = "rear"
+				placement["u_start"], placement["u_height"] = 1.5, 1.5
 				call(owner, "POST", "/cmdb/placements", placement, "placement-rear", 0, 201)
+				call(owner, "POST", "/cmdb/ci/"+otherDevice+"/project-assignments", map[string]any{"project_id": pr, "valid_from": at}, "topology-rear-assign", 0, 201)
+				rearManifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{aid, device, otherDevice}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"rack-topology-rear-test"}}, "topology-rear-capture", 0, 201)["data"].(map[string]any)
+				rearRevision := rearManifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+				rearQuery := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rearRevision
+				rearOne := call(owner, "GET", "/topology/racks/"+aid+"/detail"+rearQuery+"&limit=1", nil, "", 0, 200)
+				rearAll := call(owner, "GET", "/topology/racks/"+aid+"/detail"+rearQuery+"&limit=200", nil, "", 0, 200)
+				if rearOne["has_more"] != true || rearOne["occupied_u"] != float64(2) || !reflect.DeepEqual(rearOne["summary"], rearAll["summary"]) || !reflect.DeepEqual(rearOne["free_u_intervals"], rearAll["free_u_intervals"]) {
+					t.Fatal("full rack union depends on page or double-counts rear half U", rearOne, rearAll)
+				}
+				placement["u_start"], placement["u_height"] = 1, 2
 				placement["u_start"] = 53
 				placement["fact_state"] = "observed"
 				call(owner, "POST", "/cmdb/placements", placement, "placement-bounds", 0, 422)

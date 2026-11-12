@@ -18,7 +18,7 @@ import (
 const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS MATERIALIZED (
- SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height
+ SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED (
  SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,
@@ -29,12 +29,16 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
 ), ports AS MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
  FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
+), interfaces AS MATERIALIZED (
+ SELECT p.period_id,p.ci_id,p.port_id,p.network_purpose FROM members r
+ JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
+ WHERE r.section='interfaces' AND p.fact_state=$3
 ), links AS (
- SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,
+ SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,ns.network_scope,
  aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,
  aa.asset_revision a_revision,bb.asset_revision b_revision,aa.model_revision_id a_model_revision_id,bb.model_revision_id b_model_revision_id,
  ap.period_id a_port_period_id,bp.period_id b_port_period_id,ap.name a_port_name,bp.name b_port_name,cp.period_id cable_period_id,
- pa.rack_id a_rack,pb.rack_id b_rack,coalesce(cp.media_type,'unknown') media,
+ pa.rack_id a_rack,pb.rack_id b_rack,pa.u_start a_u_start,pa.u_height a_u_height,pa.mounting_face a_face,pb.u_start b_u_start,pb.u_height b_u_height,pb.mounting_face b_face,coalesce(cp.media_type,'unknown') media,
  CASE WHEN ap.ci_id IS NULL OR bp.ci_id IS NULL THEN 'incomplete' ELSE 'complete' END integrity
  FROM members r JOIN cmdb.connection_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.connections_ref
  JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
@@ -43,6 +47,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  LEFT JOIN placements pa ON pa.asset_id=aa.ci_id LEFT JOIN placements pb ON pb.asset_id=bb.ci_id
  LEFT JOIN members cr ON cr.section='cables' AND cr.object_id=c.cable_id
  LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cr.tenant_id AND cp.period_id=cr.cables_ref
+ LEFT JOIN LATERAL(SELECT CASE WHEN count(DISTINCT network_purpose)=1 THEN 'purpose:'||min(network_purpose) END network_scope FROM interfaces i WHERE i.network_purpose<>'' AND (i.ci_id IN(c.endpoint_a_id,c.endpoint_b_id) OR i.port_id IN(c.physical_port_a_id,c.physical_port_b_id))) ns ON true
  WHERE r.section='connections' AND p.fact_state=$3
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
  AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5)
@@ -66,7 +71,7 @@ func topologyMemberBody(summary bool) string {
  'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL) END,
  'endpoint_a',CASE WHEN ap.period_id IS NULL THEN NULL ELSE to_jsonb(ap)||jsonb_build_object('port_id',ap.ci_id,'recorded_to',NULL) END,
  'endpoint_b',CASE WHEN bp.period_id IS NULL THEN NULL ELSE to_jsonb(bp)||jsonb_build_object('port_id',bp.ci_id,'recorded_to',NULL) END,
- 'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_role", summary) + `,'integrity',page.integrity)`
+ 'location_a',jsonb_build_object('asset_id',page.owner_asset_a_id,'rack_id',page.a_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.a_rack),'u_start',page.a_u_start,'u_height',page.a_u_height,'mounting_face',page.a_face),'location_b',jsonb_build_object('asset_id',page.owner_asset_b_id,'rack_id',page.b_rack,'rack_name',(SELECT display_name FROM assets WHERE ci_id=page.b_rack),'u_start',page.b_u_start,'u_height',page.b_u_height,'mounting_face',page.b_face),'network_scope',page.network_scope,'asset_a',` + topologyAssetBody("av", "page.a_model_revision_id", "page.a_role", summary) + `,'asset_b',` + topologyAssetBody("bv", "page.b_model_revision_id", "page.b_role", summary) + `,'integrity',page.integrity)`
 	if summary {
 		for _, alias := range []string{"cp", "cable", "ap", "bp"} {
 			body = strings.ReplaceAll(body, "to_jsonb("+alias+")", "(to_jsonb("+alias+")||jsonb_build_object('provenance',"+topologyFirstEvidence(alias+".provenance")+"))")
@@ -92,13 +97,15 @@ func topologyFirstEvidence(expression string) string {
 const topologyModelSummaryJSON = `jsonb_build_object('model_revision_id',m.model_revision_id,'model_id',m.model_id,'variant_id',m.variant_id,'revision_label',m.revision_label,'catalog_scope',m.catalog_scope,'tenant_id',m.tenant_id,'created_at',m.created_at,'origin_project_id',m.origin_project_id,'based_on_revision_id',m.based_on_revision_id,'specification',` + modelSpecificationJSON + `,'source_evidence',coalesce((SELECT jsonb_agg(e.body) FROM (SELECT to_jsonb(e)-'evidence_id'-'model_revision_id' body FROM cmdb.model_source_evidence e WHERE model_revision_id=m.model_revision_id ORDER BY field_path,evidence_id LIMIT 1) e),'[]'))`
 
 type topologyRead struct {
-	Summary  bool
-	Manifest c.CmdbRevisionManifest
-	Context  api.TopologyContext
-	Args     []any
-	Binding  string
-	Cursor   listCursor
-	Limit    int
+	Authorization string
+	NetworkScope  string
+	Summary       bool
+	Manifest      c.CmdbRevisionManifest
+	Context       api.TopologyContext
+	Args          []any
+	Binding       string
+	Cursor        listCursor
+	Limit         int
 }
 
 func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) {
@@ -111,6 +118,17 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 		return out, iam.Invalid
 	}
 	out.Summary = detail == "summary"
+	stage := q.Get("stage")
+	if stage == "" {
+		stage = "planning"
+	}
+	if stage != "planning" && stage != "network_implementation" && stage != "installed" {
+		return out, iam.Invalid
+	}
+	if stage != "planning" {
+		return out, failure(422, "STAGE_UNAVAILABLE", "This lifecycle has no qualified producer delivery")
+	}
+	out.NetworkScope = q.Get("network_scope")
 
 	id, e := uuid.Parse(q.Get("cmdb_revision_id"))
 	if e != nil || id == uuid.Nil {
@@ -150,6 +168,9 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if fact != "planned" && fact != "observed" {
 		return out, iam.Invalid
 	}
+	if fact == "observed" {
+		return out, failure(422, "STAGE_UNAVAILABLE", "Observed facts require a qualified implementation or installed producer delivery")
+	}
 	root := uuid.Nil
 	if q.Get("root_id") != "" {
 		root, e = uuid.Parse(q.Get("root_id"))
@@ -182,9 +203,23 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 			return out, failure(422, "STAGE_UNAVAILABLE", "Actual implementation requires a qualified producer delivery")
 		}
 	}
+	scope, e := s.scope(r, "cmdb.assets.read")
+	if e != nil {
+		return out, e
+	}
+	grants, e := s.IAM.EngineeringGrants(r.Context(), iam.Current(r), "topology.read")
+	if e != nil {
+		return out, e
+	}
+	out.Authorization = revisionHash([]any{scope.TenantGrant, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), grants})
+	if e = s.topologyContext(r, &out); e != nil {
+		return out, e
+	}
 	filter := r.URL.Query()
-	filter.Del("cursor")
-	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:"+r.URL.Path+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
+	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {
+		filter.Del(key)
+	}
+	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
 	if e != nil {
 		return out, e
 	}
@@ -208,7 +243,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
-	query := topologyCTE + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
  page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
  page_models AS MATERIALIZED (SELECT m.model_revision_id,` + modelBody + ` body,
@@ -245,6 +280,9 @@ func (s *Service) topologySubgraph(w http.ResponseWriter, r *http.Request) error
 	if e != nil {
 		return e
 	}
+	if view := r.URL.Query().Get("view"); view != "" && view != "assets" {
+		return s.topologyProjection(w, r, t, view)
+	}
 	items, total, more, next, e := s.topologyNodes(r, t, t.Args[3].(uuid.UUID), r.URL.Query().Get("asset_type"))
 	if e != nil {
 		return e
@@ -253,13 +291,13 @@ func (s *Service) topologySubgraph(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-type topologyMemberRef struct{ Binding, Axes, Row, Column, Media string }
+type topologyMemberRef struct{ Binding, Axes, Row, Column, Media, Network, Technology, View, Group string }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
-	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q")})
+	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope})
 }
 func memberRef(r *http.Request, t topologyRead, axes, row, col, media string) string {
-	b, _ := json.Marshal(topologyMemberRef{topologyMemberBinding(r, t), axes, row, col, media})
+	b, _ := json.Marshal(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Row: row, Column: col, Media: media})
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 func topologyMatrixSQL(axes string) (string, error) {
@@ -296,8 +334,11 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	if r.URL.Query().Has("row_limit") || r.URL.Query().Has("column_limit") || r.URL.Query().Has("row_cursor") || r.URL.Query().Has("column_cursor") {
+		return s.topologyMatrixWindow(w, r, t, axes, extra)
+	}
 	args := append(t.Args, t.Cursor.Key, t.Limit+1)
-	query := topologyCTE + extra + `, cells AS (SELECT row_id,column_id,media,count(*) n,row_id::text||':'||column_id::text||':'||media key FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL GROUP BY row_id,column_id,media), page AS (SELECT * FROM cells WHERE key>$6 ORDER BY key LIMIT $7)
+	query := topologyQueryCTE(t) + extra + `, cells AS (SELECT row_id,column_id,media,count(*) n,row_id::text||':'||column_id::text||':'||media key FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL GROUP BY row_id,column_id,media), page AS (SELECT * FROM cells WHERE key>$6 ORDER BY key LIMIT $7)
  SELECT (SELECT count(*) FROM links),(SELECT coalesce(sum(n),0) FROM cells),coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',coalesce((SELECT display_name FROM assets WHERE ci_id=row_id),(SELECT name FROM ports WHERE ci_id=row_id),'Unknown'),'column_label',coalesce((SELECT display_name FROM assets WHERE ci_id=column_id),(SELECT name FROM ports WHERE ci_id=column_id),'Unknown'),'media_type',media,'fact_state',$3,'connection_count',n,'member_query_ref',key) ORDER BY key) FROM page),'[]'::jsonb)`
 	var raw []byte
 	var total, included int
@@ -334,6 +375,9 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		if e != nil || json.Unmarshal(raw, &ref) != nil || ref.Binding != topologyMemberBinding(r, t) {
 			return nil, 0, false, nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member query belongs to a different scope or revision")
 		}
+		if ref.View != "" {
+			return s.topologyBundleMembers(r, t, ref, port, asset, candidate)
+		}
 		extra, e = topologyMatrixSQL(ref.Axes)
 		if e != nil {
 			return nil, 0, false, nil, e
@@ -346,13 +390,19 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		}
 		args = append(args, row, col, ref.Media)
 		suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
+		if ref.Network != "" {
+			suffix += " AND coalesce(network_scope,'unclassified')=" + topologyLiteral(ref.Network)
+		}
+		if ref.Technology != "" {
+			suffix += " AND technology=" + topologyLiteral(ref.Technology)
+		}
 	}
 	if q.Get("status") == "incomplete" {
 		suffix += ` AND integrity='incomplete'`
 	} else if q.Get("status") != "" && q.Get("status") != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}
-	query := topologyCTE + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
+	query := topologyQueryCTE(t) + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
  page AS MATERIALIZED (SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
@@ -396,6 +446,9 @@ func (s *Service) topologyConnections(w http.ResponseWriter, r *http.Request) er
 	asset, e := queryUUID(r, "asset_id")
 	if e != nil {
 		return e
+	}
+	if r.URL.Query().Get("view") == "ports" {
+		return s.topologyPorts(w, r, t, asset)
 	}
 	connection, e := queryUUID(r, "connection_id")
 	if e != nil {
@@ -483,14 +536,22 @@ func (s *Service) topologyRack(w http.ResponseWriter, r *http.Request) error {
 			devices = append(devices, n)
 		}
 	}
-	var occupied *float32
-	e = s.IAM.Pool.QueryRow(r.Context(), topologyCTE+` SELECT coalesce((SELECT sum(upper(x)-lower(x))::real FROM unnest((SELECT range_agg(numrange(u_start-1,u_start-1+u_height,'[)')) FROM placements WHERE rack_id=$4)) x),0)::real`, t.Args[0], t.Args[1], t.Args[2], id, t.Args[4]).Scan(&occupied)
+	summaries, e := s.topologyRackSummaries(r, t, []uuid.UUID{id})
 	if e != nil {
 		return e
 	}
-	if roots[0].Model == nil || roots[0].Model.Specification.Infrastructure == nil {
-		occupied = nil
+	if len(summaries) != 1 {
+		return iam.Missing
 	}
-	iam.JSON(w, 200, api.TopologyRack{Context: t.Context, Rack: roots[0], Devices: devices, Coverage: api.TopologyCoverage{Total: total, Included: total, Partial: more}, HasMore: more, NextCursor: next, OccupiedU: occupied, PowerConnectionState: "unavailable"})
+	summary := summaries[0]
+	free, e := s.topologyRackFree(r, t, id, summary.RackHeightU)
+	if e != nil {
+		return e
+	}
+	gaps := []api.TopologyRequirementGap{}
+	if summary.ModelRevisionId != nil && roots[0].Asset.ModelRevisionId != nil && *summary.ModelRevisionId != *roots[0].Asset.ModelRevisionId {
+		gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"R02", "R03"}, Kind: "source_conflict", ObjectId: &id, AffectedViews: []api.TopologyRequirementGapAffectedViews{"racks"}, AffectedCapability: "rack_geometry", Message: "Captured placement uses an earlier rack model; geometry uses the placement source", Action: "review", Count: 1})
+	}
+	iam.JSON(w, 200, api.TopologyRack{Context: t.Context, Rack: roots[0], Devices: devices, Coverage: topologyCoverage(total, total, len(devices), "asset", more), HasMore: more, NextCursor: next, OccupiedU: summary.OccupiedU, PowerConnectionState: "unavailable", Summary: &summary, FreeUIntervals: &free, Gaps: &gaps})
 	return nil
 }
