@@ -413,16 +413,19 @@ func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref top
 func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []uuid.UUID) ([]api.TopologyRackSummary, error) {
 	args := append([]any{}, t.Args...)
 	args = append(args, ids)
-	query := topologyQueryCTE(t) + `, rack_stats AS(
+	query := topologyQueryCTE(t) + `, rack_placements AS (
+ SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
+ FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
+ ), rack_stats AS(
  SELECT a.ci_id,a.display_name,a.model_revision_id,
  count(p.placement_id)::integer placement_count,
- CASE WHEN count(p.placement_id)=0 THEN ip.rack_height_u WHEN count(p.rack_height_u)=count(p.placement_id) AND count(DISTINCT p.rack_height_u)=1 THEN min(p.rack_height_u) END height,
- CASE WHEN count(p.placement_id)=0 THEN a.model_revision_id WHEN count(p.rack_model_revision_id)=count(p.placement_id) AND count(DISTINCT p.rack_model_revision_id)=1 THEN (array_agg(p.rack_model_revision_id))[1] END geometry_model,
+ CASE WHEN count(p.placement_id)=0 OR (count(p.source_height)=0 AND count(p.rack_model_revision_id)=0) THEN ip.rack_height_u WHEN count(DISTINCT p.source_height)=1 THEN min(p.source_height) END height,
+ CASE WHEN count(p.rack_model_revision_id)=0 THEN a.model_revision_id WHEN count(DISTINCT p.rack_model_revision_id)=1 THEN (array_agg(p.rack_model_revision_id) FILTER(WHERE p.rack_model_revision_id IS NOT NULL))[1] END geometry_model,
  range_agg(numrange(p.u_start,p.u_start+p.u_height,'[)')) FILTER(WHERE p.placement_id IS NOT NULL) occupied,
  count(p.asset_id)::integer device_count,count(p.asset_id) FILTER(WHERE d.asset_type='server')::integer server_count,count(p.asset_id) FILTER(WHERE d.asset_type='switch')::integer switch_count,
- CASE WHEN count(p.asset_id) FILTER(WHERE d.asset_type='server' AND d.model_revision_id IS NULL)>0 THEN NULL ELSE coalesce(sum((SELECT sum(quantity) FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu')),0)::integer END expected_gpu_count
+ CASE WHEN count(p.asset_id) FILTER(WHERE d.asset_type='server' AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu'))>0 THEN NULL ELSE coalesce(sum((SELECT sum(quantity) FROM cmdb.component_template ct WHERE ct.model_revision_id=d.model_revision_id AND ct.component_type='gpu')),0)::integer END expected_gpu_count
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
- LEFT JOIN placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
+ LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
  ) SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s`
 	var raw []byte
@@ -472,8 +475,12 @@ func (s *Service) topologyPorts(w http.ResponseWriter, r *http.Request, t topolo
 	}
 	args := append([]any{}, t.Args...)
 	args = append(args, asset, t.Cursor.ID, t.Limit+1)
+	portBody := "to_jsonb(p)"
+	if t.Summary {
+		portBody += "||jsonb_build_object('provenance'," + topologyFirstEvidence("p.provenance") + ")"
+	}
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED(SELECT * FROM ports WHERE owner_asset_id=$6),page AS(SELECT * FROM eligible WHERE ci_id>$7 ORDER BY ci_id LIMIT $8)
- SELECT EXISTS(SELECT 1 FROM assets WHERE ci_id=$6),(SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(to_jsonb(p)||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL) ORDER BY p.ci_id) FROM page v JOIN cmdb.network_port_period p ON p.period_id=v.period_id),'[]')`
+ SELECT EXISTS(SELECT 1 FROM assets WHERE ci_id=$6),(SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + portBody + `||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL) ORDER BY p.ci_id) FROM page v JOIN cmdb.network_port_period p ON p.period_id=v.period_id),'[]')`
 	var found bool
 	var total int
 	var raw []byte
