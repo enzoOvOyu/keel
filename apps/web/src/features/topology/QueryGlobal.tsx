@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
@@ -80,6 +80,20 @@ export function globalLocationContainers(groups: S["TopologyGroup"][]): Pod[] {
     pod.racks.push(rack);
     if (pod.ungrouped) pod.deviceCount += rack.asset_count;
   }
+  const unplaced = all.find((g) => g.kind === "unplaced");
+  if (unplaced?.asset_count) {
+    const id = "pod-unregistered";
+    if (!pods.has(id))
+      pods.set(id, {
+        id,
+        name: "未分组",
+        parentLabels: [],
+        racks: [],
+        deviceCount: 0,
+        ungrouped: true,
+      });
+    pods.get(id)!.deviceCount += unplaced.asset_count;
+  }
   if (!pods.size)
     pods.set("pod-unregistered", {
       id: "pod-unregistered",
@@ -157,6 +171,7 @@ function useMatrix(
 }
 export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
   const p = source.params;
+  const canvasRef = useRef<HTMLDivElement>(null);
   const hierarchy = useSubgraph(source, {
     view: "hierarchy",
     limit: 100,
@@ -184,6 +199,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
     },
     !!p.get("member"),
   );
+  const incomplete = useConnections(source, { status: "incomplete", limit: 1 });
   const pods = useMemo(
     () =>
       globalLocationContainers([
@@ -193,6 +209,13 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
     [hierarchy.data],
   );
   const selectedPod = pods.find((pod) => pod.id === p.get("global_pod"));
+  useEffect(() => {
+    const id = p.get("global_pod");
+    if (!id || !p.get("selected")) return;
+    canvasRef.current
+      ?.querySelector<HTMLElement>(`[data-pod-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [p, pods]);
   const chooseCell = (cell: S["TopologyMatrixCell"], root?: string) =>
     set({
       member: cell.member_query_ref,
@@ -201,6 +224,7 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
       col: cell.column_id,
       member_cursor: null,
       selected: null,
+      bundle: null,
     });
   return (
     <div className="space-y-4">
@@ -218,6 +242,10 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
               global_detail: null,
               member: null,
               member_cursor: null,
+              selected: null,
+              row: null,
+              col: null,
+              bundle: null,
             })
           }
         >
@@ -251,15 +279,22 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  const pod = pods.find((pod) =>
-                    pod.racks.some(
-                      (rack) => rack.ci_id === n.placement?.rack_id,
-                    ),
-                  );
+                  const pod =
+                    pods.find((pod) =>
+                      pod.racks.some(
+                        (rack) => rack.ci_id === n.placement?.rack_id,
+                      ),
+                    ) ??
+                    (!n.placement?.rack_id
+                      ? pods.find((pod) => pod.ungrouped)
+                      : undefined);
                   set({
                     selected: n.asset.asset_id,
                     selected_kind: "asset",
                     global_pod: pod?.id ?? null,
+                    global_detail: pod?.id ?? null,
+                    member: null,
+                    member_cursor: null,
                   });
                 }}
               >
@@ -292,13 +327,22 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
           aria-label="全局拓扑主画布"
         >
           <Backbone source={source} select={chooseCell} set={set} />
-          <div className="space-y-6 bg-muted/15 p-4">
+          <div
+            ref={canvasRef}
+            className={
+              "grid items-start gap-4 bg-muted/20 p-4 " +
+              (pods.length > 1 ? "xl:grid-cols-2" : "")
+            }
+          >
             {pods.map((pod) => (
               <PodCluster
                 key={pod.id}
                 pod={pod}
                 source={source}
                 summaries={summaries.data?.rack_summaries ?? []}
+                mixedLocations={
+                  pod.ungrouped && pods.some((item) => !item.ungrouped)
+                }
                 set={set}
                 select={chooseCell}
               />
@@ -310,6 +354,28 @@ export function QueryGlobal({ source, set }: { source: Source; set: SetView }) {
             name="global_group_cursor"
             set={set}
           />
+          {!!incomplete.data?.coverage.total && (
+            <div className="flex justify-end border-t px-4 py-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  set({
+                    view: "cabling",
+                    mode: "inventory",
+                    status: "incomplete",
+                    member: null,
+                    member_cursor: null,
+                    selected: null,
+                    q: null,
+                  })
+                }
+              >
+                缺端待核查 · {incomplete.data.coverage.total}
+                <ArrowUpRight className="size-3" />
+              </Button>
+            </div>
+          )}
         </section>
       )}
       {p.get("member") && (
@@ -408,7 +474,10 @@ function Backbone({
   const short = (label: string) => label.split("-").at(-1) ?? label;
   return (
     <div className="border-b px-4 py-3">
-      <QueryState query={roles} />
+      {roles.error && <QueryState query={roles} />}
+      {roles.isPending && (
+        <div className="h-9 animate-pulse rounded-md bg-muted" />
+      )}
       {roles.data && (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-1 items-center gap-4">
@@ -438,6 +507,7 @@ function Backbone({
                   }
                   onClick={() =>
                     set({
+                      bundle: bundle.bundle_id,
                       member: bundle.member_query_ref,
                       member_root: source.source.root_id ?? null,
                       member_cursor: null,
@@ -570,12 +640,14 @@ function PodCluster({
   pod,
   source,
   summaries,
+  mixedLocations,
   set,
   select,
 }: {
   pod: Pod;
   source: Source;
   summaries: S["TopologyRackSummary"][];
+  mixedLocations: boolean;
   set: SetView;
   select: (cell: S["TopologyMatrixCell"], root?: string) => void;
 }) {
@@ -610,8 +682,10 @@ function PodCluster({
   }
   return (
     <section
+      data-pod-id={pod.id}
       className={
-        "overflow-hidden rounded-xl border bg-surface " +
+        "min-w-0 overflow-hidden rounded-xl border bg-surface shadow-sm " +
+        (expanded ? "xl:col-span-2 " : "") +
         (p.get("global_pod") === pod.id ? "border-primary/50" : "")
       }
       aria-label={pod.name}
@@ -645,160 +719,163 @@ function PodCluster({
         </Button>
       </header>
       <QueryState query={query} />
-      {query.data && (
-        <>
-          <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
-            <span>{expanded ? "Server" : "Rack"} × Leaf</span>
-            <span>
-              当前窗口{" "}
-              {query.data.cells.reduce((n, c) => n + c.connection_count, 0)}{" "}
-              连接 · {query.data.rows?.total ?? 0}{" "}
-              {expanded ? "台服务器" : "个机柜"} /{" "}
-              {query.data.columns?.total ?? 0} 台 Leaf
-            </span>
-          </div>
-          <div className="max-h-[490px] overflow-auto">
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead className="sticky top-0 z-20 bg-surface">
-                <tr>
-                  <th className="sticky left-0 z-30 min-w-52 border-b border-r bg-surface px-4 py-3 text-left font-medium">
-                    {expanded ? "服务器" : "机柜 / 登记服务器"}
-                  </th>
-                  {columns.map((col) => {
-                    const name = col.label.split("-");
-                    const main = name.pop();
-                    return (
-                      <th
-                        key={col.id}
-                        className="min-w-28 border-b px-2 py-3 text-center font-medium"
-                        title={col.label}
-                      >
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-auto flex-col gap-1 px-0"
-                          onClick={() =>
-                            set({ selected: col.id, selected_kind: "asset" })
-                          }
-                        >
-                          <span>{main}</span>
-                          <span className="text-xs font-normal text-muted-foreground">
-                            {name.join("-")}
-                          </span>
-                        </Button>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <th className="sticky left-0 z-10 border-b border-r bg-surface px-4 py-2 text-left font-normal">
-                      {expanded ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-auto max-w-52 justify-start whitespace-normal px-0 text-left"
-                          onClick={() =>
-                            set({
-                              selected: row.id,
-                              selected_kind: "asset",
-                              global_pod: pod.id,
-                            })
-                          }
-                        >
-                          {row.label}
-                        </Button>
-                      ) : (
-                        <RackIndex
-                          source={source}
-                          row={row}
-                          known={summaries.find((s) => s.rack_id === row.id)}
-                          pod={pod}
-                          set={set}
-                        />
-                      )}
+      {mixedLocations ? (
+        <p className="px-4 py-5 text-sm text-muted-foreground">
+          未分组位置范围暂不可单独查询。
+        </p>
+      ) : (
+        query.data && (
+          <>
+            <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
+              <span>{expanded ? "Server" : "Rack"} × Leaf</span>
+              <span>
+                当前窗口{" "}
+                {query.data.cells.reduce((n, c) => n + c.connection_count, 0)}{" "}
+                连接 · {query.data.rows?.total ?? 0}{" "}
+                {expanded ? "台服务器" : "个机柜"} /{" "}
+                {query.data.columns?.total ?? 0} 台 Leaf
+              </span>
+            </div>
+            <div className="max-h-[330px] overflow-auto">
+              <table className="w-full border-separate border-spacing-0 text-xs">
+                <thead className="sticky top-0 z-20 bg-surface">
+                  <tr>
+                    <th className="sticky left-0 z-30 min-w-36 border-b border-r bg-surface px-3 py-2 text-left font-medium">
+                      {expanded ? "服务器" : "机柜 / 登记服务器"}
                     </th>
                     {columns.map((col) => {
-                      const cells = cellMap.get(row.id + "|" + col.id) ?? [];
+                      const name = col.label.split("-");
+                      const main = name.pop();
                       return (
-                        <td
+                        <th
                           key={col.id}
-                          className={
-                            "border-b px-1 py-2 text-center " +
-                            (cells.some(
-                              (c) => c.member_query_ref === p.get("member"),
-                            )
-                              ? "bg-primary/10"
-                              : "")
-                          }
+                          className="min-w-16 max-w-24 border-b px-1 py-2 text-center font-medium"
+                          title={col.label}
                         >
-                          {cells.length ? (
-                            <div className="flex justify-center gap-1">
-                              {cells.map((cell) => (
-                                <Button
-                                  key={cell.member_query_ref}
-                                  variant={
-                                    p.get("member") === cell.member_query_ref
-                                      ? "secondary"
-                                      : "ghost"
-                                  }
-                                  size="sm"
-                                  className="h-8 min-w-9 px-2 font-mono text-sm text-primary"
-                                  title={`${cell.connection_count}连接 / ${cell.cable_count ?? "?"}线缆${cell.media_type !== "unknown" ? " · " + cell.media_type : ""}`}
-                                  onClick={() =>
-                                    select(
-                                      cell,
-                                      pod.ciId ?? source.source.root_id,
-                                    )
-                                  }
-                                >
-                                  {cell.connection_count}
-                                </Button>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              {query.data.window_complete ? "·" : "—"}
-                            </span>
-                          )}
-                        </td>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto max-w-24 truncate px-1 text-xs"
+                            onClick={() =>
+                              set({ selected: col.id, selected_kind: "asset" })
+                            }
+                          >
+                            <span className="truncate">{main}</span>
+                          </Button>
+                        </th>
                       );
                     })}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {!rows.length && (
-              <p className="p-6 text-sm text-muted-foreground">
-                此范围没有登记对象
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-            <span className="text-xs text-muted-foreground">
-              行 {rows.length}/{query.data.rows?.total} · 列 {columns.length}/
-              {query.data.columns?.total}
-            </span>
-            <div className="flex gap-2">
-              <AxisPaging
-                source={source}
-                set={set}
-                name={rowName}
-                label={expanded ? "服务器" : "机柜"}
-                window={query.data.rows}
-              />
-              <AxisPaging
-                source={source}
-                set={set}
-                name={columnName}
-                label="Leaf"
-                window={query.data.columns}
-              />
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <th className="sticky left-0 z-10 border-b border-r bg-surface px-3 py-1 text-left font-normal">
+                        {expanded ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto max-w-52 justify-start whitespace-normal px-0 text-left"
+                            onClick={() =>
+                              set({
+                                selected: row.id,
+                                selected_kind: "asset",
+                                global_pod: pod.id,
+                              })
+                            }
+                          >
+                            {row.label}
+                          </Button>
+                        ) : (
+                          <RackIndex
+                            source={source}
+                            row={row}
+                            known={summaries.find((s) => s.rack_id === row.id)}
+                            pod={pod}
+                            set={set}
+                          />
+                        )}
+                      </th>
+                      {columns.map((col) => {
+                        const cells = cellMap.get(row.id + "|" + col.id) ?? [];
+                        return (
+                          <td
+                            key={col.id}
+                            className={
+                              "border-b px-1 py-2 text-center " +
+                              (cells.some(
+                                (c) => c.member_query_ref === p.get("member"),
+                              )
+                                ? "bg-primary/10"
+                                : "")
+                            }
+                          >
+                            {cells.length ? (
+                              <div className="flex justify-center gap-1">
+                                {cells.map((cell) => (
+                                  <Button
+                                    key={cell.member_query_ref}
+                                    variant={
+                                      p.get("member") === cell.member_query_ref
+                                        ? "secondary"
+                                        : "ghost"
+                                    }
+                                    size="sm"
+                                    className="h-7 min-w-8 px-1 font-mono text-xs text-primary"
+                                    title={`${cell.connection_count}连接 / ${cell.cable_count ?? "?"}线缆${cell.media_type !== "unknown" ? " · " + cell.media_type : ""}`}
+                                    onClick={() =>
+                                      select(
+                                        cell,
+                                        pod.ciId ?? source.source.root_id,
+                                      )
+                                    }
+                                  >
+                                    {cell.cable_count ?? cell.connection_count}
+                                  </Button>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {query.data.window_complete ? "·" : "—"}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!rows.length && (
+                <p className="p-6 text-sm text-muted-foreground">
+                  此范围没有登记对象
+                </p>
+              )}
             </div>
-          </div>
-        </>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
+              <span className="text-xs text-muted-foreground">
+                行 {rows.length}/{query.data.rows?.total} · 列 {columns.length}/
+                {query.data.columns?.total}
+              </span>
+              <div className="flex gap-2">
+                <AxisPaging
+                  source={source}
+                  set={set}
+                  name={rowName}
+                  label={expanded ? "服务器" : "机柜"}
+                  window={query.data.rows}
+                />
+                <AxisPaging
+                  source={source}
+                  set={set}
+                  name={columnName}
+                  label="Leaf"
+                  window={query.data.columns}
+                />
+              </div>
+            </div>
+          </>
+        )
       )}
       {expanded && (
         <div className="border-t px-4 py-3">
