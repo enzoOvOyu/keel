@@ -213,7 +213,7 @@ export function ReviewTasks({
             </Button>
           )}
         <Button variant="link" size="sm" asChild>
-          <Link to={`/kickoff/tasks?import=${importId}`}>
+          <Link to={`/kickoff/tasks?type=adoption&import=${importId}`}>
             {w("查看任务记录", "Task history")}
           </Link>
         </Button>

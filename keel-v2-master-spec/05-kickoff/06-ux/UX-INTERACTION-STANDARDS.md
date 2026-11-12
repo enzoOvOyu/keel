@@ -172,8 +172,16 @@ Topology补充计算提交为持久任务，范围整理、固定Revision和差�
 ## 2026-11-12 — Existing Kickoff workspace information hierarchy
 
 - Dependency chain: source upload → background recognition → candidate confirmation/matching → explicit adoption freeze → explicit CMDB commit → scenario gap preparation → exact-revision Topology consumption. Recognition counts are not committed facts or release readiness.
-- Four primary project-scoped routes remain `/kickoff`, `/kickoff/imports`, `/kickoff/results[/:importId]`, `/kickoff/scenarios`; shared project navigation supplies `/projects/:projectId`. `/kickoff/tasks` is a separate header utility for durable job details. Existing query-tab deep links remain valid.
+- Five primary project-scoped routes remain `/kickoff`, `/kickoff/imports`, `/kickoff/results[/:importId]`, `/kickoff/scenarios`, `/kickoff/tasks`; shared project navigation supplies `/projects/:projectId`. Task history remains a first-class navigation destination, not a header shortcut. Existing query-tab deep links remain valid.
 - Overview is a live latest-batch briefing: source name, recognized device/connection counts, available decision summary, next processing/review action, recent batches and consumer destination. Label batch scope explicitly; missing counts remain unknown. Never fabricate project totals or stage completion.
 - Recognition detail keeps evidence/results and exception groups in the main column; adoption/freeze/commit controls occupy a dedicated companion rail on wide screens and stack on smaller screens. The engineering-data tab retains filters, selection, pagination and evidence. Mapping corrections and optional model configuration remain secondary progressive disclosure, not a mandatory review of every record.
 - Scenario landing retains Topology, Fabric and Provision; only implemented workbenches are actionable. Topology view selection precedes existing source/template/missing/conflict groups. Calculation remains a persistent background job, with details in task history and fixed-revision consumption.
 - Prototype is an information/interaction reference only. No prototype-only modules, business actions, fabricated metrics or release publishing were introduced. Existing shared tokens, controls, authorization and API contracts remain authoritative.
+
+
+### Task history — classified execution workbench
+
+- Preserve the primary Task history menu. Categories are Source recognition, Adoption & commit, and Scenario preparation, persisted in `type` query state. Existing `import` deep links remain valid; contextual adoption/preparation links select the correct category.
+- Recognition and adoption use a source-batch selector, automatically showing the most recent available batch if none is selected. Keep cursor pagination for batches, adoption records and processing groups. Scope project/deployment queries and preserve background polling.
+- Use one aligned expandable list per category: task, time, state and progress first; counts, failures, attempts and revision identity in expanded detail. Processing/commit groups are secondary disclosure, not another wall of cards. No fabricated global totals.
+- Keep one contextual batch/workbench return link. Exact historical topology is accessible inside a successful calculation record; do not repeat prominent navigation buttons on every row. Do not remove logs, historical revisions or explicit adoption/commit operations.

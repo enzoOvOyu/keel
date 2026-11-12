@@ -4,7 +4,20 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
+import { TaskRecord, useTaskLabels } from "./TaskRecord";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@keel/ui/components/select";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
@@ -15,9 +28,16 @@ export function KickoffTaskHistory() {
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
   const [params, setParams] = useSearchParams();
-  const id = params.get("import");
+  const type = ["adoption", "preparation"].includes(params.get("type") || "")
+    ? params.get("type")!
+    : "recognition";
+  const { label, date } = useTaskLabels();
   const imports = useInfiniteQuery({
-    queryKey: ["kickoff-task-history", scope.data?.project_id],
+    queryKey: [
+      "kickoff-task-history",
+      scope.data?.project_id,
+      scope.data?.deployment_id,
+    ],
     enabled: !!scope.data?.project_id,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
@@ -35,9 +55,17 @@ export function KickoffTaskHistory() {
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const batches = imports.data?.pages.flatMap((p) => p.items) || [];
+  const id = params.get("import") || batches[0]?.import_id;
+  const change = (key: string, value: string) =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set(key, value);
+      return next;
+    });
   const job = useQuery({
     queryKey: ["kickoff-task-history", id, "job"],
-    enabled: !!id,
+    enabled: !!id && type !== "preparation",
     queryFn: async () =>
       unwrap(
         await api.GET("/kickoff/imports/{importId}", {
@@ -48,7 +76,7 @@ export function KickoffTaskHistory() {
   });
   const adoption = useInfiniteQuery({
     queryKey: ["kickoff-task-history", id, "adoption"],
-    enabled: !!id,
+    enabled: !!id && type === "adoption",
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -64,7 +92,7 @@ export function KickoffTaskHistory() {
   });
   const chunks = useInfiniteQuery({
     queryKey: ["kickoff-task-history", id, "chunks"],
-    enabled: !!id,
+    enabled: !!id && type !== "preparation",
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -78,181 +106,285 @@ export function KickoffTaskHistory() {
     getNextPageParam: (p) => p.next_cursor || undefined,
     refetchInterval: 3000,
   });
-  const state = (value: string) =>
-    ({
-      preparing: w("整理中", "Preparing"),
-      ready: w("等待确认", "Awaiting confirmation"),
-      running: w("冻结中", "Freezing"),
-      frozen: w("已冻结 · 待入库", "Frozen · awaiting commit"),
-      committing: w("入库中", "Committing"),
-      succeeded: w("已完成", "Completed"),
-      failed: w("失败", "Failed"),
-      cancelled: w("已取消", "Cancelled"),
-      pending: w("待处理", "Pending"),
-      queued: w("排队中", "Queued"),
-    })[value] || value;
+  const records = chunks.data?.pages.flatMap((p) => p.items) || [];
+  const relevantChunks = records.filter((c) =>
+    type === "adoption" ? c.stage === "commit" : c.stage !== "commit",
+  );
   return (
     <KickoffLayout
       title={w("任务记录", "Task history")}
       description={w(
-        "集中查看资料处理、采用与入库的执行状态、进度和失败信息。",
-        "Inspect source processing, adoption and commit progress and failures in one place.",
+        "按任务类型查看执行进度与结果，展开记录追溯处理详情。",
+        "Browse execution progress and results by task type. Expand a record for details.",
       )}
     >
-      <ErrorNotice
-        error={imports.error || job.error || adoption.error || chunks.error}
-      />
-      <PreparationTaskHistory />
-      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="space-y-2">
-          <h2 className="mb-3 text-sm font-semibold">
-            {w("导入任务", "Imports")}
-          </h2>
-          {imports.isPending && <Skeleton className="h-24" />}
-          {imports.data?.pages
-            .flatMap((p) => p.items)
-            .map((j) => (
-              <Button
-                key={j.import_id}
-                variant={id === j.import_id ? "secondary" : "ghost"}
-                className="h-auto w-full justify-start whitespace-normal text-left"
-                onClick={() => setParams({ import: j.import_id })}
-              >
-                {j.display_name}
-              </Button>
-            ))}
-          {imports.hasNextPage && (
-            <Button
-              variant="ghost"
-              onClick={() => void imports.fetchNextPage()}
-              disabled={imports.isFetchingNextPage}
-            >
-              {w("加载更多", "Load more")}
-            </Button>
-          )}
-        </aside>
-        <div className="min-w-0 space-y-6">
-          {!id ? (
-            <p className="rounded-xl border p-8 text-sm text-muted-foreground">
-              {w(
-                "选择一个导入任务查看记录。",
-                "Select an import to inspect its history.",
-              )}
-            </p>
+      <Tabs value={type} onValueChange={(value) => change("type", value)}>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          <TabsTrigger value="recognition">
+            {w("资料识别", "Source recognition")}
+          </TabsTrigger>
+          <TabsTrigger value="adoption">
+            {w("采用与入库", "Adoption & commit")}
+          </TabsTrigger>
+          <TabsTrigger value="preparation">
+            {w("场景准备", "Scenario preparation")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={type} className="mt-4">
+          {type === "preparation" ? (
+            <PreparationTaskHistory />
           ) : (
-            <>
-              <div className="flex flex-wrap justify-between gap-3">
-                <h2 className="font-semibold">{job.data?.display_name}</h2>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={`/kickoff/results/${id}`}>
-                    {w("返回识别概览", "Recognition overview")}
-                  </Link>
-                </Button>
-              </div>
-              <section className="space-y-3 rounded-xl border bg-card p-5">
-                <h3 className="text-sm font-semibold">
-                  {w("资料识别与处理", "Source processing")}
-                </h3>
-                {job.data?.stage_runs?.map((s) => (
-                  <div key={s.stage_run_id} className="border-t pt-3 text-sm">
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <span>{s.stage}</span>
-                      <Badge variant="outline">{state(s.state)}</Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {s.started_at} · {s.output_rows ?? 0} {w("行", "rows")}
-                    </p>
-                    {s.failure && (
-                      <p className="mt-2 text-sm text-destructive">
-                        {s.failure.code} · {s.failure.message}
-                      </p>
+            <section className="overflow-hidden rounded-xl border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-semibold">
+                    {type === "adoption"
+                      ? w("采用与入库记录", "Adoption and commit history")
+                      : w("资料识别记录", "Recognition history")}
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {w(
+                      "当前资料批次 · 后台任务持续执行",
+                      "Selected source batch · tasks continue in the background",
                     )}
-                  </div>
-                ))}
-                {!job.data?.stage_runs?.length && (
-                  <p className="text-sm text-muted-foreground">
-                    {w("暂无阶段记录。", "No stage history yet.")}
                   </p>
-                )}
-              </section>
-              <section className="space-y-3 rounded-xl border bg-card p-5">
-                <h3 className="text-sm font-semibold">
-                  {w("采用记录", "Adoption history")}
-                </h3>
-                {adoption.data?.pages
-                  .flatMap((p) => p.items)
-                  .map((t) => (
-                    <details key={t.task_id} className="rounded-lg border p-3">
-                      <summary className="cursor-pointer text-sm">
-                        {state(t.state)} · {t.total} {w("条", "records")} ·{" "}
-                        {t.created_at}
-                      </summary>
-                      <p className="mt-3 text-sm">
-                        {w("已整理", "Prepared")} {t.prepared} ·{" "}
-                        {w("已确认", "Approved")} {t.accepted} ·{" "}
-                        {w("已入库", "Committed")} {t.committed} ·{" "}
-                        {w("跳过或保留", "Skipped / retained")} {t.skipped}
-                      </p>
-                      {t.error_code && (
-                        <p className="mt-2 text-destructive">{t.error_code}</p>
-                      )}
-                      <p className="mt-2 break-all text-xs text-muted-foreground">
-                        {w("任务编号", "Task ID")}: {t.task_id}
-                      </p>
-                    </details>
-                  ))}
-                {adoption.hasNextPage && (
-                  <Button
-                    variant="ghost"
-                    disabled={adoption.isFetchingNextPage}
-                    onClick={() => void adoption.fetchNextPage()}
+                </div>
+                {batches.length > 0 && (
+                  <Select
+                    value={id}
+                    onValueChange={(value) => change("import", value)}
                   >
-                    {w("加载更多记录", "More history")}
-                  </Button>
+                    <SelectTrigger
+                      aria-label={w("资料批次", "Source batch")}
+                      className="w-full sm:w-80"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {batches.map((batch) => (
+                        <SelectItem
+                          key={batch.import_id}
+                          value={batch.import_id}
+                        >
+                          {batch.display_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
-              </section>
-              <section className="space-y-3 rounded-xl border bg-card p-5">
-                <h3 className="text-sm font-semibold">
-                  {w("处理与入库分组", "Processing and commit groups")}
-                </h3>
-                {chunks.data?.pages
-                  .flatMap((p) => p.items)
-                  .map((c) => (
-                    <details key={c.chunk_id} className="rounded-lg border p-3">
-                      <summary className="cursor-pointer text-sm">
-                        {c.stage} ·{" "}
-                        {state(
-                          c.stage === "commit"
-                            ? c.commit_state || c.state
-                            : c.state,
-                        )}{" "}
-                        · {c.row_count} {w("条", "records")}
-                      </summary>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {w("执行次数", "Attempt")}: {c.attempt}
-                      </p>
-                      {(c.commit_failure || c.failure) && (
-                        <p className="mt-2 text-sm text-destructive">
-                          {(c.commit_failure || c.failure)?.code} ·{" "}
-                          {(c.commit_failure || c.failure)?.message}
+              </div>
+              <ErrorNotice
+                error={
+                  imports.error || job.error || adoption.error || chunks.error
+                }
+              />
+              {imports.hasNextPage && (
+                <Button
+                  variant="ghost"
+                  className="m-3"
+                  disabled={imports.isFetchingNextPage}
+                  onClick={() => void imports.fetchNextPage()}
+                >
+                  {w("加载更多资料批次", "Load more source batches")}
+                </Button>
+              )}
+              {imports.isPending || (!!id && job.isPending) ? (
+                <Skeleton className="m-5 h-32" />
+              ) : !id ? (
+                <p className="p-8 text-sm text-muted-foreground">
+                  {w(
+                    "暂无任务。导入资料后，处理记录会保留在这里。",
+                    "No tasks yet. Processing history will appear after importing sources.",
+                  )}
+                </p>
+              ) : (
+                <>
+                  {type === "recognition" ? (
+                    <>
+                      {job.data?.stage_runs?.map((stage) => (
+                        <TaskRecord
+                          key={stage.stage_run_id}
+                          title={label(stage.stage)}
+                          state={stage.state}
+                          time={date(stage.started_at)}
+                          progress={`${stage.output_rows ?? 0} ${w("行输出", "output rows")}`}
+                        >
+                          <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3">
+                            <div>
+                              <dt className="text-muted-foreground">
+                                {w("执行次数", "Attempt")}
+                              </dt>
+                              <dd className="mt-1">{stage.attempt}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">
+                                {w("完成时间", "Finished at")}
+                              </dt>
+                              <dd className="mt-1">
+                                {date(stage.finished_at)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">
+                                {w("来源大小", "Source size")}
+                              </dt>
+                              <dd className="mt-1">
+                                {stage.source_bytes.toLocaleString()} B
+                              </dd>
+                            </div>
+                          </dl>
+                          {stage.failure && (
+                            <p className="text-destructive">
+                              {stage.failure.message} · {stage.failure.code}
+                            </p>
+                          )}
+                        </TaskRecord>
+                      ))}
+                      {!job.data?.stage_runs?.length && (
+                        <p className="p-8 text-sm text-muted-foreground">
+                          {w(
+                            "本批次暂无识别阶段记录。",
+                            "No recognition stages for this batch yet.",
+                          )}
                         </p>
                       )}
-                    </details>
-                  ))}
-                {chunks.hasNextPage && (
-                  <Button
-                    variant="ghost"
-                    disabled={chunks.isFetchingNextPage}
-                    onClick={() => void chunks.fetchNextPage()}
-                  >
-                    {w("加载更多分组", "More groups")}
-                  </Button>
-                )}
-              </section>
-            </>
+                    </>
+                  ) : (
+                    <>
+                      {adoption.isPending ? (
+                        <Skeleton className="m-5 h-24" />
+                      ) : !adoption.data?.pages[0]?.items.length ? (
+                        <p className="p-8 text-sm text-muted-foreground">
+                          {w(
+                            "本批次尚未发起采用任务。",
+                            "No adoption task has been started for this batch.",
+                          )}
+                        </p>
+                      ) : (
+                        adoption.data.pages
+                          .flatMap((p) => p.items)
+                          .map((task) => (
+                            <TaskRecord
+                              key={task.task_id}
+                              title={w(
+                                "候选确认 → 采用冻结 → 入库",
+                                "Confirm candidates → freeze → commit",
+                              )}
+                              state={task.state}
+                              time={date(task.created_at)}
+                              progress={`${w("已入库", "Committed")} ${task.committed} / ${task.total}`}
+                            >
+                              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                                {[
+                                  [w("已整理", "Prepared"), task.prepared],
+                                  [w("已采用", "Adopted"), task.accepted],
+                                  [w("已入库", "Committed"), task.committed],
+                                  [
+                                    w("跳过或保留", "Skipped / retained"),
+                                    task.skipped,
+                                  ],
+                                ].map(([name, value]) => (
+                                  <div key={name}>
+                                    <dt className="text-xs text-muted-foreground">
+                                      {name}
+                                    </dt>
+                                    <dd className="mt-1 font-medium tabular-nums">
+                                      {value}
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                              {task.error_code && (
+                                <p className="text-destructive">
+                                  {task.error_code}
+                                </p>
+                              )}
+                              <p className="break-all text-xs text-muted-foreground">
+                                {w("任务编号", "Task ID")}: {task.task_id}
+                              </p>
+                            </TaskRecord>
+                          ))
+                      )}
+                      {adoption.hasNextPage && (
+                        <Button
+                          variant="ghost"
+                          className="m-3"
+                          disabled={adoption.isFetchingNextPage}
+                          onClick={() => void adoption.fetchNextPage()}
+                        >
+                          {w("加载更多记录", "More records")}
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  <details className="border-t">
+                    <summary className="cursor-pointer px-5 py-4 text-xs font-medium text-muted-foreground">
+                      {type === "adoption"
+                        ? w("入库执行分组", "Commit execution groups")
+                        : w("识别处理分组", "Recognition processing groups")}
+                    </summary>
+                    {relevantChunks.map((chunk) => (
+                      <TaskRecord
+                        key={chunk.chunk_id}
+                        title={label(chunk.stage)}
+                        state={
+                          chunk.stage === "commit"
+                            ? chunk.commit_state || chunk.state
+                            : chunk.state
+                        }
+                        time={`${w("执行次数", "Attempt")}: ${chunk.attempt}`}
+                        progress={`${chunk.row_count ?? "—"} ${w("条记录", "records")}`}
+                      >
+                        {(chunk.commit_failure || chunk.failure) && (
+                          <p className="text-destructive">
+                            {(chunk.commit_failure || chunk.failure)?.message} ·{" "}
+                            {(chunk.commit_failure || chunk.failure)?.code}
+                          </p>
+                        )}
+                        <p className="break-all text-xs text-muted-foreground">
+                          {w("分组编号", "Group ID")}: {chunk.chunk_id}
+                        </p>
+                      </TaskRecord>
+                    ))}
+                    {!relevantChunks.length && (
+                      <p className="px-5 pb-4 text-xs text-muted-foreground">
+                        {chunks.isPending
+                          ? w("正在读取分组…", "Loading groups…")
+                          : w(
+                              "当前已加载记录中没有此类分组。",
+                              "No groups of this type in loaded records.",
+                            )}
+                      </p>
+                    )}
+                    {chunks.hasNextPage && (
+                      <Button
+                        variant="ghost"
+                        className="m-3"
+                        disabled={chunks.isFetchingNextPage}
+                        onClick={() => void chunks.fetchNextPage()}
+                      >
+                        {w("加载更多分组", "More groups")}
+                      </Button>
+                    )}
+                  </details>
+                  <div className="border-t px-5 py-3 text-xs">
+                    <Link
+                      className="text-muted-foreground hover:text-primary"
+                      to={`/kickoff/results/${id}`}
+                    >
+                      {w(
+                        "查看本批次识别结果",
+                        "View this batch's recognition results",
+                      )}{" "}
+                      →
+                    </Link>
+                  </div>
+                </>
+              )}
+            </section>
           )}
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </KickoffLayout>
   );
 }

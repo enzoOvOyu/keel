@@ -885,3 +885,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Four primary navigation destinations; task history is a separate utility. Recognition outcome now separates result/exception content from a responsive adoption action rail. Existing three explicit operations, matching, filters, selection, evidence and background processing remain available.
 - Scenario landing emphasizes implemented Topology and retains unavailable Fabric/Provision; Topology view-scope controls expose selection clearly. Advanced source mapping remains progressive disclosure. No backend/API/schema changes, new product functionality or prototype data.
 - Focused TypeScript and ESLint passed. Real project 123 browser navigation covered overview, source upload, recognition outcome/data/source tabs, scenario hub, Topology preparation and task history; no page errors or horizontal overflow. Mobile overview/detail/preparation and English overview checked. No adoption/commit or AI actions executed. User changes to existing specifications preserved separately in index.
+
+
+## 2026-11-12 — Restore and organize Kickoff task history
+
+- Corrects the previous navigation change: Task history is restored as a primary Kickoff menu. Three URL-persisted categories separate source recognition, adoption/commit and scenario preparation. Contextual links open the relevant category directly.
+- Replaced stacked cards and per-row navigation buttons with aligned expandable task rows and a source-batch selector. Retained live progress, failure details, stage attempts, adoption counters, processing/commit groups, cursor loading and exact-revision topology links inside task details. Existing import deep links remain valid.
+- Frontend only; no API/schema or backend changes. Shared Radix tabs/select, existing tokens and project routing retained. Real-browser checks: all three categories, expanded records, reload persistence, active primary navigation, mobile overflow and English labels; no page errors. TypeScript/targeted ESLint checked. No data adoption, commit or AI action executed.

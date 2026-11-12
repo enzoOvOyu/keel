@@ -365,7 +365,9 @@ export function TopologyPreparation() {
             </p>
           </div>
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/kickoff/tasks">{w("查看任务记录", "Task history")}</Link>
+            <Link to="/kickoff/tasks?type=preparation">
+              {w("查看任务记录", "Task history")}
+            </Link>
           </Button>
         </div>
       )}
