@@ -5761,6 +5761,24 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	}
 }
 
+// Defines values for KickoffListReviewQueuesParamsGroupBy.
+const (
+	Issue       KickoffListReviewQueuesParamsGroupBy = "issue"
+	SourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
+)
+
+// Valid indicates whether the value is a known member of the KickoffListReviewQueuesParamsGroupBy enum.
+func (e KickoffListReviewQueuesParamsGroupBy) Valid() bool {
+	switch e {
+	case Issue:
+		return true
+	case SourceModel:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRunReviewTaskJSONBodyAction.
 const (
 	KickoffRunReviewTaskJSONBodyActionAccept KickoffRunReviewTaskJSONBodyAction = "accept"
@@ -13230,12 +13248,17 @@ type KickoffListConsumersParams struct {
 
 // KickoffListReviewQueuesParams defines parameters for KickoffListReviewQueues.
 type KickoffListReviewQueuesParams struct {
-	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
-	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
-	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
-	ImportId     *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+	// GroupBy Optional source-model grouping is independent of blocking issues and includes confirmed device records. Returned group IDs can filter the candidates and candidate-selection endpoints.
+	GroupBy      *KickoffListReviewQueuesParamsGroupBy `form:"group_by,omitempty" json:"group_by,omitempty"`
+	ProjectId    openapi_types.UUID                    `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID                   `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+	ImportId     *openapi_types.UUID                   `form:"import_id,omitempty" json:"import_id,omitempty"`
 }
+
+// KickoffListReviewQueuesParamsGroupBy defines parameters for KickoffListReviewQueues.
+type KickoffListReviewQueuesParamsGroupBy string
 
 // KickoffRunReviewTaskJSONBody defines parameters for KickoffRunReviewTask.
 type KickoffRunReviewTaskJSONBody struct {
@@ -33239,6 +33262,19 @@ func (siw *ServerInterfaceWrapper) KickoffListReviewQueues(w http.ResponseWriter
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params KickoffListReviewQueuesParams
+
+	// ------------- Optional query parameter "group_by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_by", r.URL.Query(), &params.GroupBy, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_by", Err: err})
+		}
+		return
+	}
 
 	// ------------- Required query parameter "project_id" -------------
 

@@ -1,3 +1,7 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { api, unwrap } from "@keel/api-client/index";
+import { useEngineering } from "../project/context";
+import { ErrorNotice } from "../admin/common";
 import { useState } from "react";
 import { ModelGroupBinding } from "./ModelGroupBinding";
 import {
@@ -41,7 +45,34 @@ export function ImportOutcome({
     {}) as Record<string, number>;
   const attention = groups.filter((g) => g.review_lane === "attention");
   const dependencies = groups.filter((g) => g.review_lane === "dependency");
-  const models = dependencies.filter((g) => g.issue_type.includes("MODEL"));
+  const scope = useEngineering();
+  const modelGroups = useInfiniteQuery({
+    queryKey: [
+      "kickoff",
+      "source-model-groups",
+      job.import_id,
+      job.review_revision,
+    ],
+    enabled: !!scope.data?.project_id,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/kickoff/review-queues", {
+          params: {
+            query: {
+              project_id: job.scope.project_id,
+              deployment_id: job.scope.deployment_id || undefined,
+              import_id: job.import_id,
+              group_by: "source_model",
+              limit: 200,
+              cursor: pageParam,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const models = modelGroups.data?.pages.flatMap((p) => p.items) || [];
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
       case "MODEL_REVISION_REQUIRED":
@@ -263,7 +294,10 @@ export function ImportOutcome({
           })
         )}
       </section>
-      {!!counts?.dependency && (
+      {(!!counts?.dependency ||
+        !!models.length ||
+        modelGroups.isPending ||
+        !!modelGroups.error) && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Layers3 className="size-4 text-muted-foreground" />
@@ -275,13 +309,12 @@ export function ImportOutcome({
             </span>
           </div>
           <div className="divide-y rounded-xl border bg-card">
-            {!!models.length && (
+            {(!!models.length ||
+              modelGroups.isPending ||
+              !!modelGroups.error) && (
               <details className="p-4">
                 <summary className="cursor-pointer text-sm font-medium">
-                  {w(
-                    "选择可复用的型号配置",
-                    "Choose reusable model configurations",
-                  )}
+                  {w("型号匹配与配置", "Model matching and configurations")}
                   <span className="ml-2 font-normal text-muted-foreground">
                     {models.length} {w("组型号", "model groups")} ·{" "}
                     {models.reduce((n, g) => n + g.count, 0).toLocaleString()}{" "}
@@ -300,6 +333,11 @@ export function ImportOutcome({
                     <ArrowRight />
                   </Link>
                 </Button>
+                <ErrorNotice
+                  error={modelGroups.error}
+                  retry={() => void modelGroups.refetch()}
+                />
+                {modelGroups.isPending && <Skeleton className="mt-3 h-12" />}
                 <div className="mt-3 max-h-80 divide-y overflow-y-auto rounded-lg border">
                   {models.map((g) => (
                     <div
@@ -322,6 +360,16 @@ export function ImportOutcome({
                     </div>
                   ))}
                 </div>
+                {modelGroups.hasNextPage && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={modelGroups.isFetchingNextPage}
+                    onClick={() => void modelGroups.fetchNextPage()}
+                  >
+                    {w("加载更多型号", "More models")}
+                  </Button>
+                )}
               </details>
             )}
             {dependencies

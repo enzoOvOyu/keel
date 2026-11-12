@@ -1579,6 +1579,24 @@ func (e TopologyInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for KickoffListReviewQueuesParamsGroupBy.
+const (
+	Issue       KickoffListReviewQueuesParamsGroupBy = "issue"
+	SourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
+)
+
+// Valid indicates whether the value is a known member of the KickoffListReviewQueuesParamsGroupBy enum.
+func (e KickoffListReviewQueuesParamsGroupBy) Valid() bool {
+	switch e {
+	case Issue:
+		return true
+	case SourceModel:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRunReviewTaskJSONBodyAction.
 const (
 	Accept KickoffRunReviewTaskJSONBodyAction = "accept"
@@ -3201,12 +3219,17 @@ type KickoffListConsumersParams struct {
 
 // KickoffListReviewQueuesParams defines parameters for KickoffListReviewQueues.
 type KickoffListReviewQueuesParams struct {
-	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
-	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
-	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
-	ImportId     *openapi_types.UUID `form:"import_id,omitempty" json:"import_id,omitempty"`
+	// GroupBy Optional source-model grouping is independent of blocking issues and includes confirmed device records. Returned group IDs can filter the candidates and candidate-selection endpoints.
+	GroupBy      *KickoffListReviewQueuesParamsGroupBy `form:"group_by,omitempty" json:"group_by,omitempty"`
+	ProjectId    openapi_types.UUID                    `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID                   `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+	ImportId     *openapi_types.UUID                   `form:"import_id,omitempty" json:"import_id,omitempty"`
 }
+
+// KickoffListReviewQueuesParamsGroupBy defines parameters for KickoffListReviewQueues.
+type KickoffListReviewQueuesParamsGroupBy string
 
 // KickoffRunReviewTaskJSONBody defines parameters for KickoffRunReviewTask.
 type KickoffRunReviewTaskJSONBody struct {
@@ -4161,7 +4184,7 @@ type ClientInterface interface {
 
 	// KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4170,7 +4193,7 @@ type ClientInterface interface {
 
 	// KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5267,7 +5290,7 @@ func (c *Client) KickoffListReviewTasks(ctx context.Context, importId openapi_ty
 
 // KickoffCreateReviewTaskWithBody Snapshot selection and prepare automatic model enrichment in background
 //
-// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes any type of body and a specified content type.
 //
@@ -5286,7 +5309,7 @@ func (c *Client) KickoffCreateReviewTaskWithBody(ctx context.Context, importId o
 
 // KickoffCreateReviewTask Snapshot selection and prepare automatic model enrichment in background
 //
-// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -8688,6 +8711,18 @@ func NewKickoffListReviewQueuesRequest(server string, params *KickoffListReviewQ
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.GroupBy != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_by", *params.GroupBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 			return nil, err
 		} else {
@@ -10197,7 +10232,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10206,7 +10241,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
 	//
-	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+	// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -16249,7 +16284,7 @@ func (c *ClientWithResponses) KickoffListReviewTasksWithResponse(ctx context.Con
 
 // KickoffCreateReviewTaskWithBodyWithResponse Snapshot selection and prepare automatic model enrichment in background
 //
-// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -16264,7 +16299,7 @@ func (c *ClientWithResponses) KickoffCreateReviewTaskWithBodyWithResponse(ctx co
 
 // KickoffCreateReviewTaskWithResponse Snapshot selection and prepare automatic model enrichment in background
 //
-// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Freezes selected candidate IDs and versions. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
+// Only one active adoption selection per import is allowed, including an awaiting-confirmation selection and a frozen batch. Conflicting commands return ADOPTION_IN_PROGRESS. Records selected candidate IDs and versions for matching; adoption is frozen only by the separate accept action. Resolves associations in bounded batches without AI. Unique published models enrich expected configurations; missing models are informational and never block device adoption. No formal CMDB write is performed.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

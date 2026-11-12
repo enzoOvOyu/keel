@@ -10656,6 +10656,8 @@ export interface operations {
     kickoffListReviewQueues: {
         parameters: {
             query: {
+                /** @description Optional source-model grouping is independent of blocking issues and includes confirmed device records. Returned group IDs can filter the candidates and candidate-selection endpoints. */
+                group_by?: "issue" | "source_model";
                 project_id: string;
                 deployment_id?: string;
                 cursor?: string;

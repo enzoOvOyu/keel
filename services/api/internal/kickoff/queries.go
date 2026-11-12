@@ -13,7 +13,7 @@ const candidateJSON = `jsonb_build_object('model_enrichment',c.model_enrichment,
 
 // Selection and detail pages share predicates; selection never downloads evidence payloads.
 const candidateSelectionJSON = `jsonb_build_object('candidate_id',c.candidate_id,'revision',c.revision,'review_state',c.review_state,'review_lane',` + reviewLaneSQL + `,'change_kind',c.change_kind,'display_name',coalesce(nullif(c.content->'attributes'->>'display_name',''),nullif(c.content->'attributes'->>'serial_number',''),nullif(concat_ws(' ↔ ',c.content->'attributes'->>'endpoint_a',c.content->'attributes'->>'endpoint_b'),''),c.content->'attributes'->'engineering'->>'material.model','—'),'entity_type',coalesce(c.content->>'entity_type',''),'asset_type',coalesce(c.content->'attributes'->>'asset_type',''),'model_name',coalesce(c.content->'attributes'->>'model_name',''),'issue_type',c.issue_type,'committed',c.committed_at IS NOT NULL)`
-const candidateFilterSQL = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3) AND ($4='' OR (` + reviewLaneSQL + `)=$4) AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
+const candidateFilterSQL = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3 OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4) AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
 
 func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -85,6 +85,16 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
 		if !yes {
 			return iam.Missing
 		}
+	}
+
+	if r.URL.Query().Get("group_by") == "source_model" {
+		return s.page(w, r, `WITH grouped AS (
+        SELECT `+sourceModelGroupSQL+` group_id,c.import_id,`+sourceModelSubjectSQL+` subject_label,count(*) n,(array_agg(candidate_id ORDER BY candidate_id))[1:5] samples
+        FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id)
+        WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR c.import_id=$4)
+        AND c.review_state NOT IN('superseded','rejected') AND c.content->>'entity_type'='device'
+        GROUP BY 1,2,3)
+        SELECT jsonb_build_object('group_id',group_id,'import_id',import_id,'issue_type','source_model','review_lane','reference','subject_label',subject_label,'severity','info','count',n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',samples,'allowed_actions','["resolve"]'::jsonb),group_id FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6`, iam.Current(r).TenantID, p, d, id)
 	}
 	return s.page(w, r, `WITH grouped AS (
  SELECT `+reviewGroupSQL+` group_id,c.import_id,c.issue_type,`+reviewLaneSQL+` review_lane,`+reviewSubjectSQL+` subject_label,count(*) n,

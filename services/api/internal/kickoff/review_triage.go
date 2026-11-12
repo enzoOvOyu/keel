@@ -25,3 +25,7 @@ const reviewLaneSQL = `CASE
 const reviewSubjectSQL = `CASE WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name','')) ELSE '' END`
 const reviewGroupSQL = `c.import_id::text||':'||c.issue_type||':'||(` + reviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `)`
 const reviewSummarySQL = `(SELECT coalesce(jsonb_object_agg(lane,n),'{}'::jsonb) FROM (SELECT ` + reviewLaneSQL + ` lane,count(*) n FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded' GROUP BY 1) triage)`
+
+// Optional source-model groups remain visible after model matching stops being a blocker.
+const sourceModelSubjectSQL = `concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name',''))`
+const sourceModelGroupSQL = `'model:'||c.import_id::text||':'||md5(` + sourceModelSubjectSQL + `)`

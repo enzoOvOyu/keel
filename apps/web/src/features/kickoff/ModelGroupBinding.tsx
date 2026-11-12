@@ -1,3 +1,4 @@
+import { activeAdoption, useAdoption } from "./ReviewTasks";
 import { useEngineering } from "../project/context";
 import { useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +29,10 @@ export function ModelGroupBinding({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
-  const canApply = !!scope.data?.permissions.includes("kickoff.review.approve");
+  const adoption = useAdoption(group.import_id);
+  const locked = adoption.data?.items.some((t) => activeAdoption(t.state));
+  const canApply =
+    !!scope.data?.permissions.includes("kickoff.review.approve") && !locked;
   const cache = useQueryClient();
   const [model, setModel] = useState("");
   const [reason, setReason] = useState("");
@@ -55,12 +59,15 @@ export function ModelGroupBinding({
       return all;
     },
   });
+  const eligible = (records.data || []).filter(
+    (c) => !c.committed && !["rejected", "superseded"].includes(c.review_state),
+  );
   const first = records.data?.[0];
   const type = String(first?.asset_type || "");
   const name = String(first?.model_name || "");
   const apply = useMutation({
     mutationFn: async () => {
-      const items = records.data || [];
+      const items = eligible;
       for (let offset = done; offset < items.length; offset += 200) {
         const batch = items.slice(offset, offset + 200);
         unwrap(
@@ -111,6 +118,22 @@ export function ModelGroupBinding({
           </DialogDescription>
         </DialogHeader>
         <ErrorNotice error={records.error || apply.error} />
+        {locked && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "当前批次正在匹配或已冻结。可以查看型号；需调整时先在流程操作区取消本次选择或待入库批次。",
+              "This selection is matching or frozen. You can inspect configurations; cancel the pending selection or frozen batch before changing it.",
+            )}
+          </p>
+        )}
+        {records.data?.length && records.data.every((c) => c.committed) ? (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "设备已入库，请在 CMDB 中调整型号关联。",
+              "These devices are committed; adjust their model bindings in CMDB.",
+            )}
+          </p>
+        ) : null}
         {first && (
           <>
             <p className="text-xs text-muted-foreground">
@@ -147,15 +170,15 @@ export function ModelGroupBinding({
                 !model ||
                 !reason.trim() ||
                 apply.isPending ||
-                !records.data?.length
+                !eligible.length
               }
               onClick={() => apply.mutate()}
             >
               {apply.isPending
                 ? w("正在关联", "Associating")
-                : w("应用到整组设备", "Apply to the entire group")}{" "}
+                : w("关联未入库设备", "Associate uncommitted devices")}{" "}
               {done > 0 ? `${done}/` : ""}
-              {records.data?.length}
+              {eligible.length}
             </Button>
           </>
         )}

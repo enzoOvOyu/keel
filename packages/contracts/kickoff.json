@@ -1382,6 +1382,16 @@
         "x-implementation-status": "implemented",
         "parameters": [
           {
+            "name": "group_by",
+            "in": "query",
+            "description": "Optional source-model grouping is independent of blocking issues and includes confirmed device records. Returned group IDs can filter the candidates and candidate-selection endpoints.",
+            "schema": {
+              "type": "string",
+              "enum": ["issue", "source_model"],
+              "default": "issue"
+            }
+          },
+          {
             "name": "project_id",
             "in": "query",
             "required": true,

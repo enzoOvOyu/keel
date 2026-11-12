@@ -861,3 +861,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - OpenAPI原run新增commit动作、任务新增frozen状态及时间/操作者，Go/TS生成同步。DB迁移40在空库与开发库均已应用。
 - 一次集中浏览器验证：确认候选/匹配→取消/重选→确认采用→GET验证frozen、accepted且committed_at=null→第三步提交→实际入库；无弹窗/顶部任务卡，任务历史及手机宽度通过。Go构建、TS/目标lint通过（原TanStack warning）；隔离测试库清理。没有重复GPU/全库一致性检查。
 - 后续按用户在123项目点击“入库CMDB”推进，完成后现有解析服务刷新端接关联；真实缺少的端口/位置等继续P5补录。未擅自将7154条端接或32条参考资料伪造为正式事实。用户原未提交设计与pending代码保留。
+
+### 2026-11-12 — 恢复独立型号匹配入口
+
+- 根因：ImportOutcome把型号入口限定为dependency下的MODEL错误组；型号变为可选、候选已确认后，该错误组消失，导致入口被隐藏。
+- 恢复“型号匹配与配置”及原目录/整组查看关联功能。review-queues新增可选group_by=source_model，仅做按设备类型/厂商/来源型号的独立只读分组，包含已确认设备；group_id可直接筛选已有轻量candidate-selection接口，不全量下载文件详情。无数据库迁移或业务写入规则变化。
+- ModelGroupBinding继续复用原目录选择与批量关联命令，只关联未入库且未忽略的设备，数量显示与实际范围一致；冻结状态明确提示先取消冻结，已入库对象回CMDB修改。
+- OpenAPI、Go/TS生成同步；TS/目标lint、Go构建通过。真实123项目独立分组返回13组967台，浏览器展开入口、打开mm-GPU组及已冻结提示/目录选择加载通过。仅只读验收，未取消冻结或修改型号数据。临时会话清理，5174和后端已更新。用户原设计/代码变更保持独立。
