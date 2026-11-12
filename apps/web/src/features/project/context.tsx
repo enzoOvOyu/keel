@@ -10,12 +10,13 @@ export function useEngineering() {
   const { session } = useSession();
   const location = useLocation();
   const project = projectFromURL();
+  const deployment = new URLSearchParams(location.search).get("deployment_id");
   return useQuery({
     queryKey: [
       "engineering-context",
       session?.tenant_id,
       project,
-      location.search,
+      deployment,
     ],
     queryFn: async () => unwrap(await api.GET("/auth/engineering-context")),
     enabled: !!session,

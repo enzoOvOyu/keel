@@ -892,3 +892,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Corrects the previous navigation change: Task history is restored as a primary Kickoff menu. Three URL-persisted categories separate source recognition, adoption/commit and scenario preparation. Contextual links open the relevant category directly.
 - Replaced stacked cards and per-row navigation buttons with aligned expandable task rows and a source-batch selector. Retained live progress, failure details, stage attempts, adoption counters, processing/commit groups, cursor loading and exact-revision topology links inside task details. Existing import deep links remain valid.
 - Frontend only; no API/schema or backend changes. Shared Radix tabs/select, existing tokens and project routing retained. Real-browser checks: all three categories, expanded records, reload persistence, active primary navigation, mobile overflow and English labels; no page errors. TypeScript/targeted ESLint checked. No data adoption, commit or AI action executed.
+
+## 2026-11-12 — Fix transient missing project on tab changes
+
+- Root cause: `useEngineering` keyed project context by the entire URL search string. Changing `view`, `type` or selected import discarded available context during the new query, and consumers mistook pending data for an unselected project. It was not a requirement to select a recognition batch first.
+- Minimal fix: key context by tenant/project/`deployment_id` only. Real workspace/deployment changes remain isolated; UI-only query parameters no longer reset authorization context. No API/backend/schema changes.
+- Focused real-browser reproduction with a delayed context response: before fix, changing the engineering-data tab issued one new context request and showed “先选择一个项目”; after fix, zero new context requests and no missing-project message, with the target tab selected. Targeted ESLint passed. No business mutations executed.
