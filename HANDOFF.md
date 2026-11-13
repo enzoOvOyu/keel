@@ -1071,3 +1071,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Planned positions with unknown rack geometry can now be entered, matching existing migration 00044/server behavior. Their capacity remains explicitly unevaluable; observed placement still requires known rack capacity. Unknown device height and installation face are not defaulted, and existing overlap, identity, evidence and permissions remain enforced.
 - Focused verification passed: isolated DB migrations and RackPlacementLifecycle integration (including rack/cable 422 with no persisted occupancy), scoped-identity/planning Go tests, TypeScript and targeted ESLint. Real-browser check used an existing cable read-only, then intercepted unknown rack geometry for a server form: planned save enabled, observed save disabled, zero write requests and zero page errors.
 - No OpenAPI, schema or migration changes; no project data modified. Other custom asset categories are unchanged. Restart the API with this commit to activate the new command validation.
+
+## 2026-11-13 — Kickoff 关联整理超时：最小断点续跑修复
+
+- 用户限定：不改Skill工作机制和Kickoff主体流程，仅修复`test-skill-e2e-20261112-045201`新识别任务失败。导入`01a1d30d-c396-79dc-8d86-556c3e79b944`（线缆连接信息汇总.xlsx）已解析8180行、8次区域语义调用全部成功、保存8187候选；后续resolveImport在Worker单轮2分钟窗口内连续处理全量候选且无持久游标，超时重试从头扫描，最终3次耗尽；04:06:30 UTC PostgreSQL关联查询取消与此吻合。
+- 生产代码只改`services/api/internal/kickoff/resolver.go`：保持原200条批次、CMDB匹配/规则/权限和事务结果；每轮读取201条以判断续页，结果与当前代次游标原子保存到既有`kickoff.job.checkpoint.resolution`，通过现有`jobs.ErrYield`续调；失败回滚不推进游标。完成标记仅属于当前任务/Import/normalization_generation，新识别或入库任务不继承旧完成状态。原文件checkpoint字段保留。
+- 未修改Skill定义/Prompt/AI Gateway、finishImport/finishCommit编排、Worker租约/重试配置、前端、HTTP契约或数据库结构；冻结Topology和用户已有改动未动。未增加模型/资料/入库门禁，不自动采用或写入CMDB。
+- 增加`resolver_resume_test.go`：隔离空库迁移至48，401候选跨批续跑、故障后断点不前移、已提交候选不重复、原文件checkpoint保留、代次变化不误用完成标记通过（约0.34秒）；隔离库已清理。Kickoff/jobs包测试与编译、gofmt/diff检查通过；没有重复全系统/CMDB/GPU审查或外部模型测试。
+- 已部署当前keel-v2-dev后端，通过现有`/kickoff/imports/{importId}/retry`恢复同一原任务；最终导入`awaiting_review`、Worker`succeeded`、resolved_generation=1、resolution.complete=true。8187候选全部保留，document_semantics调用仍为原8次，无重新解析/重新调用识别模型；本次没有自动确认采用、入库或发布。原失败记录保留，用户刷新原任务即可继续后续步骤。

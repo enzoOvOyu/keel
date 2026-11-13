@@ -392,61 +392,95 @@ func saveResolution(ctx context.Context, tx pgx.Tx, v reviewCandidate) error {
 	}
 	return e
 }
+
+// 关联按原有200条批次续跑；候选结果和游标同事务保存，失败不跳过未提交批次。
+// 进度属于当前worker任务和标准化代次，不复用到另一次入库或重新识别。
+type resolutionProgress struct {
+	ImportID   uuid.UUID `json:"import_id"`
+	Generation int64     `json:"generation"`
+	After      uuid.UUID `json:"after"`
+	Complete   bool      `json:"complete"`
+}
+
 func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.UUID) error {
 	if s.CMDB == nil {
 		return nil
-	} // Pure ingestion embedders have no formal-write adapter.
+	}
 	var p iam.Principal
 	var project uuid.UUID
 	var dep *uuid.UUID
-	if e := s.IAM.Pool.QueryRow(ctx, `SELECT tenant_id,created_by,project_id,deployment_id FROM kickoff.import_job WHERE import_id=$1`, importID).Scan(&p.TenantID, &p.UserID, &project, &dep); e != nil {
+	var generation int64
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT tenant_id,created_by,project_id,deployment_id,normalization_generation FROM kickoff.import_job WHERE import_id=$1`, importID).Scan(&p.TenantID, &p.UserID, &project, &dep, &generation); e != nil {
 		return e
 	}
-	after := uuid.Nil
-	for {
-		rows, e := s.IAM.Pool.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id>$2 AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL ORDER BY candidate_id LIMIT 200`, importID, after)
-		if e != nil {
-			return e
-		}
-		vs := []reviewCandidate{}
-		for rows.Next() {
-			v, e := scanReview(rows)
-			if e != nil {
-				rows.Close()
-				return e
-			}
-			vs = append(vs, v)
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return e
-		}
-		if len(vs) == 0 {
-			return nil
-		}
-		if e = s.resolveCandidates(ctx, p, project, dep, vs); e != nil {
-			return e
-		}
-		tx, e := s.IAM.Pool.Begin(ctx)
-		if e != nil {
-			return e
-		}
-		if e = fence(ctx, tx, j); e != nil {
-			tx.Rollback(ctx)
-			return e
-		}
-		for _, v := range vs {
-			if e = saveResolution(ctx, tx, v); e != nil {
-				tx.Rollback(ctx)
-				return e
-			}
-		}
-		if e = tx.Commit(ctx); e != nil {
-			return e
-		}
-		after = vs[len(vs)-1].ID
+	var saved struct {
+		Resolution resolutionProgress `json:"resolution"`
 	}
+	if len(j.Checkpoint) > 0 {
+		if e := json.Unmarshal(j.Checkpoint, &saved); e != nil {
+			return e
+		}
+	}
+	progress := saved.Resolution
+	if progress.ImportID != importID || progress.Generation != generation {
+		progress = resolutionProgress{ImportID: importID, Generation: generation}
+	}
+	if progress.Complete {
+		return nil
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id>$2 AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL ORDER BY candidate_id LIMIT 201`, importID, progress.After)
+	if e != nil {
+		return e
+	}
+	vs := []reviewCandidate{}
+	for rows.Next() {
+		v, e := scanReview(rows)
+		if e != nil {
+			rows.Close()
+			return e
+		}
+		vs = append(vs, v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return e
+	}
+	if len(vs) == 0 {
+		return nil
+	}
+	more := len(vs) > 200
+	if more {
+		vs = vs[:200]
+	}
+	if e = s.resolveCandidates(ctx, p, project, dep, vs); e != nil {
+		return e
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	for _, v := range vs {
+		if e = saveResolution(ctx, tx, v); e != nil {
+			return e
+		}
+	}
+	progress.After = vs[len(vs)-1].ID
+	progress.Complete = !more
+	if _, e = tx.Exec(ctx, `UPDATE kickoff.job SET checkpoint=jsonb_set(checkpoint,'{resolution}',$3::jsonb),updated_at=now() WHERE job_id=$1 AND lease_token=$2`, j.ID, j.Token, marsh(progress)); e != nil {
+		return e
+	}
+	if e = tx.Commit(ctx); e != nil {
+		return e
+	}
+	if more {
+		return jobs.ErrYield
+	}
+	return nil
 }
 
 func nullablePlan(v *ports.ImportRelationPlan) any {
