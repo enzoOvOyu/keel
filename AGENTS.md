@@ -54,36 +54,31 @@
 
 25. Account → project workspace → engineering module is the user-facing hierarchy. Engineering routes must use `/projects/:projectId/<module>` and the shared project navigation adapter. Derive request scope from that route (`X-Project-ID`, optional `X-Deployment-ID`); never switch the shared login session to select an engineering project. Keep tenant ownership internal, project caches isolated, and background tasks bound to their persisted project. See `00-master/ADR-PROJECT-WORKSPACE-REQUEST-CONTEXT.md`.
 
-## Topology 契约与后续开发基线（2026-11-13）
+## Topology 模块最终冻结基线（2026-11-13）
 
-本节固定后续开发入口，不取代权威设计/API，也不意味着全部五视图、三周期或已记录缺项均已交付。当前是**已落地的 Planning 稳定基线**，尚未声明整个 Topology 正式冻结。不得凭历史聊天重新设计或擅自改变其语义。
+**状态：FROZEN。用户已明确要求冻结；实现锚点 `a8fe18c`，正式 HTTP 契约 Topology OpenAPI `1.5.0`。** 冻结对象是当前五工作区的 Planning 实现、数据消费/查询语义、已验收交互和视觉；三个生命周期的产品边界同时保持。Fabric/Provision 未来生产者尚未交付、已登记投影缺项及万级生产SLO没有因此变成已完成。
 
-### 权威文件与代码入口
+后续入口：先读 `HANDOFF.md` 置顶“Topology 模块最终冻结交接”，再读当前任务涉及的原契约/章节。该记录合并并取代旧Topology阶段交接；不要从早期Mock、`11f90df`回退、旧查询版本或历史“下一步”重新启动开发。本次冻结不自动授权任何新业务开发。
 
-- 正式 HTTP 源：`contracts/openapi/topology.yaml` **v1.5.0**（OpenAPI3.1；兼容机柜/布线/追踪基线，新增Global/Network专用轻量投影）；由`contracts/openapi/openapi.yaml`聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`。修改契约后按已有工具生成，禁止手改生成代码或新增平行DTO/API。
-- 五视图范围、统计、分页和查询条件：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§17**。§14是已落实的v1.3机柜查询基线，§15是v1.4布线/追踪查询、执行及路由基线，§16纠正BioFabric唯一Cable列/固定标签与精确成员查询，§17固定Global/Network专用查询、角色骨架、范围与成员语义；旧章节示例不能覆盖当前OpenAPI。
-- 机柜最高密度消费规范：`keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md` **v0.2.0，§12缺项、§14实施、§14.1 Demo画布/端接**；字段字典`RACK-CONSUMPTION-FIELDS.csv`（571行：543现有/嵌套/Release字段+28明确缺项）。字典是映射清单，不是第二套CMDB模型。
-- 产品/交互：`10-topology/topology.md`、`rack-visualization.md`及当前适用专业设计；以上路径均相对设计包`keel-v2-master-spec/`。当前未找到单独归档的`topology(1).md`，不得声称已读该缺失文件或猜测其内容。
-- 交付/实际差异：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17–§19**（机柜/布线/追踪及Global/Network验收与缺项）、`HANDOFF.md`。视觉同时遵循全局`KEEL-GLOBAL-DESIGN-SYSTEM.md`和`COMPONENT-STACK-AND-REUSE.md`。
-- 后端读侧：`services/api/internal/cmdb/topology_query.go`、`topology_projection.go`、`topology_mapping.go`、`topology_overview*.go`与`topology_network_overview.go`；前端：`apps/web/src/features/topology/query.ts`、`Workspace.tsx`及专用视图。当前机柜：`QueryRacks.tsx`、`RackCanvas.tsx`、`RackInformation.tsx`、`RackRoom.tsx`、`rack-canvas.css`。
+### 冻结权威与代码入口
 
-### 必须保持的数据和查询语义
+- HTTP：`contracts/openapi/topology.yaml` **1.5.0**，由 `contracts/openapi/openapi.yaml` 聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；禁止手改生成代码、复制DTO或创建平行事实API。
+- 消费/查询：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§17**；旧示例不能覆盖当前OpenAPI。Rack消费：`10-topology/RACK-CONSUMPTION-CONTRACT.md` **0.2.0，§12/§14/§14.1**及`RACK-CONSUMPTION-FIELDS.csv`（571字段行，含28明确缺项），不构成第二套CMDB模型。
+- 产品：设计包`10-topology/topology.md`、`rack-visualization.md`、`TOPOLOGY-FIVE-WORKSPACES.md`及当前适用实施规范；全局视觉仍遵循`KEEL-GLOBAL-DESIGN-SYSTEM.md`、`COMPONENT-STACK-AND-REUSE.md`。没有单独归档的`topology(1).md`，不得声称已读该缺失文件。
+- 实际交付、截图和限制：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17–§19**；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/`。其早期章节是历史演进，不覆盖最终冻结版本。
+- 后端：`services/api/internal/cmdb/topology_{query,projection,mapping,cables}.go`、`topology_overview*.go`、`topology_network_overview.go`。前端：`apps/web/src/features/topology/Workspace.tsx`、`query.ts`、`state.ts`、`QueryGlobal.tsx`、`QueryNetwork.tsx`、`QueryCabling.tsx`、`QueryTrace.tsx`、`QueryRacks.tsx`及专用组件；具体存在路径见HANDOFF，不以示例文件名推断实现。
 
-1. CMDB是唯一工程事实源；Topology只作授权查询、只读适配和展示，不创建资产/关系主库，不推断未登记关系。工程路由沿`/projects/:projectId/topology/...`，稳定CI/Port/Connection/Cable/Rack ID跨视图传递，不按名称近似关联。无Pod就消费已有DC/Rack层级，位置缺失进入未分组，不能猜Pod。
-2. 每次消费绑定同一项目授权、CMDB Revision/Snapshot与适用Release。Query Key/cursor/member ref隔离授权、项目、版本、筛选及窗口；旧请求不能覆盖新范围。当前准备态Planning可直接绘制，不能要求Fabric/Provision先完成或伪造已发布Release。
-3. 查询职责固定：`GET /api/v1/topology/context`一次读取生命周期/范围目录；Global使用`/topology/global`独立位置摘要/目录/按需关系投影，Network使用`/topology/network`独立角色/机柜展开/目录投影；这两个首屏不再走旧Q1全图链。Q1`subgraph`保留其他视图兼容及机柜摘要；Q2`matrix`承担明确双轴及独立行列分页；Q3`connections`承担精确成员、双端和`view=ports`；Trace沿现有正式operation；Q5`racks/{rack_id}/detail`承担单柜落位及typed组件分区。具体参数/Schema以OpenAPI为准，不另造全量图接口。
-4. Gallery/Room仅加载分页摘要；单柜仅加载本柜落位；Port/Component/Expected/Cable/证据按所选设备、端口或成员分页。摘要总量独立于预览/当前页，端口连接数来自完整匹配集合。不得用取前50条、丢设备/线缆或浏览器全量下载来“优化性能”。
-5. 模型固有规格、项目Planning、实际工程事实分开；Expected Component不算Physical Component，型号额定功率不算实际负载，both安装面不等于full_depth。线缆不要求机柜落位；有明确双端的Planning Connection不因缺型号、尺寸或未来观测而被额外门禁阻断。
-6. 已有SQL改进包括窄列/适用CTE内联、页后明细、精确计数、避免每个响应重复计算网络目录；迁移00048仅增加Revision/section相关统计。继续优化需保持完整成员/总量，不重建CMDB。现有1120连接样本验证不等于万级生产SLO。
+### 不得破坏的消费语义
 
-### 五视图与三周期边界
+1. CMDB是唯一工程事实源；Topology只读，不维护另一套资产/关系库。路由必须是`/projects/:projectId/topology/<workspace>`；请求沿共享项目适配器授权，稳定CI/Asset/Port/Cable/Connection/Rack ID跨视图传递，禁止名称近似匹配。租户所有权保留内部，不增加租户选择交互。
+2. 同一次消费绑定同一授权项目、CMDB Revision/Snapshot及适用Release；cache/cursor/member ref隔离授权版本、项目、事实层、筛选和窗口，取消旧请求。Planning准备态可直接绘制；不得要求Fabric/Provision先完成或伪造已发布Release，不fallback latest/Mock。
+3. 查询分工：`context?include_networks=false`用于Global/Network轻上下文；`/global`位置摘要/目录/按需关系，`/network`角色骨架/按柜展开/目录。旧`subgraph`保留其他视图兼容和机柜摘要；`matrix`双轴独立分页，`connections`精确成员/`view=ports`/`view=cables`，现有Trace及`racks/{rack_id}/detail`按需读取。禁止两个概览恢复旧全图重查询链。
+4. 分组/总量先于分页，成员可完整追溯；Gallery/Room仅摘要、单柜仅本柜、组件/端口/线缆/证据按选择分页。不得取前50条冒充全量，不全量下载再浏览器过滤。保持窄列索引、一次读取、页后富化；迁移00048仅属Revision统计优化，不授权重建CMDB。
+5. 模型固有规格、项目Planning和实际工程事实分开；Expected不等于Physical，额定功率不等于实际负载，both不等于full_depth。线缆不是需机柜落位的设备；明确双端Planning连接不因型号/几何/未来观测缺失而被额外门禁阻断。型号辅助富化不能覆盖确认实例事实；不能由模板猜实际端口/Breakout/速率。
+6. Global位置与网络关联分开，按实际层级组织，无Pod不能猜Pod，未知位置进未分组；Network保留真实角色/类型、兼容语义束、正交通道与Bipartite，不强套Spine–Leaf，不混Fabric/事实层/介质，不造交汇节点。线宽/标签只表达记录数量，不代表带宽、吞吐或健康。
+7. Cabling保持矩阵/唯一Port行—唯一Cable列BioFabric/Port Panel/Inventory；Trace保持有证据的物理Metro/候选/独立端接树/表格。无合格FIB不推导逻辑路径。三周期同事实源逐阶段富化，planned不伪装as-built，不用上周期冒充下周期完成，不代替Acceptance。
+8. Rack保留用户确认的8080 Demo画布视觉/交互、Spatial/Dual/Front/Rear/Section与精确端接导航；默认约16px/U且柜体/设备等比放大，空间不足滚动。Room实测坐标与示意坐标分开；展示锚点不是真实面板坐标，关联线不是现场走线路径。草稿/撤销/平移/布局/示意3D不写CMDB。统一选择、最多一个对象/证据面板、Escape/焦点及站内return_to保持。
 
-- 五个视图保留各自方法论：Global为Cluster Map/Hybrid组织与局部矩阵；Network为类型驱动Fabric Flow/语义束/Bipartite；Cabling为精确双端/矩阵；Trace为证据支持的路径；Rack为独立空间/立面/端接语法。禁止退化成同一通用Graph或资产卡片列表。
-- 当前开发重点是Planning。Fabric Network Implementation和Provision Installed在同一事实源逐阶段富化，未来生产者未交付仅作明确记录，不擅自扩开发，也不把它们计成当前Planning的未完成页面。不得把planned伪装as-built或上周期伪装下周期完成。
-- 机柜画布以本地8080 Demo的用户确认样式/交互为基准；真实数据仍由正式API读取，不复制合成设备、42U常量、虚构端口/现场坐标。Spatial/Dual/Front/Rear/Section共享选择；端接引导线必须还原精确Connection/Cable双端，柜外入口传真实Rack/Asset/Port ID。示意锚点不是实际面板坐标，线条不是实体走线路径。
-- 机柜阅读比例基线：保持Demo柜体/设备宽高比，默认等比放大至约16px/U，空间不足滚动；“适配”是整柜概览。禁止只增加U高却不匹配宽度，禁止缩小文字强塞。草稿/平移/布局/示意3D均不写CMDB事实。
-- 保留缺项在Rack契约§12：实测几何/导轨与Room坐标、full_depth/0U、实际Breakout/面板锚点、供电Outlet端接、完整MIG/安装固定读侧、通用Freshness及正式Release reader装配等。按所属领域兼容补齐；不要造字段、隐式fallback latest或把缺项变成已有事实的展示/入库门槛。
+### 后续变更纪律
 
-### 后续修改纪律
-
-先读本节、最近HANDOFF和当前任务涉及章节，复用已完成验证，不重复通读全包或全库检查。先区分字段/领域能力缺失、项目未录数据、消费者适配缺陷，再做最小相关修改。API变更必须同步现有OpenAPI/映射、生成客户端并验证受影响真实消费；纯样式改动不重生成契约、不修改冻结CMDB核心。稳定基线提交：`774df48`查询/机柜基础、`ae58c3e`Demo画布与端接、`512cf73`等比可读尺寸。提交是定位依据，不授权reset、整版回退或覆盖用户改动。
+冻结后仅按用户的新任务处理缺陷、性能或明确授权的兼容富化；不得自行重绘页面、切换图形技术、重建契约或增加入库/展示门禁。先区分“项目缺数据”“领域/投影缺项”“消费者bug”，记录到原交付/消费契约，不另建规范。契约变更在原OpenAPI中版本化并同步生成客户端，只验证受影响的真实消费；纯文档/样式修改不重生成API，不重复全库/GPU关系审查。已知缺项沿Rack契约§12及交付§19，不作为当前Planning的阻断项。具体API校验、截图、样例和性能边界以置顶HANDOFF为准。

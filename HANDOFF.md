@@ -1,3 +1,110 @@
+# Keel 当前交接
+
+## Topology 模块最终冻结交接 — 2026-11-13
+
+**状态：FROZEN；用户明确冻结。实现锚点：`a8fe18c`；Topology OpenAPI：`1.5.0`；Rack Consumption Contract：`0.2.0`。**
+
+本节是Topology唯一当前交接，已合并30条独立阶段记录。当前五工作区的Planning代码、API消费语义、交互与视觉作为后续开发基线保留。三个生命周期的边界保留，未来Fabric/Provision富化及明确登记缺项不伪报交付；本地1120连接样例不代表万级/并发生产SLO已完成。本次仅合并文档，不重新执行运行时验收，不修改业务代码/API/数据库，不启动下一阶段。
+
+旧记录中Mock默认、`paths:{}`、全量前端排空游标、`11f90df`整版回退、旧API版本、Stage A等待再次确认以及历史“继续开发”指令均不再作为执行入口。`11f90df`仅为历史视觉参照，不是当前恢复目标。保留在下方的CMDB/Kickoff历史属于其所属模块，不覆盖本节；完整历史可从`a8fe18c:HANDOFF.md`追溯。
+
+### 1. 权威文件与版本定位
+
+| 内容 | 当前唯一依据 |
+|---|---|
+| 正式HTTP | `contracts/openapi/topology.yaml`1.5.0；聚合入口`contracts/openapi/openapi.yaml` |
+| 生成客户端/服务类型 | `packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；独立Topology Go Client实际生成/编译已验证，临时产物不入库 |
+| 统一消费/范围/计数/窗口 | `keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`§12–17；§14机柜、§15布线/追踪、§16 BioFabric、§17 Global/Network |
+| 机柜完整消费 | `10-topology/RACK-CONSUMPTION-CONTRACT.md`0.2.0，§12明确缺项、§14实施、§14.1 Demo画布/端接；`RACK-CONSUMPTION-FIELDS.csv`571字段行（543现有/嵌套/Release映射＋28缺项） |
+| 专业产品及视觉 | 设计包`10-topology/topology.md`、`rack-visualization.md`、`TOPOLOGY-FIVE-WORKSPACES.md`与适用实施章节；全局Design System/Component Stack仍约束共享tokens/组件，不取代专业可视化方法 |
+| 实际交付/差异/截图 | `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`§17–19；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/` |
+
+以上设计路径相对`keel-v2-master-spec/`（除已写明根路径的文件）。没有单独归档的`topology(1).md`，不得声称已读或从文件名猜内容。用户设计源`topology.md`、`rack-visualization.md`当前存在于工作区但尚未被Git跟踪；本次不擅自收录用户未提交文件，原件必须保留。哈希用于定位当前原件，不授权覆盖后来用户修订。
+
+### 2. 五个工作区冻结行为
+
+| 工作区 | 必须保持的已落地行为 | 主要前端入口 |
+|---|---|---|
+| Global | 最低默认密度、真实位置/Rack轮廓及资产摘要；选择后Server×Leaf局部矩阵/分页目录；显式开启位置关系束；稳定ID搜索定位/成员下钻。无Pod不造Pod，未知位置保留；默认不查端口/连接。 | `QueryGlobal.tsx`、`LocalOverviewMatrix.tsx`、`overview-layout.ts` |
+| Network | 实际CMDB角色/类型驱动的Fabric Flow、兼容语义束、正交通道/角色组边界、服务器按真实Rack展开、完整分页目录；选束→Bipartite/记录表。实际OOB独立可见；不按名称推断网络类型，不强制三列Spine–Leaf。 | `QueryNetwork.tsx`、`overview-layout.ts`、`NetworkMembers.tsx`、`NetworkHardware.tsx` |
+| Cabling | Server×Switch等批准双轴及独立分页、精确格成员；BioFabric唯一Port行/唯一Cable列、固定标签/编号、完整成员下钻；Port Panel/Inventory、真实缺端入口及显式分页/可取消CSV。选择端点不偷偷修改集合筛选。 | `QueryCabling.tsx`、`BioFabric.tsx`、`biofabric-model.ts`及专用组件 |
+| Trace | 设备/登记Port选择、实际物理Metro段、显式候选分支、起点设备的独立端接树和工程事实表。无连接的登记Port可显示origin/no_record；交换机边界不推导转发；无合格FIB保持逻辑追踪unsupported。 | `QueryTrace.tsx`及专用组件 |
+| Rack | Gallery摘要、Spatial/Front/Rear/Dual/Section、Room按需加载；稳定设备树和Asset/Ports/Parts/Fit/Space/Power/Data信息；真实端接引导线及远端Rack/Asset/Port跳转。保留8080 Demo确认的材质/配色/透视/平移/缩放/聚焦/分解/正背面交互，原型假数据不进入生产路径。 | `QueryRacks.tsx`、`RackCanvas.tsx`、`RackInformation.tsx`、`RackRoom.tsx`、`rack-canvas.css` |
+
+机柜比例：原逻辑12.8px/U按1.25等比放大，默认约16px/U，柜宽与设备宽同步缩放；阅读模式允许滚动，Fit是显式概览。短标签不覆盖U标记，完整身份留详情/标题。半U草稿、撤销/恢复/导出、布局、示意3D不写CMDB；示意端口锚点和关联引导线不冒充真实面板坐标或实体走线路径。
+
+### 3. 冻结API及执行边界
+
+全部HTTP路径前缀`/api/v1`，具体参数/枚举/Schema以1.5.0 OpenAPI为准，禁止维护平行DTO。
+
+| 查询 | 负责的数据范围/加载时机 |
+|---|---|
+| `GET /topology/context` | 生命周期/版本/范围上下文。Global/Network用`include_networks=false`，网络目录随其专用聚合返回，不重复执行重查询。 |
+| `GET /topology/global` | `summary`只读位置/资产/模板预期摘要；`assets`分页搜索/目录；`relationships`按需局部关系聚合。 |
+| `GET /topology/network` | `fabric`角色骨架/按柜展开、实际网络用途/角色/技术范围；`assets`所选范围目录。`layer=physical/logical/operational`分层；缺合格逻辑/运行投影返回明确unsupported，不用Cable冒充。 |
+| `GET /topology/subgraph` | 其他视图兼容、固定资产详情和Rack Gallery/Room摘要；不得让Global/Network首屏回到旧全图执行链。 |
+| `GET /topology/matrix` | 已定义双轴，行列独立游标和排序；总量先于窗口，选格引用精确成员。 |
+| `GET /topology/connections` | asset/port/connection/cable/member_query_ref精确筛选；`view=ports`登记端口及完整连接数，`view=cables`唯一Cable窗口及成员预览；完整证据按选择加载。 |
+| `POST /topology/trace` | 固定版本物理追踪、真实起点/候选/断点/边界；不代替逻辑转发证据。 |
+| `GET /topology/racks/{rack_id}/detail` | 单柜落位及typed组件/端口/Expected/Mapping等既有分区，按选择及游标读取，不全项目扩展。 |
+
+Global UI48组/位置束8；Network UI80主组/32束（后端主组预算100、束上限48），边界组与交换机预览共享200对象预算，每组预览最多16；目录16/搜索8，Bipartite12或记录25。BioFabric服务端每窗最多24个唯一Cable、每列最多4个成员预览，额外成员可独立分页读取。这些是可见窗口，不缩减任何工程集合总量；计数单位必须区分CI/Connection/Cable/Port及预期/物理GPU。
+
+后端入口位于`services/api/internal/cmdb/`：`topology_query.go`、`topology_projection.go`、`topology_mapping.go`、`topology_cables.go`、`topology_overview.go`、`topology_overview_core.go`、`topology_overview_directory.go`、`topology_network_overview.go`；前端公共上下文/导航位于`apps/web/src/features/topology/`的`Workspace.tsx`、`query.ts`、`state.ts`。
+
+### 4. 跨模块和时态不变量
+
+- CMDB唯一事实源，Topology只读查询/适配/展示，无资产主库，无布局写事实。线缆不作为需机柜落位的设备；确认的Planning双端关系不因缺型号、几何或未来观测而被额外门禁阻断。
+- 账号→项目工作空间；统一`/projects/:projectId/topology/{global|fabric|cabling|trace|racks}`与共享请求范围适配器、服务端授权。内部Tenant所有权不变，不暴露租户选择作为工程入口。
+- 所有相关请求绑定同一CMDB Revision/Snapshot、适用Release和事实层；授权版本/Project/Deployment/root/filter/window进入cache/cursor/member绑定，旧响应取消或丢弃。项目准备态Planning可绘制，不要求先发布Release或完成后续生产者；显式Release读取仍需所有者正式reader，缺失不能fallback latest/假发布。
+- 稳定CI/Port/Connection/Cable/Rack ID跨视图；URL恢复选择/范围/筛选/版本，站内return_to不嵌套；成员始终保留创建时网络/root范围，不被新页面默认平面覆盖。最多一个统一对象/证据面板；Escape关闭并恢复焦点。
+- 模型号规格/Expected模板、项目实例Planning、实际Observed/Verified分开。确认实例/固定Revision优先，不用旧候选或型号默认覆盖准确来源；型号仅辅助富化，不由模板猜实际NIC/cage/Breakout/速率。
+- 聚合只合并同范围/事实层及兼容角色组/介质/连接类型，完整成员可追溯；不同用途/矛盾端点不混为健康网络。线宽/标签只表示记录数，A/B不等于流向；角色组边界、走线汇合不新增实物设备。物理Cable不证明VLAN/VRF或转发可达。
+- 三周期保持一个事实源：Kickoff规划、Fabric网络实施、Provision实际装机逐阶段富化；当前冻结Planning，后续生产者只作未来依赖记录，不把planned重标as-built，不用上一周期冒充下一周期，不代替Acceptance。
+- 窄列/必要section一次读取、先分页后富化、精确集合计数；Global默认不扫描Port/Connection。迁移00048只添加Revision/section相关统计并ANALYZE，非领域模型扩建。禁止前50条截断或浏览器全量下载来伪装性能。
+
+### 5. 已验证证据与运行边界
+
+- 按各已完成切片保存验证：Go cmdb/httpapi编译/测试、Go/TS实际生成、独立Go Client编译、23个Schema正反例、TypeScript/定向ESLint/Vite build；Rack真实交互/空与403/DPR2专项，Cabling/Trace API/UI、BioFabric语义、Global/Network布局及真实浏览器专项。不是本次冻结重新跑过全套测试；也不声称所有未来状态/权限撤销/超时注入已覆盖。
+- 1440×900和1920×1080真实桌面流程涵盖端接成员/分页、矩阵、OOB、服务器按柜展开、固定Revision/刷新、Sidebar跨视图、Rack正背面端接与远端/Trace跳转、草稿/导出、Room选择。使用现有真实API，无生产路径Synthetic Fixture；测试会话/密钥不入Git。
+- 代表性test-b300 Revision：`ae6d29df-5f7b-4470-a940-fc9ed708c818`，20Rack、64Server、30Switch、2240Port、1120Connection；未分类物理范围1024、OOB96。数字是当前样本，不能硬编码成通用模型/查询或客户必须满足的条件。
+- 样例SQL计划Global约16ms（无Port/Connection扫描）、Network约138ms、按柜展开约92ms；12设备目录约221KB→26KB且补齐实际Rack名称。较早关联查询约1847→54ms，BioFabric24列约221–318ms/155KB。这些不同查询的本机测量不可当同一请求P95或生产SLO。现有前端大chunk警告、峰值内存/独立GPU绘制耗时/万级并发验收未被宣称解决。
+- 修复并保留：Rack草稿/撤销/窗口挂载与来源选择、正背面精确端接、Room DPR/选择、真实项目路由/返回、BioFabric列语义/固定标签、按柜展开SQL500、目录证据过载及落位标签、跨视图成员范围、翻译资源、宽度观察与列表页脚重叠。具体回归见原交付§17–19，不重复全CMDB/GPU模型审查。
+
+### 6. 保留缺项：记录，不作为Planning门禁
+
+| 所属来源/能力 | 后续边界 |
+|---|---|
+| CMDB上层位置投影 | 当前Captured Revision无正式DC/Region/Pod层级投影；按已有Rack/未知位置绘制，后续由CMDB兼容补齐，不从名称/邻居猜。 |
+| Fabric/Network Plane/rail与逻辑/运行投影 | 当前用途/角色/技术范围不是正式Fabric身份。VLAN/VRF/VNI/Subnet/ASN、LLDP/FDB/ARP/FIB/Freshness须有权威来源和版本；当前unsupported保持，不伪造逻辑可达/健康。 |
+| 实际几何与空间 | 实测深度/导轨/Room坐标、full_depth/0U、实际面板锚点/Breakout等沿Rack契约§12；型号几何不冒充现场测量，示意空间明确其边界。 |
+| 工程硬件与供电读侧 | 完整MIG/安装固定读侧、供电Outlet端接、通用Freshness/Confidence/ChangeSet、明确patch-through等沿原契约缺项；模板/额定功率不当实际组件/负载，缺介质/技术保持未知。 |
+| Release/Receipt及后续生产者 | 正式Release reader装配、发布/消费回执的所有者闭环和Fabric/Provision资格证据另行集成；不把准备态样本当已发布Release，不扩大当前任务。 |
+| 设备详情入口 | 仓库无独立命名`NetworkDeviceDrawer`，当前复用唯一Workspace对象/证据面板；不要再造第二套抽屉。 |
+
+补录优先填权威CMDB已有字段/型号Revision；区分项目没有数据、领域/契约缺项和消费者适配bug。缺项沿原Rack契约§12/交付§19更新，不建立第二套模型/规范，不要求用户逐条填模板可复用信息，不用过期检查覆盖固定版本。下方Kickoff规则版本历史不是重新执行旧门禁的指令。
+
+### 7. 后续修改方式与提交定位
+
+收到用户新任务后，仅修改受影响的业务链；不因模块冻结重复全库一致性审查、不自动重启Phase5、不自动开发Fabric/Provision或重做已确认页面。缺陷/性能改动保持现有语义，兼容富化由相应所有者提供；必要API修改在原OpenAPI版本化并同步生成客户端和受影响真实消费，不能偷偷改冻结CMDB核心、另造API/DTO或添加新的展示/入库限制。纯文档/样式无需重新生成接口或重跑无关测试。
+
+定位提交：`774df48`查询/机柜基础，`ae58c3e`Demo画布/端接，`512cf73`等比尺寸，`ec2a2b4`机柜bug收口，`f6a0d1a`布线/追踪，`2750769`BioFabric，**`a8fe18c`最终实现基线**。这些提交用于定位，不授权reset/revert/覆盖用户改动。冻结文档提交另行记录于Git历史，不amend实现提交、不push。
+
+### 8. 冻结定位哈希（SHA-256）
+
+| 文件 | SHA-256 |
+|---|---|
+| `contracts/openapi/topology.yaml` | `1a17106008561199b4e839e2b3dd729f8d31c378b02f45a5497c89bc871bfc03` |
+| `keel-v2-master-spec/contracts/openapi/cmdb.yaml` | `dc4fd1b40cfa8e5db13d31f4e731e5c827e2decdcb0b53040bd138c59f7ce7c9` |
+| `keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md` | `2448bd638b93d66b87452d2ae82c5459457209c3a11a82c2cf24aae4d67ec983` |
+| `keel-v2-master-spec/10-topology/RACK-CONSUMPTION-FIELDS.csv` | `44fa8aa82ae61f75942f4d1410d12fa7e51310678d71edf6ffb30e321627c57f` |
+| `keel-v2-master-spec/10-topology/topology.md` | `ad6a8488317ff36f7a39ad2356f41363314ac93bef6147143dd10883d6fe2628` |
+| `keel-v2-master-spec/10-topology/rack-visualization.md` | `273ba68863dd951aa944005bdf1b049ac3c6c9e5f3d5f736215cc1648d2e277e` |
+
+---
+
+以下保留其他模块及CMDB/Kickoff关联历史，仅用于其所属模块追溯，不覆盖上述Topology最终冻结交接。
+
 # Phase 0 交接
 
 日期：2026-11-09。范围：`CODEX-PHASE-0-TASK.md`，没有实现 Phase 1 登录/Admin 或后续业务。
@@ -637,66 +744,6 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 基础地址和完整 /chat/completions、/responses、/models 地址统一提取 base 后按所选协议生成请求路径；保存、连接测试和实际推理共用处理，历史完整地址也能直接使用。不改变用户所选协议，不改已有数据/Key。
 - 定向测试覆盖基础地址、完整地址与尾斜杠，以及两种协议和 /models 实际请求路径；前端 TS 检查。无 API/schema 变更，部署现有环境。
 
-### 2026-11-11 — Topology 五工作区 Mock 展示与补录数据框架
-
-- 用户调整顺序：先将 Topology 五工作区的专业表现与数据需求做实，再回接 Kickoff 通用识别、型号复用与差额补录；明确允许 Mock。当前交付是隔离展示预览，不宣称正式后端/Release/时态消费已实现。
-- 路由 `/topology` 及 `/topology/{global,fabric,cabling,trace,racks}` 已接入现有 5174、Sidebar 分组、共享 Shell/tokens/shadcn/TanStack/i18next。XYFlow 12.12.1 按既定选型启用并 lazy-load，未引入其他图引擎或组件库。
-- 一份明确标为 synthetic 的 8 柜/42 设备/81 连接样例（含一条缺端）支撑全部视图：Pod Cluster + Rack×Leaf 矩阵、角色 Flow + 精确束成员/双端对照、Connection Matrix/BioFabric/编号端口/清单、端口→线缆→端口物理追踪、Rack Gallery/空间示意/双面/剖面。来源和 Mock 标识持续可见；使用 illustrative 型号，不伪造 B300/SN5610 厂商参数。
-- 操作包括 URL 范围/选择恢复、搜索、分页、精确对象证据/端口映射、跨视图追踪与机柜定位、Mock JSON 导出，以及独立 localStorage 的半 U 展示草稿/撤销/恢复。全部呈现操作不写 CMDB；缺端保留；无 FIB 明确 UNSUPPORTED；未知深度不伪造尺寸；无监控不显示健康/功耗。
-- **重要用户纠正**：三个生命周期是工程交付驱动，不是 UI 任意切换。Kickoff 发布形成 Planning；Fabric 实施观测形成 Network Implementation；Provision 发现结果形成 Installed。五视图随交付富化，保留 planned/expected 与 observed/verified 及双时态；当前只显示规划样例及等待模块交付，不提供任意 stage 切换。规划/实装对照提供证据，不替代独立 Acceptance。
-- 数据记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` 包含五视图字段/Canonical DTO/查询/补录对应、生命周期版本和双时态约束、现有 Geometry/Placement/TP 复用、明确契约缺口、当前交付与待办。Mock 的端口引用不是正式 typed TP wire DTO。后续先补五类 OpenAPI/固定版本生产 Adapter、授权/Receipt/阶段快照，再接 Kickoff；不得将本轮前端 model.ts 当正式 API 已冻结。
-- 验证：两项领域不变量测试通过（精确成员/缺端/稳定引用；U 并集/半 U/越界）；TS + production build 通过。定向 lint 无错误，既有 TanStack React Compiler 类提示保留。真实浏览器验证五页、成员/双端对照、Escape、端口映射、GPU 预期覆盖、无效 ID、缺端停止、机柜草稿、英文、1920/1440/1280/390 布线无整页溢出；最后检查无 pageerror。截图在 `/tmp/keel-topology/`。早次检查与依赖安装/HMR 并行出现瞬态导入错误，安装稳定后复核通过，不把失败轮次算通过。
-- 性能只记录小规模本地导航观察和 lazy chunk（约234kB/gzip73kB）；未完成生产大规模查询/渲染 SLO。正式查询、真实 Release 消费、来源链接、完整 patch-through、精确素材/高级机柜分解/可选3D、实装比较与规模验收仍待后续。未改变 API/schema、已有业务逻辑或用户工程数据，未对外发送 test.xlsx。
-
-### 2026-11-11 — 机柜视图细化与型号供电参数展示
-
-- 按用户更新的 rack-visualization.md 定向优化机柜，不广泛 review。抽出原 Elevation 渲染，增加柜体/导轨层次、正/背视、背面可点击登记端口、聚焦/分解/隐藏侧板；未知深度保留示意，所有展示操作不写事实。
-- 用户要求补充机柜电力配置：新增型号与供电区域，使用既有 ModelSpecification/InfrastructureProfile 字段展示柜高/安装宽度/承重/型号功率及预期 PDU 相数、电压、插座、VA/W额定参数；不将缺实时监控误当作应隐藏静态配置。当前是 Mock 配置示例，未读取/改写用户 CMDB 型号，实际供电连接/负载/项目预算未知，A/B 命名不证明冗余。
-- 数据要求与后续 CMDB 型号/供电关系消费映射补充至 docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md。生产 PowerConnection 消费 DTO 缺口明确保留。
-- TypeScript/目标 lint、定向浏览器交互通过；修复新增六视图工具栏在390px横向溢出，改为局部滚动。截图 /tmp/keel-topology/rack-refined-*.png。未修改 API/schema、生命周期或实际工程事实。现有5174热更新生效，保留用户设计文件改动。
-
-## 2026-11-11 — Topology GPU 实施信息展示收口，进入固定 Revision 读取
-
-- 用户强调 RoCE/万级端接只是举例。本轮按五种工程任务优化，不增加样例数量、不把 Topology 做成 Fabric 配置或 Acceptance。
-- Global：设备目录 12 项/页可完整翻页；精确名称/身份定位，模糊多结果不自动选第一条。Fabric：显式过滤，A/B 存储顺序不影响聚合，零连接不造边，跨 Fabric/事实层/介质不混束；网络/追踪页区分物理端接与未接入的 QoS/队列、Rail/故障域、Provision 硬件证据。
-- Cabling：默认 Rack×Leaf，可切 Server×Leaf/Leaf×Spine；矩阵成员索引+24行/16列窗口独立翻页，选格→精确成员；各页可进入缺端清单。分开 Connection/Cable/被引用 Port 计数。端接表同时保留事实/验证状态和双端机柜/U。
-- Trace：明确同设备独立端接不是后续路径/备路，显示实际介质字段，支路区域局部滚动。Rack：补本柜端接清单和远端位置，预期 GPU 未知不当零；保留原型号额定配电/实际观测分离与本地草稿边界。
-- 下一步已开始：新增 RevisionEvidence，在“数据依据”中使用既有生成客户端读取当前工程范围的固定 Revision manifest、资产、端口、端接（25条/页）。缓存绑定用户/租户/项目/部署/上下文版本/Revision/hash/section/cursor，支持取消；显示 valid_at/known_at/hash，不 fallback latest/Mock。**这是工程准备读取，不是 published Release 消费，也未把真实数据混入样例画布。**
-- 无 API、schema、数据库或业务规则变更；`contracts/openapi/topology.yaml` 仍 paths:{}。尚需正式五类服务端聚合/查询 DTO、真实画布 Adapter、Release/Receipt、现场观测对照和规模 SLO。不要将当前演示或小范围读取标为生产 Topology 完成。
-- 定向验证：3项领域测试通过（身份/缺端、U区间、A/B反转和机柜聚合精确成员）；TS+Vite build 通过（Topology chunk ~251.54kB/gzip77.76kB）；目标 lint 无错误，既有 TanStack Compiler warning/main chunk size warning仍在。
-- 真实浏览器五视图：默认机柜矩阵下钻、缺端清单、证据边界、目录翻页、追踪独立连接语义、机柜远端和390px无整页溢出通过。新增真实读取另用临时空库+当前 Go 服务验证 manifest hash、assets/ports/connections 空页、版本404无latest/Mock回退；隔离服务/库/临时状态文件已清理。只验证了当前入口，未宣称非空大规模分页/后端投影性能通过。两次临时脚本断言使用了错误文案，纠正为现有中文标签后通过，并非产品回归。
-- 数据框架与后续缺口继续记录 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`，包括 NVIDIA 官方 QoS资料依据、端口/队列/观测权威边界。不修改用户原有未提交 spec/上传文件。
-
-## 2026-11-11 — Topology 消费数据依据 v1.0（当前任务收口，文档-only）
-
-- 用户要求先夯实完整展示数据契约，产出可迭代开发材料，不影响CMDB已冻结关键模型。本轮只修改本记录与 `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`，不继续实现接口、生成代码或执行SQL/数据库/业务回归。
-- 在原数据需求文件中建立v1.0主文，原展示记录保留为历史附录。包括55组带稳定编号的字段需求；准确canonical schema/字段映射；必需/条件/可选等级；E已有字段/P待投影/G契约缺口/F未来生产者与项目数据状态分开；五类查询；最小Release/固定Revision同步前置；三个交付阶段；补录格式；12项GAP和14项后续验收条件。
-- 明确复用机柜/交换机/GPU型号Revision、额定配电、模板、typed TP、时态、GPU/MIG作用域与Realization。未知/0U/full-depth/半端记录等呈现需求不得放宽正式Placement、Connection、身份或字段权威。QoS/MTU等已有CmdbSourceBackedNetworkFact类别应复用，不误判为完全缺字段；详细结构/来源/投影缺口单独登记。
-- 此前未提交 topology.yaml、根OpenAPI引用和生成文件仅为未完成草稿，本轮不改、不提交、不视为冻结成果。后续继续开发以用户指令及本文v1.0为依据，不能直接把草稿当完成契约。
-- 本轮只核对文档中canonical schema名称、稳定需求编号、来源链接及diff whitespace；未查询项目数据，未报告虚构覆盖率，也未重新验证CMDB。后续先按GAP落实消费者及最小发布读取链，再集中验证Topology；之后才处理test.xlsx和Kickoff通用识别/差额补录。
-
-
-## 2026-11-11 — Topology 固定 Revision 查询基础（非五视图完整交付）
-
-- 按用户“按现在规划推进”实施 Topology 真实消费查询，未扩展 Kickoff 通用识别/补录页面，未改冻结 CMDB 模型、约束或迁移。
-- 新增五个 `/api/v1/topology` operation 与 CMDB 所有者内的只读实现：固定资产/绑定型号节点，非零连接矩阵，精确成员，物理邻接追踪，机柜型号/落位/U占用。复用现有权限/游标/Revision 成员；模型模板仅在分页后展开，避免全项目型号 JSON 先展开再分页。
-- 支持项目/部署范围、planned/observed事实读取、历史名称和provenance；可空Cable不造线缆。未知角色不猜，无法分类的矩阵连接有排除计数。逻辑追踪明确422，缺正式Release读取服务明确503。生成Go/TS/root bundle已更新，原健康检查枚举保持兼容。
-- **没有完成最小 Release 链**：只建立所有者回调校验边界（未装配）及可复用的固定Revision读取入口；正式发布/readiness/ReadPublished/ConsumerReceipt仍待实现。不得把此接口基础当作正式Planning可用。
-- **没有完成全部 Q1–Q5 或五视图真实接入**：Q1当前只有节点页、Q2没有独立轴窗口/无连接轴，完整层级/聚合、角色来源、供电依赖、画布Adapter及性能验收仍开放。前端仍为原明确标识Mock及独立RevisionEvidence。数据依据§12已按operation记录实现/限制，GAP01/02未关闭。
-- 定向集成验证只运行 `TestCMDBPendingAssignmentAndIdentityConstraints/(PinnedEngineering|RackPlacementLifecycle)`，随机隔离库迁移/清理；矩阵精确成员/反向追踪/历史不变/权限/过滤绑定/分页/52U型号与全柜U占用通过。Go命令入口和httpapi编译、前端TypeScript检查通过；OpenAPI lint零错误（引用原CMDB条件schema的14个warning未修改）。未运行全库一致性验证，也未宣称浏览器或大规模SLO通过。
-- 下一步：按数据依据完成最小正式Release读取与查询剩余投影，再贯通五工作区；P5只处理消费者实际缺数和经过登记的最小领域补充，不重做识别。
-
-
-## 2026-11-11 — Topology 五工作区真实API接入与P5补录输出
-
-- 用户要求快速完成展示消费，不再反复一致性验证。`/topology`五工作区默认切换到`LiveWorkspace`；通过既有生成客户端查询固定Revision，复用原Graphs/Cabling/Trace/Racks及共享组件，不回退Mock。新增`LiveMatrix`与`live-data`适配器，未改CMDB冻结模型/API/schema/迁移。
-- 全局按真实落位分组，未知层级/角色保留；矩阵使用服务端总量/排除/精确成员，支持局部行列窗口与继续载入；登记端口独立分页；追踪明确选择真实连接；机柜读取型号几何/占用并集与额定配置，未知几何不默认52U。渲染key与Cable CI分离，Connection没有Cable也能下钻。局部机柜草稿按Revision隔离。
-- 版本入口支持明确Revision/Release及有权限用户显式捕获当前CMDB版本；未发布状态始终显示“工程准备”。正式Release所有者读取/发布与Receipt尚未完成，不能宣称正式Planning交付；仍需在P5发布闭环落实。
-- 增加“导出补录需求”：固定版本、项目、partial覆盖、资产/连接稳定身份、型号/落位/角色/几何缺数和来源；供Kickoff P5按真实消费者需要补齐。数据库只读确认：当前开发库资产实例0，项目123关联0；不要拿型号目录或样例冒充项目资产，不擅自导入测试资料。
-- TypeScript、Vite build、目标lint通过（既有TanStack警告与主包size提示保留）。一次集中实际浏览器验收五视图/矩阵成员/物理追踪/未知几何/需求导出/390px；隔离测试库+实际Go API，三QA资产两端口一连接，无Mock响应；库/临时服务已清理。初次夹具过期If-Match 412经修正夹具后通过，未放宽领域规则。不再重复全库/GPU模型验证。
-- 当前5174热更新已生效，`keel-v2-dev-backend`已重启加载此前查询实现，readyz200。截图仅在/tmp/keel-live-*.png；不要求用户审核截图。用户原有spec未提交变更和test.xlsx未覆盖。
-- 仍有边界：完整位置层级及独立矩阵轴服务端投影、完整供电关系、正式Release/Receipt、真实规模SLO和未来Fabric/Provision交付未宣称完成；详见数据依据§12.1。下一步围绕真实test.xlsx开展Kickoff识别→型号复用→P5差额补录→固定事实/正式发布，而非继续扩张通用识别架构。
-
 ## 2026-11-11 — Kickoff Skill v2：对象存储切片与候选映射（当前只做 Skill）
 
 - 用户再次明确本轮集中重写 Skill，不开发 P5/Release/Topology、不做聊天 Agent、不逐行调用模型。共同依据为本轮指定的 ingestion、Engineering Skill/Definition/Invocation/Knowledge、Canonical、Scenario、API、extraction schema、performance/acceptance、AI Gateway、全局设计与平台上下文文件，已阅读。
@@ -1009,22 +1056,6 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Root acceptance: reviewed phase boundary and exact correction scope; Sol tsc/targeted Go/ESLint passed. Real-browser network-fixture tests covered all-success (20 requests items) and partial retry (20 then only 2 failed items), both closed sheets and issued exactly one preparation request, zero endpoint writes/page errors. Those binding receipts were browser test fixtures, not additional project mutations.
 - Real browser then submitted exactly one actual preparation task and opened the pinned Topology link. Result: readiness `50fbac59-7dcc-4b5d-905a-f0a0bbb08b48`, CMDB Revision `275c9e44-b611-4640-95f0-8347b63e1a98`, state ready, blocking/warning/unknown counts all 0 at 09:33:28 UTC. No new recognition or model calls; no Release published. Ready means implemented planning checks pass, not actual port mapping/hardware discovery or Fabric/Provision completion.
 
-## 2026-11-12 — Topology performance and complete Planning rendering
-
-- Root cause: SQL built large evidence JSON before pagination; frontend separately loaded only the first 50 assets/connections, synthesized missing placements, and hid intra-group connections. Fast first-page responses did not constitute full graph acceptance.
-- Read-side SQL now filters/pages narrow revision references before evidence assembly; model JSON is built per distinct page model. Matrix uses scalar integrity. Exact pinned history and authorization remain. Summary projection and lazy full object evidence are additive OpenAPI changes; generated Go/TS contracts updated. No migration or CMDB fact writes.
-- Frontend automatically drains pinned summary cursors (200 per request), plus matrix/rack/port streams; nodes finish before presenting location groups. Same-group connections remain selectable bundles, graph fit includes full extent, and port lookup is indexed in graph assembly. Planning label no longer describes the whole view as merely preparation.
-- Real fixed Revision 275c9e44-b611-4640-95f0-8347b63e1a98: 64 servers, 30 switches, 20 racks; all 94 devices have placements referencing present racks; all racks have height; all 1120 connections complete, no missing endpoint assets or cable specification records. These planning fundamentals are sufficient; missing-location labels were a consumption bug.
-- Focused verification: isolated DB CMDB PinnedEngineering integration passed (database cleaned); full evidence restoration, cursor non-overlap, matrix drilldown, trace and rack reads passed. Build passed. Real browser loaded all five workspaces without page errors; global and fabric each represented all 1120 connections; global false missing-location labels zero. No recognition rerun, model calls, project data modifications or Release publication.
-- Earlier first-page measurements: nodes 2648ms/4.3MB -> summary177ms/154KB; connections previously pending after17s -> summary256ms/287KB. These are first-page measurements, NOT full five-workspace rendering times. Summary scope currently assembles client-side; no large-project aggregate-query/50K benchmark claim. Existing broad frontend chunk-size warning remains.
-
-## 2026-11-12 — Restore user-selected Topology baseline 11f90df
-
-- User explicitly requested restoring this version. Restored the entire tracked `apps/web/src/features/topology` tree to 11f90df; the only deviations from that tree are Navigation/Workspace imports of the current shared project routing adapter.
-- Restored original five-workspace layouts, graph grouping, interactions, fixture model and styling. Later live frontend adapters are removed by this restoration; default display is the original explicitly labelled Mock preview, not current CMDB data. Pinned revision evidence functionality present in 11f90df is retained as-is. Backend/API optimizations, project records and all CMDB facts were untouched.
-- Build passed; real browser opened all five project-scoped workspace routes with their expected titles and no page errors. Diff against 11f90df confirms only the two routing import adaptations. No new visualization changes or recognition/data writes.
-- Next work, only on instruction: adapt real consumption to this approved presentation baseline without replacing its visual grammar. Previous complete-live rendering claims do not describe the restored preview now served.
-
 ## 2026-11-12 — Topology preparation fact gaps, rule v4
 
 - Preparation now checks applicable Planning inputs only: missing catalog models no longer create cross-view device tasks. Rack model/height gaps affect exact elevation/capacity and remain warnings; missing rack placement remains explicit Unplaced, independent of Pod ancestry. Missing physical ports still require real source-backed input; unknown roles remain unclassified.
@@ -1040,188 +1071,3 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Planned positions with unknown rack geometry can now be entered, matching existing migration 00044/server behavior. Their capacity remains explicitly unevaluable; observed placement still requires known rack capacity. Unknown device height and installation face are not defaulted, and existing overlap, identity, evidence and permissions remain enforced.
 - Focused verification passed: isolated DB migrations and RackPlacementLifecycle integration (including rack/cable 422 with no persisted occupancy), scoped-identity/planning Go tests, TypeScript and targeted ESLint. Real-browser check used an existing cable read-only, then intercepted unknown rack geometry for a server form: planned save enabled, observed save disabled, zero write requests and zero page errors.
 - No OpenAPI, schema or migration changes; no project data modified. Other custom asset categories are unchanged. Restart the API with this commit to activate the new command validation.
-
-
-## 2026-11-12 — Topology complete-capability acceptance boundary
-
-- User clarified: implement all five workspace capabilities from the active design; the current CMDB project's completeness or distribution must not reduce product scope. Current data is an integration sample, not a graph template or acceptance ceiling. Do not perform unrelated CMDB data audits.
-- Root owns existing Topology contract/consumer documentation; GPT-6.1 Sol medium owns backend/frontend implementation. Contract commit `1e84eef` adds Q5 asset-scoped, cursor-paginated components/expected-components/slots/realizations using existing canonical schemas and pinned parent relationships. No frozen CMDB model/schema change. Generated Go package compilation and 23 positive/negative wire examples passed; implementation/browser acceptance remains separately required.
-- Existing `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` section 13 now separates code gaps from customer supplementation. G01 lacks canonical fixed-Revision upper-hierarchy capture despite an existing hierarchy DTO; R07 lacks a PowerConnection consumption source/DTO. Neither is a customer manual-entry task. R06 model geometry/rated power and R05 existing component mapping must be implemented regardless of whether the sample has values.
-- Frontend work remains active: compact stable Global/Fabric grouping, exact members, rack geometry/port/connection/model panels and local draft dragging. Root corrected trace candidate choice, B-end reading order, separate device connections, pagination and source summaries. Do not claim all design phases/three producer lifecycles complete before actual implementation evidence is recorded.
-
-- Backend follow-through committed `9675d68`: Q5 mapping scopes to a placed owner and its captured recursive component descendants, with section-bound cursors and component/expectation/slot/realization counts. Isolated nonempty tests cover all four sections, descendant and other-owner filtering, pagination, historical labels and unchanged placement reads. API restarted with the implementation. No production CMDB data writes or fixed-core migration.
-- OpenAPI lint passed with 31 warnings (including conditional-required-schema lint limitations); actual JSON Schema examples, generated Go package compilation and generated TS integration remain separate checks. Do not describe this as warning-free or as completion of unimplemented producer contracts.
-
-- Frontend acceptance for this increment: fixed-source five-view adapters retain distinct Global/Fabric/Matrix/Trace/Rack grammars; current project is not hardcoded. Matrix exact members → Trace → Rack preserves Connection/asset/Revision, B-end trace begins at the chosen B port, independent device connections are separate. Rack now exposes devices, cabling/remote endpoints, four typed mapping sections, model geometry/rated power and local SVG dragging with undo/save/restore; selected objects scroll into the bounded canvas without changing U geometry.
-- Real-browser results: four mapping sections returned 200 through the deployed Q5 API; nonempty mapping behavior is covered by the isolated backend tests, not inferred from a sample empty page. Desktop 1440×960 compact evidence and mobile 390×844 official Sheet show both endpoints; no horizontal overflow or page errors. Stage controls use server availability and keep Revision/Release in navigation. Final build/TypeScript and focused ESLint passed. Root visually inspected the resulting Global, Fabric, rack and mobile evidence screenshots.
-- Remaining source boundaries are explicitly G01 fixed-Revision upper location hierarchy, R07 actual power-connection source/DTO, L02 validated patch-through source, plus future Fabric/Provision producer deliveries. Full scale-tier performance/SLO and future producer end-to-end acceptance are not claimed. Existing working Planning functionality remains available; customer supplementation records must not conceal these implementation/source responsibilities. No user data was modified in this increment.
-
-- Frontend implementation and interaction changes committed `5db11e7`; backend `9675d68`, contract/document/client baseline `1e84eef`. Existing Vite large-chunk advisory remains; no new competing rendering/component library was added.
-
-
-## 2026-11-12 — User rejection of generic graphs; five-workspace correction
-
-- User rejected the previous visual acceptance: shrinking rack cards and adding lines did not implement topology.md §4.1. That earlier visual sign-off is superseded. Root reread all four files in 10-topology (981 lines); active work is all five workspaces, not only Global. User explicitly stopped mobile validation; focus is actual desktop engineering functionality.
-- Remove the invented top-level “来源与精度说明”, raw Revision UUID strip, bulk provenance text and repeated generic evidence panels. Keep useful object/endpoint details on selection and underlying provenance in the API. Layout documentation belongs in the spec, not paragraphs in the product.
-- Backend commits: `67d1c0d` pinned hostname/SN aliases and strict Server×Leaf matrix; `69df2a9` role grouping and exact relationship-member selectors; `ee785a8` exact matrix-exclusion complement, plus correction that hosts remain grouped by real rack. Q1 role groups have no physical CI. Leaf/Spine predicates operate before aggregation; incomplete records remain queryable. Q2 excluded count resolves to the exact Q3 complement, not all Inventory. Tests cover nonempty members, alias history, duplicate aliases, reversed endpoints, incompatible roles, group expansion and included/excluded complement pagination. No canonical hierarchy/model migrations or production data writes.
-- Existing contract/client/consumer document changes committed `62b5bb5`; regenerated Go/TypeScript. Canonical location-level names reused; no invented Pod from rack name. Future source gaps remain recorded, not replacement UI explanations.
-- Rack commit `5a93419` implements the actual three-column spatial workbench, front/rear/section task synchronization, current-device ports and remote endpoints, model power/geometry, four mapping collections, local draft operations and SVG export. Desktop interactions passed with zero writes; no additional mobile validation.
-- Root Trace is now compact Metro stations with an independent related-port tree and endpoint-detail table, including B-end starts and exact-ID return to cabling. Root Workspace is compact and suppresses duplicate outer inspector for the dedicated rack workbench. Global/Fabric/Cabling correction landed in `f33622e`: persistent Rack×Leaf matrices and server markers in location containers, role aggregates with real rack host groups and progressive Fabric expansion, and exact Cabling exclusion/member navigation. Unknown Pod membership stays ungrouped; no location is inferred from network roles.
-
-- Backend `98ff97f` preserves scoped local zero-connection axes and real cross-boundary matrix endpoints; member queries retain their originating scope. Deployed API container is healthy. Desktop critical-path checks cover five workspace navigation, exact members, B-end physical trace and rack operations, with no browser errors or production CMDB writes. No mobile verification was performed for this correction.
-- Remaining source boundaries stay in the existing consumption document: pinned upper location hierarchy (G01), actual power connections (R07), validated patch-through (L02), and future Fabric/Provision deliveries. These are not reasons to block existing Planning rendering or require users to fill implementation gaps. Full-scale SLO and future lifecycle integration are not claimed.
-- Final root `npm run build` (TypeScript + Vite) and scoped diff whitespace checks passed. Existing bundle-size advisory remains. Root changes are Workspace, QueryTrace, QueryShared, this handoff and the existing consumption document; unrelated user modifications remain untouched.
-
-## 2026-11-12 — Global topology focused follow-up
-
-- Compact location-cluster matrix; search selects and scrolls to the known cluster and opens its device, matrix/bundle selections retain exact member references, and incomplete links have a direct Cabling inventory entry. Unplaced devices contribute to the ungrouped count. Five view routes and lifecycle controls are unchanged.
-- G01 remains an implementation gap: fixed-revision upper location hierarchy and Pod-scoped projection are not present. The UI cannot yet produce true Pod-to-Pod membership/uplink placement from these sources. In a mixed future hierarchy, it avoids presenting the whole-project matrix as an ungrouped-only matrix. Do not claim complete Pod rendering or infer locations from names. Existing data requirements document owns this gap.
-- Focused desktop browser check on the existing pinned revision exercised the matrix member drilldown and server expansion with no page errors or failed HTTP responses. No mobile verification or CMDB writes. Frontend production build passed before the final presentation-only adjustment; scoped lint and diff checks passed.
-
-## 2026-11-12 — Global engineering map: real rack fallback
-
-- User clarified that a Pod is not a prerequisite for Cluster Map / Hybrid Graph. The global overview now uses a real rack as its own location cluster when no parent Pod is available; only assets lacking a rack are unplaced. Cluster matrices query their actual rack scope. Search can navigate into a rack outside the current page without inventing location. Fixed Revision and lifecycle navigation remain unchanged.
-- Hierarchy projection now accepts the existing relation filter, enabling location-to-location Leaf–Spine bundles with exact member selectors and explicit paging. The map draws only bundles whose actual endpoint groups are both visible; per-group links identify the remote location and retain exact members. Cross-page endpoints are named but do not become fabricated on-canvas nodes. Contract description and generated clients updated; no CMDB schema or migration changes.
-- Upper-location capture G01 and full Pod-scoped projection are still outstanding; existing racks render without them. Future Network Implementation and Installed stages still require their producer deliveries. Unknown location remains ungrouped.
-- Focused desktop check against the existing Planning revision loaded 12 rack groups, opened an exact matrix member set and expanded its device directory without failed requests or page errors. The isolated PostgreSQL integration test verified hierarchy relation filtering and exact bundle members; generated clients were refreshed.
-
-## 2026-11-12 — Topology-01 shared query and state foundation
-
-- Added generated-client query adapters for matrix and trace alongside subgraph/connections; current Cabling/Global matrix and Trace callers reuse them. Per-view filters cannot override project/deployment/stage/Release/Revision. Query keys include principal, project/deployment, received permissions/context revision, source and operation filters. Scope changes cancel old requests; received authorization changes evict old authorization caches. Server authorization remains authoritative; this is not push-based RBAC invalidation.
-- Added read-only actual-data ViewModels preserving CI/Port/Cable/endpoint IDs, fact layer, provenance, all returned evidence/observed timestamps, exact Revision and coverage. Summary/deferred data remains partial. Freshness stays unknown where the wire contract supplies no evaluated freshness; no inferred relations. Existing mock Snapshot is not the production adapter.
-- Shared navigation/selection hook backs the current Workspace, Escape closure and original-trigger focus restoration. Sidebar retains stable object and source URL state. Added same-project return-target validator; no new return button or workflow. APIError now retains HTTP status; QueryState distinguishes 403/404/409/422/504 with bilingual text and preserves server errors.
-- Actual test-b300 read-only browser/API check: 12 location groups; exact member drilldown; device expansion; URL reload restored detail; pinned Revision 275c9e44-b611-4640-95f0-8347b63e1a98; mismatched project 404 and cross-filter cursor 409; zero page errors/unexpected failed requests. Two focused pure tests cover immutable request scope and URL/return target identity. No new data writes.
-- Contract boundaries remain: Subgraph currently defines assets/hierarchy/fabric/racks, not physical; physical records use Connections/Matrix/Trace. Snapshot identity uses cmdb_revision_id and snapshot_hash rather than an invented snapshot lookup. Rack Mapping is asset-scoped, not port-scoped. Formal Release callback/source gaps from Topology-00 are unchanged. No new API, schema, database table or full workspace implementation. Multi-account permission revocation, explicit timeout/expired-snapshot injection and request-cancellation browser scenarios were not newly exercised in this slice.
-
-## 2026-11-12 — Global / Network presentation slice; full redesign still open
-
-- Read actual current Topology product/design documents and relevant CMDB/shared/global contracts. No topology(1).md exists in this package; actual V3 source is 10-topology/topology.md. Existing consumption reference docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §14 now records source versions, concrete page/API mapping and minimum contract/implementation differences. User explicitly requested missing capabilities stay documented for subsequent development, rather than blocking supported presentation work.
-- Global separates default deterministic real-location overview from optional physical network association overlay; actual registered device markers/resource summaries and on-demand local matrix preserve stable IDs. Complete inter-location bundles use the existing all-relationship query and exact member references. Matrix cells show Connection counts, not interchangeable Cable counts. No Pod/name/coordinate inference or CMDB writes.
-- Network columns derive from returned explicit roles, rather than always forcing four fixed role columns. Existing compatible server bundles retain members, bounded count widths and exact pair semantics. Selected bundles switch between structure, endpoint pairs and paginated members within the main canvas. Search leaves the structural query intact and highlights matching returned groups. Logical/operational layers honestly show missing projection states. Source metadata remains pinned; selection/viewport/layer state use URL/shared navigation. No new Drawer, visual tokens, dependencies or business API.
-- TypeScript and targeted ESLint passed; focused tests 3 passed. Desktop real API checks at 1440×900 and 1920×1080 on existing test-b300 Revision 275c9e44-b611-4640-95f0-8347b63e1a98 covered stable group order on overlay, local exact members, bundle/pair drilldown and unavailable-layer URL reload; zero page errors/failed Topology requests. Temporary test session expired during a repeat check and was renewed; no project facts changed. Measured development samples and explicit unmeasured performance dimensions are in §14; no production SLO claimed.
-- IMPORTANT: user correctly rejected calling the earlier small changes a completed redesign. This commit is a supported-data presentation slice, NOT acceptance of the entire requested redesign. Full upper location capture/navigation G01, explicit Fabric/Plane membership/types N02, logical/operational projections N09/N10, GPU-domain projection, formal Release callback assembly D03 and qualified Fabric/Provision lifecycle sources remain open. Current unknown verification/freshness and stale/conflict capability limits remain documented. Do not replace these with guessed groups, fake actual data or customer entry gates. Preserve existing Cabling/Trace/Rack and frozen CMDB core.
-
-## 2026-11-12 — Topology redesign Stage A only; explicit approval required before implementation
-
-- User stopped Global/Network feature expansion and required a two-stage correction: A = complete source reading, design understanding and implementation gap review; B = reimplementation only after explicit user confirmation. Do not treat earlier general development authorization as approval for B. No frontend/backend/API/schema change in this turn.
-- Read all four actual 10-topology documents in full, both global UI authorities in full, relevant complete CMDB identity/query/temporal/authority and API/model chapters, shared Topology contract/governance and actual generated/query definitions. Actual source names/versions/authority and historical prototype limitations are recorded in existing docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §15.1. topology(1).md is absent from /home/ubuntu/work; topology.md V3 is available and read, but equivalence is not assumed. Confirm source identity or reconcile the original before B.
-- §15 contains the concrete requirement-to-source/current-code/remedy/acceptance matrix, distinct Global compound-location/matrix/external-bundle and Network type-aware skeleton/bundle/Bipartite structures, canonical field-to-glyph mappings, action/ID/version behavior, retain/refactor/remove boundaries and Planning acceptance. It is a proposal awaiting user review, not a second authoritative design system or a declaration of delivery.
-- Concrete findings include: global cards replacing compound structure; rack_leaf branch disabled whenever not expanded; expanded Network defaults to aggregate role bundles rather than synchronized device-level relations; all role sets still share one role-column grammar; sidebar loses row/col/bundle/member scope. Existing matrix/member/Bipartite code and fixed queries are real and must be retained, but existence is not visual/workflow acceptance. Formal Fabric identity, upper hierarchy and evidence projection gaps remain recorded separately from missing customer data.
-- Prior percentages and any implication that a5e115f completed the redesign are not acceptance evidence. Scope remains Planning; future Fabric/Provision producer development is recorded only. No business tests, migration, data writes or contract regeneration performed for this documentation review. Next action: obtain explicit confirmation of §15 and the original-source correspondence, then implement B within that approved scope.
-
-## 2026-11-12 — Planning Global Hybrid / Network Flow reimplementation
-
-- User explicitly directed implementation after the Stage A review. Global is now its own compound XYFlow location canvas with actual ancestor frames, rack/asset marks, inline Rack×Leaf and focused Server×Leaf matrices. Unknown upper location is a presentation lane, not a guessed Pod. Original per-rack KPI cards and duplicate unnamed pagination areas removed; original member, directory and endpoint capabilities retained. `global-structure.ts` separates canonical grouping/geometry from renderer. No room coordinates or CMDB writes.
-- GPT-6.1 Sol medium implemented Network; root reviewed/corrected scope, URL and viewport behavior. New QueryNetwork.tsx + network-view-model.ts replace the generic QueryGraphs role-box renderer. Actual device/role skeleton, compatible server bundle routing, synchronized group expansion and in-canvas structure/local-member/12-row Bipartite/inventory modes all share exact selectors. No full-project ports/cables download, no Cartesian pairs, no bandwidth/health claims.
-- Sidebar carries stable selections and member context; Global focus maps to a real Network root and an authorized project-local return URL restores Global. Fixed actual bugs: non-selectable compound node pointer events blocking child buttons; stale camera callback overwriting selection query parameters. Shared URL setter now merges live URL and programmatic camera updates do not overwrite user state. Source IDs, fact state, verification and full evidence are available in the existing single inspector with shared copy/date primitives. New Revision refresh clears old window cursors.
-- Focused tsc/ESLint passed; four domain/state tests passed. Real test-b300 desktop workflow at 1440×900/1920×1080 passed matrix members, local scope, reload, Global→Network→return and Network endpoint pairs; zero page errors/ReactFlow warnings/failed Topology requests. Actual sample request/bytes/object/heap figures and unmeasured performance dimensions in docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §16. These are development samples, not production SLO. All project data left intact.
-- G01 upper-location capture, N02 actual Fabric/Plane identity and typed IB/NVLink projections, logical/operational query evidence, formal Release assembly and future producer cycles remain documented input/implementation boundaries. They are not asserted delivered and are not new gates on Planning physical records. Current source missing topology(1).md remains recorded; actual archived topology.md and user's explicit design prompt governed this implementation. No API/schema/migration or frozen CMDB model change; no other workspace redesign.
-
-## 2026-11-12 — Global homepage follows existing DC/Rack levels; matrix becomes drilldown
-
-- User rejected Pod/unknown-parent matrix as the default overview and authorized immediate DC → Rack → Device correction. QueryGlobal now uses RackMap domain nodes with actual device names/U placements, no Pod placeholder, no per-rack repeated GPU KPIs. Only actual datacenter ancestors receive a DC boundary; absent middle levels are skipped. Current snapshot upper-location projection gap remains recorded, never a Planning blocker or guessed location.
-- Selecting a rack runs a scoped Q1 neighborhood instead of reusing the project's limited bundle page; genuine boundary racks, exact counterpart labels/counts and member refs remain usable. Members bind the neighborhood's rack root and pinned Revision. Original rack ordering preserved; lines route through schematic gutters. Network overlay can be toggled after rack selection. Matrix moved behind “核查连接”; Q2/Q3, directory, evidence, missing-end and other workspace functionality retained. No backend, contract or CMDB writes.
-- New RackMap.tsx; QueryGlobal, global-i18n, Navigation updated. docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §16.1 supersedes the earlier default-inline-matrix presentation. Browser checks on test-b300 covered both desktop sizes, rack selection, local matrix/members, return; no page errors. TypeScript and focused ESLint checked. Fresh rackmap camera URL avoids reusing the rejected matrix's viewport. User's other uncommitted files untouched.
-
-## 2026-11-12 — Network Fabric Flow routing and progressive semantic bundles
-
-- User rejected fan-out, crossing labels and routes through nodes; also requested modern public references. Consulted official Cisco Nexus Dashboard Insights, yWorks hierarchical demo and React Flow handles examples; no new library installed.
-- QueryNetwork removes auto role expansion and inline edge labels. network-view-model uses single-column role tiers with clear gutters; adjacent/same-column/skipped-tier routes use separate empty corridors. Overview renders one compatible semantic class at a time; focused bundle/expanded role shows exact selected bundle while retaining structure. Independent shared Select shows endpoint names, true record counts/fact/media; “核查双端” uses existing Q3/Bipartite. Fixed camera namespace avoids stale previous layout positions. Other workspaces preserved.
-- Fixed-width relationship encoding avoids bandwidth implications; planned/expected/observed/verified line styles and text remain distinct. MemberLinks now uses aligned per-Connection endpoint rows, no crossing fan-out caused by deduplicated endpoint positions; actual CI/Port IDs remain unchanged. All raw members remain server paginated, no full graph download or new facts.
-- docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §16.2 records mappings, reference links and limits. TypeScript/target ESLint checked; one focused orthogonal-route invariant test passed. Real test-b300 browser overview→Bipartite had 17 overview bundles, no page errors or failed Topology responses. No contract/backend/schema changes; explicit Fabric identity and typed logical/operational producer gaps remain existing recorded boundaries.
-
-## 2026-11-12 — Network data loss fixes; prior completion claim withdrawn
-
-- User correctly rejected partial GPU-server display, opaque host groups and missing OOB. Previous 0b049af is NOT full Network Architecture acceptance. User's §4.1–4.6 type-driven Fabric/Plane design remains authoritative; no generic Spine–Leaf renderer may claim to implement IB/NVLink/OOB/Storage without source-backed types/membership.
-- Fixed actual projection defects: group_by=device now emits every server/switch CI; source_role preserves explicit oob-leaf/oob-spine and other original CMDB roles, while normalized role remains internal to existing matrix predicates. Raw roles also preserved in Connection endpoint assets. Scoped graph queries retain real boundary endpoints rather than discarding them before JOIN; main/boundary groups and primary counts remain separate under the same authorized Revision.
-- Network no longer replaces 64 servers with host-group labels or filters out non-selected semantic classes. It reads the generated-client Q1 device summaries and selected-device incident bundles, renders all loaded individual CIs with native scrolling/role index, and keeps all actual incident bundles separately selectable. Existing Q3/Bipartite, evidence, search, count windows, stable IDs and fixed-version/root-bound member selectors retained. Network device/tier URL state and scope-change clearing updated. No CMDB writes or core/schema/API changes.
-- Real test-b300 browser asserts 64 server + 30 switch nodes, including 6 OOB CIs; selected OOB has 24 real incident bundles and successful endpoint-pair consumption, no pageerror/Topology HTTP failure. API returns 94 device groups. TypeScript/target ESLint and one focused source-role/routing test passed; expanded existing Go integration assertions are not represented as a rerun of the full CMDB suite.
-- Existing docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §16.3 supersedes the data-hiding choices in §16.2. Formal Fabric/Plane identity/type/member projection is still missing from current TopologyNetworkScope contract (N02); role evidence is not a Fabric identity. Current output is confirmed Planning physical endpoint/role data, not complete type-specific Network Architecture. Record this boundary rather than inventing named networks or blocking physical records. Other workspaces and user dirty files preserved.
-
-## 2026-11-12 — Planning Network Architecture v1.2 implementation
-
-- User required sustained implementation, preserving typed Fabric Flow + Semantic Bundling + Bipartite rather than a generic three-box graph. Default is now NetworkOverview: actual role skeleton and rack containers with all 64 server CI markers and 30 switch markers (6 OOB) in test-b300. Device Connections remains a local drilldown, not the default project topology. Scoped role aggregation is server-side; exact counts and full Q3 selectors remain authoritative. Preview labels are canonical asset summaries, not guessed devices or another asset store.
-- Existing Topology OpenAPI advanced to v1.2: network scope type/basis/support/Fabric-null/source/missing fields, actual parent rack CI, canonical per-group member previews and has_more. Groups+previews share a fair 200-object budget; max16 per group. Existing endpoints reused; generated TS client and Go HTTP models updated, standalone Go client generation/compile verified. Frozen CMDB schema/models/clients were not regenerated or redesigned.
-- topology_network_scope.go classifies only stored interface purpose, connection technology, reviewed OOB roles and canonical NVLink relations. Role contexts stay partial with null Fabric ID. Unresolved multi-purpose contexts are isolated without declaring a valid physical Cable erroneous. Authorized asset/search/rack membership uses captured endpoints, interface purpose and original roles consistently. No name-based membership, data writes or new authorization gates. Context/cache/cursor versioning and scope changes preserve pinned-read semantics.
-- Pure network-view-model functions own deterministic tier layout and orthogonal routes; NetworkOverview/NetworkMembers/NetworkHardware own presentation, while query hooks use generated clients. Numeric bundle badges use stable anchors outside node bodies; same-tier routes use empty row/column gaps. No curve fans, fake junctions or bandwidth/health claims. IB/management/storage use their own role semantics; NVLink reads existing fixed-revision components/relationships, not Ethernet adjacency. Existing single evidence inspector extended for those canonical IDs. Search highlights API IDs without hiding context. Global/Cabling/Trace/Rack functionality preserved.
-- Current live test-b300: 20 groups + 94 previews under budget; real payload schema/format validation passed; 64 unique server IDs, 30 switches including 6 OOB; 1120 exact connection records through 36 bundles. Browser overview→members→OOB→device→pairs and 1440/1920 desktops had zero page errors/failed Topology requests. Geometry check: 36 orthogonal paths, no node-interior crossings, no clipped server labels. Six focused UI-domain tests, one Go descriptor test and 23 contract cases passed. Temporary auth session renewed when expired; no project facts/provider settings changed. No production SLO claimed.
-- Read docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md §16.4 and shared TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md §11 next time; do not reopen all CMDB/GPU docs. Formal Fabric membership, purpose/technology enrichment, logical/operational sources and GPU-domain/source data are precisely recorded for supplementation/future producers. Current output is Planning physical engineering consumption, not a declaration that future Fabric/Provision/Acceptance or publication assembly is complete. D03 remains separate producer wiring, not a fake published release. Preserve user dirty files and do not push.
-
-
-## 2026-11-13 — Five-workspace query execution baseline fixed before performance changes
-
-- User requested the five view query conditions be settled first. Added §12 to existing shared TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md: common project/Revision/authorization/Planning boundary, actual Q1/Q2/Q3/Trace/Rack mappings, selection vs filtering, exact counts/member selectors, on-demand detail, cache keys and SQL optimization acceptance. No competing spec or new API parameter.
-- Current default test-b300 Revision ae6d29df-5f7b-4470-a940-fc9ed708c818 showed Global ~17s, Network ~11s and Cabling ~13s request-settled development samples. API dominates; isolated context EXPLAIN exposed assets/ports CTE scans repeated for1120connections with rows1 estimates versus actual1234assets/2240ports. This is current-query evidence, not production SLO or proof of a specific statistics cause. Older pinned Revision timings cannot substitute for current project acceptance.
-- Recorded repeated context computation, missing cheap hierarchy path and known Cabling search/member/filter defects as implementation differences, not new input gates. No SQL/frontend/schema/OpenAPI changes or test-suite reruns in this documentation task. Next: optimize the existing SQL against these fixed collections; retain exact current Revision membership/counts and validate one before/after critical path.
-
-
-## 2026-11-13 — Rack-first canonical consumption contract for user review
-
-- User changed the task to contract-only: use highest-density Rack consumption as the baseline shared by five workspaces. Added `10-topology/RACK-CONSUMPTION-CONTRACT.md` and companion CSV (559 field rows: 531 existing schema/nested/Release fields plus28 explicitly missing requirements). Status `0.1.0-review`; await user confirmation, do not implement API/schema/UI yet. Linked from existing shared input contract §13.
-- Checked requested current domain/backend/API/catalog/GPU/temporal/authority/query/database and Kickoff scenario/Release/shared/global-design sources; documented actual files and hashes. `topology(1).md` is absent; actual archive `topology.md` read, equivalence awaits confirmation. Canonical target fields are not automatically existing runtime fields. No DB connection/data mutation or client generation in this task.
-- Added object/relationship model, field owners/types/units/precision/null/required/revision/applicability/loading, Model vs Planning vs Actual separation, exact typed Mapping and cross-view subsets. Classified missing measured geometry/full-depth/0U/Room frame/breakout/TP/export/installation/power/freshness/confidence/changeset capabilities and the hardcoded placement u_validation=passed discrepancy; no fix authorized by this documentation task. Formal Release reader remains separate, not a new Planning gate.
-- User supplied localhost8080/#topology demo; actually browsed its rack workspace, panels, Dual, Section and Gallery. §10.1 records useful progressive consumption and stable selection; synthetic counts/geometry/ports are not customer facts or implementation proof. Main canvas should present readable objects, not provenance text. Static dictionary/schema/path checks only; no broad tests, migrations, fabricated data or business code changes.
-
-
-## 2026-11-13 — Rack-first Planning implementation and query execution rewrite
-
-- User authorized implementation against localhost8080 demo interaction and approved Rack-first contract. Replaced QueryRacks with Gallery/Spatial/Front/Rear/Dual/Section/Room, stable U-sorted device tree and contextual Asset/Ports/Parts/Fit/Space/Power/Data tabs. New RackCanvas/RackInformation/RackRoom and rack-i18n reuse shared tokens/components and formal generated-client APIs. Optional selected Three.js0.187 is lazy/demand-rendered; no second renderer. Local placement draft(.5U),undo/save/export never write CMDB. Source facts are not synthetic, inferred panel coordinates or measured room geometry.
-- Topology OpenAPI1.3: new lightweight authorized `/topology/context` for once-per-scope lifecycle/network catalog; data responses no longer rerun that catalog SQL. Added same-version Rack registered-GPU/port summaries, Node exact port/physical-component counts, paged Port summaries plus explicit Interface mappings. Exact port deep links supported. Root bundle/Go HTTP/TS client regenerated, standalone Topology Go client generated and compiled. Frozen CMDB OpenAPI hash/core models unchanged.
-- SQL execution now uses applicable NOT MATERIALIZED narrow captured-member CTEs, page-scoped counts and selected-device root; Cable assets remain Cable facts rather than positioned equipment. Misestimated Revision/section correlation caused millions of repeated join comparisons: migration00048 adds extended statistics+ANALYZE; relevant existing period/version tables ANALYZEd in dev. Migration48 confirmed applied. No domain columns/tables added. Placement capacity missing now yields not_evaluable instead of unconditional passed.
-- Real pinned test-b300 `ae6d29df-5f7b-4470-a940-fc9ed708c818`:20racks/64servers/30switches/2240ports/1120Connections preserved. Eight real response kinds passed current JSON Schema/format validation; Gallery/detail and exact port/member counts agree; Network bundle sum1120 and Matrix server axis64. This was targeted consumption verification, not a repeated full-CMDB/GPU-model audit. Extended existing integration helper assertions compile but the giant integration suite was not rerun. Go descriptor test, TS checks,targeted ESLint,OpenAPI lint and frontend build passed; build retains large-chunk warnings, including lazy Room engine.
-- Real browser Spatial/Rear/Dual/Section/Gallery/Room inspected;1920workflow exercised local move/save/undo,SVG export,port URL reload and Expected components,with zero page errors/failed Topology API responses. A further real endpoint jump selected the exact remote rack/device, then switched to English with no page errors. Container node dependencies installed and frontend restarted; API running with migration48. Initial idle request samples0.13–0.78s; batch during dependency restart/compile0.12–2.82s; initial workspace3–6s. Not a production percentile/SLO or10000-connection benchmark.
-- Existing Rack Contract now0.2 implementation baseline and571-row dictionary(543existing/nested/Release +28explicit missing). Shared input contract§14 and docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md§17 describe query scope,accuracy/performance and boundaries. Missing measured geometry/full_depth/0U/breakout/power/complete MIG-installation projection and formal Release reader stay documented for relevant producers, not new gates on known Planning facts. No future Fabric/Provision development,other workspace redesign,user dirty-file overwrite or push.
-
-
-## 2026-11-13 — User-directed 8080 rack canvas replica and Cable drawing
-
-- User explicitly required the demo's Spatial/Dual/Front/Rear/Section visual style and interactions. Earlier774df48 canvas was incomplete: white blocks and no Connection drawing were not the approved reference. Inspected live8080 prototype, captured five modes and reviewed its SVG/material grammar. Replaced RackCanvas with the actual reference cabinet rails/grid/parallel rear frame,blue-grey server/teal switch/violet selection/connection palette,open Section and paired Front/Rear. New `rack-canvas.css` is scoped to SVG materials,not a second app component/theme system. Current52U/10U model and real IDs/counts remain authoritative; no synthetic demo store/constants imported.
-- Added background pan,fit/zoom,focus,selected-plane explosion,side reference,keyboard selection and .5U draft drag. Scope navigation moved to object column and shared zoom controls into canvas per demo. Existing shared controls/AppShell/business tabs/Planning Revision retained. Export now embeds computed font sizes/weights,material/stroke styles and explicit SVG dimensions.
-- QueryRacks now passes exact existing Q3 Port/Connection/Cable data to canvas: selected Port's exact Cable members or explicit selected Connection; no arbitrary cached first-member line when Port is absent. Orthogonal association guide and device-range anchors link both endpoints; Front/Rear/Dual/Spatial preserve the same stable member. Clicking/Enter on guide selects Connection; remote card follows actual Rack/Asset/Port IDs or existing Cabling when position absent. Focus/explode offsets track rendered endpoints. Rear indexes selected-device port window,precise off-page selected Port and exact totals; right panel retains full paging. No full-project port/cable download,new API,CMDB writes,schema/migration or fact-state changes.
-- Applied rack-visualization.md§4.2/4.3/5.2,existing Rack Consumption Contract and global shared component foundation; user's explicit demo-copy instruction controls drawing material appearance. Recorded mapping in existing Rack Contract§14.1 and delivery§17.1. Unknown actual panel anchors/depth/full-depth/site coordinates remain honest schematic boundaries,not display gates.
-- Frontend build(TypeScript+Vite),target ESLint and scoped diff checks passed; existing large-chunk build warnings remain. Real test-b300 browser checked all five modes at1440,pan/fit/focus/explode/side toggles,Port→real Connection guide across Front/Rear/Dual,Spatial Cable selection,computed-style SVG export,remote rack/port jump and1920desktop. Successful endpoint workflow had zero page errors/failed Topology responses. Separate changed-interaction check verified pointer draft31→32.5U,half-U snapping,undo,keyboard+.5U and zero CMDB writes. Temporary UI session renewed on expiry; no project/provider settings/facts changed. Prototype synthetic data is not deployed. No broad backend/contract generation rerun for this frontend-only follow-up.
-
-
-## 2026-11-13 — Rack readable U height without aspect distortion
-
-- User reported overlapping labels and immediately rejected increasing only vertical geometry. Kept the demo's original12.8 logical-U/cabinet-width proportions and enlarged BOTH SVG dimensions at default1.25 drawing scale: actual default U height16px. Canvas scrolls rather than silently shrinking the entire rack; Fit explicitly restores an overview and Zoom restores readable scale. Shared zoom controls stay outside scrolling content; selected U/device is revealed after selection/view change.
-- Shortened in-cabinet hostname text to keep the U badge separate(full identity remains in title/details). Small rear devices use a compact name and omit a second summary line when it cannot fit; actual counts remain in the panel. Colors,Cable behavior,CMDB facts/API untouched.
-- TypeScript and targeted ESLint passed. Real1440px browser measured16px/U,checked name/U-badge bounds for network devices,Fit/Zoom switching and a server width/height ratio1.872(rectangular,unchanged diagram proportions). No backend/schema changes or broad test rerun.
-
-
-## 2026-11-13 — Topology baseline pinned in root AGENTS.md
-
-- User requested persistent agent guidance. Added current v1.3 OpenAPI/generated-client paths,Rack v0.2 field dictionary/shared query baseline,actual implementation locations,scope/revision/count/paging semantics,five-view/three-lifecycle boundaries,Demo rack interaction/proportion baseline and explicit remaining source gaps. Clearly states stable Planning baseline is not a declaration of complete formal freeze.
-- Documentation only; no API/schema/business/UI changes or repeated runtime tests. Checked referenced files and versions. Existing user edits to AGENTS.md preserved; only the new baseline block is staged/committed with this handoff.
-
-
-## 2026-11-13 — Rack module bug audit completed
-
-- User requested comprehensive Rack bug check/fix while preserving approved demo style and contracts. Fixed9 documented categories in delivery§17.2: stale search/Back;implicit Rack key remount losing draft and device-filter carryover;save→undo→clear persistence/phantom undo/malformed local state;Dual rear draft-click wrong tab;stale owner overriding selected Asset;endpoint navigation selectors/trace starting at wrong side;empty project permanent loading/stacked placeholders;DPR2 Room canvas size;Room selection URL/scene lifetime.
-- Main files:QueryRacks,RackCanvas,RackInformation,RackRoom,Workspace,endpoint jump inQueryShared,and bilingual copy. Root component now lasts project+Revision; actual canvas/draft stay Rack-scoped. No CMDB API/schema/generation/migration or backend changes; no new write command or scope gate. Existing visual material palette and16px/U rectangular proportions unchanged.
-- Added opt-in read-only `tests/topology-rack.spec.ts`:real representative project for business interactions;explicit intercepted empty/403 cases;DPR2 Room selection/reload. Three scenarios passed in relevant runs; main workflow includes actual65-port switch pagination,exact Cable cross-rack navigation and current-Port physical Trace; asserts zero CMDB writes/page errors/failed Topology requests. Screenshot inspection performed. Current sample still1120Connections; not a productionSLO or future Fabric/Provision assertion. Temporary UI session/fixture stayed outside git; project/provider settings/facts unchanged.
-- Reuse this regression for future Rack state fixes. Do not rerun full CMDB identity/relationship validation for page-only work. Contract baseline remains Topology OpenAPI1.3 and Rack consumption0.2,with existing source gaps retained rather than recast as new display gates. User dirty files preserved; no push.
-
-
-## 2026-11-13 — Demo-based Physical Cabling and Link Tracing completed
-
-- Rebuilt the two Planning workspaces against8080 interaction and topology.md§4.3–4.4/five-workspace§3.3–3.4,using real generated-client reads. Cabling:explicit Server×Switch/default and other approved axes,global server ordering before independent axis windows,exact-cell→BioFabric→Inventory,registered Port panel/counts/capabilities,excluded/incomplete entries,view preferences and explicit paginated/cancellable CSV. Trace:searchable shared device/registered Port picker,compact Metro physical segment,explicit candidate selection,independent device branch tree and engineering fact table;full evidence only on inspection. No demo store,device-name/quantity assumptions or inferred forwarding.
-- Topology OpenAPI1.4 compatible additions:Q2order_by/axis metadata,Q3exact cable_id,Q4documented root boundary and typed origin(supports registered no-record Port). Generated root GoHTTP/TS and compiled standalone Go Client. CMDB frozen yaml hash unchanged;no domain/schema/migration changes. Shared contract§15 and delivery§18 record exact semantics,gaps,acceptance and screenshots. AGENTS baseline version/path references updated only for this increment;pre-existing user edits preserved.
-- Fixed major repeated endpoint revision_member scans by materializing narrow captured asset/placement/Port indexes once. Typed Interface/Port purpose index avoids future per-connection full interface scans. Exact Connection/Cable/asset/Port restrictions precede evidence enrichment. No statistical truncation or hidden matrix requests. Same1120-Connection sample association query~1847→54ms;matrix pages~142–206ms;9-Port read~107ms. Not10k/productionSLO evidence.
-- Central navigation now updates actual project workspace paths,retains stable IDs/fixed Revision,clears incompatible cursors and supports safe non-nested return_to. Shared endpoint links start from the real available endpoint and restore exact rack/owner/Port. Rack drawing/style/geometry/drafts retained.
-- Passed new read-only browser workflow and API-window/filter/origin/scope tests;existing Rack main regression passed. Go cmdb/httpapi tests,23Schema cases,GoClient compile,TypeScript,targeted ESLint,productionbuild passed. Existing31conditionalSchema lint warnings and large-chunk warnings remain. Final evidence/QA links are in delivery§18;no repeated full-CMDB/GPU audit. Later producer/FIB/patch-through/freshness/panel-geometry gaps are documented,not Planning gates. User data/provider settings unchanged;test session and generation scratch files remain outside git. No push.
-
-
-## 2026-11-13 — BioFabric corrected to original design
-
-- User correctly rejected prior implementation. Re-read topology.md§4.3 and five-workspace§3.3:onePhysicalPort/row,oneCable/column,sticky readable labels,numbered columns/exact members,independently selectable endpoints. Removed old Connection-column renderer. New BioFabric/biofabric-model preserve canonical identities;distinct pairs/partial previews never imply a continuous Cable. Endpoint selection no longer mutates dataset owner/Port filters. Device/matrix/rack scope precedes port indexing;no guessedPod or random all-project drawing.
-- Q3view=cables(OpenAPI1.4.1) selects uniqueCable windows≤24 and≤4typed member previews/column. column_total vs fullConnection coverage are distinct;full members use existing exactQ3with independent bio_member_cursor. Shared eligibilitySQL extracted for ordinary,Cable and bundle reads;no parallelstore/API/coremodel/migration. Scope/revision/auth and exactselector semantics retained.
-- Focused model/browser checks and Cabling/Trace API/UI regression passed;Go cmdb/httpapi,TS,ESLint,Schema and generation/build verified. Same1120-Cable example windows~221–318ms/~155KB;not10kSLO. Sharedcontract§16/delivery§18.1 correct prior interpretation and insufficient acceptance. Updated real screenshot;preserved user dirty changes. No push.
-
-## 2026-11-13 — Global / Network dedicated Planning projections and visualization
-
-- Rebuilt Global as location-first actual Rack composition, explicit local Server×Leaf matrix/directory and opt-in location relationships. Current captured source has no canonical upper DC/Region/Pod projection; no fabricated parent grouping. Global default reads neither Ports nor Connections. Network uses actual type/role frames, compatible semantic bundles and orthogonal group-boundary routing, Rack expansion, full paginated device directory and exact Bipartite members; no all-device fan curves, mandatory three-role schema, name-based plane inference or fake Fabric identities. OOB stays separate and discoverable; registered64 servers are counted before windows, not truncated to a preview.
-- Topology OpenAPI1.5 adds dedicated GET `/topology/global` and `/topology/network`, preserving original typed response/canonical entities and `/connections` member expansion. Lightweight context skips duplicated network catalogue work. New `topology_overview*.go`/`topology_network_overview.go` implement narrow captured indexes and page-first evidence enrichment; existing Rack/Cabling/Trace routes preserved. No migration, CMDB model change or independent store. Sharedcontract§17/delivery§19 and rootAGENTS baseline record execution, missing producers/projections and future entrypoints.
-- Fixed during implementation: invalid aggregate SQL on Rack expansion; excessive placement evidence in directory; member network scope overwritten by a newly selected default plane during cross-view navigation; network translation registration; async map ResizeObserver mounting; device roster/footer overlap. Role-boundary brackets are presentation geometry and avoid implying that a listed Leaf row is individually paired to a Rack row. Media/technology categories remain separate; line width is constant and counts are exact Connection records.
-- Representative read-only SQL plans:Global~16ms without Port/Connection relation scans,Network~138ms,Rack expansion~92ms; actual sections materialized once rather than rescanned per rendered node. Actual test-b300 source:20Rack,64Server,30Switch,1120Connection;unclassified1024 and OOB96. No production/10k/concurrencySLO claim. Go plan test is opt-in and never creates/changes project facts.
-- Focused real API/browser workflow covers independent cursors, exact bundle counts/members, matrix/local relationships, refresh/URL restoration, OOB and Rack expansion at1440/1920; Cabling/Trace two regressions passed. Source/API/client generation and final verification details/screenshots reside in delivery§19 and docs/qa/topology-overviews. User changes preserved; no push. Future Fabric/Provision deliveries, canonical upper-location/Fabric identity and qualified logical/operational read projections remain recorded gaps, not Planning gates.
