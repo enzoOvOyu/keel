@@ -166,3 +166,8 @@ All scopes, member cursors, labels and previews are authorized against the proje
 - 布线搜索保留旧 member ref 会返回409；owner/port/status 与矩阵条件未统一，四种表达不能保证相同有效集合。这是现有前端状态缺陷，按 §12.1、§12.2 修复，不删除服务端成员范围绑定。
 - 当前 hierarchy 未有按需完全省去 bundle 计算的 wire 开关；上层位置捕获、正式 Fabric membership、Logical/Operational 来源及发布 reader 接线沿现有缺口台账处理。需要 wire 扩展时先修改现有 OpenAPI，再生成客户端；本节不视为批准一个未定义参数。
 - 本轮只固定 Planning 查询执行条件，不声称未来两周期生产者、正式 Acceptance 或新增工作区已经实施；不变更冻结的 CMDB 核心模型。
+
+
+## 13. Rack-first canonical consumption review package
+
+The user-requested field-level Rack consumption contract is `10-topology/RACK-CONSUMPTION-CONTRACT.md` with its single dictionary attachment `RACK-CONSUMPTION-FIELDS.csv`. Status is **0.1.0-review, awaiting user confirmation**, not an approved new HTTP API. It maps existing canonical objects and actual services to Gallery/Spatial/Dual/Section/Room3D/details/mapping and marks the four other workspace subsets. §12 lists exact missing/contradictory capabilities; no missing geometry/model/observed source becomes a new global Planning display or ingestion gate. Existing OpenAPI, frozen CMDB identities and typed history remain unchanged. The 8080 demo is presentation reference only.
