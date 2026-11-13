@@ -1,0 +1,163 @@
+package kickoff
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+)
+
+type modelLogicAdapter struct {
+	match     ports.ImportMatch
+	templates map[uuid.UUID]cm.CmdbModelRevision
+}
+
+func (a *modelLogicAdapter) LookupImports(_ context.Context, _ iam.Principal, _ uuid.UUID, _ *uuid.UUID, in []ports.ImportLookup) ([]ports.ImportMatch, error) {
+	out := make([]ports.ImportMatch, len(in))
+	for i, v := range in {
+		out[i] = a.match
+		out[i].ItemID = v.ItemID
+	}
+	return out, nil
+}
+func (*modelLogicAdapter) ApplyImport(context.Context, pgx.Tx, iam.Principal, ports.ImportEvidence, ports.ImportChange) (ports.ImportResult, error) {
+	panic("matching must not write CMDB")
+}
+func (a *modelLogicAdapter) ImportModelTemplates(context.Context, iam.Principal, []uuid.UUID) (map[uuid.UUID]cm.CmdbModelRevision, error) {
+	return a.templates, nil
+}
+
+func TestEffectiveModelAndBindingDelta(t *testing.T) {
+	model, other, target := uuid.New(), uuid.New(), uuid.New()
+	snapshot := marsh(map[string]any{"model_revision": map[string]any{"model_revision_id": model}})
+	for _, tc := range []struct {
+		name              string
+		candidate         reviewCandidate
+		effective, change *uuid.UUID
+	}{
+		{"existing_snapshot", reviewCandidate{Target: &target, Enrichment: snapshot}, &model, nil},
+		{"existing_no_change", reviewCandidate{Target: &target, Model: &model, Diff: []map[string]any{{"field_path": "model_revision_id", "old_value": model.String()}}}, &model, nil},
+		{"new_binding", reviewCandidate{Model: &model}, &model, &model},
+		{"explicit_replacement", reviewCandidate{Target: &target, Model: &other, Diff: []map[string]any{{"field_path": "model_revision_id", "old_value": &model}}}, &other, &other},
+		{"no_model", reviewCandidate{}, nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if !sameUUID(effectiveModel(tc.candidate), tc.effective) || !sameUUID(modelBindingChange(tc.candidate), tc.change) {
+				t.Fatal("effective binding confused with pending write")
+			}
+		})
+	}
+	before := reviewCandidate{Target: &target, Enrichment: snapshot, Diff: []map[string]any{{"field_path": "model_revision_id", "old_value": model.String(), "proposed_value": model.String()}}}
+	after := before
+	after.Model = &model
+	if !samePreview(before, after) {
+		t.Fatal("legacy snapshot unnecessarily requires reapproval")
+	}
+}
+
+func TestModelResolutionPreservesBindingsAndSource(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("isolated PostgreSQL required")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	tenant, user, project, importID, source, chunk := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO iam.tenant(tenant_id,name,code) VALUES($1::uuid,'model logic',$1::text)`, tenant)
+	exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1::uuid,$1::text,'model logic','')`, user)
+	exec(`INSERT INTO project.project(project_id,tenant_id,code,name,owner_user_id) VALUES($1,$2,'model-logic','model logic',$3)`, project, tenant, user)
+	exec(`INSERT INTO kickoff.source_document(source_document_id,tenant_id,project_id,created_by,filename,mime_type,size_bytes,checksum,object_key) VALUES($1::uuid,$2,$3,$4,'models.csv','text/csv',1,'fixture',$1::text)`, source, tenant, project, user)
+	exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions) VALUES($1,$2,$3,$4,'model logic','initial','awaiting_review','{}')`, importID, tenant, project, user)
+	exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','fixture',0,6)`, chunk, importID, source)
+	model, other, asset := uuid.New(), uuid.New(), uuid.New()
+	existing := cm.CmdbAsset{CiId: asset, DisplayName: "fixture-node", AssetType: "server", ModelRevisionId: &model, Revision: 1, FactState: "planned"}
+	for _, tc := range []struct {
+		name        string
+		assets      []cm.CmdbAsset
+		models      []uuid.UUID
+		explicit    *uuid.UUID
+		want, delta *uuid.UUID
+		kind        string
+	}{
+		{"same_model", []cm.CmdbAsset{existing}, []uuid.UUID{model}, nil, &model, nil, "no_change"},
+		{"different_auto_match_keeps_existing", []cm.CmdbAsset{existing}, []uuid.UUID{other}, nil, &model, nil, "no_change"},
+		{"missing_catalog_match_keeps_existing", []cm.CmdbAsset{existing}, nil, nil, &model, nil, "no_change"},
+		{"explicit_replacement", []cm.CmdbAsset{existing}, []uuid.UUID{other}, &other, &other, &other, "update"},
+		{"new_device", nil, []uuid.UUID{model}, nil, &model, &model, "create"},
+		{"ambiguous_model_does_not_block", nil, []uuid.UUID{model, other}, nil, nil, nil, "create"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := uuid.New()
+			nodeName := "fixture-" + tc.name
+			for i := range tc.assets {
+				tc.assets[i].DisplayName = nodeName
+			}
+			attrs := map[string]any{"display_name": nodeName, "asset_type": "server", "model_name": "source-model", "rack_name": "source-rack", "u_start": 12, "u_height": 2}
+			content := map[string]any{"entity_type": "device", "attributes": attrs, "field_evidence": []any{map[string]any{"project_evidence_ref": uuid.NewString()}}}
+			raw := marsh(content)
+			v := reviewCandidate{ID: id, ImportID: importID, SourceID: source, ChunkID: chunk, Revision: 1, State: "suggested", Content: content, Resolution: map[string]any{}}
+			if tc.explicit != nil {
+				v.Resolution["model_revision_id"] = tc.explicit.String()
+			}
+			adapter := &modelLogicAdapter{match: ports.ImportMatch{Assets: tc.assets, Models: tc.models, Assigned: map[uuid.UUID]bool{asset: true}}, templates: map[uuid.UUID]cm.CmdbModelRevision{model: {ModelRevisionId: model, RevisionLabel: "fixture-a"}, other: {ModelRevisionId: other, RevisionLabel: "fixture-b"}}}
+			svc := &Service{IAM: &iam.Service{Pool: pool}, CMDB: adapter}
+			vs := []reviewCandidate{v}
+			if err := svc.resolveCandidates(ctx, iam.Principal{TenantID: &tenant, UserID: user}, project, nil, vs); err != nil {
+				t.Fatal(err)
+			}
+			v = vs[0]
+			if !sameUUID(v.Model, tc.want) || !sameUUID(modelBindingChange(v), tc.delta) || v.Kind != tc.kind {
+				t.Fatalf("binding=%v delta=%v kind=%s", v.Model, modelBindingChange(v), v.Kind)
+			}
+			if !adoptableCandidate(v) {
+				t.Fatal("model matching introduced an adoption gate")
+			}
+			if string(marsh(v.Content)) != string(raw) {
+				t.Fatal("model template overwrote source attributes")
+			}
+			exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,issue_type,content) VALUES($1,$2,$3,$4,'suggested','fixture',$5)`, id, importID, source, chunk, raw)
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = saveResolution(ctx, tx, v); err != nil {
+				tx.Rollback(ctx)
+				t.Fatal(err)
+			}
+			if err = tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			var stored *uuid.UUID
+			var saved json.RawMessage
+			if err = pool.QueryRow(ctx, `SELECT model_revision_id,content FROM kickoff.candidate WHERE candidate_id=$1`, id).Scan(&stored, &saved); err != nil {
+				t.Fatal(err)
+			}
+			if !sameUUID(stored, tc.want) {
+				t.Fatal("stored binding cannot support correct matching counts")
+			}
+			var decoded map[string]any
+			if err = json.Unmarshal(saved, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			if string(marsh(decoded)) != string(raw) {
+				t.Fatal("stored source changed")
+			}
+		})
+	}
+}

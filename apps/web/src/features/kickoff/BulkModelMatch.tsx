@@ -403,7 +403,10 @@ function ModelGroup({
     ...new Map(
       candidates
         .filter((c) => c.model_enrichment)
-        .map((c) => [c.model_revision_id, c.model_enrichment!.model_revision]),
+        .map((c) => [
+          c.model_enrichment!.model_revision.model_revision_id,
+          c.model_enrichment!.model_revision,
+        ]),
     ).values(),
   ];
   return (

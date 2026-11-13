@@ -1129,3 +1129,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - `BulkModelMatch.tsx`提取既有`useModelGroups`查询供概览与型号窗口共享，保留原query key、分页、请求及匹配命令。已关联/未关联按未忽略的设备候选统计；未加载完整型号组时明确是局部统计，不自动遍历。未知位置覆盖率/多匹配总量当前API没有聚合字段，本轮不伪造数字、不增加后端接口；位置详情和多配置选择仍由工程数据/型号窗口提供。缺口与展示规则已追加原UX规范。
 - 前端构建与两个变更组件ESLint通过；仅对既有项目概览和型号窗口作只读浏览检查，1440×900/1920×1080截图更新，无pageerror、无API写操作。未重新跑Skill、采用或入库测试。临时浏览器会话已清理。既有只读用例的概览主按钮期望同步为用户前次确定的“选择全部”；未扩展流程测试。
 - 当前5174 Vite已生效；证据更新于`docs/qa/kickoff-recognition-workspace/evidence.json`的overview_refinement，以及原overview两张截图。保留用户规范文件原有未提交内容，仅提交本次追加规则。
+
+
+## 2026-11-13 — 型号匹配严重逻辑修复（查询按用户要求暂缓）
+
+- 本轮边界：用户要求先修严重逻辑，随后明确“不修改查询，下一轮另给方案”。没有修改查询接口、SQL、分页、分组查询或轮询策略；`queries.go`、`service.go`和CMDB `import_service.go`保持不变。整组关联的后台化依赖下一轮范围传递方案，本轮未实施；现有浏览器分批执行不保证关闭页面后继续，不能宣称已解决。
+- `resolver.go`：有效型号关联与实际绑定写入分开。已有CI绑定在相同型号、来源型号不同/别名未命中、目录暂无唯一匹配时仍保留，不再用model_revision_id=NULL表示无变化；自动匹配不能替换已有绑定。显式选择新配置才形成型号变更。候选原文/机柜/U位等内容保持不变，未匹配或多配置不增加采用门禁。
+- `commit.go/modelBindingChange`：只把真正改变绑定的Revision传给CMDB，复用相同配置不重复执行绑定；不改正式写入/权限/冻结规则。`review_tasks.go`按有效型号计本次匹配结果，兼容旧候选Enrichment内已有Revision。`samePreview`比较有效型号，避免仅因旧数据把无变化关联存成NULL而重复要求审阅。
+- 前端：配置集合改按Enrichment内真实Model Revision ID去重，避免多个旧NULL键合并漏项；有效型号读取兼容旧配置快照，整组“只补未绑定”不再把已有快照当作未绑定。单条详情修改非型号字段时不把继承配置隐式作为替换指令发送，已有配置不在名称匹配候选中时仍显示其可读版本。
+- `ModelGroupBinding.tsx`与`Review.tsx`的手工批量命令：首次提交固定候选ID/版本、型号、说明和幂等键，失败后沿原参数/分批进度重试；即便服务端已成功而响应丢失、刷新后可关联数变为0，仍允许重放该已开始命令。更换配置需退出当前操作重新开始；失败/退出刷新已有数据缓存，避免继续用旧版本。此为浏览器当前操作内的重试一致性修复，不是持久后台续接。
+- 验证：独立PostgreSQL迁移到48；`TestEffectiveModelAndBindingDelta`、`TestModelResolutionPreservesBindingsAndSource`、`TestReviewTaskLifecycle`的16个子例通过，覆盖复用/无变化不写绑定、自动不覆盖、显式替换、新设备、歧义不阻断、源字段不覆盖、持久化关联及既有入库范围/失败恢复。写入适配器为记录/模拟端口，匹配阶段不写CMDB事实；不冒称生产项目全流程。独立库已清理。开发容器Kickoff/Jobs单测及前端构建通过；定向ESLint零错误，保留TanStack兼容warning。没有重跑用户识别、修改其型号绑定或批量改写历史快照。
+- 部署：确认无queued/running Kickoff任务后重启backend，前端Vite同步生效。没有迁移/OpenAPI/生成代码变更。注意历史source_model汇总和历史任务计数未追溯重算；旧NULL字段的历史汇总口径由下一轮查询方案统一处理，不能把本轮说成历史统计全部已修复。

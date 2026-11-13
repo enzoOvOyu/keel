@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -293,27 +294,30 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			v.Risk = "high"
 			v.issue("DUPLICATE_PLANNED_IDENTITY", "Multiple source records propose the same planned identity; reject redundant proposals or correct their names before approval", "display_name")
 		}
-		modelRequested := textField(a, "model_name") != "" || idField(v.Resolution, "model_revision_id") != nil
-		if modelRequested {
-			if len(match.Models) == 1 {
-				v.Model = &match.Models[0]
-			} else {
-				if idField(v.Resolution, "model_revision_id") != nil {
-					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CONFIGURATION_UNAVAILABLE")), "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "conflict_refs": []uuid.UUID{}, "rule_id": "MODEL_CONFIGURATION_UNAVAILABLE", "status": "unknown", "severity": "info", "message": "所选型号配置当前不可用，保留已确认的来源信息，不阻断入库。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}})
-				} else {
-					v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("MODEL_CATALOG_NOTICE")), "rule_id": "MODEL_CATALOG_NOTICE", "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "status": "unknown", "severity": "info", "message": "型号尚未唯一匹配，保留来源型号信息；不影响采用，可在后续补录时关联配置。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []uuid.UUID{}})
+		var existingModel *uuid.UUID
+		if v.Target != nil {
+			for _, asset := range match.Assets {
+				if asset.CiId == *v.Target {
+					existingModel = asset.ModelRevisionId
+					break
 				}
 			}
 		}
-
-		// Automatic reuse fills a missing binding. An existing confirmed binding
-		// is replaced only by an explicit operator selection, never name matching.
-		if v.Target != nil && v.Model != nil && idField(v.Resolution, "model_revision_id") == nil {
-			for _, asset := range match.Assets {
-				if asset.CiId == *v.Target && asset.ModelRevisionId != nil && *asset.ModelRevisionId != *v.Model {
-					v.Model = nil
-					break
+		explicitModel := idField(v.Resolution, "model_revision_id")
+		modelRequested := textField(a, "model_name") != "" || explicitModel != nil
+		// 型号关联表示有效配置；是否需要写入由差异判断，不能用清空关联来表示无变化。
+		if existingModel != nil && explicitModel == nil {
+			v.Model = existingModel
+		} else if modelRequested {
+			if len(match.Models) == 1 {
+				v.Model = &match.Models[0]
+			} else {
+				code, message := "MODEL_CATALOG_NOTICE", "型号尚未唯一匹配，保留来源型号信息；不影响采用，可在后续补录时关联配置。"
+				if explicitModel != nil {
+					code, message = "MODEL_CONFIGURATION_UNAVAILABLE", "所选型号配置当前不可用，保留已确认的来源信息，不阻断入库。"
 				}
+				v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte(code)), "rule_id": code, "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "model_revision_id", "status": "unknown", "severity": "info", "message": message, "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []string{}})
+				v.Model = existingModel
 			}
 		}
 
@@ -350,10 +354,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 				if asset.CiId != *v.Target {
 					continue
 				}
-				if v.Model != nil && asset.ModelRevisionId != nil && *v.Model == *asset.ModelRevisionId {
-					v.Model = nil
-				}
-				if v.Kind == "bind" && v.Model != nil {
+				if v.Kind == "bind" && modelBindingChange(*v) != nil {
 					if asset.ModelRevisionId == nil {
 						v.Kind = "enrich"
 					} else {
@@ -361,7 +362,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 						v.Risk = "high"
 					}
 				}
-				if v.Kind == "bind" && v.Identity == nil && v.Model == nil && match.Assigned[asset.CiId] {
+				if v.Kind == "bind" && v.Identity == nil && modelBindingChange(*v) == nil && match.Assigned[asset.CiId] {
 					v.Kind = "no_change"
 				}
 
@@ -495,4 +496,37 @@ func nullableIdentity(v *cm.CmdbIdentityKey) any {
 		return nil
 	}
 	return marsh(v)
+}
+
+// 候选保留有效型号；只有真正改变绑定时才请求CMDB写入。
+func modelBindingChange(v reviewCandidate) *uuid.UUID {
+	if v.Model == nil {
+		return nil
+	}
+	if v.Target != nil {
+		for _, field := range v.Diff {
+			if field["field_path"] == "model_revision_id" && fmt.Sprint(field["old_value"]) == v.Model.String() {
+				return nil
+			}
+		}
+	}
+	return v.Model
+}
+
+func effectiveModel(v reviewCandidate) *uuid.UUID {
+	if v.Model != nil {
+		return v.Model
+	}
+	if v.TemplateModel != nil {
+		return v.TemplateModel
+	}
+	var snapshot struct {
+		Model struct {
+			ID *uuid.UUID `json:"model_revision_id"`
+		} `json:"model_revision"`
+	}
+	if json.Unmarshal(v.Enrichment, &snapshot) == nil {
+		return snapshot.Model.ID
+	}
+	return nil
 }

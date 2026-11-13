@@ -11,6 +11,9 @@ const scalar = (value: unknown): string | undefined =>
       ? String(value)
       : undefined;
 
+export const candidateModelRevisionId = (c: Candidate) =>
+  c.model_revision_id || c.model_enrichment?.model_revision.model_revision_id;
+
 export function candidateName(candidate: Candidate) {
   const a = candidate.content.attributes;
   return (

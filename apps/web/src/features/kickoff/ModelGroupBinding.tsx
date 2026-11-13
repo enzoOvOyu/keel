@@ -1,3 +1,4 @@
+import { candidateModelRevisionId } from "./CandidatePreview";
 import { activeAdoption, useAdoption } from "./ReviewTasks";
 import { useEngineering } from "../project/context";
 import { useRef, useState } from "react";
@@ -38,7 +39,10 @@ export function ModelGroupBinding({
   const [reason, setReason] = useState("");
   const [done, setDone] = useState(0);
   const attempt = useRef(crypto.randomUUID());
-  const selected = useRef<S["KickoffCandidate"][] | undefined>(undefined);
+  const operation = useRef<
+    | { items: S["KickoffCandidate"][]; model: string; reason: string }
+    | undefined
+  >(undefined);
   const records = useQuery({
     queryKey: [
       "kickoff",
@@ -69,7 +73,7 @@ export function ModelGroupBinding({
   const eligible = (records.data || []).filter(
     (c) =>
       !c.committed_at &&
-      !c.model_revision_id &&
+      !candidateModelRevisionId(c) &&
       ["suggested", "needs_input"].includes(c.review_state),
   );
   const first = records.data?.[0];
@@ -77,8 +81,12 @@ export function ModelGroupBinding({
   const name = String(first?.content.attributes.model_name || "");
   const apply = useMutation({
     mutationFn: async () => {
-      selected.current ??= eligible;
-      const items = selected.current;
+      operation.current ??= { items: eligible, model, reason };
+      const {
+        items,
+        model: selectedModel,
+        reason: selectedReason,
+      } = operation.current;
       for (let offset = done; offset < items.length; offset += 200) {
         const batch = items.slice(offset, offset + 200);
         const result = unwrap(
@@ -91,8 +99,8 @@ export function ModelGroupBinding({
             },
             body: {
               import_id: group.import_id,
-              model_revision_id: model,
-              reason,
+              model_revision_id: selectedModel,
+              reason: selectedReason,
               items: batch.map((c) => ({
                 candidate_id: c.candidate_id,
                 expected_revision: c.revision,
@@ -111,9 +119,9 @@ export function ModelGroupBinding({
         setDone(offset + batch.length);
       }
     },
-    onSuccess: () => {
+    onSuccess: () => close(),
+    onSettled: () => {
       void cache.invalidateQueries({ queryKey: ["kickoff"] });
-      close();
     },
   });
   return (
@@ -176,7 +184,7 @@ export function ModelGroupBinding({
               {w("可关联", "Eligible")} {eligible.length} /{" "}
               {records.data?.length ?? 0}
             </p>
-            <fieldset disabled={apply.isPending || done > 0}>
+            <fieldset disabled={apply.isPending || !!operation.current}>
               <ModelConfigurationPicker
                 modelType={type}
                 initialSearch={name}
@@ -190,7 +198,7 @@ export function ModelGroupBinding({
             <Input
               id="group-model-reason"
               value={reason}
-              disabled={apply.isPending || done > 0}
+              disabled={apply.isPending || !!operation.current}
               onChange={(e) => setReason(e.target.value)}
               placeholder={w(
                 "说明所选配置与来源型号的对应关系",
@@ -203,7 +211,7 @@ export function ModelGroupBinding({
                 !model ||
                 !reason.trim() ||
                 apply.isPending ||
-                !eligible.length
+                !(operation.current?.items.length || eligible.length)
               }
               onClick={() => apply.mutate()}
             >
@@ -211,7 +219,7 @@ export function ModelGroupBinding({
                 ? w("正在关联", "Associating")
                 : w("关联未绑定设备", "Associate unbound devices")}{" "}
               {done > 0 ? `${done}/` : ""}
-              {eligible.length}
+              {operation.current?.items.length ?? eligible.length}
             </Button>
           </>
         )}

@@ -153,7 +153,7 @@ func (s *Service) reviewBatch(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func samePreview(a, b reviewCandidate) bool {
-	return string(marsh(map[string]any{"target": a.Target, "revision": a.TargetRevision, "model": a.Model, "diff": a.Diff, "kind": a.Kind, "plan": a.Plan, "identity": a.Identity})) == string(marsh(map[string]any{"target": b.Target, "revision": b.TargetRevision, "model": b.Model, "diff": b.Diff, "kind": b.Kind, "plan": b.Plan, "identity": b.Identity}))
+	return string(marsh(map[string]any{"target": a.Target, "revision": a.TargetRevision, "model": effectiveModel(a), "diff": a.Diff, "kind": a.Kind, "plan": a.Plan, "identity": a.Identity})) == string(marsh(map[string]any{"target": b.Target, "revision": b.TargetRevision, "model": effectiveModel(b), "diff": b.Diff, "kind": b.Kind, "plan": b.Plan, "identity": b.Identity}))
 }
 func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error {
 	id, e := s.childScope(r, "candidate", "candidate_id", "candidateId")

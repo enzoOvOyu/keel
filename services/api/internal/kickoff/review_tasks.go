@@ -402,7 +402,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			if adoptableCandidate(v) {
 				ready++
 			}
-			if v.Model != nil {
+			if effectiveModel(v) != nil {
 				matched++
 			} else if textField(v.Content, "entity_type") == "device" {
 				unmatched++

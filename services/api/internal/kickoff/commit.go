@@ -298,7 +298,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			return e
 		}
 		evidence := ports.ImportEvidence{ImportID: input.ImportID, ChunkID: chunk, DecisionID: *v.Decision, SourceRevisionID: uuid.NewSHA1(v.SourceID, []byte(fmt.Sprint(revision)+":"+checksum)), EvidenceIDs: refs, IdempotencyKey: chunk.String() + ":" + v.ID.String()}
-		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: v.Model}
+		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: modelBindingChange(v)}
 		if v.TargetRevision != nil && v.Target != nil {
 			change.ExpectedRevision, e = advance(v.Target.String(), *v.TargetRevision)
 			if e != nil {

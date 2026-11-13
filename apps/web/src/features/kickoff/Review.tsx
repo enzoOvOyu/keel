@@ -8,10 +8,11 @@ import {
   CandidateIdentity,
   CandidateFields,
   candidateName,
+  candidateModelRevisionId,
 } from "./CandidatePreview";
 import { useAdoption, activeAdoption } from "./ReviewTasks";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
 import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
@@ -294,7 +295,18 @@ export function ReviewRows({
       (c) => c.entity_type === "device" && c.asset_type === modelType,
     );
   const actionable = actionItems;
+  const operation = useRef<
+    | {
+        items: Selection[];
+        model: string;
+        reason: string;
+        action: "model" | "reject" | undefined;
+        key: string;
+      }
+    | undefined
+  >(undefined);
   const begin = (next: "reject" | "model") => {
+    operation.current = undefined;
     setActionItems(selected);
     setProcessed(0);
     setAction(next);
@@ -305,24 +317,36 @@ export function ReviewRows({
   };
   const mutation = useMutation({
     mutationFn: async () => {
-      for (let offset = processed; offset < actionable.length; offset += 200) {
+      operation.current ??= {
+        items: actionable,
+        model: batchModel,
+        reason,
+        action,
+        key,
+      };
+      const command = operation.current;
+      for (
+        let offset = processed;
+        offset < command.items.length;
+        offset += 200
+      ) {
         const body = {
           import_id: job.import_id,
-          items: actionable.slice(offset, offset + 200).map((c) => ({
+          items: command.items.slice(offset, offset + 200).map((c) => ({
             candidate_id: c.candidate_id,
             expected_revision: c.revision,
           })),
-          reason,
+          reason: command.reason,
         };
         const options = {
-          params: { header: headers(`${key}:${offset}`) },
+          params: { header: headers(`${command.key}:${offset}`) },
           body,
         };
-        if (action === "model")
+        if (command.action === "model")
           unwrap(
             await api.POST("/kickoff/reviews/bulk-resolve-model", {
               ...options,
-              body: { ...body, model_revision_id: batchModel },
+              body: { ...body, model_revision_id: command.model },
             }),
           );
         else unwrap(await api.POST("/kickoff/reviews/bulk-reject", options));
@@ -354,7 +378,9 @@ export function ReviewRows({
       setProcessed(0);
       void cache.invalidateQueries({ queryKey });
     }
+    operation.current = undefined;
     setAction(undefined);
+    void cache.invalidateQueries({ queryKey });
   };
   return (
     <>
@@ -492,7 +518,7 @@ export function ReviewRows({
             </p>
           )}
           {action === "model" && (
-            <fieldset disabled={mutation.isPending || processed > 0}>
+            <fieldset disabled={mutation.isPending || !!operation.current}>
               <ModelConfigurationPicker
                 modelType={modelType}
                 value={batchModel}
@@ -508,7 +534,7 @@ export function ReviewRows({
           </Label>
           <Input
             id="review-reason"
-            disabled={mutation.isPending || processed > 0}
+            disabled={mutation.isPending || !!operation.current}
             value={reason}
             onChange={(e) => {
               setReason(e.target.value);
@@ -719,7 +745,9 @@ export function CandidateReview({
   const cache = useQueryClient();
   const engineering = useEngineering();
   const [target, setTarget] = useState(candidate.target_ci_id || "none");
-  const [model, setModel] = useState(candidate.model_revision_id || "none");
+  const [model, setModel] = useState(
+    candidateModelRevisionId(candidate) || "none",
+  );
   const [reason, setReason] = useState("");
   const [key, setKey] = useState(crypto.randomUUID());
   const [name, setName] = useState(
@@ -830,7 +858,10 @@ export function CandidateReview({
                 ? "select_existing"
                 : "create_planned",
             target_ci_id: target !== "none" ? target : undefined,
-            model_revision_id: model !== "none" ? model : undefined,
+            model_revision_id:
+              model !== "none" && model !== candidateModelRevisionId(candidate)
+                ? model
+                : undefined,
             corrections: corrections.length ? corrections : undefined,
             reason,
           },
@@ -1196,7 +1227,16 @@ export function CandidateReview({
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue>
+                        {model === candidateModelRevisionId(candidate) &&
+                        !candidate.choices?.some(
+                          (c) => c.kind === "model_revision" && c.id === model,
+                        )
+                          ? candidate.model_enrichment?.model_revision
+                              .revision_label ||
+                            w("已有关联配置", "Existing configuration")
+                          : undefined}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">
