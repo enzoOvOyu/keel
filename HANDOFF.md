@@ -1079,3 +1079,21 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 未修改Skill定义/Prompt/AI Gateway、finishImport/finishCommit编排、Worker租约/重试配置、前端、HTTP契约或数据库结构；冻结Topology和用户已有改动未动。未增加模型/资料/入库门禁，不自动采用或写入CMDB。
 - 增加`resolver_resume_test.go`：隔离空库迁移至48，401候选跨批续跑、故障后断点不前移、已提交候选不重复、原文件checkpoint保留、代次变化不误用完成标记通过（约0.34秒）；隔离库已清理。Kickoff/jobs包测试与编译、gofmt/diff检查通过；没有重复全系统/CMDB/GPU审查或外部模型测试。
 - 已部署当前keel-v2-dev后端，通过现有`/kickoff/imports/{importId}/retry`恢复同一原任务；最终导入`awaiting_review`、Worker`succeeded`、resolved_generation=1、resolution.complete=true。8187候选全部保留，document_semantics调用仍为原8次，无重新解析/重新调用识别模型；本次没有自动确认采用、入库或发布。原失败记录保留，用户刷新原任务即可继续后续步骤。
+
+## 2026-11-13 — Kickoff 识别→候选→采用→入库工作流核查（仅审查）
+
+- 用户要求全面核查工作流，本轮未改业务代码/Skill/HTTP/数据库结构或冻结Topology，未对用户项目执行识别、采用、入库、发布。依据现有`05-kickoff/02-ingestion/INGESTION-PIPELINE.md`§5–13、`01-domain-model/CANONICAL-DOMAIN-MODEL.md`“型号增强与持续采用任务”、`05-api/API-AND-EVENT-CONTRACTS.md`§15、当前`contracts/openapi/kickoff.yaml`、`06-ux/INTERACTION-FLOWS-DETAILED.md`§3–4、`09-performance/PERFORMANCE-ENGINEERING.md`§3。以`d39c1f8`为代码定位，不把上次超时修复等同全流程验收。
+- 当前正确职责：Skill生成有证据的候选；prepare任务服务端冻结所选ID/版本、自动匹配；accept冻结结果/审核决定而不写CMDB；commit通过领域服务按依赖事务写事实/证据/ChangeSet。型号Expected富化与来源分开，无型号不阻断普通设备；项目授权和固定身份检查存在。上次8187候选的关联断点修复保持有效，不重复调用AI。
+
+| 优先级/编号 | 已确认问题与定位 | 影响 | 最小修复方向 |
+|---|---|---|---|
+| P1 KWF-01 | `review_tasks.go:454`仅将选择换成chunk，`commit.go:195`按chunk读取全部accepted候选，不携带当前task选择边界。隔离复现：任务仅选1条，同chunk另有1条此前已采用记录，入库适配器调用2次，候选提交标记2条。 | 先前批次残留/取消后仍accepted的记录可能随本次提交；不是“任意未审核数据入库”，但超出本次用户确认范围。 | 将当前任务的稳定候选/决定/快照范围传递到提交执行，不能仅靠chunk推导；旧显式chunk命令保持其原语义。 |
+| P1 KWF-02 | Worker失败触发器（migration00032）恢复Import/chunk，却不恢复review_task。隔离复现：任务存储仍committing，`reviewTaskJSON`显示failed；`runReviewTask`commit只允许frozen，cancel也不允许committing（`review_tasks.go:144/170`）。 | 原批次入口无法直接重试/取消，只能绕路建新批次或旧chunk命令。 | 统一失败后的可恢复冻结态，保留快照/已成功批次，并从原任务继续失败成员；前端使用同一恢复语义。 |
+| P1 KWF-03 | `commands.go:134–183 applyMappingTx`只检查Import状态/已入库，不检查采用任务；直接supersede所有候选，未同步作废旧冻结批次。隔离复现：旧task=frozen，其已采用candidate=superseded。 | 重映射使已冻结选择失效，旧任务/计数仍保留，后续可能空提交或阻止新选择。 | 重映射与采用/入库采用一致锁顺序；显式作废旧待执行批次并保留历史，使新代次重新选择，不能沿用旧冻结快照。 |
+| P2 KWF-04 | `services/api/internal/cmdb/import_details.go:196–212`在已有planned Cable Profile时跳过正式规格更新，新字段只进reviewed_import。代码确认，未对用户项目做增量写入试验。 | “已入库”但新的明确长度/料号/介质等可能无法被正式typed消费者读取，逐步富化不完整。 | 复用CMDB现有时态Profile服务补空缺；已确认冲突显式处理，不覆盖Observed，不改核心模型/Topology契约。 |
+| P2 KWF-05 | `apps/web/src/features/kickoff/Workspace.tsx:771`结果表调用完整`/candidates`，既有`/candidate-selection`未用于该主列表。真实只读样例50条：完整1,677,452字节，轻量18,357字节（约91倍）；本机单次179/103ms，不是SLO。 | 证据/型号快照重复下载，增大传输、解析与表格内存，已加载更多时累积；不是缺数据。 | 使用现有轻量选择接口承载列表，必要展示字段按原契约补齐，选中再读取详情；不新造API/DTO，不减少集合或总量。 |
+| P2 KWF-06 | `pipeline.go:441`后处理未同步准确阶段；`jobs/worker.go:74/111`和终止触发器将错误折成JOB_FAILED/WORKER_ATTEMPTS_EXHAUSTED。上次恢复时关联已推进，Import仍显示scanning/scan。 | 识别、关联和入库失败的阶段/原因难定位，页面可能表现为一直扫描；不等于文件/模型出错。 | 在现有任务记录内保存真实阶段、进度与可读错误码/关联日志，不改变Skill或另造任务框架。 |
+| P2 KWF-07 | 现有`TestReviewCommitTransaction`本轮隔离执行在`review_test.go:245`失败：旧P5断言要求缺型号/端口导致≥2个blocking；当前规则v4实为blocking1/unknown2/warning1。 | 后续source-intent冻结/入库与命名确认子例未执行，不能宣称当前端到端测试已通过。 | 更新过期断言，将核心审核/提交与P5断言独立验收；不能为了测试恢复已取消的型号/端口规格门禁。 |
+
+- 证据：三个P1在单次最终隔离探针中复现（约0.23秒；真实数据库/控制流，入库写适配器为记录桩，非生产CMDB写入），临时探针与随机数据库已清理。既有集成测试在过期P5断言前确实完成“事务末尾注入失败→事实/提交标记全回滚→显式重试→completed”，但整个测试为失败，不能写成全套通过。真实现有项目页面1440×900只读检查无pageerror、无POST/写请求；请求上下文含正确项目，审阅/入库权限可见。
+- 证据归档：`docs/qa/kickoff-workflow-audit/evidence.json`及`recognition-records-1440.png`。本轮未执行用户项目的正式采用/提交，也未重跑文件识别或改变Provider。建议后续一次修复KWF-01/02/03的选择、冻结、失败恢复闭环，再补KWF-04正式字段富化，同时完成KWF-05/06/07的轻量读取、状态与验收；不重写Skill/主体流程，不追加新的门禁。本记录是审查结果，不是修复完成声明。
