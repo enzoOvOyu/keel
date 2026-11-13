@@ -23,6 +23,7 @@ type Props = {
   explode?: boolean;
   side?: boolean;
   zoom?: number;
+  fitToViewport?: boolean;
   drafts?: Record<string, number>;
   highlighted?: string[];
   onDraftMove?: (id: string, u: number) => void;
@@ -53,6 +54,7 @@ export function RackCanvas({
   explode = false,
   side = false,
   zoom = 1,
+  fitToViewport = false,
   drafts = {},
   highlighted = [],
   onDraftMove,
@@ -177,6 +179,7 @@ export function RackCanvas({
           x={x + 12}
           y={Y + (h >= 28 ? 15 : h / 2 + 3)}
           className="rv-rear-name"
+          style={{ fontSize: h < 22 ? 9 : 12 }}
         >
           {short(d.display_name, 32)}
         </text>
@@ -224,7 +227,7 @@ export function RackCanvas({
             </g>
           );
         })}
-        {h >= 24 && (
+        {h >= 42 && (
           <text x={x + 12} y={Y + h - 6} className="rv-rear-summary">
             {d.port_count ?? (all.length || "—")} {t("rack.ports")}
             {all.length > visible.length
@@ -459,7 +462,7 @@ export function RackCanvas({
                       className="sr-category-glyph"
                     />
                     <text x={x + 39} y={Y + 22} className="sr-device-name">
-                      {short(d.display_name, 27)}
+                      {short(d.display_name, 22)}
                     </text>
                     <text
                       x={x + cabinetWidth - 13}
@@ -502,7 +505,7 @@ export function RackCanvas({
                       y={Y + h / 2 + 3.4}
                       className="sr-device-name compact"
                     >
-                      {short(d.display_name, 27)}
+                      {short(d.display_name, 22)}
                     </text>
                     {h >= 22 && (
                       <text
@@ -650,6 +653,11 @@ export function RackCanvas({
       xmlns="http://www.w3.org/2000/svg"
       className="rack-demo sr-scene-svg"
       viewBox={`0 0 ${width} ${height}`}
+      style={
+        fitToViewport
+          ? undefined
+          : { minWidth: width * 1.25, height: height * 1.25 }
+      }
       role="group"
       aria-label={`${rack.name} ${t("rack." + mode)}`}
       data-camera={mode}

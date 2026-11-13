@@ -204,7 +204,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     [drafting, setDrafting] = useState(false);
   const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
   const [canvasReset, setCanvasReset] = useState(0);
+  const [fitToViewport, setFitToViewport] = useState(false);
   const fitCanvas = () => {
+    setFitToViewport(true);
     set({ rack_zoom: null });
     setCanvasReset((v) => v + 1);
   };
@@ -332,7 +334,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       root: null,
       network: null,
     });
-  const select = (asset: string, rear = false) =>
+  const select = (asset: string, rear = false) => {
     set({
       rack: id,
       selected: asset,
@@ -344,6 +346,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       mapping_cursor: null,
       rack_tab: rear ? "cabling" : tab,
     });
+  };
   const changeMode = (next: string) =>
     set({
       mode: next,
@@ -358,6 +361,20 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               : tab,
     });
   const canvas = useRef<HTMLDivElement>(null);
+  const selectedAssetId = device?.asset_id;
+  useEffect(() => {
+    const scroll =
+      canvas.current?.querySelector<HTMLElement>("[data-rack-scroll]");
+    const target = canvas.current?.querySelector<SVGGraphicsElement>(
+      `[data-rack-asset="${selectedAssetId}"]`,
+    );
+    if (!scroll || !target) return;
+    const frame = scroll.getBoundingClientRect(),
+      item = target.getBoundingClientRect();
+    if (item.top < frame.top || item.bottom > frame.bottom)
+      scroll.scrollTop +=
+        item.top - frame.top - (frame.height - item.height) / 2;
+  }, [selectedAssetId, mode, fitToViewport]);
   const exportSVG = () => {
     const original = canvas.current?.querySelector("svg");
     if (!original) return;
@@ -810,88 +827,98 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                     className="relative min-h-[450px] flex-1 overflow-hidden bg-[#eef2f6] xl:min-h-0"
                     data-testid="rack-canvas"
                   >
-                    {rack ? (
-                      <RackCanvas
-                        key={canvasReset}
-                        rack={rack}
-                        devices={ds}
-                        selected={device?.asset_id ?? ""}
-                        highlighted={connectedOwners}
-                        ports={drawingPorts}
-                        portSummaries={[
-                          ...(ports.data?.port_summaries ?? []),
-                          ...(exactPort.data?.port_summaries ?? []),
-                        ]}
-                        selectedPort={p.get("port")}
-                        connection={guideConnection}
-                        onConnection={(connection) =>
-                          set({
-                            selected: connection,
-                            selected_kind: "connection",
-                            owner: device?.asset_id ?? null,
-                            rack_tab: "cabling",
-                          })
-                        }
-                        onEndpoint={(asset, port, rackId) =>
-                          set({
-                            view: rackId ? "racks" : "cabling",
-                            rack: rackId ?? null,
-                            mode: rackId ? "rear" : "panel",
-                            selected: port ?? asset,
-                            selected_kind: port ? "port" : "asset",
-                            owner: asset,
-                            port: port ?? null,
-                            rack_tab: "cabling",
-                            port_cursor: null,
-                            member_cursor: null,
-                            mapping_cursor: null,
-                          })
-                        }
-                        mode={mode}
-                        overlay={p.get("overlay") ?? "asset"}
-                        focus={focus}
-                        explode={explode}
-                        side={side}
-                        zoom={zoom}
-                        drafts={values}
-                        onSelect={select}
-                        onPort={(port) =>
-                          set({
-                            selected: port.port_id,
-                            selected_kind: "port",
-                            owner: port.owner_asset_id,
-                            port: port.port_id,
-                            rack_tab: "cabling",
-                            member_cursor: null,
-                          })
-                        }
-                        onDraftStart={drafting ? remember : undefined}
-                        onDraftMove={
-                          drafting
-                            ? (asset, u) => {
-                                const d = ds.find((d) => d.asset_id === asset);
-                                if (d && canPlace(d, u))
-                                  setDraft((v) => ({
-                                    ...v,
-                                    values: { ...v.values, [asset]: u },
-                                    saved: false,
-                                  }));
-                              }
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <div className="p-12 text-center text-sm text-muted-foreground">
-                        {t("rack.unknownHeight")}
-                      </div>
-                    )}
+                    <div
+                      className="h-full w-full overflow-auto"
+                      data-rack-scroll
+                    >
+                      {rack ? (
+                        <RackCanvas
+                          key={canvasReset}
+                          rack={rack}
+                          devices={ds}
+                          selected={device?.asset_id ?? ""}
+                          highlighted={connectedOwners}
+                          ports={drawingPorts}
+                          portSummaries={[
+                            ...(ports.data?.port_summaries ?? []),
+                            ...(exactPort.data?.port_summaries ?? []),
+                          ]}
+                          selectedPort={p.get("port")}
+                          connection={guideConnection}
+                          onConnection={(connection) =>
+                            set({
+                              selected: connection,
+                              selected_kind: "connection",
+                              owner: device?.asset_id ?? null,
+                              rack_tab: "cabling",
+                            })
+                          }
+                          onEndpoint={(asset, port, rackId) =>
+                            set({
+                              view: rackId ? "racks" : "cabling",
+                              rack: rackId ?? null,
+                              mode: rackId ? "rear" : "panel",
+                              selected: port ?? asset,
+                              selected_kind: port ? "port" : "asset",
+                              owner: asset,
+                              port: port ?? null,
+                              rack_tab: "cabling",
+                              port_cursor: null,
+                              member_cursor: null,
+                              mapping_cursor: null,
+                            })
+                          }
+                          mode={mode}
+                          overlay={p.get("overlay") ?? "asset"}
+                          focus={focus}
+                          explode={explode}
+                          side={side}
+                          zoom={zoom}
+                          fitToViewport={fitToViewport}
+                          drafts={values}
+                          onSelect={select}
+                          onPort={(port) =>
+                            set({
+                              selected: port.port_id,
+                              selected_kind: "port",
+                              owner: port.owner_asset_id,
+                              port: port.port_id,
+                              rack_tab: "cabling",
+                              member_cursor: null,
+                            })
+                          }
+                          onDraftStart={drafting ? remember : undefined}
+                          onDraftMove={
+                            drafting
+                              ? (asset, u) => {
+                                  const d = ds.find(
+                                    (d) => d.asset_id === asset,
+                                  );
+                                  if (d && canPlace(d, u))
+                                    setDraft((v) => ({
+                                      ...v,
+                                      values: { ...v.values, [asset]: u },
+                                      saved: false,
+                                    }));
+                                }
+                              : undefined
+                          }
+                        />
+                      ) : (
+                        <div className="p-12 text-center text-sm text-muted-foreground">
+                          {t("rack.unknownHeight")}
+                        </div>
+                      )}
+                    </div>
                     <div className="absolute bottom-3 right-3 z-10 flex items-center rounded-md border bg-surface/95 p-1 shadow-sm">
                       {iconButton(
                         "rack.zoomOut",
-                        () =>
+                        () => {
+                          setFitToViewport(false);
                           set({
                             rack_zoom: String(Math.max(0.6, zoom - 0.15)),
-                          }),
+                          });
+                        },
                         Minus,
                       )}
                       <span className="w-10 text-center text-xs tabular-nums">
@@ -899,10 +926,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       </span>
                       {iconButton(
                         "rack.zoomIn",
-                        () =>
+                        () => {
+                          setFitToViewport(false);
                           set({
                             rack_zoom: String(Math.min(2.5, zoom + 0.15)),
-                          }),
+                          });
+                        },
                         Plus,
                       )}
                       {iconButton("rack.fit", fitCanvas, Maximize)}
