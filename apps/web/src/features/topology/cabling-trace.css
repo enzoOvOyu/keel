@@ -260,3 +260,112 @@
   min-width: 160px;
   max-width: 220px;
 }
+
+.bio-index-scroll {
+  max-height: 620px;
+  overflow: auto;
+}
+.bio-index {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  grid-template-rows: 56px auto;
+  position: relative;
+}
+.bio-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  padding: 18px 14px;
+  background: var(--surface-subtle);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.bio-column-heads {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 56px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+.bio-column-head {
+  position: absolute;
+  top: 0;
+  width: 48px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.bio-column-head small {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.bio-column-head.active {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+.bio-port-labels {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.bio-port-label {
+  height: 28px;
+  width: 100%;
+  padding: 3px 14px;
+  display: flex;
+  gap: 7px;
+  justify-content: flex-start;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.bio-port-label span:first-child {
+  min-width: 0;
+  max-width: 205px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.bio-port-label span {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.bio-port-label strong {
+  flex-shrink: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+.bio-port-label.active {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+.bio-plot {
+  background: var(--surface);
+}
+.bio-endpoint {
+  cursor: pointer;
+}
+.bio-endpoint:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.bio-column-head:focus-visible,
+.bio-port-label:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

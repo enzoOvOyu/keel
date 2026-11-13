@@ -6639,6 +6639,7 @@ func (e TopologyGetConnectionsParamsStage) Valid() bool {
 
 // Defines values for TopologyGetConnectionsParamsView.
 const (
+	TopologyConnectionsViewCables      TopologyGetConnectionsParamsView = "cables"
 	TopologyConnectionsViewConnections TopologyGetConnectionsParamsView = "connections"
 	TopologyConnectionsViewPorts       TopologyGetConnectionsParamsView = "ports"
 )
@@ -6646,6 +6647,8 @@ const (
 // Valid indicates whether the value is a known member of the TopologyGetConnectionsParamsView enum.
 func (e TopologyGetConnectionsParamsView) Valid() bool {
 	switch e {
+	case TopologyConnectionsViewCables:
+		return true
 	case TopologyConnectionsViewConnections:
 		return true
 	case TopologyConnectionsViewPorts:
@@ -12430,6 +12433,22 @@ type TopologyBundle struct {
 	Technology      *string       `json:"technology"`
 }
 
+// TopologyCableColumn defines model for TopologyCableColumn.
+type TopologyCableColumn struct {
+	CableId *openapi_types.UUID `json:"cable_id"`
+
+	// ColumnId Existing Cable CI, or the actual Connection CI when no Cable is recorded. Never a synthetic Cable identity.
+	ColumnId        openapi_types.UUID `json:"column_id"`
+	ConnectionCount int                `json:"connection_count"`
+
+	// ConnectionId Set only for an unbound Connection column.
+	ConnectionId *openapi_types.UUID `json:"connection_id"`
+	MemberCount  int                 `json:"member_count"`
+
+	// MembersPartial More members exist than the preview; do not claim the displayed endpoints are the complete Cable endpoint set.
+	MembersPartial bool `json:"members_partial"`
+}
+
 // TopologyConnectionMember defines model for TopologyConnectionMember.
 type TopologyConnectionMember struct {
 	AssetA     *CmdbAsset     `json:"asset_a"`
@@ -12456,6 +12475,11 @@ type TopologyConnectionMemberIntegrity string
 
 // TopologyConnections defines model for TopologyConnections.
 type TopologyConnections struct {
+	CableColumns *[]TopologyCableColumn `json:"cable_columns,omitempty"`
+
+	// ColumnTotal Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns.
+	ColumnTotal *int `json:"column_total,omitempty"`
+
 	// Context Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback.
 	Context TopologyContext `json:"context"`
 
@@ -15138,7 +15162,7 @@ type TopologyGetConnectionsParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 
-	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. No full-project port download.
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download.
 	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 }
 

@@ -997,7 +997,7 @@ Focused regression file:`tests/topology-rack.spec.ts` uses opt-in `TOPOLOGY_UI_F
 | 原始条款 / 对象与动作 | 页面与实现 | 结果及边界 |
 | --- | --- | --- |
 | §4.3 Connection Matrix；明确行列与精确成员 | QueryCabling：Server×Switch 默认、其他已批准轴可切换；独立行列游标；固定表头；位置/名称/连接数由服务端完整排序后分页；单元格按介质/技术/用途类别保留 selector | 单元格→BioFabric→Inventory 保持精确成员；included / total / excluded 与可见窗口分别统计；不把空格解释成空闲或断线。回到矩阵概览时清理端口/设备/单条记录的检查筛选，不留下标签与查询不一致的状态。 |
-| §4.3 BioFabric；唯一 Port 行、Cable 列/组 | 当前页最多24个 Connection 段；唯一实际 Port 为行；同 Cable 的多条 Connection 为同一组内独立段列；真实端点方点、缺端问号/虚线；点击和键盘打开同一个对象栏 | 不把交叉当关系、不把同 Cable 的独立段串成未登记路径；无 Cable 保留 Connection 身份。逐页展开完整集合，不截断统计。 |
+| §4.3 BioFabric；唯一 Port 行、Cable 列/组 | §18.1纠正：按唯一Cable选最多24列；唯一实际Port为行；同Cable多Connection不增列，多组端点不拼线；固定标签、独立端点操作和精确成员表 | 不把交叉当关系、不把同 Cable 的独立段串成未登记路径；无 Cable 保留 Connection 身份。逐页展开完整集合，不截断统计。 |
 | §4.3 Port Panel；登记端口而非当前连接页 | 搜索式共享 Command/Popover 设备选择器；Q3登记端口48/页；显示真实类型、速率能力及完整匹配连接数；选端口查看精确端接 | 端口数量不来自名称或当前 Cable 页。面板明确是编号示意；能力未知不猜型号。当前样例多数 Port 类型/速率能力尚未知，属于上游补齐项。 |
 | §4.3 Inventory、排除项、导出 | 精确 Connection/Cable/asset/port/member 筛选；包含矩阵外和缺端入口；记录25/页；导出显式按200/页遍历当前筛选，支持取消 | 不把首25条/首50条冒充全部，也不为了画图预下载全项目。保存/恢复只保存视图偏好，不写事实。 |
 | §4.4 Metro Route；真实端口、缺端、多候选 | QueryTrace：设备/登记端口选择→开始；端口→物理端接→对端；无记录仍显示真实 origin；多候选显式选择；停在端口边界 | Q4 origin 采用同 Revision 的 canonical Port/Asset/location；不存在端口404和已存在但无记录区分。没有默认首候选、交换机穿越或图 BFS。 |
@@ -1014,3 +1014,12 @@ Focused regression file:`tests/topology-rack.spec.ts` uses opt-in `TOPOLOGY_UI_F
 真实浏览器截图（1440×900及1920×1080）：[矩阵](qa/topology-cabling-trace/cabling-1440.png)、[BioFabric](qa/topology-cabling-trace/biofabric-1440.png)、[Port Panel](qa/topology-cabling-trace/ports-1920.png)、[Metro/Tree/Table](qa/topology-cabling-trace/trace-1920.png)。
 
 保留缺项：合格FIB/VRF/AF/方向/时间窗口来源、明确patch-through、通用Freshness/Conflict投影、真实面板几何仍由所属领域后续补齐；当前样例 Cable 介质和 Port 能力未知不从料号推断。当前真实样例没有覆盖所有缺端/多候选/零连接组合，不把浏览器正常路径验证冒充所有源状态的现场验证。Fabric/Provision生产者尚未交付仅作依赖记录，不作为Planning绘制门禁。本轮不开发这两个未来周期。
+
+
+### 18.1 BioFabric 设计偏离整改
+
+上一版的“同Cable独立Connection段列”不符合原始设计；之前只验证BioFabric可渲染/切换，验收不充分。本次按topology.md§4.3重新修正：唯一Port行/唯一Cable列、固定端口标签、列编号与原始成员表、端点独立选择、缺端局部问号；图表按设备/矩阵单元格/实际范围加载。端点选择只更新统一对象选择，不再悄悄把owner写成筛选改变整个图。
+
+Q3新增兼容的view=cables（Topology1.4.1），复用同一成员筛选SQL。服务端先分页24个唯一Cable，再按列读取最多4个成员预览；额外成员明确标识并按独立游标下钻，多组端点不拼成一条路线。无Cable的真实Connection保留独立标识。普通Q3、Trace及Matrix成员接口共享筛选语义，固定Revision/授权不变，CMDB核心及数据库schema不变。
+
+新测试`tests/topology-biofabric.spec.ts`覆盖同Cable多成员、同名不同ID端口、A/B反转、缺端和部分预览，以及真实设备范围的唯一列、横向滚动标签固定、端点选择不改范围、列成员精准读取与URL恢复。相关Cabling/Trace浏览器和API回归通过。实际1120线缆样例的24列查询约221–318ms/155KB，未宣称万级生产SLO。截图沿用本节BioFabric链接并更新为整改后的真实界面。版本1.4.1及字段语义见共享契约§16；不再用上一版实现解释覆盖设计要求。

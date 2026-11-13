@@ -992,17 +992,19 @@
             "name": "view",
             "in": "query",
             "required": false,
-            "description": "connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. No full-project port download.",
+            "description": "connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download.",
             "schema": {
               "type": "string",
               "enum": [
                 "connections",
-                "ports"
+                "ports",
+                "cables"
               ],
               "default": "connections",
               "x-enum-varnames": [
                 "TopologyConnectionsViewConnections",
-                "TopologyConnectionsViewPorts"
+                "TopologyConnectionsViewPorts",
+                "TopologyConnectionsViewCables"
               ]
             }
           }
@@ -27595,6 +27597,53 @@
           }
         }
       },
+      "TopologyCableColumn": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "column_id",
+          "cable_id",
+          "connection_id",
+          "connection_count",
+          "member_count",
+          "members_partial"
+        ],
+        "properties": {
+          "column_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Existing Cable CI, or the actual Connection CI when no Cable is recorded. Never a synthetic Cable identity."
+          },
+          "cable_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Set only for an unbound Connection column."
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "members_partial": {
+            "type": "boolean",
+            "description": "More members exist than the preview; do not claim the displayed endpoints are the complete Cable endpoint set."
+          }
+        }
+      },
       "TopologyPortSummary": {
         "type": "object",
         "additionalProperties": false,
@@ -27787,6 +27836,18 @@
             "items": {
               "$ref": "#/components/schemas/TopologyConnectionMember"
             }
+          },
+          "cable_columns": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/TopologyCableColumn"
+            }
+          },
+          "column_total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns."
           },
           "ports": {
             "type": "array",

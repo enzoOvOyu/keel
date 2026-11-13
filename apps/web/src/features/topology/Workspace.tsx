@@ -74,6 +74,8 @@ export function TopologyWorkspace() {
           port: null,
           start_port: null,
           candidate: null,
+          bio_column: null,
+          bio_member_cursor: null,
           scope: null,
           graph_device: null,
           network_asset: null,

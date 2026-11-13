@@ -24,12 +24,11 @@ import {
   EngineeringSearch,
   EngineeringDevicePicker,
   useEngineeringCopy,
-  connectionLabel,
   endpointLabel,
   type QuerySource,
-  type ConnectionMember,
 } from "./CablingTraceShared";
 import "./cabling-trace.css";
+import { BioFabric } from "./BioFabric";
 const modes = ["matrix", "bio", "panel", "inventory"] as const;
 const clearCollection = {
   member: null,
@@ -42,6 +41,8 @@ const clearCollection = {
   selected: null,
   connection: null,
   cable: null,
+  bio_column: null,
+  bio_member_cursor: null,
 };
 export function QueryCabling({
   source,
@@ -101,14 +102,23 @@ export function QueryCabling({
     cable_id: member ? undefined : p.get("cable") || undefined,
     status: p.get("status") === "incomplete" ? "incomplete" : "all",
   };
+  const bioScoped = !!(
+    member ||
+    p.get("owner") ||
+    p.get("port") ||
+    p.get("connection") ||
+    p.get("cable") ||
+    source.source.root_id
+  );
   const records = useConnections(
     source,
     {
       ...collection,
+      view: mode === "bio" ? "cables" : "connections",
       cursor: p.get("member_cursor") || undefined,
       limit: mode === "bio" ? 24 : 25,
     },
-    mode === "bio" ||
+    (mode === "bio" && bioScoped) ||
       mode === "inventory" ||
       (mode === "matrix" && !!member) ||
       (mode === "panel" && (!!member || (!!p.get("owner") && !!p.get("port")))),
@@ -272,6 +282,15 @@ export function QueryCabling({
       setExported(null);
     }
   };
+  const bioDeviceControl = (
+    <EngineeringDevicePicker
+      source={source}
+      selected={p.get("owner") ?? ""}
+      onSelect={(owner) =>
+        set({ ...clearCollection, owner, port: null, q: null })
+      }
+    />
+  );
   const selectAxis = (item: S["TopologyAxisItem"]) =>
     set(
       item.kind === "rack"
@@ -802,7 +821,20 @@ export function QueryCabling({
           )}
         </section>
       )}
-      {(mode === "bio" ||
+      {mode === "bio" && !bioScoped && (
+        <div className="topo-surface p-3">
+          {bioDeviceControl}
+          {!bioScoped && (
+            <p className="py-6 text-sm text-muted-foreground">
+              {c(
+                "选择设备，或从矩阵单元格进入，查看它的端口与线缆索引。",
+                "Select a device or enter from a matrix cell to inspect its port and cable index.",
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      {((mode === "bio" && bioScoped) ||
         mode === "inventory" ||
         (mode === "matrix" && member) ||
         (mode === "panel" && p.get("port"))) && (
@@ -811,12 +843,19 @@ export function QueryCabling({
           {records.data &&
             (mode === "bio" ? (
               <>
-                <BioFabric items={records.data.items} set={set} />
+                <BioFabric
+                  data={records.data}
+                  collection={collection}
+                  source={source}
+                  set={set}
+                  scopeControl={bioDeviceControl}
+                />
                 <Pager
                   more={records.data.has_more}
                   cursor={records.data.next_cursor}
                   set={set}
                   name="member_cursor"
+                  extra={{ bio_column: null, bio_member_cursor: null }}
                 />
               </>
             ) : (
@@ -838,200 +877,5 @@ export function QueryCabling({
         </>
       )}
     </div>
-  );
-}
-function BioFabric({
-  items,
-  set,
-}: {
-  items: ConnectionMember[];
-  set: SetView;
-}) {
-  const c = useEngineeringCopy();
-  const names = new Map<string, string>(),
-    portMap = new Map<string, S["CmdbPort"]>();
-  for (const m of items)
-    for (const side of ["a", "b"] as const) {
-      const port = m[`endpoint_${side}`],
-        asset = m[`asset_${side}`];
-      if (port) portMap.set(port.port_id, port);
-      if (asset) names.set(asset.asset_id, asset.display_name);
-    }
-  const ports = [...portMap.values()].sort(
-    (a, b) =>
-      (names.get(a.owner_asset_id) ?? "").localeCompare(
-        names.get(b.owner_asset_id) ?? "",
-      ) ||
-      a.name.localeCompare(b.name, undefined, { numeric: true }) ||
-      a.port_id.localeCompare(b.port_id),
-  );
-  const index = new Map(ports.map((p, i) => [p.port_id, i]));
-  const groups = new Map<string, ConnectionMember[]>();
-  for (const m of items) {
-    const id = m.cable?.cable_id ?? m.connection.connection_id;
-    groups.set(id, [...(groups.get(id) ?? []), m]);
-  }
-  let position = 0;
-  const columns = [...groups].map(([id, members]) => ({
-    id,
-    members,
-    start: position,
-    end: (position += members.length),
-  }));
-  const width = Math.max(860, 360 + items.length * 52),
-    height = Math.max(240, 90 + ports.length * 25);
-  return (
-    <section className="topo-surface overflow-hidden">
-      <Heading
-        title="BioFabric"
-        detail={`${items.length} ${c("条端接 · Cable 分组 / 独立端接列", "terminations · cable groups / independent connection columns")}`}
-      />
-      {!items.length ? (
-        <Empty />
-      ) : (
-        <div className="max-h-[650px] overflow-auto">
-          <svg width={width} height={height} role="img" aria-label="BioFabric">
-            <g>
-              {ports.map((port, i) => (
-                <g key={port.port_id}>
-                  <text
-                    x={14}
-                    y={85 + i * 25}
-                    fontSize={11}
-                    fill="var(--foreground)"
-                    onClick={() =>
-                      set({
-                        selected: port.port_id,
-                        selected_kind: "port",
-                        owner: port.owner_asset_id,
-                      })
-                    }
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        set({
-                          selected: port.port_id,
-                          selected_kind: "port",
-                          owner: port.owner_asset_id,
-                        });
-                    }}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <title>
-                      {names.get(port.owner_asset_id)} / {port.name}
-                    </title>
-                    {`${names.get(port.owner_asset_id) ?? "—"} / ${port.name}`.slice(
-                      0,
-                      46,
-                    )}
-                  </text>
-                  <line
-                    x1={335}
-                    x2={width - 20}
-                    y1={81 + i * 25}
-                    y2={81 + i * 25}
-                    stroke="var(--border)"
-                  />
-                </g>
-              ))}
-            </g>
-            {columns.map((group) => (
-              <g key={group.id}>
-                <text
-                  x={360 + ((group.start + group.end - 1) / 2) * 52}
-                  y={22}
-                  fontSize={10}
-                  textAnchor="middle"
-                  fill="var(--muted-foreground)"
-                >
-                  <title>{group.id}</title>
-                  {connectionLabel(group.members[0]).slice(0, 12)}
-                </text>
-                {group.members.map((m, offset) => {
-                  const a = index.get(m.endpoint_a?.port_id ?? ""),
-                    b = index.get(m.endpoint_b?.port_id ?? ""),
-                    x = 360 + (group.start + offset) * 52,
-                    y1 = a === undefined ? 52 : 81 + a * 25,
-                    y2 = b === undefined ? 52 : 81 + b * 25;
-                  const open = () =>
-                    set({
-                      selected: m.connection.connection_id,
-                      selected_kind: "connection",
-                    });
-                  return (
-                    <g
-                      key={m.connection.connection_id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={open}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          open();
-                        }
-                      }}
-                      style={{ cursor: "pointer" }}
-                    >
-                      <title>
-                        {endpointLabel(m, "a")} ↔ {endpointLabel(m, "b")} ·{" "}
-                        {m.connection.connection_id}
-                      </title>
-                      <line
-                        x1={x}
-                        x2={x}
-                        y1={y1}
-                        y2={y2}
-                        stroke="var(--primary)"
-                        strokeWidth={2}
-                        strokeDasharray={
-                          m.integrity === "incomplete" ? "4 3" : undefined
-                        }
-                      />
-                      <line
-                        x1={x}
-                        x2={x}
-                        y1={Math.min(y1, y2) - 6}
-                        y2={Math.max(y1, y2) + 6}
-                        stroke="transparent"
-                        strokeWidth={18}
-                      />
-                      {[a, b].map((row, k) =>
-                        row === undefined ? (
-                          <text
-                            key={k}
-                            x={x}
-                            y={52}
-                            fill="var(--warning)"
-                            textAnchor="middle"
-                          >
-                            ?
-                          </text>
-                        ) : (
-                          <rect
-                            key={k}
-                            x={x - 4}
-                            y={77 + row * 25}
-                            width={8}
-                            height={8}
-                            fill="var(--primary)"
-                          />
-                        ),
-                      )}
-                    </g>
-                  );
-                })}
-              </g>
-            ))}
-          </svg>
-        </div>
-      )}
-      <div className="cabling-matrix-footer">
-        {c(
-          "横行 = 实际端口 · 竖列 = 登记端接 · 方点 = 真实端点，交叉不表示连接",
-          "Rows = ports · columns = recorded connections · squares = endpoints; crossings are not connections",
-        )}
-      </div>
-    </section>
   );
 }

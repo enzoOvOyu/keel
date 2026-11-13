@@ -389,7 +389,7 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 	iam.JSON(w, 200, api.TopologyMatrix{ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Cells: items, Coverage: api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Partial: more}, HasMore: more, NextCursor: next})
 	return nil
 }
-func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
+func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) (string, []any, error) {
 	q := r.URL.Query()
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate)
@@ -398,17 +398,17 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		raw, e := base64.RawURLEncoding.DecodeString(token)
 		var ref topologyMemberRef
 		if e != nil || json.Unmarshal(raw, &ref) != nil || ref.Binding != topologyMemberBinding(r, t) {
-			return nil, 0, false, nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member query belongs to a different scope or revision")
+			return "", nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member query belongs to a different scope or revision")
 		}
 		if ref.Excluded && (ref.View != "" || ref.Row != "" || ref.Column != "" || ref.Media != "" || ref.Network != "" || ref.Technology != "" || ref.Group != "" || ref.GroupBy != "" || ref.Relationship != "") {
-			return nil, 0, false, nil, iam.Invalid
+			return "", nil, iam.Invalid
 		}
 		if ref.View != "" {
-			return s.topologyBundleMembers(r, t, ref, port, asset, candidate)
+			return topologyBundleSelection(r, t, ref, port, asset, candidate)
 		}
 		extra, e = topologyMatrixSQL(ref.Axes)
 		if e != nil {
-			return nil, 0, false, nil, e
+			return "", nil, e
 		}
 		if ref.Excluded {
 			suffix = ` AND NOT EXISTS(SELECT 1 FROM matrix_members m WHERE m.connection_id=links.connection_id AND m.row_id IS NOT NULL AND m.column_id IS NOT NULL)`
@@ -417,7 +417,7 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 			row, e1 := uuid.Parse(ref.Row)
 			col, e2 := uuid.Parse(ref.Column)
 			if e1 != nil || e2 != nil {
-				return nil, 0, false, nil, iam.Invalid
+				return "", nil, iam.Invalid
 			}
 			args = append(args, row, col, ref.Media)
 			suffix = ` AND row_id=$11 AND column_id=$12 AND media=$13`
@@ -432,7 +432,7 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 	if q.Get("status") == "incomplete" {
 		suffix += ` AND integrity='incomplete'`
 	} else if q.Get("status") != "" && q.Get("status") != "all" {
-		return nil, 0, false, nil, iam.Invalid
+		return "", nil, iam.Invalid
 	}
 	cte := topologyQueryCTE(t)
 	predicate := ""
@@ -446,13 +446,19 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 		predicate += " AND p.connection_id=" + topologyLiteral(candidate.String()) + "::uuid"
 	}
 	if cable, err := queryUUID(r, "cable_id"); err != nil {
-		return nil, 0, false, nil, err
+		return "", nil, err
 	} else if cable != uuid.Nil {
 		predicate += " AND c.cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
 	cte = strings.Replace(cte, "WHERE r.section='connections' AND p.fact_state=$3", "WHERE r.section='connections' AND p.fact_state=$3"+predicate, 1)
-	query := cte + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
- page AS MATERIALIZED (SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
+	return cte + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + ` )`, args, nil
+}
+func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
+	selection, args, err := topologyMemberSelection(r, t, port, asset, candidate)
+	if err != nil {
+		return nil, 0, false, nil, err
+	}
+	query := selection + `, page AS MATERIALIZED(SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
@@ -502,6 +508,9 @@ func (s *Service) topologyConnections(w http.ResponseWriter, r *http.Request) er
 	connection, e := queryUUID(r, "connection_id")
 	if e != nil {
 		return e
+	}
+	if r.URL.Query().Get("view") == "cables" {
+		return s.topologyCableWindow(w, r, t, port, asset, connection)
 	}
 	items, total, more, next, e := s.topologyMembers(r, t, port, asset, connection)
 	if e != nil {

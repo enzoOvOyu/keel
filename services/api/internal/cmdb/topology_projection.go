@@ -495,55 +495,36 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	return nil
 }
 
-func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref topologyMemberRef, port, asset, candidate uuid.UUID) ([]api.TopologyConnectionMember, int, bool, *string, error) {
+func topologyBundleSelection(r *http.Request, t topologyRead, ref topologyMemberRef, port, asset, candidate uuid.UUID) (string, []any, error) {
 	if ref.View != "hierarchy" && ref.View != "fabric" {
-		return nil, 0, false, nil, iam.Invalid
+		return "", nil, iam.Invalid
 	}
 	groupBy, relationship, e := topologyFabricOptions(ref.View, ref.GroupBy, ref.Relationship)
 	if e != nil {
-		return nil, 0, false, nil, e
+		return "", nil, e
 	}
 	for key, value := range map[string]string{"group_by": groupBy, "relationship": relationship, "group_id": ref.Group} {
 		if requested := r.URL.Query().Get(key); requested != "" && requested != value {
-			return nil, 0, false, nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member selector conflicts with requested graph filters")
+			return "", nil, failure(409, "MEMBER_SCOPE_MISMATCH", "Member selector conflicts with requested graph filters")
 		}
 	}
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
 	filter := ""
 	if cable, err := queryUUID(r, "cable_id"); err != nil {
-		return nil, 0, false, nil, err
+		return "", nil, err
 	} else if cable != uuid.Nil {
 		filter += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
 	if status := r.URL.Query().Get("status"); status == "incomplete" {
 		filter += " AND integrity='incomplete'"
 	} else if status != "" && status != "all" {
-		return nil, 0, false, nil, iam.Invalid
+		return "", nil, iam.Invalid
 	}
-	query := topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship, t.NetworkScope) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
+	return topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship, t.NetworkScope) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
  AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))
- AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `),page AS MATERIALIZED(SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]')`
-	var total int
-	var raw []byte
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
-		return nil, 0, false, nil, e
-	}
-	items := []api.TopologyConnectionMember{}
-	if e := json.Unmarshal(raw, &items); e != nil {
-		return nil, 0, false, nil, e
-	}
-	more := len(items) > t.Limit
-	if more {
-		items = items[:t.Limit]
-	}
-	var next *string
-	if more {
-		next = nextCatalogCursor(t.Binding, "", items[len(items)-1].Connection.ConnectionId)
-	}
-	return items, total, more, next, nil
+ AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + ` )`, args, nil
 }
 
 func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []uuid.UUID) ([]api.TopologyRackSummary, error) {

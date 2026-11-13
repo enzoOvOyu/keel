@@ -60,8 +60,8 @@
 
 ### 权威文件与代码入口
 
-- 正式 HTTP 源：`contracts/openapi/topology.yaml` **v1.4.0**（OpenAPI3.1；兼容v1.3机柜基线，新增布线排序/精确Cable筛选/Trace起点）；由`contracts/openapi/openapi.yaml`聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`。修改契约后按已有工具生成，禁止手改生成代码或新增平行DTO/API。
-- 五视图范围、统计、分页和查询条件：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§15**。§14是已落实的v1.3机柜查询基线，§15是v1.4布线/追踪查询、执行及路由基线；旧章节示例不能覆盖当前OpenAPI。
+- 正式 HTTP 源：`contracts/openapi/topology.yaml` **v1.4.1**（OpenAPI3.1；兼容v1.3机柜基线，新增布线排序/精确Cable筛选/Trace起点）；由`contracts/openapi/openapi.yaml`聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`。修改契约后按已有工具生成，禁止手改生成代码或新增平行DTO/API。
+- 五视图范围、统计、分页和查询条件：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§16**。§14是已落实的v1.3机柜查询基线，§15是v1.4布线/追踪查询、执行及路由基线，§16纠正BioFabric唯一Cable列/固定标签与精确成员查询；旧章节示例不能覆盖当前OpenAPI。
 - 机柜最高密度消费规范：`keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md` **v0.2.0，§12缺项、§14实施、§14.1 Demo画布/端接**；字段字典`RACK-CONSUMPTION-FIELDS.csv`（571行：543现有/嵌套/Release字段+28明确缺项）。字典是映射清单，不是第二套CMDB模型。
 - 产品/交互：`10-topology/topology.md`、`rack-visualization.md`及当前适用专业设计；以上路径均相对设计包`keel-v2-master-spec/`。当前未找到单独归档的`topology(1).md`，不得声称已读该缺失文件或猜测其内容。
 - 交付/实际差异：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17/§18**（布线/追踪验收与缺项）、`HANDOFF.md`。视觉同时遵循全局`KEEL-GLOBAL-DESIGN-SYSTEM.md`和`COMPONENT-STACK-AND-REUSE.md`。

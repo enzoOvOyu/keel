@@ -193,8 +193,8 @@ export function MemberTable({
                     m.connection.connection_id.slice(0, 8) + "…"}
                 </Button>
                 <div className="font-mono text-xs text-muted-foreground">
-                  {m.cable
-                    ? m.cable.cable_id.slice(0, 8) + "…"
+                  {m.connection.cable_id
+                    ? m.connection.cable_id.slice(0, 8) + "…"
                     : t("topo.noCableRegistered")}
                 </div>
               </TableCell>

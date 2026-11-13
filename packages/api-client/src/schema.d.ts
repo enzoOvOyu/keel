@@ -5380,6 +5380,24 @@ export interface components {
             location_b?: components["schemas"]["TopologyEndpointLocation"];
             network_scope?: string | null;
         };
+        TopologyCableColumn: {
+            /**
+             * Format: uuid
+             * @description Existing Cable CI, or the actual Connection CI when no Cable is recorded. Never a synthetic Cable identity.
+             */
+            column_id: string;
+            /** Format: uuid */
+            cable_id: string | null;
+            /**
+             * Format: uuid
+             * @description Set only for an unbound Connection column.
+             */
+            connection_id: string | null;
+            connection_count: number;
+            member_count: number;
+            /** @description More members exist than the preview; do not claim the displayed endpoints are the complete Cable endpoint set. */
+            members_partial: boolean;
+        };
         /** @description Exact connection-record count for one returned Port at this scope/Revision, computed before connection pagination. Interface IDs are explicit captured port mappings, never name matches. */
         TopologyPortSummary: {
             /** Format: uuid */
@@ -5418,6 +5436,9 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            cable_columns?: components["schemas"]["TopologyCableColumn"][];
+            /** @description Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns. */
+            column_total?: number;
             ports?: components["schemas"]["CmdbPort"][];
             port_summaries?: components["schemas"]["TopologyPortSummary"][];
             /** @description Captured interface mappings for the returned Port window only; not project interface inventory. */
@@ -10369,8 +10390,8 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
-                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. No full-project port download. */
-                view?: "connections" | "ports";
+                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download. */
+                view?: "connections" | "ports" | "cables";
             };
             header?: never;
             path?: never;
