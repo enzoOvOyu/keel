@@ -167,11 +167,15 @@ func (s *Service) applyMappingTx(r *http.Request, tx pgx.Tx, id, p uuid.UUID, d 
 	if reflect.DeepEqual(old, in.MappingRevisionIds) {
 		return id, failure("MAPPING_UNCHANGED")
 	}
+	// 已持有import执行者和import锁；只作废批次，避免与采用worker产生反向job锁。
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET state='cancelled',updated_at=now() WHERE import_id=$1 AND state IN('preparing','ready','running','frozen','committing')`, id); e != nil {
+		return id, e
+	}
 	versions["mapping_revision_ids"] = in.MappingRevisionIds
 	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.section SET row_count=0,mapping_suggestion=NULL WHERE import_id=$1`, id); e != nil {
 		return id, e
 	}
-	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded' WHERE import_id=$1`, id); e != nil {
+	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.candidate SET review_state='superseded',revision=revision+1 WHERE import_id=$1`, id); e != nil {
 		return id, e
 	}
 	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_file SET state='pending',failure=NULL WHERE import_id=$1`, id); e != nil {

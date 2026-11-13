@@ -26,7 +26,10 @@ type reviewTaskInput struct {
 	} `json:"items"`
 }
 
-const reviewTaskJSON = `jsonb_build_object('inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',CASE WHEN t.state='cancelled' OR w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+// 入库执行者停止后，已确认批次回到可重试冻结态；显式取消批次仍保留取消语义。
+const reviewTaskStateSQL = `CASE WHEN t.state='cancelled' THEN 'cancelled' WHEN t.state='committing' AND w.status IN('failed','cancelled') THEN 'frozen' WHEN w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END`
+
+const reviewTaskJSON = `jsonb_build_object('inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',` + reviewTaskStateSQL + `,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
 
 func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -56,7 +59,7 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 
 		var active bool
-		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&active); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing'))`, id).Scan(&active); e != nil {
 			return task, nil, e
 		}
 		if active {
@@ -137,7 +140,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 			return task, nil, e
 		}
 		var state string
-		if e := tx.QueryRow(r.Context(), `SELECT state FROM kickoff.review_task WHERE task_id=$1 FOR UPDATE`, task).Scan(&state); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskStateSQL+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1 FOR UPDATE OF t`, task).Scan(&state); e != nil {
 			return task, nil, e
 		}
 
@@ -156,7 +159,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 			return task, raw, e
 		}
 		var other bool
-		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.task_id<>$2 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, importID, task).Scan(&other); e != nil {
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.task_id<>$2 AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing'))`, importID, task).Scan(&other); e != nil {
 			return task, nil, e
 		}
 		if other {
@@ -239,6 +242,14 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 	defer tx.Rollback(ctx)
 	if e = fence(ctx, tx, j); e != nil {
 		return false, e
+	}
+	// 重映射只作废批次、不反向锁执行者；旧执行者在下一安全边界自行退出。
+	var cancelled bool
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM kickoff.review_task WHERE task_id=$1 AND worker_job_id=$2 AND state='cancelled')`, in.TaskID, j.ID).Scan(&cancelled); e != nil {
+		return false, e
+	}
+	if cancelled {
+		return true, tx.Commit(ctx)
 	}
 	p := &iam.Principal{UserID: in.ActorID, TenantID: &j.TenantID}
 	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, p), http.MethodPost, "http://keel.internal/review-task", nil)
@@ -456,24 +467,48 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 	if len(retry) > 0 && retry[0] {
 		states = append(states, "failed")
 	}
-	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
+	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id,EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded') AND NOT EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done')) FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND i.state='done' AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
 	if e != nil {
 		return false, e
 	}
 	ids := []uuid.UUID{}
+	split := []map[string]uuid.UUID{}
 	for rows.Next() {
-		var chunk uuid.UUID
-		if e = rows.Scan(&chunk); e != nil {
+		var origin uuid.UUID
+		var mixed bool
+		if e = rows.Scan(&origin, &mixed); e != nil {
 			rows.Close()
 			return false, e
 		}
-		ids = append(ids, chunk)
+		selected := origin
+		if mixed {
+			selected = uuid.NewSHA1(task, []byte("commit-scope:"+origin.String()))
+			split = append(split, map[string]uuid.UUID{"origin": origin, "selected": selected})
+		}
+		ids = append(ids, selected)
 	}
 	e = rows.Err()
 	rows.Close()
 	if e != nil {
 		return false, e
 	}
+	// 执行组只包含本次已冻结成员；拆组和排队同事务，未选记录留在原组继续采用。
+	if len(split) > 0 {
+		mapping := marsh(split)
+		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
+ SELECT x.selected,k.import_id,k.source_document_id,k.section_id,'commit','succeeded','task:'||$2::uuid::text||':'||k.chunk_id::text,k.row_start,
+ (SELECT count(*) FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE c.chunk_id=k.chunk_id AND i.task_id=$2 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL)
+ FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) JOIN kickoff.chunk_run k ON k.chunk_id=x.origin`, mapping, task); e != nil {
+			return false, e
+		}
+		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate c SET chunk_id=x.selected FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) WHERE c.chunk_id=x.origin AND c.review_state='accepted' AND c.committed_at IS NULL AND EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done')`, mapping, task); e != nil {
+			return false, e
+		}
+		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.chunk_run k SET row_count=(SELECT count(*) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state<>'superseded') FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) WHERE k.chunk_id=x.origin`, mapping); e != nil {
+			return false, e
+		}
+	}
+
 	if len(ids) == 0 {
 		var remaining int
 		if e = tx.QueryRow(r.Context(), `SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=$1 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL`, task).Scan(&remaining); e != nil {
@@ -503,7 +538,7 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 
 func (s *Service) reviewIdle(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 	var busy bool
-	if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND t.state IN('preparing','ready','running','frozen','committing') AND w.status NOT IN('failed','cancelled'))`, id).Scan(&busy); e != nil {
+	if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing'))`, id).Scan(&busy); e != nil {
 		return e
 	}
 	if busy {

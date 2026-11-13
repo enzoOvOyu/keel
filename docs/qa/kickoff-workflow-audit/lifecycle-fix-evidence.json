@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-13",
+  "scope": [
+    "KWF-01",
+    "KWF-02",
+    "KWF-03"
+  ],
+  "integration": {
+    "test": "TestReviewTaskLifecycle",
+    "database": "isolated PostgreSQL, migrations 1–48; database dropped after run",
+    "result": "PASS",
+    "cases": [
+      "scope: one selected record written; excluded accepted record remains independently committable",
+      "failure: one group committed, worker failed; original task retry queues only unfinished group",
+      "worker_cancelled: executor cancellation preserves retryable frozen batch",
+      "cancel: failed commit batch can be explicitly cancelled",
+      "mapping: remapping cancels old task, supersedes/version-bumps candidates, preserves snapshot, old worker exits"
+    ],
+    "boundary": "Real SQL transactions, triggers, project permissions and HTTP run commands; CMDB write adapter is a recording test double, not production CMDB writes"
+  },
+  "build": {
+    "container": "keel-v2-dev-backend",
+    "command": "go test ./internal/kickoff ./internal/kickoff/jobs",
+    "result": "PASS"
+  },
+  "browser": {
+    "url": "/projects/df564b47-b18d-4890-98f4-4c70a1d7dc99/kickoff/results/01a1d30d-c396-79dc-8d86-556c3e79b944?view=records",
+    "viewport": "1440x900",
+    "page_errors": [],
+    "api_writes": [],
+    "check": "Read-only existing recognition page; recovery actions verified through authenticated integration HTTP, not clicked against user project",
+    "screenshot": "recognition-after-lifecycle-fix-1440.png",
+    "temporary_session": "deleted"
+  },
+  "deployment": "Backend container restarted after confirming no queued/running Kickoff jobs; startup successful, DB migration version remains 48",
+  "unchanged": [
+    "Skill and AI invocation mechanism",
+    "Kickoff recognition/confirm/freeze/commit flow",
+    "HTTP/OpenAPI contracts",
+    "database schema",
+    "frozen Topology",
+    "user project candidates and CMDB facts"
+  ],
+  "not_in_scope": [
+    "KWF-04",
+    "KWF-05",
+    "KWF-06",
+    "KWF-07"
+  ]
+}

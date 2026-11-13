@@ -1097,3 +1097,14 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 
 - 证据：三个P1在单次最终隔离探针中复现（约0.23秒；真实数据库/控制流，入库写适配器为记录桩，非生产CMDB写入），临时探针与随机数据库已清理。既有集成测试在过期P5断言前确实完成“事务末尾注入失败→事实/提交标记全回滚→显式重试→completed”，但整个测试为失败，不能写成全套通过。真实现有项目页面1440×900只读检查无pageerror、无POST/写请求；请求上下文含正确项目，审阅/入库权限可见。
 - 证据归档：`docs/qa/kickoff-workflow-audit/evidence.json`及`recognition-records-1440.png`。本轮未执行用户项目的正式采用/提交，也未重跑文件识别或改变Provider。建议后续一次修复KWF-01/02/03的选择、冻结、失败恢复闭环，再补KWF-04正式字段富化，同时完成KWF-05/06/07的轻量读取、状态与验收；不重写Skill/主体流程，不追加新的门禁。本记录是审查结果，不是修复完成声明。
+
+
+## 2026-11-13 — Kickoff KWF-01/02/03 修复闭环
+
+- 用户授权先修审查中的三个P1；本节更新上述审查项的当前状态为已修复，KWF-04/05/06/07仍保留原记录，不宣称全量工作流缺陷全部消除。没有重写Skill、增加型号门禁、改变候选→采用冻结→CMDB入库主体流程或触碰冻结Topology。依据既有Ingestion Pipeline、Canonical Domain Model中持续采用任务、API §15及当前Kickoff OpenAPI；不增改HTTP契约、生成代码或数据库结构。
+- **KWF-01 选择范围**：`review_tasks.go/queueTaskCommit`将混合来源组中的本次冻结成员拆成独立执行组，再调用既有提交服务；拆组与排队在同一事务中，最多处理既有200组窗口。原组的未选记录保留可提交状态，后续批次仍可入库；不是简单过滤后把整个来源组误标完成。提交进度计数只包含本批次真正完成并持有冻结快照的成员。
+- **KWF-02 失败恢复**：统一任务状态表达，committing批次的执行者failed/cancelled时对外呈现frozen；读取、原批次commit/cancel和互斥判断均使用相同有效状态。保留原冻结成员、快照及已成功ChangeSet，既有按钮即可重试剩余组或取消；不会另起批次绕过未完成的冻结范围。数据库原始执行历史仍保留committing/failed，实际当前状态须联合任务与执行者读取，不直接按单表状态判断。
+- **KWF-03 重映射作废**：`commands.go/applyMappingTx`在同一事务中取消旧待处理/冻结批次，并将旧候选superseded且revision递增；保留审核决定和历史快照。旧review worker在下一批次边界识别取消并退出，不重新处理旧结果；保持既有锁顺序，不在持有import锁后反向锁review执行者。已提交正式事实仍遵循既有禁止重映射规则，没有修改CMDB历史。
+- 验证：独立PostgreSQL空库迁移到48，`TestReviewTaskLifecycle`五个子例全部通过（scope/failure/worker_cancelled/cancel/mapping）；覆盖选一条只写一条、未选成员后续独立入库、部分成功后失败重试不重复写入、执行者取消后的恢复、显式取消和旧批次作废。使用真实事务/触发器/权限及HTTP命令，CMDB写适配器为记录桩；不冒称用户项目生产端到端入库。独立测试库已清理。开发容器`go test ./internal/kickoff ./internal/kickoff/jobs`通过。
+- 部署：确认Kickoff没有queued/running任务后重启`keel-v2-dev-backend`，启动正常、迁移仍为48。真实现有项目页面1440×900只读浏览无pageerror、无API写请求；没有重跑识别、采用或入库用户数据。临时浏览器会话已删除。前端源码未改动，失败恢复使用既有frozen批次按钮。
+- 证据：`docs/qa/kickoff-workflow-audit/lifecycle-fix-evidence.json`、`recognition-after-lifecycle-fix-1440.png`；回归代码`services/api/internal/kickoff/review_lifecycle_test.go`。原审查截图/结果保留作为历史，不覆盖为已通过结果。
