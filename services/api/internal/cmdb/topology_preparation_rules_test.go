@@ -22,9 +22,11 @@ func TestTopologyPreparationOnlyApplicableMissingFacts(t *testing.T) {
 		{name: "global rack does not need model", kind: "rack", views: []string{"global"}},
 		{name: "exact elevation needs rack configuration once", kind: "rack", views: []string{"rack_detail"}, want: "MODEL_REQUIRED"},
 		{name: "bound model missing height is local degradation", kind: "rack", model: &id, views: []string{"rack_detail"}, want: "RACK_GEOMETRY_REQUIRED"},
+		{name: "cable is never a placed device", kind: "cable", views: []string{"global", "rack_detail", "physical_cabling", "link_tracing"}},
+		{name: "captured height needs no new model", kind: "rack", geometry: &yes, views: []string{"rack_detail"}},
 		{name: "known rack geometry complete", kind: "rack", model: &id, geometry: &yes, views: []string{"rack_detail"}},
 		{name: "unplaced device remains visible", kind: "server", views: []string{"global"}, want: "PLACEMENT_REQUIRED"},
-		{name: "genuine missing ports require input", kind: "server", views: []string{"link_tracing"}, want: "PORTS_REQUIRED", blocking: true},
+		{name: "no port facts do not block other planning", kind: "server", views: []string{"link_tracing"}},
 		{name: "unknown role stays explicit", kind: "switch", ports: 8, views: []string{"network_architecture"}, want: "NETWORK_ROLE_UNKNOWN"},
 		{name: "explicit role reused", kind: "switch", role: "leaf", ports: 8, views: []string{"network_architecture"}},
 	} {

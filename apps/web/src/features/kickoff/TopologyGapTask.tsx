@@ -66,6 +66,10 @@ export function TopologyGapTask({
   const engineering = useEngineering();
   const canWrite =
     !!engineering.data?.permissions.includes("cmdb.assets.update");
+  const sourceTask = [
+    "SOURCE_RECORDS_PENDING",
+    "SOURCE_RECORDS_OUTSIDE_REVISION",
+  ].includes(item.rule_id);
   const loadedAsset = assets.find((a) => a.asset_id === item.entity_ref);
   const assetQuery = useQuery({
     queryKey: [
@@ -74,7 +78,7 @@ export function TopologyGapTask({
       engineering.data?.project_id,
       item.entity_ref,
     ],
-    enabled: !loadedAsset,
+    enabled: !loadedAsset && !sourceTask,
     queryFn: async () =>
       unwrap(
         await api.GET("/cmdb/assets/{assetId}", {
@@ -91,7 +95,7 @@ export function TopologyGapTask({
       revisionId,
       context?.model_revision_id,
     ],
-    enabled: !!context?.model_revision_id,
+    enabled: !!context?.model_revision_id && !sourceTask,
     queryFn: async () => {
       let cursor: string | undefined;
       do {
@@ -112,7 +116,11 @@ export function TopologyGapTask({
   const suggested = context?.suggested_values;
   const modelName = context?.suggested_values?.model_name;
   const racks = assets.filter(
-    (a) => a.asset_type === "rack" && a.display_name === suggested?.rack_name,
+    (a) =>
+      a.asset_type === "rack" &&
+      (suggested?.rack_id
+        ? a.asset_id === suggested.rack_id
+        : a.display_name === suggested?.rack_name),
   );
   const proof = useQuery({
     queryKey: ["kickoff", "gap-evidence", evidence],
@@ -199,6 +207,18 @@ export function TopologyGapTask({
   const text =
     (
       {
+        SOURCE_RECORDS_PENDING: w(
+          "完成已确认资料入库",
+          "Commit confirmed source records",
+        ),
+        SOURCE_RECORDS_OUTSIDE_REVISION: w(
+          "更新入库后的固定版本",
+          "Refresh the committed revision",
+        ),
+        RACK_GEOMETRY_CONFLICT: w(
+          "核对机柜几何版本",
+          "Review rack geometry versions",
+        ),
         MODEL_REQUIRED: w(
           "选择并关联型号配置",
           "Associate a model configuration",
@@ -238,8 +258,8 @@ export function TopologyGapTask({
           </SheetTitle>
           <SheetDescription>
             {w(
-              "系统带入已知信息；保存后重新计算固定版本上的差额。",
-              "Known information is supplied below. Recalculate the pinned gaps after saving.",
+              "系统带入已知信息；保存后重新计算，新版本保留本次补录结果。",
+              "Reuse known information. After saving, recalculate to capture the changes in a new revision.",
             )}{" "}
             · {items.length} {w("个工程对象", "engineering objects")}
           </SheetDescription>
@@ -465,6 +485,32 @@ export function TopologyGapTask({
                 "Saved. Recalculate gaps after completing this group.",
               )}
             </div>
+          ) : sourceTask ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <p className="text-sm leading-6">{item.message}</p>
+              <Button variant="outline" asChild>
+                <Link
+                  to={`/kickoff/results?task=${item.entity_ref}&view=records&status=accepted`}
+                >
+                  {w(
+                    "打开原任务继续采用与入库",
+                    "Continue adoption and commit in the source task",
+                  )}
+                </Link>
+              </Button>
+            </div>
+          ) : item.rule_id === "RACK_GEOMETRY_CONFLICT" ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <p className="text-sm leading-6">{item.message}</p>
+              <Button variant="outline" asChild>
+                <Link to={`/cmdb/assets/${item.entity_ref}`}>
+                  {w(
+                    "核对已有机柜与落位",
+                    "Review the rack and existing placements",
+                  )}
+                </Link>
+              </Button>
+            </div>
           ) : item.rule_id === "PLACEMENT_REQUIRED" ? (
             <PlacementForm
               key={item.result_id}
@@ -472,10 +518,13 @@ export function TopologyGapTask({
               rack={false}
               initial={{
                 rack_id:
-                  !context?.conflicting_fields?.includes("rack_name") &&
+                  (!context?.conflicting_fields?.includes("rack_id")
+                    ? suggested?.rack_id
+                    : undefined) ??
+                  (!context?.conflicting_fields?.includes("rack_name") &&
                   racks.length === 1
                     ? racks[0].asset_id
-                    : undefined,
+                    : undefined),
                 u_start: context?.conflicting_fields?.includes("u_start")
                   ? undefined
                   : suggested?.u_start,

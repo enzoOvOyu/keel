@@ -25,20 +25,33 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			severity = "error"
 			blocks = append(blocks, "topology")
 		}
-		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v4", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
+		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v5", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
 	}
 	if len(targets) == 0 {
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
 		return out, nil
 	}
-	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+`, port_counts AS (
- SELECT p.owner_asset_id,count(*) total
- FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref
- WHERE r.section='ports' AND p.fact_state=$3 GROUP BY p.owner_asset_id
-) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,
- coalesce(pc.total,0),
- (SELECT rack_height_u IS NOT NULL FROM cmdb.infrastructure_profile WHERE model_revision_id=a.model_revision_id)
- FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN port_counts pc ON pc.owner_asset_id=a.ci_id WHERE a.ci_id=ANY($6::uuid[]) ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
+	// 与冻结机柜消费相同：优先使用落位捕获的几何，不用新绑定覆盖历史安装。
+	rows, e := s.IAM.Pool.Query(ctx, topologyCTE+`, rack_sources AS (
+ SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
+ FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
+), rack_geometry AS (
+ SELECT a.ci_id,
+ CASE WHEN count(p.placement_id)=0 OR (count(p.source_height)=0 AND count(p.rack_model_revision_id)=0) THEN ip.rack_height_u
+ WHEN count(DISTINCT p.source_height)=1 THEN min(p.source_height) END height,
+ count(DISTINCT p.source_height)>1 OR count(DISTINCT p.rack_model_revision_id)>1 OR
+ coalesce(bool_or(p.rack_model_revision_id<>a.model_revision_id),false) conflict
+ FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
+ LEFT JOIN rack_sources p ON p.rack_id=a.ci_id WHERE a.asset_type='rack'
+ GROUP BY a.ci_id,a.model_revision_id,ip.rack_height_u
+), targets AS (
+ SELECT a.ci_id,a.asset_type,a.source_role role,a.model_revision_id FROM assets a WHERE a.ci_id=ANY($6::uuid[])
+ UNION ALL
+ SELECT v.ci_id,v.asset_type,''::text,NULL::uuid FROM members m JOIN cmdb.asset_version v
+ ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
+ WHERE m.section='assets' AND v.asset_type='cable' AND v.ci_id=ANY($6::uuid[])
+) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,0,g.height IS NOT NULL,coalesce(g.conflict,false)
+ FROM targets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN rack_geometry g ON g.ci_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
 	}
@@ -50,11 +63,15 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 		var model, placement *uuid.UUID
 		var count int
 		var geometry *bool
-		if e = rows.Scan(&id, &kind, &role, &model, &placement, &count, &geometry); e != nil {
+		var geometryConflict bool
+		if e = rows.Scan(&id, &kind, &role, &model, &placement, &count, &geometry, &geometryConflict); e != nil {
 			return nil, e
 		}
 		seen[id] = true
 		appendTopologyPreparationGaps(id, kind, role, model, placement, count, geometry, wanted, add)
+		if wanted["rack_detail"] && kind == "rack" && geometryConflict {
+			add(id, "placement.rack_model_revision_id", "RACK_GEOMETRY_CONFLICT", "Captured placements and the rack binding have different geometry versions; review the existing placement geometry without replacing it", false)
+		}
 	}
 	if e = rows.Err(); e != nil {
 		return nil, e
@@ -74,7 +91,7 @@ func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, place
 	if kind == "cable" {
 		return
 	}
-	if wanted["rack_detail"] && kind == "rack" && model == nil {
+	if wanted["rack_detail"] && kind == "rack" && model == nil && (geometry == nil || !*geometry) {
 		add(id, "model_revision_id", "MODEL_REQUIRED", "R01: associate a reviewed rack model for an exact elevation; the rack directory and other planning views remain available", false)
 	}
 	if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
@@ -86,9 +103,5 @@ func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, place
 	if wanted["network_architecture"] && kind == "switch" && role == "" {
 		add(id, "device_role", "NETWORK_ROLE_UNKNOWN", "Network role is unknown; retain this device in the unclassified group", false)
 	}
-	// C07: 型号能力保持 expected；端口技术/速率及模板到实例映射由实施证据补充，
-	// 不作为规划拓扑的人工补录差额。已有来源字段与端接完整性仍按原规则保留。
-	if (wanted["physical_cabling"] || wanted["link_tracing"]) && (kind == "switch" || kind == "server") && count == 0 {
-		add(id, "ports", "PORTS_REQUIRED", "No physical ports are recorded; expected templates are shown separately", true)
-	}
+	// 零端口不代表资料漏项；只有已确认来源中明确存在、快照中缺失的端点才由差额比较生成任务。
 }

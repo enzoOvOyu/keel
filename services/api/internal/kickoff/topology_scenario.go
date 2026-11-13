@@ -140,8 +140,9 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 ), tasks AS (
  SELECT i.payload FROM kickoff.scenario_topology_issue i JOIN latest l USING(readiness_id) WHERE i.payload->>'rule_id'<>'PORT_SPECIFICATIONS_UNKNOWN'
 ), counts AS (
- SELECT count(*) total,count(*) FILTER(WHERE payload->>'severity' IN('error','critical')) blocking,
- count(*) FILTER(WHERE payload->>'severity' NOT IN('error','critical')) warnings,
+ SELECT count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}' IS DISTINCT FROM 'contract_unavailable') total,
+ count(*) FILTER(WHERE payload->>'severity' IN('error','critical') AND payload#>>'{preparation_context,input_state}' IS DISTINCT FROM 'contract_unavailable') blocking,
+ count(*) FILTER(WHERE payload->>'severity'='warning' AND payload#>>'{preparation_context,input_state}' IS DISTINCT FROM 'contract_unavailable') warnings,
  jsonb_build_object('missing',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='missing'),
  'source_available',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='source_available'),
  'template_available',count(*) FILTER(WHERE payload#>>'{preparation_context,input_state}'='template_available'),
@@ -319,11 +320,23 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 			return v.ID, nil, iam.Invalid
 		}
 		id := uuid.New()
-		blocking, warnings := 0, 0
-		for _, issue := range issues {
-			if issue.Severity == "error" || issue.Severity == "critical" {
+		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, v.Views, &issues, manifest.KnownAt)
+		if err != nil {
+			return id, nil, err
+		}
+		blocking, warnings, unknown := 0, 0, 0
+		summary := map[string]int{"missing": 0, "source_available": 0, "template_available": 0, "conflict": 0, "contract_unavailable": 0}
+		for index, entry := range contexts {
+			c := entry["preparation_context"].(map[string]any)
+			inputState := c["input_state"].(string)
+			summary[inputState]++
+			if inputState == "contract_unavailable" {
+				continue
+			}
+			unknown++
+			if issues[index].Severity == "error" || issues[index].Severity == "critical" {
 				blocking++
-			} else {
+			} else if issues[index].Severity == "warning" {
 				warnings++
 			}
 		}
@@ -333,16 +346,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 		} else if warnings > 0 {
 			state = "needs_review"
 		}
-		contexts, err := s.topologyGapContexts(r, p, d, in.CmdbRevisionId, v.Assets, v.Views, issues)
-		if err != nil {
-			return id, nil, err
-		}
-		summary := map[string]int{"missing": 0, "source_available": 0, "template_available": 0, "conflict": 0, "contract_unavailable": 0}
-		for _, entry := range contexts {
-			c := entry["preparation_context"].(map[string]any)
-			summary[c["input_state"].(string)]++
-		}
-		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v4", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": len(issues), "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v5", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": unknown, "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e

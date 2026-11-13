@@ -241,11 +241,11 @@ func TestReviewCommitTransaction(t *testing.T) {
 	}
 	validation := map[string]any{"expected_revision": draft["revision"], "cmdb_revision_id": ref}
 	checked := call("POST", "/kickoff/scenarios/topology/validate?project_id="+projectID.String(), validation, "p5-validate", 200)
-	if checked["state"] != "blocked" || checked["blocking_count"].(float64) < 2 {
-		t.Fatal("missing model/placement/ports were not reported", checked)
+	if checked["state"] != "needs_review" || checked["blocking_count"].(float64) != 0 {
+		t.Fatal("planning gaps incorrectly became global gates", checked)
 	}
 	summary := checked["gap_summary"].(map[string]any)
-	if summary["source_available"].(float64) != 3 || summary["missing"].(float64) != 0 {
+	if summary["source_available"].(float64) != 1 || summary["missing"].(float64) != 0 {
 		t.Fatal("P5 source and missing values were mixed", checked)
 	}
 	results := call("GET", "/kickoff/scenarios/topology/readiness/results?project_id="+projectID.String()+"&readiness_id="+checked["readiness_id"].(string), nil, "", 200)
@@ -260,8 +260,8 @@ func TestReviewCommitTransaction(t *testing.T) {
 			}
 		}
 	}
-	if !foundSourcePort {
-		t.Fatal("source port was incorrectly requested as missing", results)
+	if foundSourcePort {
+		t.Fatal("unconfirmed connection was incorrectly offered as an adoptable port", results)
 	}
 	if len(results["items"].([]any)) < 2 {
 		t.Fatal("missing actual preparation issues", results)

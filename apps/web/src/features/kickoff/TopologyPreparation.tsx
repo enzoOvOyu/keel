@@ -113,7 +113,7 @@ export function TopologyPreparation() {
   });
   const outdatedCheck =
     !!readiness.data &&
-    readiness.data.rule_revision !== "topology-preparation-v4";
+    readiness.data.rule_revision !== "topology-preparation-v5";
   const issues = useInfiniteQuery({
     queryKey: [...key, "issues", readiness.data?.readiness_id],
     enabled: !!readiness.data && !outdatedCheck,
@@ -213,6 +213,18 @@ export function TopologyPreparation() {
         "Choose rack configuration and U capacity",
       ),
       MODEL_REQUIRED: w("关联型号配置", "Associate model configurations"),
+      SOURCE_RECORDS_PENDING: w(
+        "完成已确认资料入库",
+        "Commit confirmed source records",
+      ),
+      SOURCE_RECORDS_OUTSIDE_REVISION: w(
+        "更新入库后的固定版本",
+        "Refresh the committed revision",
+      ),
+      RACK_GEOMETRY_CONFLICT: w(
+        "核对机柜几何版本",
+        "Review rack geometry versions",
+      ),
       PLACEMENT_REQUIRED: w("补充机柜落位", "Complete rack placements"),
       RACK_GEOMETRY_REQUIRED: w(
         "补充机柜型号几何",
@@ -297,8 +309,8 @@ export function TopologyPreparation() {
           <div>
             <p className="text-sm font-medium">
               {w(
-                "已识别的资料，继续采用即可",
-                "Recognized information is ready to adopt",
+                "仍有未入库的识别记录",
+                "Recognition records remain outside CMDB",
               )}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -306,14 +318,14 @@ export function TopologyPreparation() {
               {w("台设备", "devices")} ·{" "}
               {scenario.data?.input_summary?.pending_connections || 0}{" "}
               {w(
-                "条端接候选，已保留来源，不需要重新补填。",
-                "connection candidates with source evidence; do not re-enter them.",
+                "条端接候选尚未入库；在识别工作区继续确认、采用或入库，不作为当前版本的已确认事实。",
+                "connection candidates remain uncommitted. Continue confirmation, adoption or commit in the recognition workspace; they are not confirmed facts in this revision.",
               )}
             </p>
           </div>
           <Button variant="outline" size="sm" asChild>
             <Link to="/kickoff/results">
-              {w("采用识别结果", "Adopt recognized results")}
+              {w("处理识别记录", "Review recognition records")}
               <ArrowRight />
             </Link>
           </Button>

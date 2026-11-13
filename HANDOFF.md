@@ -1165,3 +1165,13 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 真实数据联调暴露型号组占用查询过重：组内候选ID只在数据库聚合一次，使用现有task_item索引与该组成员求交集，不再为每个活动任务重复扫描候选/计算来源组哈希；最近匹配任务复用统一基础元信息，排除其不需要的采用样例和已入库计数子查询，避免把审核明细查询带入组摘要。API字段、客户端和互锁语义不变，不发送完整成员ID到浏览器。
 - 验证：修改后独立库的TestModelGroupBackgroundTask/TestReviewTaskLifecycle通过，覆盖不同组可提交、同组/成员重叠不可重入及采用互斥、原500条续接；独立库清理。前端定向ESLint和构建通过，既有chunk warning保留。当前环境型号组摘要一次真实读取200、15组约0.91秒，不声称生产SLO。当前backend已在无活动Kickoff任务时重启；Vite5174已生效。
 - 只读浏览验收1440×900和1920×1080：默认最新任务、选中/hover区分、同路由切换详情、刷新恢复和旧深链、型号“自动匹配”与只读“刷新状态”均通过；1440实测左右102.53/1025.47px，比例10.002，页面无横向溢出。无pageerror/API失败/写请求；截图与证据在`docs/qa/kickoff-recognition-workspace/tasks-detail-*`。临时IAM会话已删除，未重跑项目识别或入库，用户既有未提交规范与代码保持不变。
+
+
+## 2026-11-13 — Kickoff Topology补录规则v5：冻结消费口径与真实差额
+
+- 本轮用户授权整改此前核查的补录问题。依据冻结共享输入契约§12–17、Rack消费§3/5/8/10/12，保持Topology 1.5.0、CMDB核心/API、五工作区视觉/查询不变；无schema/迁移或客户端生成。
+- `cmdb/topology_preparation_rules.go`正确识别捕获Cable，不再把设备查询排除当版本缺成员；取消零端口全场景阻塞。机柜使用Placement捕获几何/型号和绑定回退的冻结口径，版本差异只提示审阅；已知几何不因缺新绑定而重复要求型号。资产身份与项目授权检查保留。
+- `kickoff/topology_gap_context.go`、`topology_source_ports.go`、`topology_source_gaps.go`按`known_at`固定已确认来源建议，以稳定Asset ID优先、唯一精确旧别名辅助，比较具体来源端点与捕获端口集合，而非数量是否为零；Expected不实例化、不覆盖确认值。来源回执CI和CMDB成员由CMDB领域reader读取，Kickoff不访问CMDB私表。按导入任务/所选视图汇总已确认待入库与版本未包含的回执，回原采用/入库流程；明确移除记录不作为漏入库。
+- 3类冻结投影缺项通过现有`contract_unavailable`单列，计算和读取均不计入人工unknown/warning/blocking；不扩展到未来Fabric/Provision。前端v5识别旧结果需重新计算；Rack ID优先预填、几何冲突入口、来源任务恢复链接与计数对齐。“未入库识别记录”与当前快照事实明确区分。未重做补录页面或增加新门禁。
+- 独立库新`TestTopologyPreparationFrozenContract`、原`TestReviewCommitTransaction`、CMDB适用缺项单测通过；覆盖来源未确认/晚于快照、部分端口缺口、Cable、选择视图、计数一致和原采用/入库/持久准备。最后窄列/范围SQL调整后新专项再次通过，测试库均清理。TS/定向ESLint/构建通过，保留现有chunk警告。
+- test-b300实际准备任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234对象，Revision`e9963b2e-b472-47db-be54-ced40d4fea45`，state ready、人工0、阻塞0、能力依赖3。只运行场景计算/捕获，不重跑识别、不采用/写入工程事实、不发布Release；不代表全部资料已确认或万级SLO完成。1440/1920浏览器只读验收通过，证据`docs/qa/kickoff-topology-preparation/`，交付说明原文件§20。后端在无活动任务时重启，5174已更新；旧v4快照保留，其他项目按需重新计算。用户原未提交文件保持独立。

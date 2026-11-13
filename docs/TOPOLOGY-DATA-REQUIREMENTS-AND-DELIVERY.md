@@ -1053,3 +1053,23 @@ API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Sc
 真实浏览器证据：[Global1440](qa/topology-overviews/global-1440.png)、[Global1920/局部关系](qa/topology-overviews/global-1920.png)、[矩阵/成员](qa/topology-overviews/global-local-1440.png)、[Network1440](qa/topology-overviews/network-1440.png)、[Bipartite1920](qa/topology-overviews/network-members-1920.png)、[按柜展开](qa/topology-overviews/network-racks-1920.png)、[OOB](qa/topology-overviews/network-oob-1920.png)。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
 
 目录真实12节点响应从约221KB降至26KB，同时补齐Captured Rack名称，避免已有落位被前端误显示为“未落位”。此优化不删除资产、不减少集合总量、不隐藏完整证据访问。
+
+
+## 20. Kickoff Planning 补录计算对齐冻结契约（2026-11-13）
+
+本节记录Kickoff补录规则`topology-preparation-v5`，不修改Topology 1.5.0、CMDB模型、五工作区或Rack 0.2.0契约。依据共享输入契约§12–17与Rack消费§3、§5、§8、§10、§12。`ready`只表示当前确认范围通过本轮Planning差额检查，不代表正式Release、后续生产者或全部未来能力完成。
+
+| 冻结要求 | 本轮实现 |
+|---|---|
+| Cable不是需落位设备；统计不能把查询排除当成员不存在 | 检查从捕获的资产类型识别Cable并跳过设备规则，消除`REVISION_MEMBER_MISSING`误报；不缩减项目目标集 |
+| 缺某类输入只影响对应能力 | 不再因任一服务器/交换机零端口全局阻塞；未提供来源端点不要求用户凭空补写。缺柜高/落位/角色继续局部提示，已有规划可读 |
+| 固定Revision与精确集合 | 端口按已确认、已入库且`committed_at<=manifest.known_at`的来源端点与捕获端口名字集合求差，优先已解析的稳定Asset ID，旧来源仅用已解析目录的唯一精确别名；型号模板不生成端口实例 |
+| 来源入库闭环 | 仅已确认来源纳入比较，按来源任务汇总尚未入库及回执CI未被快照捕获的数量，按所选工作区适用类型筛选；排除显式移除的关系。继续既有采用/入库任务，不开旁路写CMDB、不把未确认识别记录当事实 |
+| 几何与身份一致 | 与冻结机柜摘要采用同样的Placement捕获柜高/型号与绑定回退口径；几何版本冲突独立提示，不替换原绑定/安装。落位表单优先稳定Rack ID，名称只作旧来源辅助 |
+| 领域/投影缺项不是用户输入 | 上层位置、正式Fabric/逻辑/运行投影、机柜高级几何/供电读侧分为3个`contract_unavailable`说明组；不计入人工unknown/warning/blocking。详细缺项仍沿Rack§12，不追加新必填字段 |
+
+性能边界：捕获端口按owner批量聚合一次；来源差额仅传成员UUID和窄列统计，不下载项目全量工程详情到浏览器。沿用原持久任务/200条成员批次与固定快照捕获，没有重构冻结查询或声称万级生产SLO达标。
+
+验证：独立库`TestTopologyPreparationFrozenContract`覆盖Cable、已有部分端口仍缺来源端点、未确认/晚于快照的来源不参与建议、选择Global不增加未选择的关系任务、来源待入库/回执差集、能力项不阻断及计算/读取计数一致；原`TestReviewCommitTransaction`通过，覆盖采用/入库和持久补录任务；CMDB适用缺项单测通过。定向ESLint、TS检查、Vite构建通过，既有大chunk提示保留；测试库均清理。
+
+当前环境test-b300实际计算任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234个项目对象，固定Revision `e9963b2e-b472-47db-be54-ced40d4fea45`：人工项0、阻塞0、能力依赖3。只新增准备任务/不可变快照与检查记录，没有运行AI识别、采用或事实写入。1440×900、1920×1080真实浏览器验证刷新恢复、固定项目/Revision链接，无pageerror、HTTP失败或页面写请求；[截图1440](qa/kickoff-topology-preparation/ready-1440.png)、[截图1920](qa/kickoff-topology-preparation/ready-1920.png)、[证据](qa/kickoff-topology-preparation/evidence.json)。未发布Release；旧v4检查保留追溯，其他项目需显式重新计算生成v5，不覆盖历史。
