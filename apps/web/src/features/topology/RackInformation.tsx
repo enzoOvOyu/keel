@@ -316,6 +316,7 @@ export function RackInformation({
                       view: "global",
                       global_focus: rackId,
                       root: null,
+                      network: null,
                       selected: id ?? null,
                       selected_kind: "asset",
                     })
@@ -367,12 +368,14 @@ export function RackInformation({
                   {t("rack.index")}
                 </span>
                 {portQuery.data && (
-                  <Pager
-                    more={portQuery.data.has_more}
-                    cursor={portQuery.data.next_cursor}
-                    name="port_cursor"
-                    set={set}
-                  />
+                  <div role="group" aria-label={t("rack.portPaging")}>
+                    <Pager
+                      more={portQuery.data.has_more}
+                      cursor={portQuery.data.next_cursor}
+                      name="port_cursor"
+                      set={set}
+                    />
+                  </div>
                 )}
                 <QueryState
                   query={
@@ -520,6 +523,7 @@ export function RackInformation({
                                   port: pt?.port_id ?? null,
                                   member_cursor: null,
                                   port_cursor: null,
+                                  mapping_cursor: null,
                                 })
                               }
                             >
@@ -548,8 +552,15 @@ export function RackInformation({
                           set({
                             view: "trace",
                             mode: "physical",
-                            port: m.endpoint_a?.port_id ?? null,
+                            port:
+                              port ??
+                              (m.asset_a?.asset_id === id
+                                ? m.endpoint_a?.port_id
+                                : m.endpoint_b?.port_id) ??
+                              null,
                             candidate: m.connection.connection_id,
+                            branch_cursor: null,
+                            network: null,
                             selected: null,
                             member: null,
                             root: null,
@@ -568,12 +579,14 @@ export function RackInformation({
                   </p>
                 )}
                 {connections.data && (
-                  <Pager
-                    more={connections.data.has_more}
-                    cursor={connections.data.next_cursor}
-                    name="member_cursor"
-                    set={set}
-                  />
+                  <div role="group" aria-label={t("rack.connectionPaging")}>
+                    <Pager
+                      more={connections.data.has_more}
+                      cursor={connections.data.next_cursor}
+                      name="member_cursor"
+                      set={set}
+                    />
+                  </div>
                 )}
                 <Button
                   size="sm"
@@ -583,6 +596,7 @@ export function RackInformation({
                     set({
                       view: "cabling",
                       mode: "panel",
+                      network: null,
                       owner: id ?? null,
                       member: null,
                       member_cursor: null,

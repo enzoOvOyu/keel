@@ -87,14 +87,36 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     source: { ...source.source, root_id: undefined, network_scope: undefined },
     key: [...source.key, "rack-workspace"],
   };
-  const [searchInput, setSearchInput] = useState(p.get("rack_q") ?? "");
+  const searchQuery = p.get("rack_q") ?? "";
+  const [search, setSearch] = useState({
+    query: searchQuery,
+    value: searchQuery,
+  });
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  if (search.query !== searchQuery)
+    setSearch({ query: searchQuery, value: searchQuery });
+  useEffect(() => () => clearTimeout(searchTimer.current), [searchQuery]);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchInput !== (p.get("rack_q") ?? ""))
-        set({ rack_q: searchInput || null, rack_cursor: null });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchInput, p, set]);
+    // Back can cancel a pending Router render before its query reaches props.
+    const restoreSearch = () => {
+      clearTimeout(searchTimer.current);
+      const value =
+        new URLSearchParams(window.location.search).get("rack_q") ?? "";
+      setSearch({ query: value, value });
+    };
+    window.addEventListener("popstate", restoreSearch);
+    return () => window.removeEventListener("popstate", restoreSearch);
+  }, []);
+  const changeSearch = (value: string) => {
+    setSearch({ query: searchQuery, value });
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(
+      () => set({ rack_q: value || null, rack_cursor: null }),
+      250,
+    );
+  };
   const gallery = useSubgraph(rackSource, {
     view: "racks",
     q: p.get("rack_q") ?? undefined,
@@ -179,10 +201,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       })),
     [nodes],
   );
+  const selectedAsset =
+    (p.get("selected_kind") ?? "asset") === "asset"
+      ? p.get("selected")
+      : (p.get("owner") ?? p.get("selected"));
   const selectedNode =
-    nodes.find(
-      (n) => n.asset.asset_id === (p.get("owner") ?? p.get("selected")),
-    ) ??
+    nodes.find((n) => n.asset.asset_id === selectedAsset) ??
     nodes.find((n) => n.asset.asset_id === p.get("selected")) ??
     nodes[0];
   const device = ds.find((d) => d.asset_id === selectedNode?.asset.asset_id);
@@ -197,7 +221,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       : mode === "section"
         ? "installation"
         : "assets");
-  const [localSearch, setLocalSearch] = useState("");
+  const [deviceSearch, setDeviceSearch] = useState({ rack: id, value: "" });
+  if (deviceSearch.rack !== id) setDeviceSearch({ rack: id, value: "" });
+  const localSearch = deviceSearch.rack === id ? deviceSearch.value : "";
   const [focus, setFocus] = useState(false),
     [explode, setExplode] = useState(false),
     [side, setSide] = useState(false),
@@ -264,24 +290,36 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       .flatMap((x) => [x.asset_a?.asset_id, x.asset_b?.asset_id])
       .filter((x): x is string => !!x) ?? [];
   const draftKey = `keel.topology.rack-draft.${source.source.project_id}.${source.source.cmdb_revision_id}.${id}`;
-  const readDraft = () => {
+  const readDraft = (): Record<string, number> => {
     const raw = localStorage.getItem(draftKey);
     if (!raw) return {};
     try {
-      return JSON.parse(raw) as Record<string, number>;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+        return {};
+      return Object.fromEntries(
+        Object.entries(parsed).filter(
+          ([, value]) => typeof value === "number" && Number.isFinite(value),
+        ),
+      );
     } catch {
       return {};
     }
   };
-  const [draft, setDraft] = useState({
-    key: draftKey,
-    values: readDraft(),
-    history: [] as Record<string, number>[],
-    saved: false,
-  });
-  if (draft.key !== draftKey)
-    setDraft({ key: draftKey, values: readDraft(), history: [], saved: false });
+  const initialDraft = () => {
+    const values = readDraft();
+    return {
+      key: draftKey,
+      values,
+      history: [] as Record<string, number>[],
+      persisted: JSON.stringify(values),
+    };
+  };
+  const [draft, setDraft] = useState(initialDraft);
+  if (draft.key !== draftKey) setDraft(initialDraft());
   const values = draft.key === draftKey ? draft.values : {};
+  const saved = JSON.stringify(values) === draft.persisted;
+  const dragSnapshot = useRef<Record<string, number> | null>(null);
   const canPlace = (d: Device, u: number) =>
     !!rack &&
     !!d.placement &&
@@ -304,7 +342,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     setDraft((v) => ({
       ...v,
       history: [...v.history, v.values],
-      saved: false,
     }));
   const move = (delta: number) => {
     if (!device?.placement) return;
@@ -314,7 +351,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       setDraft((v) => ({
         ...v,
         values: { ...v.values, [device.asset_id]: u },
-        saved: false,
       }));
     }
   };
@@ -482,8 +518,8 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                 className="h-9 w-72 pl-9"
                 aria-label={t("rack.search")}
                 placeholder={t("rack.search")}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                value={search.value}
+                onChange={(e) => changeSearch(e.target.value)}
               />
             </div>
           ) : (
@@ -496,7 +532,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
           )}
         </div>
       </div>
-      <QueryState query={gallery} />
+      <QueryState
+        query={{ ...gallery, isPending: isGallery && gallery.isPending }}
+      />
       {isGallery ? (
         <>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-y py-2 text-xs text-muted-foreground">
@@ -511,9 +549,14 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               {t(mode === "room" ? "rack.schematic" : "rack.capacityNote")}
             </span>
           </div>
-          {mode === "room" ? (
+          {mode === "room" && rackList.length > 0 ? (
             <Suspense fallback={<Skeleton className="h-[600px]" />}>
-              <Room racks={rackList} selected={id} onSelect={openRack} />
+              <Room
+                racks={rackList}
+                selected={id}
+                onPick={(rack) => set({ rack })}
+                onSelect={openRack}
+              />
             </Suspense>
           ) : (
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4 2xl:grid-cols-5">
@@ -589,7 +632,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
           )}
           {gallery.data && !rackList.length && (
             <p className="rounded-xl border bg-surface p-12 text-center text-muted-foreground">
-              {t("rack.noMatch")}
+              {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
             </p>
           )}
           {gallery.data && (
@@ -603,7 +646,20 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
         </>
       ) : (
         <>
-          <QueryState query={detail} />
+          <QueryState
+            query={{
+              ...detail,
+              isPending:
+                !detail.data &&
+                !gallery.error &&
+                (gallery.isPending || (!!id && detail.isPending)),
+            }}
+          />
+          {gallery.data && !id && !rackList.length && (
+            <p className="rounded-xl border bg-surface p-12 text-center text-muted-foreground">
+              {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
+            </p>
+          )}
           {detail.data && (
             <div
               className="overflow-hidden rounded-xl border bg-surface"
@@ -653,7 +709,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       placeholder={t("rack.searchDevices")}
                       aria-label={t("rack.objects")}
                       value={localSearch}
-                      onChange={(e) => setLocalSearch(e.target.value)}
+                      onChange={(e) =>
+                        setDeviceSearch({ rack: id, value: e.target.value })
+                      }
                     />
                   </div>
                   <div className="min-h-0 flex-1 overflow-auto px-1.5">
@@ -833,7 +891,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                     >
                       {rack ? (
                         <RackCanvas
-                          key={canvasReset}
+                          key={`${id}:${canvasReset}`}
                           rack={rack}
                           devices={ds}
                           selected={device?.asset_id ?? ""}
@@ -887,19 +945,35 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                               member_cursor: null,
                             })
                           }
-                          onDraftStart={drafting ? remember : undefined}
+                          onDraftStart={
+                            drafting
+                              ? () => {
+                                  dragSnapshot.current = values;
+                                }
+                              : undefined
+                          }
                           onDraftMove={
                             drafting
                               ? (asset, u) => {
                                   const d = ds.find(
                                     (d) => d.asset_id === asset,
                                   );
-                                  if (d && canPlace(d, u))
+                                  if (
+                                    d &&
+                                    canPlace(d, u) &&
+                                    (values[asset] ?? d.placement?.u_start) !==
+                                      u
+                                  ) {
+                                    const before = dragSnapshot.current;
+                                    dragSnapshot.current = null;
                                     setDraft((v) => ({
                                       ...v,
+                                      history: before
+                                        ? [...v.history, before]
+                                        : v.history,
                                       values: { ...v.values, [asset]: u },
-                                      saved: false,
                                     }));
+                                  }
                                 }
                               : undefined
                           }
@@ -995,7 +1069,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                   {drafting && (
                     <div className="flex shrink-0 flex-wrap items-center gap-1 border-t px-2 py-2 text-xs">
                       <span className="mr-auto text-muted-foreground">
-                        {draft.saved ? t("rack.saved") : t("rack.draftNote")}
+                        {saved ? t("rack.saved") : t("rack.draftNote")}
                       </span>
                       <Button
                         size="icon"
@@ -1044,7 +1118,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                             ...v,
                             values: v.history.at(-1)!,
                             history: v.history.slice(0, -1),
-                            saved: false,
                           }))
                         }
                       >
@@ -1055,14 +1128,17 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                         variant="ghost"
                         className="size-7"
                         aria-label={t("rack.reset")}
-                        disabled={!Object.keys(values).length}
+                        disabled={
+                          !Object.keys(values).length &&
+                          draft.persisted === "{}"
+                        }
                         onClick={() => {
                           localStorage.removeItem(draftKey);
                           setDraft({
                             key: draftKey,
                             values: {},
                             history: [],
-                            saved: false,
+                            persisted: "{}",
                           });
                         }}
                       >
@@ -1072,13 +1148,16 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                         size="sm"
                         variant="outline"
                         className="h-7 text-xs"
-                        disabled={!Object.keys(values).length}
+                        disabled={saved}
                         onClick={() => {
                           localStorage.setItem(
                             draftKey,
                             JSON.stringify(values),
                           );
-                          setDraft((v) => ({ ...v, saved: true }));
+                          setDraft((v) => ({
+                            ...v,
+                            persisted: JSON.stringify(v.values),
+                          }));
                         }}
                       >
                         <Save className="size-3" />

@@ -11,10 +11,12 @@ export default function RackRoom({
   racks,
   selected,
   onSelect,
+  onPick,
 }: {
   racks: S["TopologyRackSummary"][];
   selected: string;
   onSelect: (id: string) => void;
+  onPick: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const mount = useRef<HTMLDivElement>(null);
@@ -24,9 +26,12 @@ export default function RackRoom({
     fit: () => void;
     select: (id: string) => void;
   } | null>(null);
-  const [active, setActive] = useState(selected);
+  const pickRef = useRef(onPick);
+  useEffect(() => {
+    pickRef.current = onPick;
+  }, [onPick]);
   const [unsupported, setUnsupported] = useState(false);
-  const picked = racks.find((r) => r.rack_id === active) ?? racks[0];
+  const picked = racks.find((r) => r.rack_id === selected) ?? racks[0];
   const pickedId = picked?.rack_id;
   useEffect(() => {
     const host = mount.current;
@@ -39,6 +44,9 @@ export default function RackRoom({
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.display = "block";
     host.prepend(renderer.domElement);
     const css = getComputedStyle(document.documentElement);
     const palette = (token: string) => {
@@ -144,7 +152,7 @@ export default function RackRoom({
       label.textContent = rack.name;
       label.title = rack.name;
       label.setAttribute("aria-label", rack.name);
-      label.onclick = () => setActive(rack.rack_id);
+      label.onclick = () => pickRef.current(rack.rack_id);
       host.appendChild(label);
       labels.push({ node: label, position: new THREE.Vector3(x, h + 0.3, z) });
     }
@@ -229,7 +237,7 @@ export default function RackRoom({
         camera,
       );
       const hit = ray.intersectObjects(targets)[0];
-      if (hit) setActive(hit.object.userData.rackId as string);
+      if (hit) pickRef.current(hit.object.userData.rackId as string);
     };
     renderer.domElement.addEventListener("pointerdown", down);
     renderer.domElement.addEventListener("pointerup", pick);

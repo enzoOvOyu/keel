@@ -1,5 +1,8 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  noRacks: ["当前项目尚未登记机柜", "No racks registered in this project"],
+  portPaging: ["登记端口分页", "Registered port pages"],
+  connectionPaging: ["端接分页", "Connection pages"],
   inspectConnection: ["查看端接", "Inspect termination"],
   registeredPosition: ["登记位置", "Registered position"],
   searchDevices: ["搜索设备", "Search devices"],

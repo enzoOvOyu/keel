@@ -175,7 +175,12 @@ export function TopologyWorkspace() {
           )}
         {source.enabled && (
           <>
-            <QueryState query={context} />
+            <QueryState
+              query={{
+                ...context,
+                isPending: view !== "racks" && context.isPending,
+              }}
+            />
             <div className="flex flex-wrap gap-3">
               {view !== "fabric" && view !== "racks" && (
                 <Choice
@@ -252,7 +257,6 @@ export function TopologyWorkspace() {
                     key={[
                       source.source.project_id,
                       source.source.cmdb_revision_id,
-                      p.get("rack"),
                     ].join(":")}
                     source={source}
                     set={set}

@@ -134,6 +134,8 @@ export function MemberEndpoint({
               mode: "spatial",
               selected: asset?.asset_id ?? null,
               selected_kind: "asset",
+              owner: asset?.asset_id ?? null,
+              port: port?.port_id ?? null,
               member_cursor: null,
               mapping_cursor: null,
               port_cursor: null,

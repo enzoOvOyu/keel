@@ -73,6 +73,7 @@ export function RackCanvas({
     y: number;
     u: number;
     panY: number;
+    rear?: boolean;
   } | null>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const unit = 12.8,
@@ -129,7 +130,14 @@ export function RackCanvas({
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
           const p = point(e);
-          drag.current = { id: d.asset_id, x: p.x, y: p.y, u: u(d), panY: 0 };
+          drag.current = {
+            id: d.asset_id,
+            x: p.x,
+            y: p.y,
+            u: u(d),
+            panY: 0,
+            rear,
+          };
           onDraftStart?.();
         }
       : undefined,
@@ -676,7 +684,8 @@ export function RackCanvas({
         const d = drag.current;
         if (d?.id) {
           const p = point(e);
-          if (Math.abs(p.y - d.y) < 3) onSelect(d.id, mode === "rear");
+          if (Math.abs(p.y - d.y) < 3)
+            onSelect(d.id, d.rear ?? mode === "rear");
         }
         drag.current = null;
       }}
