@@ -1,0 +1,420 @@
+package flows
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	f "keel/services/api/internal/flowsclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/project"
+)
+
+type Service struct {
+	IAM             *iam.Service
+	Projects        *project.Service
+	Adapter         *Adapter
+	ValidateTargets func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
+	ValidateRelease func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, string) error
+}
+
+func dependency(e error) error {
+	return &iam.Failure{Status: 503, Code: "KESTRA_UNAVAILABLE", Message: e.Error()}
+}
+func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UUID, error) {
+	p := iam.Current(r)
+	if p.ProjectID == nil {
+		return uuid.Nil, &iam.Failure{Status: 400, Code: "PROJECT_REQUIRED", Message: "Select a project workspace"}
+	}
+	id := *p.ProjectID
+	if e := s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, p, id, p.DeploymentID, permission, write); e != nil {
+		return id, e
+	}
+	iam.EngineeringAudit(r, &id, p.DeploymentID)
+	return id, nil
+}
+func (s *Service) Register(m *http.ServeMux) {
+	routes := map[string]iam.Handler{"GET /flows/context": s.context, "GET /auto-jobs/definitions": s.listDefinitions, "GET /flows/bindings": s.bindings, "PUT /flows/bindings": s.bind, "POST /auto-jobs/executions": s.launch, "GET /auto-jobs/executions": s.list, "GET /auto-jobs/executions/{execution_id}": s.get, "GET /auto-jobs/executions/{execution_id}/logs": s.logs, "POST /auto-jobs/executions/{execution_id}/cancel": s.cancel}
+	for path, h := range routes {
+		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
+	}
+	s.registerNative(m)
+}
+func (s *Service) listDefinitions(w http.ResponseWriter, r *http.Request) error {
+	if _, e := s.scope(r, "flows.read", false); e != nil {
+		return e
+	}
+	return s.IAM.List(w, r, `SELECT task_key,definition FROM flows.job_definition WHERE task_key>$1 AND ($3='' OR definition->>'display_name' ILIKE '%'||$3||'%') AND ($4='' OR domain=$4) ORDER BY task_key LIMIT $2`, r.URL.Query().Get("domain"))
+}
+func (s *Service) bindings(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "flows.read", false)
+	if e != nil {
+		return e
+	}
+	query := r.URL.Query()
+	query.Set("project_id", p.String())
+	r.URL.RawQuery = query.Encode()
+	return s.IAM.List(w, r, `SELECT b.task_key,to_jsonb(b) FROM flows.binding b JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND b.task_key>$1 AND ($3='' OR flow_id ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY b.task_key LIMIT $2`, p, r.URL.Query().Get("domain"))
+}
+func (s *Service) bind(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "flows.manage", true)
+	if e != nil {
+		return e
+	}
+	var in f.FlowBindingWrite
+	if iam.Decode(r, &in) != nil || in.FlowRevision < 1 || !regexp.MustCompile(`^[A-Za-z0-9_-]+$`).MatchString(in.FlowId) {
+		return iam.Invalid
+	}
+	if _, e = s.definition(r.Context(), in.TaskKey); e != nil {
+		return e
+	}
+	var native struct {
+		ID, Namespace string
+		Revision      int
+		Inputs        []struct{ ID, Type string }
+	}
+	path := fmt.Sprintf("/api/v1/main/flows/%s/%s?revision=%d", namespace(p), in.FlowId, in.FlowRevision)
+	if e = s.Adapter.JSON(r.Context(), "GET", path, nil, &native); e != nil {
+		return dependency(e)
+	}
+	if native.Namespace != namespace(p) || native.Revision != in.FlowRevision {
+		return iam.Invalid
+	}
+	found := false
+	for _, i := range native.Inputs {
+		if i.ID == "keel_request" && strings.EqualFold(i.Type, "JSON") {
+			found = true
+		}
+	}
+	if !found {
+		return &iam.Failure{Status: 422, Code: "FLOW_INPUT_CONTRACT", Message: "Flow requires a JSON input named keel_request"}
+	}
+	rev, e := strconv.Atoi(strings.Trim(r.Header.Get("If-Match"), "\""))
+	if e != nil || rev < 0 {
+		return iam.Invalid
+	}
+	e = s.IAM.Transaction(r, "flows.binding.save", in.TaskKey, func(tx pgx.Tx) error {
+		var b []byte
+		e := tx.QueryRow(r.Context(), `INSERT INTO flows.binding(project_id,task_key,namespace,flow_id,flow_revision) SELECT $1,$2,$3,$4,$5 WHERE $6::bigint=0 ON CONFLICT(project_id,task_key) DO NOTHING RETURNING to_jsonb(binding)`, p, in.TaskKey, namespace(p), in.FlowId, in.FlowRevision, rev).Scan(&b)
+		if e == pgx.ErrNoRows {
+			e = tx.QueryRow(r.Context(), `UPDATE flows.binding SET flow_id=$3,flow_revision=$4,binding_revision=binding_revision+1,updated_at=now() WHERE project_id=$1 AND task_key=$2 AND binding_revision=$5 RETURNING to_jsonb(binding)`, p, in.TaskKey, in.FlowId, in.FlowRevision, rev).Scan(&b)
+		}
+		if e == pgx.ErrNoRows {
+			return iam.Conflict
+		}
+		if e != nil {
+			return e
+		}
+		iam.Audit(r, nil, map[string]any{"task_key": in.TaskKey, "flow_id": in.FlowId, "flow_revision": in.FlowRevision})
+		return nil
+	})
+	if e != nil {
+		return e
+	}
+	return s.IAM.One(w, r, `SELECT to_jsonb(b) FROM flows.binding b WHERE project_id=$1 AND task_key=$2`, p, in.TaskKey)
+}
+func hash(v any) string {
+	b, _ := json.Marshal(v)
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
+func (s *Service) launch(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "autojobs.execution.launch", true)
+	if e != nil {
+		return e
+	}
+	var in f.AutoJobLaunch
+	if iam.Decode(r, &in) != nil || in.RequestId == uuid.Nil {
+		return iam.Invalid
+	}
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) > 128 {
+		return iam.Invalid
+	}
+	d, e := s.definition(r.Context(), in.TaskKey)
+	if e != nil {
+		return e
+	}
+	if in.InputSchemaVersion != d.InputSchemaVersion {
+		return &iam.Failure{Status: 422, Code: "JOB_SCHEMA_VERSION", Message: "Unsupported input schema version"}
+	}
+	if e = validate(d.InputSchema, in.Parameters); e != nil {
+		return &iam.Failure{Status: 422, Code: "JOB_INPUT_INVALID", Message: e.Error()}
+	}
+	if in.DryRun != nil && *in.DryRun && !d.Capabilities.SupportsDryRun {
+		return iam.Invalid
+	}
+	actor := iam.Current(r)
+	for _, perm := range d.RequiredPermissions {
+		if !s.IAM.Allowed(r.Context(), actor.UserID, perm, actor.TenantID, &p, actor.DeploymentID) {
+			return iam.Denied
+		}
+	}
+	if len(in.TargetAssets) > 0 {
+		if e = s.ValidateTargets(r.Context(), *actor, p, actor.DeploymentID, in.TargetAssets, d.TargetTypes); e != nil {
+			return e
+		}
+	}
+	if in.SourceReleaseId != nil {
+		if s.ValidateRelease == nil {
+			return iam.Unavailable
+		}
+		if e = s.ValidateRelease(r.Context(), *actor, p, actor.DeploymentID, *in.SourceReleaseId, string(d.Domain)); e != nil {
+			return e
+		}
+	}
+	// Artifact validation belongs to Fabric/Provision; no artifact producer exists in this phase.
+	if in.ConfigArtifactId != nil {
+		return &iam.Failure{Status: 422, Code: "ARTIFACT_PRODUCER_UNAVAILABLE", Message: "No configuration artifact producer is registered"}
+	}
+	var id uuid.UUID
+	created := false
+	fingerprint := hash(struct {
+		Input      f.AutoJobLaunch
+		Deployment *uuid.UUID
+	}{in, actor.DeploymentID})
+	e = s.IAM.Transaction(r, "autojobs.execution.launch", in.TaskKey, func(tx pgx.Tx) error {
+		_, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+key)
+		if e != nil {
+			return e
+		}
+		var old string
+		e = tx.QueryRow(r.Context(), `SELECT keel_execution_id,request_hash FROM flows.execution WHERE project_id=$1 AND idempotency_key=$2`, p, key).Scan(&id, &old)
+		if e == nil {
+			if old != fingerprint {
+				return iam.Conflict
+			}
+			return nil
+		}
+		if e != pgx.ErrNoRows {
+			return e
+		}
+		var b f.FlowBinding
+		e = tx.QueryRow(r.Context(), `SELECT namespace,flow_id,flow_revision,binding_revision FROM flows.binding WHERE project_id=$1 AND task_key=$2 FOR SHARE`, p, in.TaskKey).Scan(&b.Namespace, &b.FlowId, &b.FlowRevision, &b.BindingRevision)
+		if e != nil {
+			return &iam.Failure{Status: 409, Code: "FLOW_BINDING_REQUIRED", Message: "Bind a published Flow revision to this Job first"}
+		}
+		id = uuid.New()
+		request, _ := json.Marshal(in)
+		_, e = tx.Exec(r.Context(), `INSERT INTO flows.execution(keel_execution_id,project_id,deployment_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, p, actor.DeploymentID, actor.UserID, in.TaskKey, b.Namespace, b.FlowId, b.FlowRevision, b.BindingRevision, key, fingerprint, request)
+		created = e == nil
+		iam.Audit(r, nil, map[string]any{"keel_execution_id": id, "task_key": in.TaskKey, "target_count": len(in.TargetAssets)})
+		return e
+	})
+	if e != nil {
+		return e
+	}
+	if created {
+		ex, e := s.execution(r.Context(), p, id)
+		if e != nil {
+			return e
+		}
+		env := map[string]any{"request_id": in.RequestId, "project_id": p, "deployment_id": actor.DeploymentID, "initiated_by": actor.UserID, "target_assets": in.TargetAssets, "source_release_id": in.SourceReleaseId, "config_artifact_id": in.ConfigArtifactId, "task_key": in.TaskKey, "input_schema_version": in.InputSchemaVersion, "parameters": in.Parameters, "idempotency_key": key, "dry_run": in.DryRun, "keel_execution_id": id}
+		native, err := s.Adapter.Launch(r.Context(), ex.Namespace, ex.FlowId, ex.FlowRevision, id.String(), env)
+		if err != nil {
+			_, e = s.IAM.Pool.Exec(r.Context(), `UPDATE flows.execution SET status='unknown',error=$2 WHERE keel_execution_id=$1`, id, err.Error())
+		} else {
+			e = s.sync(r.Context(), id, native, d)
+		}
+		if e != nil {
+			return e
+		}
+	}
+	return s.respondExecution(w, r, p, id, true)
+}
+func (s *Service) execution(ctx context.Context, p, id uuid.UUID) (out f.KeelExecution, e error) {
+	var b []byte
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT to_jsonb(e)-'idempotency_key'-'request_hash' FROM flows.execution e WHERE project_id=$1 AND keel_execution_id=$2`, p, id).Scan(&b)
+	if e == nil {
+		e = json.Unmarshal(b, &out)
+	}
+	return
+}
+func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f.AutoJobDefinition) error {
+	var valid *bool
+	var problem *string
+	if state(n.State.Current) == "success" {
+		if e := s.Adapter.JSON(ctx, "GET", "/api/v1/main/outputs/executions/"+n.ID, nil, &n.Outputs); e != nil {
+			return dependency(e)
+		}
+		v := validate(d.OutputSchema, n.Outputs) == nil
+		valid = &v
+		if !v {
+			message := "Flow succeeded but its output does not match the registered Job schema"
+			problem = &message
+		}
+	}
+	_, e := s.IAM.Pool.Exec(ctx, `UPDATE flows.execution SET kestra_execution_id=$2,status=$3,native_state=$4,outputs=$5,result_valid=$6,error=$7,started_at=$8,ended_at=$9,last_synced_at=now() WHERE keel_execution_id=$1`, id, n.ID, state(n.State.Current), n.State.Current, n.Outputs, valid, problem, n.State.StartDate, n.State.EndDate)
+	return e
+}
+func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id uuid.UUID, refresh bool) error {
+	ex, e := s.execution(r.Context(), p, id)
+	if e != nil {
+		return e
+	}
+	if refresh && ex.KestraExecutionId == nil && time.Since(ex.CreatedAt) > 5*time.Second {
+		q := url.Values{"filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS][keel_execution_id]": {id.String()}, "size": {"2"}}
+		var found struct{ Results []nativeExecution }
+		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/search?"+q.Encode(), nil, &found); e != nil {
+			return dependency(e)
+		}
+		if len(found.Results) == 1 && found.Results[0].Namespace == namespace(p) {
+			d, e := s.definition(r.Context(), ex.TaskKey)
+			if e != nil {
+				return e
+			}
+			if e = s.sync(r.Context(), id, found.Results[0], d); e != nil {
+				return e
+			}
+			ex, e = s.execution(r.Context(), p, id)
+			if e != nil {
+				return e
+			}
+		}
+	}
+	if refresh && ex.KestraExecutionId != nil && ((ex.Status != f.Success && ex.Status != f.Failed && ex.Status != f.Cancelled) || (ex.Status == f.Success && ex.Outputs == nil)) {
+		var n nativeExecution
+		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/"+*ex.KestraExecutionId, nil, &n); e != nil {
+			return dependency(e)
+		}
+		if n.Namespace != namespace(p) {
+			return iam.Denied
+		}
+		d, e := s.definition(r.Context(), ex.TaskKey)
+		if e != nil {
+			return e
+		}
+		if e = s.sync(r.Context(), id, n, d); e != nil {
+			return e
+		}
+		ex, e = s.execution(r.Context(), p, id)
+		if e != nil {
+			return e
+		}
+	}
+	iam.JSON(w, 200, ex)
+	return nil
+}
+func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "autojobs.execution.read", false)
+	if e != nil {
+		return e
+	}
+	id, e := iam.ID(r, "execution_id")
+	if e != nil {
+		return e
+	}
+	return s.respondExecution(w, r, p, id, true)
+}
+func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "autojobs.execution.read", false)
+	if e != nil {
+		return e
+	}
+	query := r.URL.Query()
+	query.Set("project_id", p.String())
+	r.URL.RawQuery = query.Encode()
+	return s.IAM.List(w, r, `SELECT e.keel_execution_id::text,to_jsonb(e)-'idempotency_key'-'request_hash' FROM flows.execution e JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND e.keel_execution_id::text>$1 AND ($3='' OR e.task_key ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY e.keel_execution_id LIMIT $2`, p, r.URL.Query().Get("domain"))
+}
+func (s *Service) cancel(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "autojobs.execution.manage", true)
+	if e != nil {
+		return e
+	}
+	id, e := iam.ID(r, "execution_id")
+	if e != nil {
+		return e
+	}
+	ex, e := s.execution(r.Context(), p, id)
+	if e != nil {
+		return e
+	}
+	d, e := s.definition(r.Context(), ex.TaskKey)
+	if e != nil {
+		return e
+	}
+	if !d.Capabilities.SupportsCancel || ex.KestraExecutionId == nil {
+		return iam.Conflict
+	}
+	if ex.Status == f.Cancelled || ex.Status == f.Success || ex.Status == f.Failed {
+		return s.respondExecution(w, r, p, id, false)
+	}
+	if e = s.Adapter.JSON(r.Context(), "DELETE", "/api/v1/main/executions/"+*ex.KestraExecutionId+"/actions/kill", nil, nil); e != nil {
+		return dependency(e)
+	}
+	e = s.IAM.Transaction(r, "autojobs.execution.cancel", id.String(), func(tx pgx.Tx) error { iam.Audit(r, nil, map[string]any{"keel_execution_id": id}); return nil })
+	if e != nil {
+		return e
+	}
+	return s.respondExecution(w, r, p, id, true)
+}
+func (s *Service) logs(w http.ResponseWriter, r *http.Request) error {
+	p, e := s.scope(r, "autojobs.execution.read", false)
+	if e != nil {
+		return e
+	}
+	id, e := iam.ID(r, "execution_id")
+	if e != nil {
+		return e
+	}
+	ex, e := s.execution(r.Context(), p, id)
+	if e != nil {
+		return e
+	}
+	if ex.KestraExecutionId == nil {
+		iam.JSON(w, 200, f.FlowLogPage{Items: []f.FlowLog{}})
+		return nil
+	}
+	// Kestra's search endpoint pages on the server; never fetch all execution logs to paginate locally.
+	q := r.URL.Query()
+	offset := 0
+	if q.Get("cursor") != "" {
+		parts := strings.Split(q.Get("cursor"), ":")
+		if len(parts) != 2 || parts[0] != id.String() {
+			return iam.Invalid
+		}
+		offset, e = strconv.Atoi(parts[1])
+		if e != nil || offset < 0 {
+			return iam.Invalid
+		}
+	}
+	limit := 50
+	if q.Get("limit") != "" {
+		limit, e = strconv.Atoi(q.Get("limit"))
+		if e != nil || limit < 1 || limit > 200 {
+			return iam.Invalid
+		}
+	}
+	path := fmt.Sprintf("/api/v1/main/logs/search?page=%d&size=%d&sort=timestamp:asc&filters[executionId][EQUALS]=%s", offset+1, limit, *ex.KestraExecutionId)
+	var out struct {
+		Results []struct {
+			Timestamp, Level, Message string
+			TaskID                    *string `json:"taskId"`
+			TaskRunID                 *string `json:"taskRunId"`
+		}
+		Total int
+	}
+	if e = s.Adapter.JSON(r.Context(), "GET", path, nil, &out); e != nil {
+		return dependency(e)
+	}
+	result := f.FlowLogPage{Items: []f.FlowLog{}, HasMore: (offset+1)*limit < out.Total}
+	for _, l := range out.Results {
+		result.Items = append(result.Items, f.FlowLog{Timestamp: l.Timestamp, Level: l.Level, Message: l.Message, TaskId: l.TaskID, TaskRunId: l.TaskRunID})
+	}
+	if result.HasMore {
+		c := fmt.Sprintf("%s:%d", id, offset+1)
+		result.NextCursor = &c
+	}
+	iam.JSON(w, 200, result)
+	return nil
+}

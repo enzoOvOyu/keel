@@ -1175,3 +1175,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 3类冻结投影缺项通过现有`contract_unavailable`单列，计算和读取均不计入人工unknown/warning/blocking；不扩展到未来Fabric/Provision。前端v5识别旧结果需重新计算；Rack ID优先预填、几何冲突入口、来源任务恢复链接与计数对齐。“未入库识别记录”与当前快照事实明确区分。未重做补录页面或增加新门禁。
 - 独立库新`TestTopologyPreparationFrozenContract`、原`TestReviewCommitTransaction`、CMDB适用缺项单测通过；覆盖来源未确认/晚于快照、部分端口缺口、Cable、选择视图、计数一致和原采用/入库/持久准备。最后窄列/范围SQL调整后新专项再次通过，测试库均清理。TS/定向ESLint/构建通过，保留现有chunk警告。
 - test-b300实际准备任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234对象，Revision`e9963b2e-b472-47db-be54-ced40d4fea45`，state ready、人工0、阻塞0、能力依赖3。只运行场景计算/捕获，不重跑识别、不采用/写入工程事实、不发布Release；不代表全部资料已确认或万级SLO完成。1440/1920浏览器只读验收通过，证据`docs/qa/kickoff-topology-preparation/`，交付说明原文件§20。后端在无活动任务时重启，5174已更新；旧v4快照保留，其他项目按需重新计算。用户原未提交文件保持独立。
+
+## Flows / Kestra — stage 1 backend baseline (2026-11-13)
+
+User authorized the complete three-stage integration; Topology remains frozen. Stage 1 adds `contracts/openapi/flows.yaml` 1.0.0, generated Go/TS types, migration 00049, `internal/flows` Go adapter and CMDB-owned batch target authorization. Kestra OSS 2.0.7 now authenticates correctly: the old local password failed Kestra validation; only its ignored local credential was rotated and only its container recreated. No secrets in Git.
+
+Real API checks against project test-b300: both diagnostic domain jobs executed successfully, independent outputs validated, logs returned, idempotent replay reused execution, invalid input/project omission/cross-namespace write rejected. Evidence `docs/qa/flows/api-evidence.json`. These are Adapter checks, not Fabric/Provision implementation or business acceptance. On-demand synchronization, pinned bindings, namespace authorization and native upstream routing remain server-owned. Source Release/artifact producers are not built here; see original Kestra contract §11. Next authorized stages: frontend native workbench and final browser/API acceptance, not Fabric/Provision development.

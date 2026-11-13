@@ -2,6 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run api:generate
+./node_modules/.bin/redocly bundle contracts/openapi/flows.yaml -o packages/contracts/flows.json
+./node_modules/.bin/prettier --write packages/contracts/flows.json
+mkdir -p services/api/internal/flowsclient
+(cd services/api && go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2 -generate types,client -package flowsclient -o internal/flowsclient/generated.go ../../packages/contracts/flows.json)
 ./node_modules/.bin/redocly bundle contracts/openapi/cmdb.yaml -o packages/contracts/cmdb.json
 ./node_modules/.bin/prettier --write packages/contracts/cmdb.json
 ./node_modules/.bin/redocly bundle contracts/openapi/kickoff.yaml -o packages/contracts/kickoff.json

@@ -1,0 +1,135 @@
+{
+  "context": {
+    "authenticated": true,
+    "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+    "namespace_verified": true,
+    "native_base": "/api/v1/flows/native/76cd3c7c-9648-4418-b437-f04f466086e6/",
+    "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+    "version": "2.0.7"
+  },
+  "results": [
+    {
+      "execution": {
+        "binding_revision": 2,
+        "business_status": "not_evaluated",
+        "created_at": "2026-11-13T16:57:56.24652Z",
+        "deployment_id": null,
+        "ended_at": "2026-11-13T16:57:57.176802Z",
+        "error": null,
+        "flow_id": "keel_fabric_adapter_check",
+        "flow_revision": 1,
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "keel_execution_id": "5f9351dd-a285-4f94-b5c9-c8e294806fe0",
+        "kestra_execution_id": "5l0AWvT8sLM5VSRysiL3jL",
+        "last_synced_at": "2026-11-13T16:57:58.109895Z",
+        "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+        "native_state": "SUCCESS",
+        "outputs": {
+          "domain": "fabric",
+          "message": "Keel real Kestra end-to-end"
+        },
+        "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+        "request": {
+          "dry_run": true,
+          "input_schema_version": "fabric.adapter-check.input.v1",
+          "parameters": {
+            "message": "Keel real Kestra end-to-end"
+          },
+          "request_id": "7d7db87b-9536-4cd1-a7ba-c96ec62bd2d0",
+          "target_assets": [],
+          "task_key": "fabric.adapter_check.v1"
+        },
+        "result_valid": true,
+        "started_at": "2026-11-13T16:57:56.699476Z",
+        "status": "success",
+        "task_key": "fabric.adapter_check.v1"
+      },
+      "binding": {
+        "flow_id": "keel_fabric_adapter_check",
+        "task_key": "fabric.adapter_check.v1",
+        "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+        "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+        "updated_at": "2026-11-13T16:57:56.23506+00:00",
+        "flow_revision": 1,
+        "binding_revision": 2
+      },
+      "logs": {
+        "has_more": false,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel fabric adapter check — no device changes",
+            "task_id": "receipt",
+            "task_run_id": "4FS9WSgQYdzxG4nT41hFz9",
+            "timestamp": "2026-11-13T16:57:56.959254Z"
+          }
+        ],
+        "next_cursor": null
+      },
+      "idempotency_reused": true
+    },
+    {
+      "execution": {
+        "binding_revision": 1,
+        "business_status": "not_evaluated",
+        "created_at": "2026-11-13T16:57:59.223322Z",
+        "deployment_id": null,
+        "ended_at": "2026-11-13T16:57:59.376841Z",
+        "error": null,
+        "flow_id": "keel_provision_adapter_check",
+        "flow_revision": 1,
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "keel_execution_id": "8b59953c-aace-4c5a-8a5f-49090511e00d",
+        "kestra_execution_id": "4kXjP543KgKbC8voiBpCas",
+        "last_synced_at": "2026-11-13T16:58:00.40969Z",
+        "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+        "native_state": "SUCCESS",
+        "outputs": {
+          "domain": "provision",
+          "note": "Keel real Kestra end-to-end"
+        },
+        "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+        "request": {
+          "dry_run": true,
+          "input_schema_version": "provision.adapter-check.input.v1",
+          "parameters": {
+            "note": "Keel real Kestra end-to-end"
+          },
+          "request_id": "8ca8e22f-39bc-47d2-8215-423c5b86e9f9",
+          "target_assets": [],
+          "task_key": "provision.adapter_check.v1"
+        },
+        "result_valid": true,
+        "started_at": "2026-11-13T16:57:59.255606Z",
+        "status": "success",
+        "task_key": "provision.adapter_check.v1"
+      },
+      "binding": {
+        "flow_id": "keel_provision_adapter_check",
+        "task_key": "provision.adapter_check.v1",
+        "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+        "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+        "updated_at": "2026-11-13T16:57:59.21083+00:00",
+        "flow_revision": 1,
+        "binding_revision": 1
+      },
+      "logs": {
+        "has_more": false,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel provision adapter check — no device changes",
+            "task_id": "receipt",
+            "task_run_id": "5eQuVo4DnXpjRA8dpeUrRV",
+            "timestamp": "2026-11-13T16:57:59.311075Z"
+          }
+        ],
+        "next_cursor": null
+      },
+      "idempotency_reused": true
+    }
+  ],
+  "schema_rejection": true,
+  "project_required": true,
+  "foreign_namespace_rejected": true
+}

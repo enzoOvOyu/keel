@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
+	"keel/services/api/internal/flows"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
 	"keel/services/api/internal/kickoff/ingestion"
@@ -168,7 +169,20 @@ func run() error {
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
 	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
+	flowAdapter := &flows.Adapter{BaseURL: os.Getenv("KESTRA_URL"), Username: os.Getenv("KESTRA_ADMIN_USERNAME")}
+	if flowAdapter.BaseURL != "" {
+		credential, err := loadCredential("kestra_password", os.Getenv("KESTRA_PASSWORD_REF"), os.Getenv("KESTRA_ADMIN_PASSWORD"))
+		if err != nil {
+			return err
+		}
+		flowAdapter.Password = credential
+	}
+	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, ValidateTargets: cmdbService.ValidateExecutionTargets}
+	if err = flowService.Bootstrap(ctx); err != nil {
+		return err
+	}
 	identity.RegisterExtra = func(mux *http.ServeMux) {
+		flowService.Register(mux)
 		configuration.Register(mux)
 		knowledgeService.Register(mux)
 		oidc.Register(mux)

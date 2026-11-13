@@ -37,6 +37,24 @@ func (e AIPolicyWriteAllowedDataClasses) Valid() bool {
 	}
 }
 
+// Defines values for AutoJobDefinitionDomain.
+const (
+	AutoJobDefinitionDomainFabric    AutoJobDefinitionDomain = "fabric"
+	AutoJobDefinitionDomainProvision AutoJobDefinitionDomain = "provision"
+)
+
+// Valid indicates whether the value is a known member of the AutoJobDefinitionDomain enum.
+func (e AutoJobDefinitionDomain) Valid() bool {
+	switch e {
+	case AutoJobDefinitionDomainFabric:
+		return true
+	case AutoJobDefinitionDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAddressDomainScopeType.
 const (
 	CmdbAddressDomainScopeTypeDeployment CmdbAddressDomainScopeType = "deployment"
@@ -3649,6 +3667,57 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for KeelExecutionBusinessStatus.
+const (
+	NotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionBusinessStatus enum.
+func (e KeelExecutionBusinessStatus) Valid() bool {
+	switch e {
+	case NotEvaluated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KeelExecutionStatus.
+const (
+	KeelExecutionStatusCancelled KeelExecutionStatus = "cancelled"
+	KeelExecutionStatusFailed    KeelExecutionStatus = "failed"
+	KeelExecutionStatusPaused    KeelExecutionStatus = "paused"
+	KeelExecutionStatusQueued    KeelExecutionStatus = "queued"
+	KeelExecutionStatusRunning   KeelExecutionStatus = "running"
+	KeelExecutionStatusSuccess   KeelExecutionStatus = "success"
+	KeelExecutionStatusUnknown   KeelExecutionStatus = "unknown"
+	KeelExecutionStatusWarning   KeelExecutionStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionStatus enum.
+func (e KeelExecutionStatus) Valid() bool {
+	switch e {
+	case KeelExecutionStatusCancelled:
+		return true
+	case KeelExecutionStatusFailed:
+		return true
+	case KeelExecutionStatusPaused:
+		return true
+	case KeelExecutionStatusQueued:
+		return true
+	case KeelExecutionStatusRunning:
+		return true
+	case KeelExecutionStatusSuccess:
+		return true
+	case KeelExecutionStatusUnknown:
+		return true
+	case KeelExecutionStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffBatchResultStatus.
 const (
 	KickoffBatchResultStatusFailed    KickoffBatchResultStatus = "failed"
@@ -6052,6 +6121,60 @@ func (e TopologyInputSourceModule) Valid() bool {
 	}
 }
 
+// Defines values for ListAutoJobDefinitionsParamsDomain.
+const (
+	ListAutoJobDefinitionsParamsDomainFabric    ListAutoJobDefinitionsParamsDomain = "fabric"
+	ListAutoJobDefinitionsParamsDomainProvision ListAutoJobDefinitionsParamsDomain = "provision"
+)
+
+// Valid indicates whether the value is a known member of the ListAutoJobDefinitionsParamsDomain enum.
+func (e ListAutoJobDefinitionsParamsDomain) Valid() bool {
+	switch e {
+	case ListAutoJobDefinitionsParamsDomainFabric:
+		return true
+	case ListAutoJobDefinitionsParamsDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListKeelExecutionsParamsDomain.
+const (
+	ListKeelExecutionsParamsDomainFabric    ListKeelExecutionsParamsDomain = "fabric"
+	ListKeelExecutionsParamsDomainProvision ListKeelExecutionsParamsDomain = "provision"
+)
+
+// Valid indicates whether the value is a known member of the ListKeelExecutionsParamsDomain enum.
+func (e ListKeelExecutionsParamsDomain) Valid() bool {
+	switch e {
+	case ListKeelExecutionsParamsDomainFabric:
+		return true
+	case ListKeelExecutionsParamsDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListKeelExecutionLogsParamsDomain.
+const (
+	ListKeelExecutionLogsParamsDomainFabric    ListKeelExecutionLogsParamsDomain = "fabric"
+	ListKeelExecutionLogsParamsDomainProvision ListKeelExecutionLogsParamsDomain = "provision"
+)
+
+// Valid indicates whether the value is a known member of the ListKeelExecutionLogsParamsDomain enum.
+func (e ListKeelExecutionLogsParamsDomain) Valid() bool {
+	switch e {
+	case ListKeelExecutionLogsParamsDomainFabric:
+		return true
+	case ListKeelExecutionLogsParamsDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbListAssetsParamsSort.
 const (
 	CreatedAt      CmdbListAssetsParamsSort = "created_at"
@@ -6454,6 +6577,24 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionRelationships:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListFlowBindingsParamsDomain.
+const (
+	ListFlowBindingsParamsDomainFabric    ListFlowBindingsParamsDomain = "fabric"
+	ListFlowBindingsParamsDomainProvision ListFlowBindingsParamsDomain = "provision"
+)
+
+// Valid indicates whether the value is a known member of the ListFlowBindingsParamsDomain enum.
+func (e ListFlowBindingsParamsDomain) Valid() bool {
+	switch e {
+	case ListFlowBindingsParamsDomainFabric:
+		return true
+	case ListFlowBindingsParamsDomainProvision:
 		return true
 	default:
 		return false
@@ -7481,6 +7622,43 @@ type AuthMethods struct {
 		DisplayName string             `json:"display_name"`
 		ProviderId  openapi_types.UUID `json:"provider_id"`
 	} `json:"providers"`
+}
+
+// AutoJobDefinition defines model for AutoJobDefinition.
+type AutoJobDefinition struct {
+	Capabilities        FlowCapabilities        `json:"capabilities"`
+	DisplayName         string                  `json:"display_name"`
+	DocumentationRef    string                  `json:"documentation_ref"`
+	Domain              AutoJobDefinitionDomain `json:"domain"`
+	InputSchema         map[string]interface{}  `json:"input_schema"`
+	InputSchemaVersion  string                  `json:"input_schema_version"`
+	OutputSchema        map[string]interface{}  `json:"output_schema"`
+	OutputSchemaVersion string                  `json:"output_schema_version"`
+	RequiredPermissions []string                `json:"required_permissions"`
+	TargetTypes         []string                `json:"target_types"`
+	TaskKey             string                  `json:"task_key"`
+}
+
+// AutoJobDefinitionDomain defines model for AutoJobDefinition.Domain.
+type AutoJobDefinitionDomain string
+
+// AutoJobLaunch defines model for AutoJobLaunch.
+type AutoJobLaunch struct {
+	ConfigArtifactId   *openapi_types.UUID    `json:"config_artifact_id,omitempty"`
+	DryRun             *bool                  `json:"dry_run,omitempty"`
+	InputSchemaVersion string                 `json:"input_schema_version"`
+	Parameters         map[string]interface{} `json:"parameters"`
+	RequestId          openapi_types.UUID     `json:"request_id"`
+	SourceReleaseId    *openapi_types.UUID    `json:"source_release_id,omitempty"`
+	TargetAssets       []openapi_types.UUID   `json:"target_assets"`
+	TaskKey            string                 `json:"task_key"`
+}
+
+// AutoJobPage defines model for AutoJobPage.
+type AutoJobPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []AutoJobDefinition `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
 }
 
 // Binding defines model for Binding.
@@ -11018,6 +11196,73 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
+// FlowBinding defines model for FlowBinding.
+type FlowBinding struct {
+	BindingRevision int                `json:"binding_revision"`
+	FlowId          string             `json:"flow_id"`
+	FlowRevision    int                `json:"flow_revision"`
+	Namespace       string             `json:"namespace"`
+	ProjectId       openapi_types.UUID `json:"project_id"`
+	TaskKey         string             `json:"task_key"`
+	UpdatedAt       time.Time          `json:"updated_at"`
+}
+
+// FlowBindingPage defines model for FlowBindingPage.
+type FlowBindingPage struct {
+	HasMore    bool          `json:"has_more"`
+	Items      []FlowBinding `json:"items"`
+	NextCursor *string       `json:"next_cursor"`
+}
+
+// FlowBindingWrite defines model for FlowBindingWrite.
+type FlowBindingWrite struct {
+	FlowId       string `json:"flow_id"`
+	FlowRevision int    `json:"flow_revision"`
+	TaskKey      string `json:"task_key"`
+}
+
+// FlowCapabilities defines model for FlowCapabilities.
+type FlowCapabilities struct {
+	SupportsCancel   bool `json:"supports_cancel"`
+	SupportsDryRun   bool `json:"supports_dry_run"`
+	SupportsRetry    bool `json:"supports_retry"`
+	SupportsRollback bool `json:"supports_rollback"`
+}
+
+// FlowError defines model for FlowError.
+type FlowError struct {
+	Code      string                 `json:"code"`
+	Details   map[string]interface{} `json:"details"`
+	Message   string                 `json:"message"`
+	RequestId string                 `json:"request_id"`
+}
+
+// FlowLog defines model for FlowLog.
+type FlowLog struct {
+	Level     string  `json:"level"`
+	Message   string  `json:"message"`
+	TaskId    *string `json:"task_id"`
+	TaskRunId *string `json:"task_run_id"`
+	Timestamp string  `json:"timestamp"`
+}
+
+// FlowLogPage defines model for FlowLogPage.
+type FlowLogPage struct {
+	HasMore    bool      `json:"has_more"`
+	Items      []FlowLog `json:"items"`
+	NextCursor *string   `json:"next_cursor"`
+}
+
+// FlowsContext defines model for FlowsContext.
+type FlowsContext struct {
+	Authenticated     bool               `json:"authenticated"`
+	Namespace         string             `json:"namespace"`
+	NamespaceVerified bool               `json:"namespace_verified"`
+	NativeBase        string             `json:"native_base"`
+	ProjectId         openapi_types.UUID `json:"project_id"`
+	Version           string             `json:"version"`
+}
+
 // Health defines model for Health.
 type Health struct {
 	RequestId string       `json:"request_id"`
@@ -11067,6 +11312,44 @@ type InvitationWrite struct {
 	RoleId      *openapi_types.UUID `json:"role_id"`
 	TenantId    *openapi_types.UUID `json:"tenant_id"`
 	Username    string              `json:"username"`
+}
+
+// KeelExecution defines model for KeelExecution.
+type KeelExecution struct {
+	BindingRevision   int                         `json:"binding_revision"`
+	BusinessStatus    KeelExecutionBusinessStatus `json:"business_status"`
+	CreatedAt         time.Time                   `json:"created_at"`
+	DeploymentId      *openapi_types.UUID         `json:"deployment_id"`
+	EndedAt           *time.Time                  `json:"ended_at"`
+	Error             *string                     `json:"error"`
+	FlowId            string                      `json:"flow_id"`
+	FlowRevision      int                         `json:"flow_revision"`
+	InitiatedBy       openapi_types.UUID          `json:"initiated_by"`
+	KeelExecutionId   openapi_types.UUID          `json:"keel_execution_id"`
+	KestraExecutionId *string                     `json:"kestra_execution_id"`
+	LastSyncedAt      *time.Time                  `json:"last_synced_at"`
+	Namespace         string                      `json:"namespace"`
+	NativeState       string                      `json:"native_state"`
+	Outputs           *map[string]interface{}     `json:"outputs"`
+	ProjectId         openapi_types.UUID          `json:"project_id"`
+	Request           AutoJobLaunch               `json:"request"`
+	ResultValid       *bool                       `json:"result_valid"`
+	StartedAt         *time.Time                  `json:"started_at"`
+	Status            KeelExecutionStatus         `json:"status"`
+	TaskKey           string                      `json:"task_key"`
+}
+
+// KeelExecutionBusinessStatus defines model for KeelExecution.BusinessStatus.
+type KeelExecutionBusinessStatus string
+
+// KeelExecutionStatus defines model for KeelExecution.Status.
+type KeelExecutionStatus string
+
+// KeelExecutionPage defines model for KeelExecutionPage.
+type KeelExecutionPage struct {
+	HasMore    bool            `json:"has_more"`
+	Items      []KeelExecution `json:"items"`
+	NextCursor *string         `json:"next_cursor"`
 }
 
 // KickoffApplyMapping defines model for KickoffApplyMapping.
@@ -13838,6 +14121,46 @@ type ListMyTenantsParams struct {
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 }
 
+// ListAutoJobDefinitionsParams defines parameters for ListAutoJobDefinitions.
+type ListAutoJobDefinitionsParams struct {
+	Cursor *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                                `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain *ListAutoJobDefinitionsParamsDomain `form:"domain,omitempty" json:"domain,omitempty"`
+}
+
+// ListAutoJobDefinitionsParamsDomain defines parameters for ListAutoJobDefinitions.
+type ListAutoJobDefinitionsParamsDomain string
+
+// ListKeelExecutionsParams defines parameters for ListKeelExecutions.
+type ListKeelExecutionsParams struct {
+	Cursor *string                         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                            `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain *ListKeelExecutionsParamsDomain `form:"domain,omitempty" json:"domain,omitempty"`
+}
+
+// ListKeelExecutionsParamsDomain defines parameters for ListKeelExecutions.
+type ListKeelExecutionsParamsDomain string
+
+// LaunchAutoJobParams defines parameters for LaunchAutoJob.
+type LaunchAutoJobParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// CancelKeelExecutionParams defines parameters for CancelKeelExecution.
+type CancelKeelExecutionParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// ListKeelExecutionLogsParams defines parameters for ListKeelExecutionLogs.
+type ListKeelExecutionLogsParams struct {
+	Cursor *string                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                               `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain *ListKeelExecutionLogsParamsDomain `form:"domain,omitempty" json:"domain,omitempty"`
+}
+
+// ListKeelExecutionLogsParamsDomain defines parameters for ListKeelExecutionLogs.
+type ListKeelExecutionLogsParamsDomain string
+
 // CmdbListAssetsParams defines parameters for CmdbListAssets.
 type CmdbListAssetsParams struct {
 	Cursor         *Cursor                    `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -14767,6 +15090,22 @@ type UpdateDeploymentParams struct {
 // ArchiveDeploymentParams defines parameters for ArchiveDeployment.
 type ArchiveDeploymentParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListFlowBindingsParams defines parameters for ListFlowBindings.
+type ListFlowBindingsParams struct {
+	Cursor *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                          `form:"limit,omitempty" json:"limit,omitempty"`
+	Domain *ListFlowBindingsParamsDomain `form:"domain,omitempty" json:"domain,omitempty"`
+}
+
+// ListFlowBindingsParamsDomain defines parameters for ListFlowBindings.
+type ListFlowBindingsParamsDomain string
+
+// SaveFlowBindingParams defines parameters for SaveFlowBinding.
+type SaveFlowBindingParams struct {
+	// IfMatch Existing binding revision; 0 creates
+	IfMatch string `json:"If-Match"`
 }
 
 // CmdbListAddressDomainsParams defines parameters for CmdbListAddressDomains.
@@ -15891,6 +16230,9 @@ type ChangePasswordJSONRequestBody = PasswordChange
 // SwitchTenantJSONRequestBody defines body for SwitchTenant for application/json ContentType.
 type SwitchTenantJSONRequestBody = TenantSwitch
 
+// LaunchAutoJobJSONRequestBody defines body for LaunchAutoJob for application/json ContentType.
+type LaunchAutoJobJSONRequestBody = AutoJobLaunch
+
 // CmdbCreateAssetJSONRequestBody defines body for CmdbCreateAsset for application/json ContentType.
 type CmdbCreateAssetJSONRequestBody = CmdbAssetCreate
 
@@ -16010,6 +16352,9 @@ type CmdbCaptureCMDBRevisionJSONRequestBody = CmdbRevisionCreate
 
 // UpdateDeploymentJSONRequestBody defines body for UpdateDeployment for application/json ContentType.
 type UpdateDeploymentJSONRequestBody = DeploymentUpdate
+
+// SaveFlowBindingJSONRequestBody defines body for SaveFlowBinding for application/json ContentType.
+type SaveFlowBindingJSONRequestBody = FlowBindingWrite
 
 // CmdbCreateAddressDomainJSONRequestBody defines body for CmdbCreateAddressDomain for application/json ContentType.
 type CmdbCreateAddressDomainJSONRequestBody = CmdbAddressDomainCreate
@@ -18651,6 +18996,24 @@ type ServerInterface interface {
 	// ListMyTenants listMyTenants / 身份管理
 	// (GET /auth/tenants)
 	ListMyTenants(w http.ResponseWriter, r *http.Request, params ListMyTenantsParams)
+	// ListAutoJobDefinitions listAutoJobDefinitions / 项目工作流
+	// (GET /auto-jobs/definitions)
+	ListAutoJobDefinitions(w http.ResponseWriter, r *http.Request, params ListAutoJobDefinitionsParams)
+	// ListKeelExecutions listKeelExecutions / 项目工作流
+	// (GET /auto-jobs/executions)
+	ListKeelExecutions(w http.ResponseWriter, r *http.Request, params ListKeelExecutionsParams)
+	// LaunchAutoJob launchAutoJob / 项目工作流
+	// (POST /auto-jobs/executions)
+	LaunchAutoJob(w http.ResponseWriter, r *http.Request, params LaunchAutoJobParams)
+	// GetKeelExecution getKeelExecution / 项目工作流
+	// (GET /auto-jobs/executions/{execution_id})
+	GetKeelExecution(w http.ResponseWriter, r *http.Request, executionId openapi_types.UUID)
+	// CancelKeelExecution cancelKeelExecution / 项目工作流
+	// (POST /auto-jobs/executions/{execution_id}/cancel)
+	CancelKeelExecution(w http.ResponseWriter, r *http.Request, executionId openapi_types.UUID, params CancelKeelExecutionParams)
+	// ListKeelExecutionLogs listKeelExecutionLogs / 项目工作流
+	// (GET /auto-jobs/executions/{execution_id}/logs)
+	ListKeelExecutionLogs(w http.ResponseWriter, r *http.Request, executionId openapi_types.UUID, params ListKeelExecutionLogsParams)
 	// CmdbListAssets 资产列表 / List assets
 	// (GET /cmdb/assets)
 	CmdbListAssets(w http.ResponseWriter, r *http.Request, params CmdbListAssetsParams)
@@ -18921,6 +19284,15 @@ type ServerInterface interface {
 	// ArchiveDeployment archiveDeployment
 	// (POST /deployments/{deployment_id}/archive)
 	ArchiveDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID, params ArchiveDeploymentParams)
+	// ListFlowBindings listFlowBindings / 项目工作流
+	// (GET /flows/bindings)
+	ListFlowBindings(w http.ResponseWriter, r *http.Request, params ListFlowBindingsParams)
+	// SaveFlowBinding saveFlowBinding / 项目工作流
+	// (PUT /flows/bindings)
+	SaveFlowBinding(w http.ResponseWriter, r *http.Request, params SaveFlowBindingParams)
+	// GetFlowsContext getFlowsContext / 项目工作流
+	// (GET /flows/context)
+	GetFlowsContext(w http.ResponseWriter, r *http.Request)
 	// GetHealth 存活检查 / Liveness
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -23946,6 +24318,317 @@ func (siw *ServerInterfaceWrapper) ListMyTenants(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListMyTenants(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAutoJobDefinitions operation middleware
+func (siw *ServerInterfaceWrapper) ListAutoJobDefinitions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAutoJobDefinitionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAutoJobDefinitions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKeelExecutions operation middleware
+func (siw *ServerInterfaceWrapper) ListKeelExecutions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKeelExecutionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKeelExecutions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LaunchAutoJob operation middleware
+func (siw *ServerInterfaceWrapper) LaunchAutoJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LaunchAutoJobParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LaunchAutoJob(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKeelExecution operation middleware
+func (siw *ServerInterfaceWrapper) GetKeelExecution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKeelExecution(w, r, executionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelKeelExecution operation middleware
+func (siw *ServerInterfaceWrapper) CancelKeelExecution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CancelKeelExecutionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelKeelExecution(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKeelExecutionLogs operation middleware
+func (siw *ServerInterfaceWrapper) ListKeelExecutionLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListKeelExecutionLogsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKeelExecutionLogs(w, r, executionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -32129,6 +32812,124 @@ func (siw *ServerInterfaceWrapper) ArchiveDeployment(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveDeployment(w, r, deploymentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFlowBindings operation middleware
+func (siw *ServerInterfaceWrapper) ListFlowBindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFlowBindingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFlowBindings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveFlowBinding operation middleware
+func (siw *ServerInterfaceWrapper) SaveFlowBinding(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SaveFlowBindingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveFlowBinding(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFlowsContext operation middleware
+func (siw *ServerInterfaceWrapper) GetFlowsContext(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFlowsContext(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40799,6 +41600,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/auth/sessions/{session_id}", wrapper.RevokeSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/tenant/switch", wrapper.SwitchTenant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/tenants", wrapper.ListMyTenants)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auto-jobs/definitions", wrapper.ListAutoJobDefinitions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auto-jobs/executions", wrapper.ListKeelExecutions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auto-jobs/executions", wrapper.LaunchAutoJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auto-jobs/executions/{execution_id}", wrapper.GetKeelExecution)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auto-jobs/executions/{execution_id}/cancel", wrapper.CancelKeelExecution)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auto-jobs/executions/{execution_id}/logs", wrapper.ListKeelExecutionLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/assets", wrapper.CmdbListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets", wrapper.CmdbCreateAsset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/assets/bulk-create", wrapper.CmdbBulkCreatePlanningAssets)
@@ -40889,6 +41696,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/context", wrapper.GetFlowsContext)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbListAddressDomains)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbCreateAddressDomain)
