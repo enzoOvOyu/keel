@@ -1121,3 +1121,11 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 关键操作另用独立空库与现有API浏览器fixture验证：所选1条→准备→取消重选→显式冻结；API验证frozen/total1/committed0；切换概览→显式入库→主表显示真实CI，API确认committed_at。独立库已删除，未采用/入库用户项目数据。API fixture模式只做初始化及已有轻量选择子例后承载浏览器操作，不继续旧P5断言，不能称KWF-07已修复。
 - 证据：`docs/qa/kickoff-recognition-workspace/evidence.json`与六张真实截图；用例`tests/kickoff-recognition-workspace.spec.ts`。临时浏览器会话已删除。
 - 保留边界：审查KWF-04/05/06/07状态不变；主表仍使用现有完整candidate正式接口、服务端每页50条，不宣称API瘦身或生产性能SLO达标。现有契约未提供实体类型/任意字段搜索与整批选择的一致过滤能力，未自行增加假全量本地筛选或第二套API。
+
+
+## 2026-11-13 — 识别概览六项整改完成
+
+- 仅整改识别概览及其型号分组查询复用；“选择全部→确认采用→入库”和勾选行为保持本轮开始时的实现，未修改后台、Skill、API、CMDB或冻结Topology。`ImportOutcome.tsx`改为识别成果、真实人工问题、型号配置/参考资料；撤除独立落位数量和后台分类统计排布，零人工问题仅一行，入库关联/参考资料按需展开，参考参数明确标为本次参考方案，错误原因及重识别操作简化。
+- `BulkModelMatch.tsx`提取既有`useModelGroups`查询供概览与型号窗口共享，保留原query key、分页、请求及匹配命令。已关联/未关联按未忽略的设备候选统计；未加载完整型号组时明确是局部统计，不自动遍历。未知位置覆盖率/多匹配总量当前API没有聚合字段，本轮不伪造数字、不增加后端接口；位置详情和多配置选择仍由工程数据/型号窗口提供。缺口与展示规则已追加原UX规范。
+- 前端构建与两个变更组件ESLint通过；仅对既有项目概览和型号窗口作只读浏览检查，1440×900/1920×1080截图更新，无pageerror、无API写操作。未重新跑Skill、采用或入库测试。临时浏览器会话已清理。既有只读用例的概览主按钮期望同步为用户前次确定的“选择全部”；未扩展流程测试。
+- 当前5174 Vite已生效；证据更新于`docs/qa/kickoff-recognition-workspace/evidence.json`的overview_refinement，以及原overview两张截图。保留用户规范文件原有未提交内容，仅提交本次追加规则。

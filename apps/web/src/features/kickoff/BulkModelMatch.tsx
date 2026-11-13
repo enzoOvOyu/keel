@@ -47,25 +47,8 @@ export function BulkModelMatch({ job }: { job?: S["KickoffImport"] }) {
   );
 }
 
-function ModelMatchWindow({
-  job,
-  close,
-}: {
-  job?: S["KickoffImport"];
-  close: () => void;
-}) {
-  const w = useWords();
-  const scope = useEngineering();
-  const cache = useQueryClient();
-  const projectId = scope.data?.project_id || "";
-  const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
-  const [submitted, setSubmitted] = useState<string[]>([]);
-  const [busyImports, setBusyImports] = useState<string[]>([]);
-  const requestKeys = useRef(new Map<string, string>());
-  const refreshed = useRef("");
-  const { label: taskLabel } = useTaskLabels();
-  const allowed = !!scope.data?.permissions.includes("kickoff.review.approve");
-  const groups = useInfiniteQuery({
+export function useModelGroups(projectId: string, job?: S["KickoffImport"]) {
+  return useInfiniteQuery({
     queryKey: [
       "kickoff",
       "bulk-model-groups",
@@ -92,6 +75,27 @@ function ModelMatchWindow({
       ),
     getNextPageParam: (page) => page.next_cursor || undefined,
   });
+}
+
+function ModelMatchWindow({
+  job,
+  close,
+}: {
+  job?: S["KickoffImport"];
+  close: () => void;
+}) {
+  const w = useWords();
+  const scope = useEngineering();
+  const cache = useQueryClient();
+  const projectId = scope.data?.project_id || "";
+  const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
+  const [submitted, setSubmitted] = useState<string[]>([]);
+  const [busyImports, setBusyImports] = useState<string[]>([]);
+  const requestKeys = useRef(new Map<string, string>());
+  const refreshed = useRef("");
+  const { label: taskLabel } = useTaskLabels();
+  const allowed = !!scope.data?.permissions.includes("kickoff.review.approve");
+  const groups = useModelGroups(projectId, job);
   const rows = groups.data?.pages.flatMap((p) => p.items) || [];
   const tracked = [
     ...new Set(

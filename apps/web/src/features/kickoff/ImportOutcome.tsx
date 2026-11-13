@@ -1,11 +1,12 @@
-import { BulkModelMatch } from "./BulkModelMatch";
+import { Link } from "@/routing";
+import { ErrorNotice } from "../admin/common";
+import { BulkModelMatch, useModelGroups } from "./BulkModelMatch";
 import { ReferenceCleanup } from "./ReferenceCleanup";
 import {
   ArrowRight,
   Check,
   CircleAlert,
   Layers3,
-  MapPin,
   Network,
   Server,
   Sparkles,
@@ -40,6 +41,21 @@ export function ImportOutcome({
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const modelGroups = useModelGroups(job.scope.project_id, job);
+  const modelRows = modelGroups.data?.pages.flatMap((p) => p.items) || [];
+  const modelCountsKnown =
+    !!modelGroups.data &&
+    modelRows.every(
+      (g) =>
+        typeof g.model_matched === "number" &&
+        typeof g.model_unmatched === "number",
+    );
+  const matched = modelCountsKnown
+    ? modelRows.reduce((n, g) => n + g.model_matched!, 0)
+    : undefined;
+  const unmatched = modelCountsKnown
+    ? modelRows.reduce((n, g) => n + g.model_unmatched!, 0)
+    : undefined;
   const counts = job.review_summary;
   const recognized = (job.engineering_summary?.recognized_by_type ||
     {}) as Record<string, number>;
@@ -167,19 +183,35 @@ export function ImportOutcome({
         ];
     }
   };
+  const issueReason = skillIssues.some(
+    (issue) => issue.code === "AI_CONTEXT_LIMIT",
+  )
+    ? w(
+        "部分资料超出模型上下文限制，已识别信息保留。",
+        "Some sources exceeded the model context limit. Extracted data is retained.",
+      )
+    : skillIssues.some((issue) => issue.code === "AI_PROVIDER_BUSY")
+      ? w(
+          "模型服务繁忙，部分识别未完成，已识别信息保留。",
+          "The model service was busy. Completed results are retained.",
+        )
+      : budgetFailure
+        ? w(
+            "模型调用受限，部分识别未完成，已识别信息保留。",
+            "Model call limits interrupted recognition. Completed results are retained.",
+          )
+        : w(
+            "部分资料或角色分析未完成，已识别信息保留。",
+            "Some sources or role analysis remain unfinished. Completed results are retained.",
+          );
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <section className="rounded-xl border bg-card px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Sparkles className="size-4 text-primary" />
             <h3 className="text-sm font-semibold">
-              {incomplete || ["failed", "cancelled"].includes(job.state)
-                ? w(
-                    "识别结果已保留，部分资料待处理",
-                    "Results retained; some sources need processing",
-                  )
-                : w("本批资料识别成果", "Results from this import")}
+              {w("本批资料识别成果", "Results from this import")}
             </h3>
           </div>
           <Button variant="ghost" size="sm" onClick={() => inspect()}>
@@ -187,317 +219,312 @@ export function ImportOutcome({
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t pt-4 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-3 gap-4 border-t pt-4">
           {(
             [
-              ["device", Server, w("设备", "Devices")],
-              ["physical_connection", Network, w("端接关系", "Connections")],
+              ["device", Server, w("识别设备", "Devices identified")],
               [
-                "rack_placement",
-                MapPin,
-                w("独立落位记录", "Placement records"),
+                "physical_connection",
+                Network,
+                w("识别端接", "Connections identified"),
               ],
             ] as const
           ).map(([key, Icon, label]) => (
-            <div key={key} className="flex items-center gap-2.5">
-              <Icon className="size-4 text-muted-foreground" />
+            <div key={key} className="flex items-center gap-3">
+              <Icon className="size-4 shrink-0 text-muted-foreground" />
               <div>
-                <p className="text-lg font-semibold tabular-nums">
+                <p className="text-2xl font-semibold tabular-nums">
                   {job.engineering_summary?.recognized_by_type
                     ? (recognized[key] ?? 0).toLocaleString()
                     : "—"}
                 </p>
-                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{label}</p>
               </div>
             </div>
           ))}
           <div className="border-l pl-4">
-            <p className="text-lg font-semibold tabular-nums">
+            <p className="text-2xl font-semibold tabular-nums">
               {job.counts.committed.toLocaleString()}
             </p>
-            <p className="text-xs text-muted-foreground">
-              {w("本批已入库记录", "Records committed")}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {w("已入库记录", "Records committed")}
             </p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3 text-xs">
-          {(
-            [
-              ["attention", w("需要判断", "Decisions needed")],
-              ["ready", w("关联已就绪", "Associations ready")],
-              [
-                "dependency",
-                onlyConnectionDependencies
-                  ? w("待建立端接关联", "Pending endpoint associations")
-                  : w("待建立关联", "Pending associations"),
-              ],
-              ["processing", w("识别未完成", "Recognition incomplete")],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => inspect(key)}
-              className={`inline-flex items-center gap-1.5 rounded px-1 py-1 hover:bg-muted focus-visible:outline-ring ${key === "attention" && counts?.attention ? "text-warning" : "text-muted-foreground"}`}
-            >
-              {label}
-              <span className="font-medium tabular-nums text-foreground">
-                {counts ? (counts[key] ?? 0).toLocaleString() : "—"}
-              </span>
-            </button>
-          ))}
-        </div>
-        {!!job.equipment_profiles?.length && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {w("识别方案", "Equipment context")} ·{" "}
-            {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs text-muted-foreground">
+          <p>
+            {w(
+              "设备、型号、机柜/U 位与端接详情在工程数据中查看。",
+              "Browse engineering data for devices, models, rack/U positions and endpoint details.",
+            )}
           </p>
-        )}
+          {!!job.equipment_profiles?.length && (
+            <p>
+              {w("本次参考方案", "Provided equipment context")} ·{" "}
+              {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
+            </p>
+          )}
+        </div>
       </section>
+
       {incomplete && (
         <section
-          className="space-y-3 rounded-xl border bg-card p-5"
+          className="flex flex-wrap items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4"
           aria-label={w("识别未完成", "Recognition incomplete")}
         >
-          <div className="flex items-start gap-3">
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <h3 className="text-sm font-semibold">
-                {w("系统识别尚未完成", "Recognition is incomplete")}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {pending.toLocaleString()}{" "}
-                {w("条原文记录待识别", "source records await interpretation")}
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{issueReason}</p>
+            {(pending > 0 || failedRegions > 0) && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {pending > 0 &&
+                  `${pending.toLocaleString()} ${w("条原文待识别", "source records pending")}`}
+                {pending > 0 && failedRegions > 0 && " · "}
                 {failedRegions > 0 &&
-                  ` · ${failedRegions} ${w("个资料区域未完成", "source regions unfinished")}`}
+                  `${failedRegions} ${w("个区域未完成", "regions unfinished")}`}
               </p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {skillIssues.some((issue) => issue.code === "AI_CONTEXT_LIMIT")
-                  ? w(
-                      "单次模型上下文超出配置窗口，部分识别尚未完成；已提取内容和证据均保留。",
-                      "A model request exceeded the configured context window. Extracted content and evidence are retained.",
-                    )
-                  : skillIssues.some(
-                        (issue) => issue.code === "AI_PROVIDER_BUSY",
-                      )
-                    ? w(
-                        "模型服务并发已满，部分识别尚未完成；这不是额度或资料错误。",
-                        "Provider concurrency was occupied; recognition is unfinished. This is not a budget or source-data error.",
-                      )
-                    : budgetFailure
-                      ? w(
-                          "模型调用受限，部分识别被中断。此历史错误可能涉及上下文或调用预算，不代表 Provider 余额不足，也不代表资料有误。",
-                          "Model call limits interrupted recognition. This is a processing issue, not evidence of incorrect source data.",
-                        )
-                      : w(
-                          "部分识别或工程角色分析尚未完成，已提取内容和来源证据均保留。",
-                          "Some recognition or engineering-role analysis is unfinished. Extracted content and source evidence are retained.",
-                        )}
-              </p>
-            </div>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2">
             <Button
               size="sm"
+              variant="outline"
               disabled={!canRecover || recovering}
               onClick={recover}
             >
               {recovering
-                ? w("正在启动识别…", "Starting recognition…")
-                : w("重新识别资料", "Rerun recognition")}
+                ? w("正在启动…", "Starting…")
+                : w("重新识别本批资料", "Reprocess this import")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => inspect("processing")}
             >
-              {w("查看保留的原文记录", "View retained source records")}
+              {w("查看未完成内容", "View unfinished records")}
+            </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <Link
+                to={`/kickoff/tasks?type=recognition&import=${job.import_id}`}
+              >
+                {w("处理记录", "Processing history")}
+              </Link>
             </Button>
           </div>
         </section>
       )}
-      <section
-        className="space-y-3"
-        aria-label={w("需要你确认", "Your decisions")}
-      >
-        <div className="flex items-center gap-2">
-          <CircleAlert className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold">
-            {w("需要你确认", "Your decisions")}
-          </h3>
-          <Badge variant="secondary">
-            {counts
-              ? `${counts.attention ?? 0} ${w("条受影响记录", "affected records")}`
-              : "—"}
-          </Badge>
-        </div>
-        {loading ? (
-          <Skeleton className="h-20" />
-        ) : !counts ? (
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "正在获取问题分类，请刷新任务。",
-              "Review classification is unavailable. Refresh the task.",
-            )}
-          </p>
-        ) : !counts.attention ? (
-          <div className="flex items-start gap-3 rounded-lg border px-4 py-4">
-            <Check className="mt-0.5 size-4 text-success" />
-            <div>
-              <p className="text-sm font-medium">
-                {w(
-                  "当前没有待确认的工程例外",
-                  "No identified ambiguities require your decision",
-                )}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {w(
-                  "可采用数据可整组处理；关联依赖与系统未识别资料分别保留。",
-                  "Ready records can be adopted as a group. Association dependencies and unfinished recognition remain separate.",
-                )}
-              </p>
-            </div>
+
+      {loading ? (
+        <Skeleton className="h-12" />
+      ) : !counts ? (
+        <p className="text-sm text-muted-foreground">
+          {w("暂未获取问题分类。", "Decision summary is unavailable.")}
+        </p>
+      ) : !counts.attention ? (
+        <p className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
+          <Check className="size-4 text-success" />
+          {w(
+            "当前没有需要你判断的问题。",
+            "No identified issues require your decision.",
+          )}
+        </p>
+      ) : (
+        <section
+          className="space-y-3"
+          aria-label={w("需要你判断", "Your decisions")}
+        >
+          <div className="flex items-center gap-2">
+            <CircleAlert className="size-4 text-warning" />
+            <h3 className="text-sm font-semibold">
+              {w("需要你判断", "Your decisions")}
+            </h3>
+            <Badge variant="secondary">
+              {counts.attention.toLocaleString()}{" "}
+              {w("条相关记录", "affected records")}
+            </Badge>
           </div>
-        ) : attention.length ? (
-          attention.map((g) => {
-            const [title, detail] = explain(g);
-            return (
-              <div
-                key={g.group_id}
-                className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
-                    {title}{" "}
-                    <span className="ml-2 text-muted-foreground">
-                      {g.count.toLocaleString()} {w("条", "records")}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {detail}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => inspect("attention", g.group_id)}
+          <div className="divide-y overflow-hidden rounded-xl border bg-card">
+            {attention.map((g) => {
+              const [title, detail] = explain(g);
+              return (
+                <div
+                  key={g.group_id}
+                  className="flex flex-wrap items-center gap-4 px-4 py-3"
                 >
-                  {w("查看依据并确认", "Review evidence and decide")}
-                  <ArrowRight />
-                </Button>
-              </div>
-            );
-          })
-        ) : (
-          <Button variant="outline" onClick={() => inspect("attention")}>
-            {w("查看待确认的工程例外", "View engineering exceptions")}
-          </Button>
-        )}
-      </section>
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Layers3 className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold">
-            {w("型号复用与自动关联", "Model reuse and associations")}
-          </h3>
-          <span className="text-xs text-muted-foreground">
-            {w("可选增强", "Optional enrichment")}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">
+                      {title}
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        {g.count.toLocaleString()} {w("条", "records")}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {detail}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => inspect("attention", g.group_id)}
+                  >
+                    {w("查看并判断", "Review and decide")}
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+            {!attention.length && (
+              <Button
+                variant="ghost"
+                className="m-2"
+                onClick={() => inspect("attention")}
+              >
+                {w("查看需要判断的信息", "View decisions")}
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {!!counts?.dependency && (
+        <details className="rounded-xl border bg-card">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {onlyConnectionDependencies
+              ? w(
+                  "入库时自动建立端接关联",
+                  "Endpoint associations created at commit",
+                )
+              : w("入库关联", "Commit associations")}
+            <span className="ml-2 font-normal text-muted-foreground">
+              {counts.dependency.toLocaleString()} {w("条记录", "records")}
+            </span>
+          </summary>
+          <div className="divide-y border-t">
+            {dependencies.map((g) => {
+              const [title, detail] = explain(g);
+              return (
+                <div
+                  key={g.group_id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">
+                      {title} · {g.count.toLocaleString()}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {detail}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => inspect("dependency", g.group_id)}
+                  >
+                    {w("查看信息", "View records")}
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+            {!dependencies.length && (
+              <Button
+                variant="ghost"
+                className="m-2"
+                onClick={() => inspect("dependency")}
+              >
+                {w("查看关联信息", "View associations")}
+              </Button>
+            )}
+          </div>
+        </details>
+      )}
+
+      <section className="rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Layers3 className="size-4 text-muted-foreground" />
+              {w("型号配置", "Model configurations")}
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
               {w(
-                "按型号复用规格与预期结构",
-                "Reuse model specifications and expected structures",
-              )}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {w(
-                "复用型号的组件、端口和几何配置；不覆盖已识别信息，不要求先完成型号才能入库。",
-                "Source fields take precedence. Models provide component, port and geometry specifications. Complete unknown models later while retaining known devices and connections.",
+                "补充组件、端口和几何规格；不覆盖来源信息，不阻止已知信息入库。",
+                "Enrich expected components, ports and geometry without overwriting source fields or blocking known data.",
               )}
             </p>
           </div>
           <BulkModelMatch job={job} />
         </div>
-        {!!dependencies.filter((g) => !g.issue_type.includes("MODEL"))
-          .length && (
-          <details className="rounded-xl border bg-card">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-              {w(
-                "查看待建立的工程关联",
-                "Inspect pending engineering associations",
-              )}{" "}
-              · {counts?.dependency ?? "—"}
-            </summary>
-            <div className="divide-y border-t">
-              {dependencies
-                .filter((g) => !g.issue_type.includes("MODEL"))
-                .map((g) => {
-                  const [title, detail] = explain(g);
-                  return (
-                    <div
-                      key={g.group_id}
-                      className="flex flex-wrap items-start gap-4 p-4"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium">
-                          {title}
-                        </p>
-                        <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
-                          {detail}
-                        </p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {w("影响", "Affects")} {g.count.toLocaleString()}{" "}
-                          {w("条记录", "records")}
-                        </p>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => inspect("dependency", g.group_id)}
-                        >
-                          {w("查看关联依据", "Inspect evidence")}
-                          <ArrowRight />
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </details>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3 text-sm">
+          <span className="text-muted-foreground">
+            {w("已关联配置", "Configuration linked")}{" "}
+            <strong className="ml-1 font-semibold tabular-nums text-foreground">
+              {matched?.toLocaleString() ?? "—"}
+            </strong>
+          </span>
+          <span className="text-muted-foreground">
+            {w("未关联配置", "Not yet linked")}{" "}
+            <strong className="ml-1 font-semibold tabular-nums text-foreground">
+              {unmatched?.toLocaleString() ?? "—"}
+            </strong>
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {w(
+              "按未忽略的设备候选统计；多种配置在型号窗口选择。",
+              "Counts include device candidates not ignored; choose between multiple configurations in the model window.",
+            )}
+          </span>
+        </div>
+        {modelGroups.hasNextPage && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {w(
+              `以上为已加载 ${modelRows.length} 个型号组的统计，其余在型号窗口查看。`,
+              `Counts cover ${modelRows.length} loaded model groups; browse remaining groups in the model window.`,
+            )}
+          </p>
         )}
+        <ErrorNotice
+          error={modelGroups.error}
+          retry={() => void modelGroups.refetch()}
+        />
       </section>
+
       {!!counts?.reference && (
-        <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/10 p-4">
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-medium">
-              {w("辅助与参考资料", "Supporting and reference material")} ·{" "}
+        <details className="rounded-xl border bg-card">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {w("辅助与参考资料", "Supporting and reference material")}
+            <span className="ml-2 font-normal text-muted-foreground">
               {counts.reference.toLocaleString()}
-            </h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            </span>
+          </summary>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+            <p className="text-xs text-muted-foreground">
               {w(
-                "保留物料汇总、说明与上下文；按需查看来源或批量忽略。",
-                "Retain material summaries, notes and context; inspect evidence or ignore the group as needed.",
+                "物料汇总、备注和辅助内容，按需查看或忽略。",
+                "Material summaries, notes and supporting content; inspect or ignore as needed.",
               )}
             </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => inspect("reference")}
+              >
+                {w("查看资料", "View material")}
+              </Button>
+              <ReferenceCleanup
+                importId={job.import_id}
+                count={counts.reference}
+              />
+            </div>
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => inspect("reference")}
-          >
-            {w("查看参考资料", "View reference material")}
-          </Button>
-          <ReferenceCleanup importId={job.import_id} count={counts.reference} />
-        </section>
+        </details>
       )}
       {more && (
         <p className="text-xs text-muted-foreground">
           {w(
-            "这里只展示前 200 组；可在识别结果中按分类查看全部记录。",
-            "Showing the first 200 groups. Browse all records by category in extracted results.",
+            "部分问题组未展开，可进入工程数据查看完整分类。",
+            "More groups are available in engineering data.",
           )}
         </p>
       )}

@@ -36,5 +36,23 @@
     "KWF-04/05/06/07 retain previous audit status; no claim of repairing all backend workflow issues",
     "Candidate list still uses existing full candidate API, 50 records per server page; no query performance SLO claimed",
     "Existing API lacks entity-type/field-search filters shared with whole-scope adoption; no fake full-import browser-side filter introduced"
-  ]
+  ],
+  "overview_refinement": {
+    "date": "2026-11-13",
+    "changes": [
+      "Removed misleading standalone placement metric; positions remain directly visible in engineering data",
+      "Collapsed zero-decision state to one line; separated commit associations and reference material",
+      "Live linked/unlinked device-model counts reuse existing source_model paginated query and cache with the model window; partial group totals labelled",
+      "Equipment selection labelled as supplied reference context; shorter error and recovery presentation"
+    ],
+    "checks": [
+      "Frontend build passed",
+      "Targeted ESLint: no errors/warnings",
+      "Existing project overview/model window read-only check: no page errors or API writes; 1440x900/1920x1080 screenshots updated"
+    ],
+    "limits": [
+      "Current API does not supply aggregate device-position coverage or separate ambiguous-model total; neither is fabricated",
+      "No Skill, adoption/commit flow, backend, schema, OpenAPI or frozen Topology changes"
+    ]
+  }
 }

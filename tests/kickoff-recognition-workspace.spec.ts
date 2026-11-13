@@ -44,7 +44,7 @@ test("recognition presents engineering fields and keeps one scoped adoption flow
   ).toBeVisible();
   await page.getByRole("tab", { name: "识别概览", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "确认候选并匹配", exact: true }),
+    page.getByRole("button", { name: "选择全部", exact: true }),
   ).toBeVisible();
   await page.getByRole("tab", { name: "工程数据", exact: true }).click();
   await expect(
