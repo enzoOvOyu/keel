@@ -10,126 +10,178 @@
   "results": [
     {
       "execution": {
-        "binding_revision": 2,
+        "binding_revision": 3,
         "business_status": "not_evaluated",
-        "created_at": "2026-11-13T16:57:56.24652Z",
+        "created_at": "2026-11-13T17:31:57.305497Z",
         "deployment_id": null,
-        "ended_at": "2026-11-13T16:57:57.176802Z",
+        "ended_at": "2026-11-13T17:31:58.42549Z",
         "error": null,
-        "flow_id": "keel_fabric_adapter_check",
+        "flow_id": "keel_fabric_acceptance_41617a87b2",
         "flow_revision": 1,
         "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
-        "keel_execution_id": "5f9351dd-a285-4f94-b5c9-c8e294806fe0",
-        "kestra_execution_id": "5l0AWvT8sLM5VSRysiL3jL",
-        "last_synced_at": "2026-11-13T16:57:58.109895Z",
+        "keel_execution_id": "470afc48-25ab-4b80-9f12-531f0ecc4095",
+        "kestra_execution_id": "4eaW3En79tbMjUaqJ92Kbp",
+        "last_synced_at": "2026-11-13T17:31:58.898916Z",
         "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
         "native_state": "SUCCESS",
         "outputs": {
           "domain": "fabric",
-          "message": "Keel real Kestra end-to-end"
+          "message": "Keel real-runtime acceptance"
         },
         "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
         "request": {
           "dry_run": true,
           "input_schema_version": "fabric.adapter-check.input.v1",
           "parameters": {
-            "message": "Keel real Kestra end-to-end"
+            "message": "Keel real-runtime acceptance"
           },
-          "request_id": "7d7db87b-9536-4cd1-a7ba-c96ec62bd2d0",
-          "target_assets": [],
+          "request_id": "30e69458-7e69-45d1-be55-0242ed76046e",
+          "target_assets": [
+            "b88970a6-af54-4116-9153-f58c7c97c3d7"
+          ],
           "task_key": "fabric.adapter_check.v1"
         },
         "result_valid": true,
-        "started_at": "2026-11-13T16:57:56.699476Z",
+        "started_at": "2026-11-13T17:31:57.789107Z",
         "status": "success",
         "task_key": "fabric.adapter_check.v1"
       },
       "binding": {
-        "flow_id": "keel_fabric_adapter_check",
+        "flow_id": "keel_fabric_acceptance_41617a87b2",
         "task_key": "fabric.adapter_check.v1",
         "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
         "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
-        "updated_at": "2026-11-13T16:57:56.23506+00:00",
+        "updated_at": "2026-11-13T17:31:57.232474+00:00",
         "flow_revision": 1,
-        "binding_revision": 2
+        "binding_revision": 3
       },
-      "logs": {
+      "native_latest_revision": 2,
+      "submission": {
+        "elapsed_ms": 1041.71,
+        "bytes": 969,
+        "status": 200
+      },
+      "logs_first_page": {
+        "has_more": true,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel fabric envelope received",
+            "task_id": "received",
+            "task_run_id": "3S5wNbpBPTShZAxnUlTUWA",
+            "timestamp": "2026-11-13T17:31:58.230480Z"
+          }
+        ],
+        "next_cursor": "NDcwYWZjNDgtMjVhYi00YjgwLTlmMTItNTMxZjBlY2M0MDk1OjE6MQ"
+      },
+      "logs_second_page": {
         "has_more": false,
         "items": [
           {
             "level": "INFO",
-            "message": "Keel fabric adapter check — no device changes",
-            "task_id": "receipt",
-            "task_run_id": "4FS9WSgQYdzxG4nT41hFz9",
-            "timestamp": "2026-11-13T16:57:56.959254Z"
+            "message": "Keel fabric adapter checked - no device changes",
+            "task_id": "checked",
+            "task_run_id": "6DUCEGq65LlgD6waWc6p5P",
+            "timestamp": "2026-11-13T17:31:58.374095Z"
           }
         ],
         "next_cursor": null
       },
-      "idempotency_reused": true
+      "idempotent_replay": true,
+      "different_payload_conflict": true,
+      "fixed_revision_verified": true
     },
     {
       "execution": {
-        "binding_revision": 1,
+        "binding_revision": 2,
         "business_status": "not_evaluated",
-        "created_at": "2026-11-13T16:57:59.223322Z",
+        "created_at": "2026-11-13T17:31:59.043562Z",
         "deployment_id": null,
-        "ended_at": "2026-11-13T16:57:59.376841Z",
+        "ended_at": "2026-11-13T17:31:59.248862Z",
         "error": null,
-        "flow_id": "keel_provision_adapter_check",
+        "flow_id": "keel_provision_acceptance_af83e15962",
         "flow_revision": 1,
         "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
-        "keel_execution_id": "8b59953c-aace-4c5a-8a5f-49090511e00d",
-        "kestra_execution_id": "4kXjP543KgKbC8voiBpCas",
-        "last_synced_at": "2026-11-13T16:58:00.40969Z",
+        "keel_execution_id": "dc84b034-89bd-438a-b491-124845358f11",
+        "kestra_execution_id": "7YA5RArU3zT0XdEOildGnV",
+        "last_synced_at": "2026-11-13T17:31:59.687241Z",
         "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
         "native_state": "SUCCESS",
         "outputs": {
           "domain": "provision",
-          "note": "Keel real Kestra end-to-end"
+          "note": "Keel real-runtime acceptance"
         },
         "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
         "request": {
           "dry_run": true,
           "input_schema_version": "provision.adapter-check.input.v1",
           "parameters": {
-            "note": "Keel real Kestra end-to-end"
+            "note": "Keel real-runtime acceptance"
           },
-          "request_id": "8ca8e22f-39bc-47d2-8215-423c5b86e9f9",
-          "target_assets": [],
+          "request_id": "9a1c5372-636e-46db-a777-48f283540451",
+          "target_assets": [
+            "b88970a6-af54-4116-9153-f58c7c97c3d7"
+          ],
           "task_key": "provision.adapter_check.v1"
         },
         "result_valid": true,
-        "started_at": "2026-11-13T16:57:59.255606Z",
+        "started_at": "2026-11-13T17:31:59.092224Z",
         "status": "success",
         "task_key": "provision.adapter_check.v1"
       },
       "binding": {
-        "flow_id": "keel_provision_adapter_check",
+        "flow_id": "keel_provision_acceptance_af83e15962",
         "task_key": "provision.adapter_check.v1",
         "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
         "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
-        "updated_at": "2026-11-13T16:57:59.21083+00:00",
+        "updated_at": "2026-11-13T17:31:59.002729+00:00",
         "flow_revision": 1,
-        "binding_revision": 1
+        "binding_revision": 2
       },
-      "logs": {
+      "native_latest_revision": 2,
+      "submission": {
+        "elapsed_ms": 94.37,
+        "bytes": 978,
+        "status": 200
+      },
+      "logs_first_page": {
+        "has_more": true,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel provision envelope received",
+            "task_id": "received",
+            "task_run_id": "6gP5sFQZn44tdqATcMdZcy",
+            "timestamp": "2026-11-13T17:31:59.127092Z"
+          }
+        ],
+        "next_cursor": "ZGM4NGIwMzQtODliZC00MzhhLWI0OTEtMTI0ODQ1MzU4ZjExOjE6MQ"
+      },
+      "logs_second_page": {
         "has_more": false,
         "items": [
           {
             "level": "INFO",
-            "message": "Keel provision adapter check — no device changes",
-            "task_id": "receipt",
-            "task_run_id": "5eQuVo4DnXpjRA8dpeUrRV",
-            "timestamp": "2026-11-13T16:57:59.311075Z"
+            "message": "Keel provision adapter checked - no device changes",
+            "task_id": "checked",
+            "task_run_id": "5yuRKztuyiDFWKMaNoF1ql",
+            "timestamp": "2026-11-13T17:31:59.213413Z"
           }
         ],
         "next_cursor": null
       },
-      "idempotency_reused": true
+      "idempotent_replay": true,
+      "different_payload_conflict": true,
+      "fixed_revision_verified": true
     }
   ],
-  "schema_rejection": true,
   "project_required": true,
-  "foreign_namespace_rejected": true
+  "native_flag_is_not_authentication": true,
+  "foreign_namespace_writes_rejected": true,
+  "foreign_targets_rejected": true,
+  "thin_execution_list": {
+    "elapsed_ms": 3.55,
+    "bytes": 3762,
+    "status": 200
+  }
 }

@@ -76,17 +76,16 @@ func (s *Service) context(w http.ResponseWriter, r *http.Request) error {
 		return dependency(e)
 	}
 	ns := namespace(p)
-	var all []string
-	if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/flows/distinct-namespaces", nil, &all); e != nil {
-		return dependency(e)
-	}
-	// Namespace existence is verified against Kestra; an empty namespace becomes real on first Flow creation.
-	verified := false
-	for _, v := range all {
-		if v == ns {
-			verified = true
+	var found struct {
+		Results []struct {
+			Namespace string `json:"namespace"`
 		}
 	}
+	query := "/api/v1/main/flows/search?size=1&filters[namespace][EQUALS]=" + ns
+	if e = s.Adapter.JSON(r.Context(), "GET", query, nil, &found); e != nil {
+		return dependency(e)
+	}
+	verified := len(found.Results) > 0 && found.Results[0].Namespace == ns
 	iam.JSON(w, 200, f.FlowsContext{ProjectId: p, Namespace: ns, Version: config.Version, Authenticated: true, NamespaceVerified: verified, NativeBase: fmt.Sprintf("/api/v1/flows/native/%s/", p)})
 	return nil
 }

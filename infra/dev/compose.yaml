@@ -69,7 +69,9 @@ services:
       minio: {condition: service_healthy}
     networks: [keel-v2-dev-net]
   backend:
-    env_file: [./kestra/.env]
+    env_file:
+      - path: ./kestra/.env
+        required: false
     image: keel-v2-dev-backend:development
     build:
       context: ../..
@@ -81,7 +83,7 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/keel_dev?sslmode=disable
       KEEL_ENVIRONMENT: development
-      KESTRA_URL: http://keel-v2-dev-kestra:8080
+      KESTRA_URL: ${KESTRA_URL:-}
       KEEL_AI_ENABLED: ${KEEL_AI_ENABLED:-false}
       KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
       KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}

@@ -92,3 +92,17 @@ func TestNativeFlowCreateScope(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestNativeScopeDoesNotBlockDraftValidation(t *testing.T) {
+	s := &Service{}
+	p := uuid.New()
+	if e := s.authorizeNative(httptest.NewRequest("POST", "/", nil), p, namespace(p), "/api/v1/main/flows/validate", []byte("tasks:\n - id: [")); e != nil {
+		t.Fatal("native validator must own draft syntax errors", e)
+	}
+	if checkNamespaces([]any{map[string]any{"id": "missing_namespace"}}, "own", true) == nil {
+		t.Fatal("bulk item escaped namespace ownership")
+	}
+	if validateNativeSources([]byte("id: allowed\nnamespace: own\ntasks: []\n---\nid: foreign\nnamespace: other\ntasks: []"), "own") == nil {
+		t.Fatal("second YAML document escaped namespace ownership")
+	}
+}

@@ -70,7 +70,6 @@ import { NativeWorkbench } from "./NativeWorkbench";
 type Job = components["schemas"]["AutoJobDefinition"];
 type ExecutionSummary = components["schemas"]["KeelExecutionSummary"];
 type Binding = components["schemas"]["FlowBinding"];
-type Execution = components["schemas"]["KeelExecution"];
 type Context = components["schemas"]["FlowsContext"];
 const terminal = (s: string) =>
   ["success", "failed", "cancelled", "warning"].includes(s);
@@ -730,7 +729,11 @@ function ExecutionDetail({
             <Button
               variant="outline"
               size="sm"
-              disabled={cancel.isPending}
+              disabled={
+                cancel.isPending ||
+                !ex.kestra_execution_id ||
+                ex.native_state === "KILLING"
+              }
               onClick={() => cancel.mutate()}
             >
               {t("flows.cancel")}

@@ -130,6 +130,28 @@
           "204": {
             "description": "Original upstream success without content"
           },
+          "401": {
+            "description": "Keel session required / 需要登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keel permission or namespace denial / 权限或命名空间拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
           "default": {
             "description": "Original upstream status or Keel authorization/dependency error"
           }
@@ -193,6 +215,28 @@
           },
           "204": {
             "description": "Original upstream success without content"
+          },
+          "401": {
+            "description": "Keel session required / 需要登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keel permission or namespace denial / 权限或命名空间拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "default": {
             "description": "Original upstream status or Keel authorization/dependency error"
@@ -273,6 +317,28 @@
           "204": {
             "description": "Original upstream success without content"
           },
+          "401": {
+            "description": "Keel session required / 需要登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keel permission or namespace denial / 权限或命名空间拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
           "default": {
             "description": "Original upstream status or Keel authorization/dependency error"
           }
@@ -352,6 +418,28 @@
           "204": {
             "description": "Original upstream success without content"
           },
+          "401": {
+            "description": "Keel session required / 需要登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keel permission or namespace denial / 权限或命名空间拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
           "default": {
             "description": "Original upstream status or Keel authorization/dependency error"
           }
@@ -430,6 +518,28 @@
           },
           "204": {
             "description": "Original upstream success without content"
+          },
+          "401": {
+            "description": "Keel session required / 需要登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keel permission or namespace denial / 权限或命名空间拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           },
           "default": {
             "description": "Original upstream status or Keel authorization/dependency error"

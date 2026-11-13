@@ -355,3 +355,14 @@ Implemented existing GET asset /360 and CI /history; extended observation reads 
 ### Retirement and pinned preparation reads
 
 Implemented POST /cmdb/assets/{assetId}/retire. Added GET /cmdb/revisions/{revisionId}/model-revisions and /external-refs for exact-version preparation reads; generated Go/TypeScript contract includes typed pinned model contents. Execution consumer Release authorization remains required on its separate endpoints.
+
+
+## Flows / Auto Jobs (implemented 2026-11-13)
+
+HTTP authority: repository `contracts/openapi/flows.yaml` 1.0.0, included in the root contract, with generated Go/TypeScript types and clients.
+
+- `GET /flows/context`: actual authenticated runtime version and project namespace.
+- `GET /auto-jobs/definitions`, `GET/PUT /flows/bindings`: versioned domain contracts and project-owned immutable Flow revision bindings (`If-Match`).
+- `POST/GET /auto-jobs/executions`, `GET /auto-jobs/executions/{execution_id}`, `GET .../logs`, `POST .../cancel`: common Fabric/Provision invocation, project-scoped idempotency, typed output validation, thin cursor-paged summaries and runtime-owned log pagination. Flow success retains `business_status=not_evaluated`.
+- `/flows/native/{project_id}/{native_path}`: version-pinned upstream native UI/API passthrough, not another domain API. Server applies Keel authentication, CSRF, project RBAC and namespace ownership; credentials remain server-side.
+- Real consumers: project Flows workbench, Job binding/parameter form, execution list/detail and native execution links. The two diagnostic tasks perform no device operations. Fabric/Provision business services and their Release/artifact producers are not implemented by this integration.

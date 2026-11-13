@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/errgroup"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/project"
@@ -216,16 +217,18 @@ func (s *Service) launch(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	if created {
-		ex, e := s.execution(r.Context(), p, id)
+		dispatch, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
+		defer cancel()
+		ex, e := s.execution(dispatch, p, id)
 		if e != nil {
 			return e
 		}
 		env := map[string]any{"request_id": in.RequestId, "project_id": p, "deployment_id": actor.DeploymentID, "initiated_by": actor.UserID, "target_assets": in.TargetAssets, "source_release_id": in.SourceReleaseId, "config_artifact_id": in.ConfigArtifactId, "task_key": in.TaskKey, "input_schema_version": in.InputSchemaVersion, "parameters": in.Parameters, "idempotency_key": key, "dry_run": in.DryRun, "keel_execution_id": id}
-		native, err := s.Adapter.Launch(r.Context(), ex.Namespace, ex.FlowId, ex.FlowRevision, id.String(), env)
+		native, err := s.Adapter.Launch(dispatch, ex.Namespace, ex.FlowId, ex.FlowRevision, id.String(), env)
 		if err != nil {
-			_, e = s.IAM.Pool.Exec(r.Context(), `UPDATE flows.execution SET status='unknown',error=$2 WHERE keel_execution_id=$1`, id, err.Error())
+			_, e = s.IAM.Pool.Exec(dispatch, `UPDATE flows.execution SET status='unknown',error=$2 WHERE keel_execution_id=$1`, id, err.Error())
 		} else {
-			e = s.sync(r.Context(), id, native, d)
+			_, _, e = s.sync(dispatch, id, native, d)
 		}
 		if e != nil {
 			return e
@@ -241,12 +244,12 @@ func (s *Service) execution(ctx context.Context, p, id uuid.UUID) (out f.KeelExe
 	}
 	return
 }
-func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f.AutoJobDefinition) error {
+func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f.AutoJobDefinition) (*bool, *string, error) {
 	var valid *bool
 	var problem *string
 	if state(n.State.Current) == "success" {
 		if e := s.Adapter.JSON(ctx, "GET", "/api/v1/main/outputs/executions/"+n.ID, nil, &n.Outputs); e != nil {
-			return dependency(e)
+			return nil, nil, dependency(e)
 		}
 		v := validate(d.OutputSchema, n.Outputs) == nil
 		valid = &v
@@ -256,7 +259,7 @@ func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f
 		}
 	}
 	_, e := s.IAM.Pool.Exec(ctx, `UPDATE flows.execution SET kestra_execution_id=$2,status=$3,native_state=$4,outputs=$5,result_valid=$6,error=$7,started_at=$8,ended_at=$9,last_synced_at=now() WHERE keel_execution_id=$1`, id, n.ID, state(n.State.Current), n.State.Current, n.Outputs, valid, problem, n.State.StartDate, n.State.EndDate)
-	return e
+	return valid, problem, e
 }
 func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id uuid.UUID, refresh bool) error {
 	ex, e := s.execution(r.Context(), p, id)
@@ -274,7 +277,7 @@ func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id
 			if e != nil {
 				return e
 			}
-			if e = s.sync(r.Context(), id, found.Results[0], d); e != nil {
+			if _, _, e = s.sync(r.Context(), id, found.Results[0], d); e != nil {
 				return e
 			}
 			ex, e = s.execution(r.Context(), p, id)
@@ -283,7 +286,7 @@ func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id
 			}
 		}
 	}
-	if refresh && ex.KestraExecutionId != nil && ((ex.Status != f.KeelExecutionStatusSuccess && ex.Status != f.KeelExecutionStatusFailed && ex.Status != f.KeelExecutionStatusCancelled) || (ex.Status == f.KeelExecutionStatusSuccess && ex.Outputs == nil)) {
+	if refresh && ex.KestraExecutionId != nil && ((!terminalState(string(ex.Status))) || (ex.Status == f.KeelExecutionStatusSuccess && ex.Outputs == nil)) {
 		var n nativeExecution
 		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/"+*ex.KestraExecutionId, nil, &n); e != nil {
 			return dependency(e)
@@ -295,7 +298,7 @@ func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id
 		if e != nil {
 			return e
 		}
-		if e = s.sync(r.Context(), id, n, d); e != nil {
+		if _, _, e = s.sync(r.Context(), id, n, d); e != nil {
 			return e
 		}
 		ex, e = s.execution(r.Context(), p, id)
@@ -325,7 +328,70 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 	query := r.URL.Query()
 	query.Set("project_id", p.String())
 	r.URL.RawQuery = query.Encode()
-	return s.IAM.List(w, r, `SELECT (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text),jsonb_build_object('keel_execution_id',e.keel_execution_id,'project_id',e.project_id,'deployment_id',e.deployment_id,'initiated_by',e.initiated_by,'task_key',e.task_key,'namespace',e.namespace,'flow_id',e.flow_id,'flow_revision',e.flow_revision,'binding_revision',e.binding_revision,'kestra_execution_id',e.kestra_execution_id,'status',e.status,'native_state',e.native_state,'business_status',e.business_status,'result_valid',e.result_valid,'error',e.error,'created_at',e.created_at,'started_at',e.started_at,'ended_at',e.ended_at,'last_synced_at',e.last_synced_at,'target_count',jsonb_array_length(e.request->'target_assets')) FROM flows.execution e JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND ($1='' OR (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text)<$1) AND ($3='' OR e.task_key ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY e.created_at DESC,e.keel_execution_id DESC LIMIT $2`, p, r.URL.Query().Get("domain"))
+	page, e := s.IAM.ReadPage(r, `SELECT (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text),jsonb_build_object('keel_execution_id',e.keel_execution_id,'project_id',e.project_id,'deployment_id',e.deployment_id,'initiated_by',e.initiated_by,'task_key',e.task_key,'namespace',e.namespace,'flow_id',e.flow_id,'flow_revision',e.flow_revision,'binding_revision',e.binding_revision,'kestra_execution_id',e.kestra_execution_id,'status',e.status,'native_state',e.native_state,'business_status',e.business_status,'result_valid',e.result_valid,'error',e.error,'created_at',e.created_at,'started_at',e.started_at,'ended_at',e.ended_at,'last_synced_at',e.last_synced_at,'target_count',jsonb_array_length(e.request->'target_assets')) FROM flows.execution e JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND ($1='' OR (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text)<$1) AND ($3='' OR e.task_key ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY e.created_at DESC,e.keel_execution_id DESC LIMIT $2`, p, r.URL.Query().Get("domain"))
+	if e != nil {
+		return e
+	}
+	group, ctx := errgroup.WithContext(r.Context())
+	group.SetLimit(4)
+	for i, raw := range page.Items {
+		var item f.KeelExecutionSummary
+		if e = json.Unmarshal(raw, &item); e != nil {
+			return e
+		}
+		if terminalState(string(item.Status)) {
+			continue
+		}
+		group.Go(func() error {
+			var n nativeExecution
+			if item.KestraExecutionId == nil {
+				if time.Since(item.CreatedAt) < 5*time.Second {
+					return nil
+				}
+				q := url.Values{"filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS][keel_execution_id]": {item.KeelExecutionId.String()}, "size": {"2"}}
+				var found struct{ Results []nativeExecution }
+				if err := s.Adapter.JSON(ctx, "GET", "/api/v1/main/executions/search?"+q.Encode(), nil, &found); err != nil {
+					return dependency(err)
+				}
+				if len(found.Results) != 1 {
+					return nil
+				}
+				n = found.Results[0]
+			} else {
+				if err := s.Adapter.JSON(ctx, "GET", "/api/v1/main/executions/"+*item.KestraExecutionId, nil, &n); err != nil {
+					return dependency(err)
+				}
+			}
+			if n.Namespace != namespace(p) || n.FlowID != item.FlowId || n.FlowRevision != item.FlowRevision {
+				return iam.Denied
+			}
+			definition, err := s.definition(ctx, item.TaskKey)
+			if err != nil {
+				return err
+			}
+			valid, problem, err := s.sync(ctx, item.KeelExecutionId, n, definition)
+			if err != nil {
+				return err
+			}
+			item.KestraExecutionId = &n.ID
+			item.Status = f.KeelExecutionSummaryStatus(state(n.State.Current))
+			item.NativeState = n.State.Current
+			item.StartedAt = n.State.StartDate
+			item.EndedAt = n.State.EndDate
+			item.ResultValid = valid
+			item.Error = problem
+			now := time.Now().UTC()
+			item.LastSyncedAt = &now
+			page.Items[i], err = json.Marshal(item)
+			return err
+		})
+	}
+	if e = group.Wait(); e != nil {
+		return e
+	}
+	iam.JSON(w, 200, page)
+	return nil
+
 }
 func (s *Service) cancel(w http.ResponseWriter, r *http.Request) error {
 	if r.Header.Get("Idempotency-Key") == "" {

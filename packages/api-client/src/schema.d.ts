@@ -10617,6 +10617,28 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Keel session required / 需要登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Keel permission or namespace denial / 权限或命名空间拒绝 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Original upstream status or Keel authorization/dependency error */
             default: {
                 headers: {
@@ -10663,6 +10685,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Keel session required / 需要登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Keel permission or namespace denial / 权限或命名空间拒绝 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Original upstream status or Keel authorization/dependency error */
             default: {
@@ -10711,6 +10755,28 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Keel session required / 需要登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Keel permission or namespace denial / 权限或命名空间拒绝 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Original upstream status or Keel authorization/dependency error */
             default: {
                 headers: {
@@ -10758,6 +10824,28 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Keel session required / 需要登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Keel permission or namespace denial / 权限或命名空间拒绝 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Original upstream status or Keel authorization/dependency error */
             default: {
                 headers: {
@@ -10804,6 +10892,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Keel session required / 需要登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Keel permission or namespace denial / 权限或命名空间拒绝 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Original upstream status or Keel authorization/dependency error */
             default: {

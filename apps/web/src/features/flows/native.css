@@ -24,3 +24,10 @@
   padding: 0;
   text-align: left;
 }
+/* Project navigation and identity belong to Keel; retain native workflow content and tools. */
+#kestra-workbench #side-menu {
+  display: none !important;
+}
+#kestra-workbench.keel-native-workbench {
+  height: calc(100dvh - 224px) !important;
+}

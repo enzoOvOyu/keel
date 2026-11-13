@@ -2859,11 +2859,25 @@ type NativeFlowsDeleteResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *interface{}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *map[string]interface{}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r NativeFlowsDeleteResponse) GetJSON200() *interface{} {
 	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r NativeFlowsDeleteResponse) GetJSON401() *map[string]interface{} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r NativeFlowsDeleteResponse) GetJSON403() *map[string]interface{} {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -2900,11 +2914,25 @@ type NativeFlowsGetResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *interface{}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *map[string]interface{}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r NativeFlowsGetResponse) GetJSON200() *interface{} {
 	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r NativeFlowsGetResponse) GetJSON401() *map[string]interface{} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r NativeFlowsGetResponse) GetJSON403() *map[string]interface{} {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -2941,11 +2969,25 @@ type NativeFlowsPatchResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *interface{}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *map[string]interface{}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r NativeFlowsPatchResponse) GetJSON200() *interface{} {
 	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r NativeFlowsPatchResponse) GetJSON401() *map[string]interface{} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r NativeFlowsPatchResponse) GetJSON403() *map[string]interface{} {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -2982,11 +3024,25 @@ type NativeFlowsPostResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *interface{}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *map[string]interface{}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r NativeFlowsPostResponse) GetJSON200() *interface{} {
 	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r NativeFlowsPostResponse) GetJSON401() *map[string]interface{} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r NativeFlowsPostResponse) GetJSON403() *map[string]interface{} {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -3023,11 +3079,25 @@ type NativeFlowsPutResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *interface{}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *map[string]interface{}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *map[string]interface{}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r NativeFlowsPutResponse) GetJSON200() *interface{} {
 	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r NativeFlowsPutResponse) GetJSON401() *map[string]interface{} {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r NativeFlowsPutResponse) GetJSON403() *map[string]interface{} {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -4036,6 +4106,20 @@ func ParseNativeFlowsDeleteResponse(rsp *http.Response) (*NativeFlowsDeleteRespo
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
 
@@ -4067,6 +4151,20 @@ func ParseNativeFlowsGetResponse(rsp *http.Response) (*NativeFlowsGetResponse, e
 
 	case rsp.StatusCode == 204:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
@@ -4100,6 +4198,20 @@ func ParseNativeFlowsPatchResponse(rsp *http.Response) (*NativeFlowsPatchRespons
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
 
@@ -4132,6 +4244,20 @@ func ParseNativeFlowsPostResponse(rsp *http.Response) (*NativeFlowsPostResponse,
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
 
@@ -4163,6 +4289,20 @@ func ParseNativeFlowsPutResponse(rsp *http.Response) (*NativeFlowsPutResponse, e
 
 	case rsp.StatusCode == 204:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported

@@ -1,0 +1,59 @@
+name: keel-v2-dev-kestra
+
+services:
+  kestra:
+    image: kestra/kestra:v2.0.7
+    container_name: keel-v2-dev-kestra
+    # 本地开发卷由 Docker 管理；Kestra 插件初始化需要可写 /app/storage。
+    user: "root"
+    command: server standalone --worker-thread=4
+    restart: unless-stopped
+    labels:
+      com.keel.project: "keel"
+      com.keel.product: "keel-v2"
+      com.keel.environment: "development"
+      com.keel.managed-by: "docker-compose"
+    environment:
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: jdbc:postgresql://postgres:5432/kestra
+            driver-class-name: org.postgresql.Driver
+            username: kestra_app
+            password: ${KESTRA_DB_PASSWORD}
+        kestra:
+          server:
+            basic-auth:
+              enabled: true
+              username: ${KESTRA_ADMIN_USERNAME}
+              password: ${KESTRA_ADMIN_PASSWORD}
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: /app/storage
+          tasks:
+            tmp-dir:
+              path: /tmp/kestra-wd/tmp
+          url: http://localhost:8099/
+    ports:
+      - "127.0.0.1:8099:8080"
+    volumes:
+      - kestra-storage:/app/storage
+      - kestra-tmp:/tmp/kestra-wd
+    networks:
+      - keel-v2-dev-net
+
+volumes:
+  kestra-storage:
+    name: keel-v2-dev-kestra-storage
+  kestra-tmp:
+    name: keel-v2-dev-kestra-tmp
+
+networks:
+  keel-v2-dev-net:
+    external: true
+    name: keel-v2-dev-net

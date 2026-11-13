@@ -1,5 +1,8 @@
 import i18n from "i18next";
 const en = {
+  nativeFlows: "Flows",
+  nativeRuns: "Flow executions",
+  nativeLogs: "Runtime logs",
   title: "Flows",
   workbench: "Flow workbench",
   jobs: "Jobs",
@@ -81,6 +84,9 @@ const en = {
   unknown: "Unknown",
 };
 const zh: typeof en = {
+  nativeFlows: "流程管理",
+  nativeRuns: "流程执行",
+  nativeLogs: "运行日志",
   title: "Flows",
   workbench: "流程工作台",
   jobs: "工程任务",

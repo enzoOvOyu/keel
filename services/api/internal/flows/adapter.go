@@ -168,3 +168,7 @@ func state(v string) string {
 	}
 	return "unknown"
 }
+
+func terminalState(status string) bool {
+	return status == "success" || status == "failed" || status == "cancelled" || status == "warning"
+}

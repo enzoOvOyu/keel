@@ -173,7 +173,11 @@ func run() error {
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
 	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
-	flowAdapter := &flows.Adapter{BaseURL: os.Getenv("KESTRA_URL"), Username: os.Getenv("KESTRA_ADMIN_USERNAME")}
+	kestraUsername := os.Getenv("KESTRA_USERNAME")
+	if kestraUsername == "" {
+		kestraUsername = os.Getenv("KESTRA_ADMIN_USERNAME")
+	}
+	flowAdapter := &flows.Adapter{BaseURL: os.Getenv("KESTRA_URL"), Username: kestraUsername}
 	if flowAdapter.BaseURL != "" {
 		credential, err := loadCredential("kestra_password", os.Getenv("KESTRA_PASSWORD_REF"), os.Getenv("KESTRA_ADMIN_PASSWORD"))
 		if err != nil {

@@ -60,7 +60,12 @@
     "kickoff.release.publish",
     "topology.read",
     "cmdb.ipam.read",
-    "cmdb.ipam.manage"
+    "cmdb.ipam.manage",
+    "flows.read",
+    "flows.manage",
+    "autojobs.execution.read",
+    "autojobs.execution.launch",
+    "autojobs.execution.manage"
   ],
   "future_reserved": [
     "fabric.read",
@@ -72,13 +77,9 @@
     "provision.plan.write",
     "provision.execute",
     "provision.approve",
-    "autojobs.execution.read",
-    "autojobs.execution.launch",
-    "autojobs.execution.manage",
     "validation.read",
     "fleet.read",
     "monitor.read",
-    "issues.read",
-    "flows.read"
+    "issues.read"
   ]
 }

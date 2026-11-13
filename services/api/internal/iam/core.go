@@ -338,7 +338,14 @@ func (s *Service) Transaction(r *http.Request, action, target string, fn func(pg
 }
 
 // 一次查询多取一条，所有集合按稳定键进行游标分页；查询条件随游标验证。
-func (s *Service) List(w http.ResponseWriter, r *http.Request, query string, args ...any) error {
+type Page struct {
+	Items      []json.RawMessage `json:"items"`
+	HasMore    bool              `json:"has_more"`
+	NextCursor *string           `json:"next_cursor"`
+}
+
+// ReadPage shares the canonical cursor implementation with consumers that enrich a bounded page.
+func (s *Service) ReadPage(r *http.Request, query string, args ...any) (Page, error) {
 	filters := r.URL.Query()
 	filters.Del("cursor")
 	filters.Del("limit")
@@ -349,7 +356,7 @@ func (s *Service) List(w http.ResponseWriter, r *http.Request, query string, arg
 		b, e := base64.RawURLEncoding.DecodeString(raw)
 		var c struct{ Key, Q string }
 		if e != nil || json.Unmarshal(b, &c) != nil || c.Q != fingerprint {
-			return Invalid
+			return Page{}, Invalid
 		}
 		cursor = c.Key
 	}
@@ -357,14 +364,14 @@ func (s *Service) List(w http.ResponseWriter, r *http.Request, query string, arg
 	if raw := r.URL.Query().Get("limit"); raw != "" {
 		n, e := strconv.Atoi(raw)
 		if e != nil || n < 1 || n > 200 {
-			return Invalid
+			return Page{}, Invalid
 		}
 		limit = n
 	}
 	params := append([]any{cursor, limit + 1, q}, args...)
 	rows, e := s.Pool.Query(r.Context(), query, params...)
 	if e != nil {
-		return e
+		return Page{}, e
 	}
 	defer rows.Close()
 	items := []json.RawMessage{}
@@ -373,24 +380,33 @@ func (s *Service) List(w http.ResponseWriter, r *http.Request, query string, arg
 		var key string
 		var value json.RawMessage
 		if e = rows.Scan(&key, &value); e != nil {
-			return e
+			return Page{}, e
 		}
 		keys = append(keys, key)
 		items = append(items, value)
 	}
 	if e = rows.Err(); e != nil {
-		return e
+		return Page{}, e
 	}
 	more := len(items) > limit
-	var next any
+	var next *string
 	if more {
 		items = items[:limit]
 		b, _ := json.Marshal(struct{ Key, Q string }{keys[limit-1], fingerprint})
-		next = base64.RawURLEncoding.EncodeToString(b)
+		value := base64.RawURLEncoding.EncodeToString(b)
+		next = &value
 	}
-	JSON(w, 200, map[string]any{"items": items, "has_more": more, "next_cursor": next})
+	return Page{Items: items, HasMore: more, NextCursor: next}, nil
+}
+func (s *Service) List(w http.ResponseWriter, r *http.Request, query string, args ...any) error {
+	page, e := s.ReadPage(r, query, args...)
+	if e != nil {
+		return e
+	}
+	JSON(w, 200, page)
 	return nil
 }
+
 func (s *Service) One(w http.ResponseWriter, r *http.Request, query string, args ...any) error {
 	var out json.RawMessage
 	if e := s.Pool.QueryRow(r.Context(), query, args...).Scan(&out); e != nil {

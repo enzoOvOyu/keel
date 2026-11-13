@@ -1,10 +1,13 @@
 package flows
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -142,7 +145,16 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
-		text := strings.ReplaceAll(string(b), "/ui/", prefix+"/ui/")
+		text := string(b)
+		if strings.Contains(content, "javascript") {
+			for _, quote := range []string{`"`, "'", "`"} {
+				text = strings.ReplaceAll(text, quote+"/ui/", quote+prefix+"/ui/")
+			}
+			// A hosted workbench must not register a second PWA worker over the Keel application.
+			text = strings.Replace(text, "Ji(),Vv(),R_();", "Ji(),R_();", 1)
+		} else {
+			text = strings.ReplaceAll(text, "/ui/", prefix+"/ui/")
+		}
 		if strings.Contains(content, "text/html") {
 			// Vue router belongs to the project route; API and assets belong to this authenticated adapter.
 			text = strings.Replace(text, `window.KESTRA_UI_PATH = "`+prefix+`/ui/";`, `window.KESTRA_UI_PATH = "/projects/`+p.String()+`/flows/workbench/";`, 1)
@@ -225,6 +237,9 @@ func (s *Service) authorizeNative(r *http.Request, p uuid.UUID, ns, path string,
 	}
 	switch v[0] {
 	case "flows":
+		if len(v) == 2 && v[1] == "import" {
+			return validateFlowUpload(r.Header.Get("Content-Type"), body, ns)
+		}
 		if len(v) > 1 && strings.HasPrefix(v[1], "validate") {
 			return nil
 		}
@@ -317,7 +332,13 @@ func (s *Service) authorizeNative(r *http.Request, p uuid.UUID, ns, path string,
 			return checkExecution(v[1])
 		}
 	case "outputs", "metrics":
-		if len(v) > 2 && v[1] == "executions" {
+		if v[0] == "metrics" && len(v) > 2 && (v[1] == "aggregates" || v[1] == "names" || v[1] == "tasks") {
+			if v[2] != ns {
+				return iam.Denied
+			}
+			return nil
+		}
+		if len(v) > 2 && (v[1] == "executions" || v[1] == "tasks") {
 			return checkExecution(v[2])
 		}
 		if v[0] == "metrics" && len(v) > 1 {
@@ -331,6 +352,13 @@ func (s *Service) authorizeNative(r *http.Request, p uuid.UUID, ns, path string,
 			return nil
 		}
 	case "triggers":
+		if !read && len(body) > 0 {
+			var identity any
+			if json.Unmarshal(body, &identity) != nil {
+				return iam.Invalid
+			}
+			return checkNamespaces(identity, ns, true)
+		}
 		if namespaceSearch(path) {
 			return nil
 		}
@@ -444,4 +472,61 @@ func validateNativeSources(body []byte, ns string) error {
 			return e
 		}
 	}
+}
+
+func validateFlowUpload(contentType string, body []byte, ns string) error {
+	mediaType, params, err := mime.ParseMediaType(contentType)
+	if err != nil || mediaType != "multipart/form-data" {
+		return iam.Invalid
+	}
+	form := multipart.NewReader(bytes.NewReader(body), params["boundary"])
+	found := false
+	for {
+		part, err := form.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return iam.Invalid
+		}
+		if part.FormName() != "fileUpload" {
+			continue
+		}
+		found = true
+		data, err := io.ReadAll(part)
+		if err != nil {
+			return err
+		}
+		if bytes.HasPrefix(data, []byte("PK")) {
+			archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+			if err != nil {
+				return iam.Invalid
+			}
+			remaining := int64(64 << 20)
+			for _, entry := range archive.File {
+				if entry.FileInfo().IsDir() {
+					continue
+				}
+				stream, err := entry.Open()
+				if err != nil {
+					return iam.Invalid
+				}
+				source, err := io.ReadAll(io.LimitReader(stream, remaining+1))
+				_ = stream.Close()
+				remaining -= int64(len(source))
+				if err != nil || remaining < 0 {
+					return iam.Invalid
+				}
+				if err = validateNativeSources(source, ns); err != nil {
+					return err
+				}
+			}
+		} else if err = validateNativeSources(data, ns); err != nil {
+			return err
+		}
+	}
+	if !found {
+		return iam.Invalid
+	}
+	return nil
 }
