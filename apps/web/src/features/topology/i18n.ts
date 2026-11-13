@@ -400,6 +400,7 @@ const copy: Record<string, [string, string]> = {
   depthUnknown: ["深度未知 · 开放边界", "Unknown depth · open boundary"],
   mapping: ["端口与来源映射", "Port & source mapping"],
   back: ["返回阵列", "Back to gallery"],
+  returnPrevious: ["返回上一工作区", "Return to previous workspace"],
   choose: [
     "选择设备查看端口、来源与跨柜连接",
     "Select a device to inspect ports, provenance and peers",

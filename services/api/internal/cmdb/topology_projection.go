@@ -398,9 +398,9 @@ func topologyAxisSQL(axes string, row bool) string {
 			filter = "a.role='spine'"
 		}
 	case "port_pair":
-		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role FROM ports p WHERE p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR p.ci_id IN(SELECT ` + endpoint + ` FROM matrix_members)`
+		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role,p.owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR p.ci_id IN(SELECT ` + endpoint + ` FROM matrix_members)`
 	}
-	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role FROM assets a WHERE ` + membership + ` AND (` + filter + `)`
+	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role,a.ci_id owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM assets a LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE ` + membership + ` AND (` + filter + `)`
 }
 func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, extra string) error {
 	rl, e := topologyLimit(r, "row_limit", 24, 100)
@@ -419,15 +419,36 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	if e != nil {
 		return e
 	}
+	order := r.URL.Query().Get("order_by")
+	if order == "" {
+		order = "position"
+	}
+	if order != "position" && order != "name" && order != "connections" {
+		return iam.Invalid
+	}
+	key := `lower(label) COLLATE "C"`
+	if order == "position" {
+		key = `(coalesce(lower(rack_name),chr(65533))||chr(1)||lpad((coalesce(u_start,999999)*1000)::bigint::text,16,'0')||chr(1)||lower(label)) COLLATE "C"`
+	}
+	if order == "connections" {
+		key = `lpad((2147483647-connection_count)::text,12,'0') COLLATE "C"`
+	}
+	axisBody := `jsonb_build_object('id',id,'label',label,'kind',kind,'role',role,'owner_asset_id',owner_asset_id,'owner_name',owner_name,'sort_key',sort_key,'connection_count',connection_count,'location',jsonb_build_object('asset_id',owner_asset_id,'rack_id',rack_id,'rack_name',rack_name,'u_start',u_start))`
 	args := append([]any{}, t.Args...)
-	args = append(args, rc.ID, rl+1, cc.ID, cl+1, rl, cl)
-	sql := topologyQueryCTE(t) + extra + topologyScopedAssets + `, row_axis AS MATERIALIZED (` + topologyAxisSQL(axes, true) + `),column_axis AS MATERIALIZED (` + topologyAxisSQL(axes, false) + `),
- rp AS MATERIALIZED(SELECT * FROM row_axis WHERE id>$6 ORDER BY id LIMIT $7),cp AS MATERIALIZED(SELECT * FROM column_axis WHERE id>$8 ORDER BY id LIMIT $9),
- rw AS(SELECT * FROM rp ORDER BY id LIMIT $10),cw AS(SELECT * FROM cp ORDER BY id LIMIT $11),
+	args = append(args, rc.ID, rl+1, cc.ID, cl+1, rl, cl, rc.Key, cc.Key)
+	sql := topologyQueryCTE(t) + extra + topologyScopedAssets + `,
+ row_counts AS(SELECT row_id id,count(*)::integer connection_count FROM matrix_members GROUP BY row_id),
+ column_counts AS(SELECT column_id id,count(*)::integer connection_count FROM matrix_members GROUP BY column_id),
+ row_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count FROM (` + topologyAxisSQL(axes, true) + `) a LEFT JOIN row_counts n USING(id)),
+ column_base AS(SELECT a.*,coalesce(n.connection_count,0) connection_count FROM (` + topologyAxisSQL(axes, false) + `) a LEFT JOIN column_counts n USING(id)),
+ row_axis AS MATERIALIZED(SELECT *,` + key + ` sort_key FROM row_base),column_axis AS MATERIALIZED(SELECT *,` + key + ` sort_key FROM column_base),
+ rp AS MATERIALIZED(SELECT * FROM row_axis WHERE (sort_key,id)>($12 COLLATE "C",$6::uuid) ORDER BY sort_key,id LIMIT $7),
+ cp AS MATERIALIZED(SELECT * FROM column_axis WHERE (sort_key,id)>($13 COLLATE "C",$8::uuid) ORDER BY sort_key,id LIMIT $9),
+ rw AS(SELECT * FROM rp ORDER BY sort_key,id LIMIT $10),cw AS(SELECT * FROM cp ORDER BY sort_key,id LIMIT $11),
  cells AS(SELECT row_id,column_id,media,technology,network_scope,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw) GROUP BY row_id,column_id,media,technology,network_scope)
  SELECT (SELECT count(*) FROM links),(SELECT count(*) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
  (SELECT count(*) FROM row_axis),(SELECT count(*) FROM column_axis),
- coalesce((SELECT jsonb_agg(to_jsonb(rp) ORDER BY id) FROM rp),'[]'),coalesce((SELECT jsonb_agg(to_jsonb(cp) ORDER BY id) FROM cp),'[]'),
+ coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM rp),'[]'),coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM cp),'[]'),
  coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]')`
 	var total, included, rt, ct int
 	var rr, cr, raw []byte
@@ -447,12 +468,12 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	if len(rows.Items) > rl {
 		rows.HasMore = true
 		rows.Items = rows.Items[:rl]
-		rows.NextCursor = nextCatalogCursor(rb, "", rows.Items[len(rows.Items)-1].Id)
+		rows.NextCursor = nextCatalogCursor(rb, *rows.Items[len(rows.Items)-1].SortKey, rows.Items[len(rows.Items)-1].Id)
 	}
 	if len(cols.Items) > cl {
 		cols.HasMore = true
 		cols.Items = cols.Items[:cl]
-		cols.NextCursor = nextCatalogCursor(cb, "", cols.Items[len(cols.Items)-1].Id)
+		cols.NextCursor = nextCatalogCursor(cb, *cols.Items[len(cols.Items)-1].SortKey, cols.Items[len(cols.Items)-1].Id)
 	}
 	visible := 0
 	for i := range cells {
@@ -490,8 +511,13 @@ func (s *Service) topologyBundleMembers(r *http.Request, t topologyRead, ref top
 	args := append([]any{}, t.Args...)
 	args = append(args, t.Cursor.ID, t.Limit+1, port, asset, candidate, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
 	filter := ""
+	if cable, err := queryUUID(r, "cable_id"); err != nil {
+		return nil, 0, false, nil, err
+	} else if cable != uuid.Nil {
+		filter += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
+	}
 	if status := r.URL.Query().Get("status"); status == "incomplete" {
-		filter = " AND integrity='incomplete'"
+		filter += " AND integrity='incomplete'"
 	} else if status != "" && status != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}

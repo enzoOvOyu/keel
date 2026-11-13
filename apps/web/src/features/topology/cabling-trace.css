@@ -1,0 +1,262 @@
+/* Engineering layouts inherit the global palette and primitives. */
+.cabling-workspace .cabling-tab {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  height: 40px;
+  padding: 0 8px;
+  font-weight: 400;
+}
+.cabling-workspace .cabling-tab.active {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.cabling-matrix-scroll {
+  overflow: auto;
+  max-height: 640px;
+}
+.cabling-matrix th {
+  height: 40px;
+}
+.cabling-matrix tbody th {
+  top: auto;
+  z-index: 1;
+}
+.cabling-matrix thead th:first-child {
+  z-index: 4;
+}
+.cabling-matrix td {
+  height: 42px;
+  min-width: 140px;
+  padding: 4px 5px;
+}
+.cabling-matrix .topo-cell {
+  height: 30px;
+  border-radius: 4px;
+}
+.cabling-matrix-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.cabling-exceptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--warning) 7%, var(--surface));
+}
+.cabling-port-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+  padding: 16px;
+}
+.cabling-port-grid .cabling-port {
+  height: 104px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  gap: 7px;
+}
+.cabling-port-grid .cabling-port.selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+.trace-empty {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.trace-empty h2 {
+  font-size: 16px;
+}
+.trace-empty p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.trace-metro-scroll {
+  overflow-x: auto;
+  background: linear-gradient(var(--surface), var(--surface-subtle));
+}
+.trace-metro {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 650px;
+  height: 235px;
+  align-items: center;
+  margin: 0 5%;
+}
+.trace-metro.single {
+  grid-template-columns: 1fr;
+}
+.trace-track {
+  position: absolute;
+  top: 103px;
+  left: 16.666%;
+  right: 16.666%;
+  height: 5px;
+  background: color-mix(in srgb, var(--primary) 65%, var(--surface));
+}
+.trace-track.incomplete {
+  height: 0;
+  background: transparent;
+  border-top: 3px dashed var(--warning);
+}
+.trace-station {
+  z-index: 1;
+  position: relative;
+  height: 190px;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+.trace-station:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: var(--radius-md);
+  outline-offset: -6px;
+}
+.trace-station:disabled {
+  cursor: default;
+}
+.trace-station-index {
+  height: 35px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.trace-dot {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid color-mix(in srgb, var(--primary) 65%, var(--surface));
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+.trace-dot > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.trace-dot.missing {
+  border-style: dashed;
+  border-color: var(--warning);
+}
+.trace-dot.missing > span {
+  background: var(--warning);
+}
+.trace-station strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-station small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-location-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  gap: 8px;
+  border-block: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.trace-location-strip .min-w-36 {
+  min-width: 0;
+}
+.trace-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 28%) minmax(0, 1fr);
+}
+.trace-branches {
+  max-height: 440px;
+  overflow: auto;
+  padding-block: 4px;
+}
+.trace-branches .trace-branch {
+  display: flex;
+  border-radius: 0;
+  width: 100%;
+  height: 40px;
+  justify-content: flex-start;
+  padding-inline: 16px;
+}
+.trace-branches .trace-branch.active {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+.trace-facts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.trace-facts th,
+.trace-facts td {
+  text-align: left;
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.trace-facts thead th {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  background: var(--surface-subtle);
+}
+.trace-facts tbody th {
+  width: 100px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.trace-facts td:last-child {
+  color: var(--muted-foreground);
+}
+@media (max-width: 1100px) {
+  .trace-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+  .trace-bottom-grid > section:first-child {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.trace-workspace [data-engineering-device-picker] > .relative {
+  min-width: 160px;
+  max-width: 220px;
+}

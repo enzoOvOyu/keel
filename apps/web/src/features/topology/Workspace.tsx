@@ -2,7 +2,7 @@ import "./i18n";
 import "./topology.css";
 import { CopyValue, DateValue } from "../admin/common";
 import { useTranslation } from "react-i18next";
-import { useParams } from "@/routing";
+import { useParams, Link } from "@/routing";
 import {
   Layers,
   Network,
@@ -13,7 +13,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
 import {
   Sheet,
   SheetContent,
@@ -47,7 +46,7 @@ const views = [
 ] as const;
 export function TopologyWorkspace() {
   const { t } = useTranslation(),
-    { params: p, set } = useTopologyNavigation(),
+    { params: p, set, returnTo } = useTopologyNavigation(),
     route = useParams(),
     source = useTopologySource();
   const mobile = useIsMobile();
@@ -55,10 +54,53 @@ export function TopologyWorkspace() {
     view = views.some(([v]) => v === requested) ? requested : "global";
   const context = useTopologyContext(source);
   const c = context.data;
+  const networkControl = (
+    <Choice
+      label={t("topo.networkScope")}
+      value={p.get("network") ?? "all"}
+      options={[
+        { id: "all", label: t("topo.allNetworkScopes") },
+        ...(c?.network_scopes ?? []).map((n) => ({
+          id: n.key,
+          label: n.label,
+        })),
+      ]}
+      onChange={(network) =>
+        set({
+          network: network === "all" ? null : network,
+          selected: null,
+          selected_kind: null,
+          owner: null,
+          port: null,
+          start_port: null,
+          candidate: null,
+          scope: null,
+          graph_device: null,
+          network_asset: null,
+          network_tier: null,
+          device_cursor: null,
+          bundle: null,
+          global_uplink_cursor: null,
+          global_group_cursor: null,
+          cursor: null,
+          bundle_cursor: null,
+          member: null,
+          member_cursor: null,
+          row_cursor: null,
+          column_cursor: null,
+        })
+      }
+    />
+  );
   return (
     <div className="topology-workspace -m-4 md:-m-6">
       <header className="border-b bg-surface px-4 py-3 md:px-6">
         <div className="flex items-center justify-between gap-3">
+          {returnTo && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to={returnTo}>{t("topo.returnPrevious")}</Link>
+            </Button>
+          )}
           <h1 className="text-xl">{t("topo." + view)}</h1>
           {c && (
             <span
@@ -181,60 +223,10 @@ export function TopologyWorkspace() {
                 isPending: view !== "racks" && context.isPending,
               }}
             />
-            <div className="flex flex-wrap gap-3">
-              {view !== "fabric" && view !== "racks" && (
-                <Choice
-                  label={t("topo.networkScope")}
-                  value={p.get("network") ?? "all"}
-                  options={[
-                    { id: "all", label: t("topo.allNetworkScopes") },
-                    ...(c?.network_scopes ?? []).map((n) => ({
-                      id: n.key,
-                      label: n.label,
-                    })),
-                  ]}
-                  onChange={(network) =>
-                    set({
-                      network: network === "all" ? null : network,
-                      selected: null,
-                      selected_kind: null,
-                      scope: null,
-                      graph_device: null,
-                      network_asset: null,
-                      network_tier: null,
-                      device_cursor: null,
-                      bundle: null,
-                      global_uplink_cursor: null,
-                      global_group_cursor: null,
-                      cursor: null,
-                      bundle_cursor: null,
-                      member: null,
-                      member_cursor: null,
-                      row_cursor: null,
-                      column_cursor: null,
-                    })
-                  }
-                />
-              )}
-              {view === "cabling" && (
-                <Input
-                  className="h-9 max-w-sm bg-surface"
-                  aria-label={t("topo.searchPinned")}
-                  placeholder={t("topo.searchPinnedPlaceholder")}
-                  value={p.get("q") ?? ""}
-                  onChange={(e) =>
-                    set({
-                      q: e.target.value || null,
-                      global_search_cursor: null,
-                      directory_cursor: null,
-                      member_cursor: null,
-                      row_cursor: null,
-                      column_cursor: null,
-                    })
-                  }
-                />
-              )}
-            </div>
+            {view === "global" && (
+              <div className="flex flex-wrap gap-3">{networkControl}</div>
+            )}
+
             <div
               className={
                 "grid items-start gap-4 " +
@@ -249,9 +241,19 @@ export function TopologyWorkspace() {
                   <QueryNetwork source={source} set={set} />
                 )}
                 {view === "cabling" && (
-                  <QueryCabling source={source} set={set} />
+                  <QueryCabling
+                    source={source}
+                    set={set}
+                    networkControl={networkControl}
+                  />
                 )}
-                {view === "trace" && <QueryTrace source={source} set={set} />}
+                {view === "trace" && (
+                  <QueryTrace
+                    source={source}
+                    set={set}
+                    networkControl={networkControl}
+                  />
+                )}
                 {view === "racks" && (
                   <QueryRacks
                     key={[

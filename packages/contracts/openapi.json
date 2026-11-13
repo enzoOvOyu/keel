@@ -679,6 +679,20 @@
             }
           },
           {
+            "name": "order_by",
+            "in": "query",
+            "description": "Global axis ordering before pagination; stable identity breaks ties. Position uses captured rack name and U, never parses device names.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "position",
+                "name",
+                "connections"
+              ],
+              "default": "position"
+            }
+          },
+          {
             "name": "row_cursor",
             "in": "query",
             "required": false,
@@ -775,6 +789,15 @@
         "summary": "topologyGetConnections",
         "description": "Q3: exact original members of a bundle/matrix/group selector at the same fixed Revision and authorized scope. Opaque member_query_ref binds a reproducible predicate, not a client-provided list of IDs; server re-authorizes and validates all selector fields. Return actual endpoint locations, never page-derived missing placement. Independent cursor <=200 records; counts unaffected by member pagination. Records outside a matrix axis remain accessible here.",
         "parameters": [
+          {
+            "name": "cable_id",
+            "in": "query",
+            "description": "Exact Cable CI identity within this authorized fixed revision, independent of display search.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "connection_id",
             "in": "query",
@@ -1269,6 +1292,15 @@
                 "summary"
               ],
               "default": "full"
+            }
+          },
+          {
+            "name": "root_id",
+            "in": "query",
+            "description": "Optional captured asset/rack boundary for the starting port and members.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -26877,6 +26909,56 @@
           }
         }
       },
+      "TopologyEndpointLocation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "rack_id",
+          "rack_name",
+          "u_start",
+          "u_height",
+          "mounting_face"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rack_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "rack_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "u_start": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "u_height": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mounting_face": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement."
+      },
       "TopologyAxisItem": {
         "type": "object",
         "additionalProperties": false,
@@ -26912,6 +26994,30 @@
               "string",
               "null"
             ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/TopologyEndpointLocation"
+          },
+          "owner_asset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "owner_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_key": {
+            "type": "string",
+            "description": "Opaque key for the requested server order; identity is the deterministic tie breaker."
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -27392,56 +27498,6 @@
           "fact_state",
           "provenance"
         ]
-      },
-      "TopologyEndpointLocation": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "asset_id",
-          "rack_id",
-          "rack_name",
-          "u_start",
-          "u_height",
-          "mounting_face"
-        ],
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "rack_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "rack_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "u_start": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "u_height": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "mounting_face": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "description": "Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement."
       },
       "TopologyConnectionMember": {
         "type": "object",
@@ -28255,6 +28311,27 @@
         },
         "description": "Q5: summary, occupancy and free intervals derive from the full rack placement set, independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest. Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for detailed elevations; do not fetch all project ports."
       },
+      "TopologyTraceOrigin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "port",
+          "asset",
+          "location"
+        ],
+        "properties": {
+          "port": {
+            "$ref": "#/components/schemas/CmdbPort"
+          },
+          "asset": {
+            "$ref": "#/components/schemas/CmdbAsset"
+          },
+          "location": {
+            "$ref": "#/components/schemas/TopologyEndpointLocation"
+          }
+        },
+        "description": "Authorized captured starting Port, including ports with no recorded connection. An absent/inaccessible starting Port returns 404, not no_record."
+      },
       "TopologyTrace": {
         "type": "object",
         "additionalProperties": false,
@@ -28287,6 +28364,9 @@
             "items": {
               "$ref": "#/components/schemas/TopologyConnectionMember"
             }
+          },
+          "origin": {
+            "$ref": "#/components/schemas/TopologyTraceOrigin"
           },
           "reason": {
             "type": "string",

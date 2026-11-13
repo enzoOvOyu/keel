@@ -134,6 +134,7 @@ export function MemberEndpoint({
               mode: "spatial",
               selected: asset?.asset_id ?? null,
               selected_kind: "asset",
+              return_to: window.location.pathname + window.location.search,
               owner: asset?.asset_id ?? null,
               port: port?.port_id ?? null,
               member_cursor: null,
@@ -159,7 +160,6 @@ export function MemberTable({
   showTrace?: boolean;
 }) {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
   return !items.length ? (
     <Empty />
   ) : (
@@ -180,7 +180,8 @@ export function MemberTable({
               <TableCell>
                 <Button
                   variant="link"
-                  className="max-w-48 p-0 font-mono text-xs"
+                  className="h-auto max-w-56 justify-start whitespace-normal p-0 text-left text-xs"
+                  title={m.connection.connection_id}
                   onClick={() =>
                     set({
                       selected: m.connection.connection_id,
@@ -188,7 +189,8 @@ export function MemberTable({
                     })
                   }
                 >
-                  {m.connection.connection_id.slice(0, 8)}…
+                  {m.cable?.part_number ||
+                    m.connection.connection_id.slice(0, 8) + "…"}
                 </Button>
                 <div className="font-mono text-xs text-muted-foreground">
                   {m.cable
@@ -222,14 +224,17 @@ export function MemberTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={!m.endpoint_a}
+                    disabled={!m.endpoint_a && !m.endpoint_b}
                     onClick={() =>
                       set({
                         view: "trace",
-                        root: params.get("member_root") ?? params.get("root"),
+                        root: null,
+                        network: null,
                         member_root: null,
                         mode: "physical",
-                        port: m.endpoint_a!.port_id,
+                        port: (m.endpoint_a ?? m.endpoint_b)!.port_id,
+                        owner: (m.endpoint_a ?? m.endpoint_b)!.owner_asset_id,
+                        q: null,
                         candidate: m.connection.connection_id,
                         selected: null,
                         member: null,

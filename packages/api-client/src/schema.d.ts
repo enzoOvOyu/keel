@@ -5233,6 +5233,17 @@ export interface components {
             network_scope?: string | null;
             technology?: string | null;
         };
+        /** @description Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement. */
+        TopologyEndpointLocation: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            rack_id: string | null;
+            rack_name: string | null;
+            u_start: number | null;
+            u_height: number | null;
+            mounting_face: string | null;
+        };
         TopologyAxisItem: {
             /** Format: uuid */
             id: string;
@@ -5240,6 +5251,13 @@ export interface components {
             /** @enum {string} */
             kind: "asset" | "rack" | "port";
             role: string | null;
+            location?: components["schemas"]["TopologyEndpointLocation"];
+            /** Format: uuid */
+            owner_asset_id?: string | null;
+            owner_name?: string | null;
+            /** @description Opaque key for the requested server order; identity is the deterministic tie breaker. */
+            sort_key?: string;
+            connection_count?: number;
         };
         /** @description Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis. */
         TopologyAxisWindow: {
@@ -5343,17 +5361,6 @@ export interface components {
             recorded_to?: string | null;
             component_display_name?: string | null;
             ib_port_guid?: string | null;
-        };
-        /** @description Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement. */
-        TopologyEndpointLocation: {
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            rack_id: string | null;
-            rack_name: string | null;
-            u_start: number | null;
-            u_height: number | null;
-            mounting_face: string | null;
         };
         TopologyConnectionMember: {
             /**
@@ -5515,6 +5522,12 @@ export interface components {
             gaps?: components["schemas"]["TopologyRequirementGap"][];
             mapping?: components["schemas"]["TopologyRackMapping"];
         };
+        /** @description Authorized captured starting Port, including ports with no recorded connection. An absent/inaccessible starting Port returns 404, not no_record. */
+        TopologyTraceOrigin: {
+            port: components["schemas"]["CmdbPort"];
+            asset: components["schemas"]["CmdbAsset"];
+            location: components["schemas"]["TopologyEndpointLocation"];
+        };
         /** @description Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS. */
         TopologyTrace: {
             context: components["schemas"]["TopologyContext"];
@@ -5522,6 +5535,7 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            origin?: components["schemas"]["TopologyTraceOrigin"];
             /** @enum {string} */
             reason: "endpoint_boundary" | "missing_endpoint" | "select_connection" | "no_record" | "unsupported";
         };
@@ -10284,6 +10298,8 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
+                /** @description Global axis ordering before pagination; stable identity breaks ties. Position uses captured rack name and U, never parses device names. */
+                order_by?: "position" | "name" | "connections";
                 /** @description Independent stable row-axis cursor. All cells for the returned row/column window are provided. */
                 row_cursor?: string;
                 /** @description Independent stable column-axis cursor. */
@@ -10329,6 +10345,8 @@ export interface operations {
     topologyGetConnections: {
         parameters: {
             query: {
+                /** @description Exact Cable CI identity within this authorized fixed revision, independent of display search. */
+                cable_id?: string;
                 /** @description Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision. */
                 connection_id?: string;
                 /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
@@ -10449,6 +10467,8 @@ export interface operations {
             query: {
                 /** @description Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence. */
                 detail?: "full" | "summary";
+                /** @description Optional captured asset/rack boundary for the starting port and members. */
+                root_id?: string;
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";

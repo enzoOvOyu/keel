@@ -6814,6 +6814,27 @@ func (e TopologyGetMatrixParamsStage) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetMatrixParamsOrderBy.
+const (
+	TopologyGetMatrixParamsOrderByConnections TopologyGetMatrixParamsOrderBy = "connections"
+	TopologyGetMatrixParamsOrderByName        TopologyGetMatrixParamsOrderBy = "name"
+	TopologyGetMatrixParamsOrderByPosition    TopologyGetMatrixParamsOrderBy = "position"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetMatrixParamsOrderBy enum.
+func (e TopologyGetMatrixParamsOrderBy) Valid() bool {
+	switch e {
+	case TopologyGetMatrixParamsOrderByConnections:
+		return true
+	case TopologyGetMatrixParamsOrderByName:
+		return true
+	case TopologyGetMatrixParamsOrderByPosition:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetRackDetailParamsView.
 const (
 	TopologyRackViewComponents         TopologyGetRackDetailParamsView = "components"
@@ -12362,10 +12383,19 @@ type TenantWrite struct {
 
 // TopologyAxisItem defines model for TopologyAxisItem.
 type TopologyAxisItem struct {
-	Id    openapi_types.UUID   `json:"id"`
-	Kind  TopologyAxisItemKind `json:"kind"`
-	Label string               `json:"label"`
-	Role  *string              `json:"role"`
+	ConnectionCount *int                 `json:"connection_count,omitempty"`
+	Id              openapi_types.UUID   `json:"id"`
+	Kind            TopologyAxisItemKind `json:"kind"`
+	Label           string               `json:"label"`
+
+	// Location Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
+	Location     *TopologyEndpointLocation `json:"location,omitempty"`
+	OwnerAssetId *openapi_types.UUID       `json:"owner_asset_id,omitempty"`
+	OwnerName    *string                   `json:"owner_name,omitempty"`
+	Role         *string                   `json:"role"`
+
+	// SortKey Opaque key for the requested server order; identity is the deterministic tie breaker.
+	SortKey *string `json:"sort_key,omitempty"`
 }
 
 // TopologyAxisItemKind defines model for TopologyAxisItem.Kind.
@@ -12808,11 +12838,23 @@ type TopologyTrace struct {
 	HasMore    bool                       `json:"has_more"`
 	Items      []TopologyConnectionMember `json:"items"`
 	NextCursor *string                    `json:"next_cursor"`
-	Reason     TopologyTraceReason        `json:"reason"`
+
+	// Origin Authorized captured starting Port, including ports with no recorded connection. An absent/inaccessible starting Port returns 404, not no_record.
+	Origin *TopologyTraceOrigin `json:"origin,omitempty"`
+	Reason TopologyTraceReason  `json:"reason"`
 }
 
 // TopologyTraceReason defines model for TopologyTrace.Reason.
 type TopologyTraceReason string
+
+// TopologyTraceOrigin Authorized captured starting Port, including ports with no recorded connection. An absent/inaccessible starting Port returns 404, not no_record.
+type TopologyTraceOrigin struct {
+	Asset CmdbAsset `json:"asset"`
+
+	// Location Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded. Missing upper hierarchy does not null rack placement.
+	Location TopologyEndpointLocation `json:"location"`
+	Port     CmdbPort                 `json:"port"`
+}
 
 // TopologyUInterval Half-open U interval [start_u,end_u); U1 begins at 1. Preserve half-U precision.
 type TopologyUInterval struct {
@@ -15067,6 +15109,9 @@ type RevokeTenantRoleParams struct {
 
 // TopologyGetConnectionsParams defines parameters for TopologyGetConnections.
 type TopologyGetConnectionsParams struct {
+	// CableId Exact Cable CI identity within this authorized fixed revision, independent of display search.
+	CableId *openapi_types.UUID `form:"cable_id,omitempty" json:"cable_id,omitempty"`
+
 	// ConnectionId Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision.
 	ConnectionId *openapi_types.UUID `form:"connection_id,omitempty" json:"connection_id,omitempty"`
 
@@ -15159,6 +15204,9 @@ type TopologyGetMatrixParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 
+	// OrderBy Global axis ordering before pagination; stable identity breaks ties. Position uses captured rack name and U, never parses device names.
+	OrderBy *TopologyGetMatrixParamsOrderBy `form:"order_by,omitempty" json:"order_by,omitempty"`
+
 	// RowCursor Independent stable row-axis cursor. All cells for the returned row/column window are provided.
 	RowCursor *string `form:"row_cursor,omitempty" json:"row_cursor,omitempty"`
 
@@ -15186,6 +15234,9 @@ type TopologyGetMatrixParamsAxes string
 
 // TopologyGetMatrixParamsStage defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParamsStage string
+
+// TopologyGetMatrixParamsOrderBy defines parameters for TopologyGetMatrix.
+type TopologyGetMatrixParamsOrderBy string
 
 // TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParams struct {
@@ -15301,7 +15352,10 @@ type TopologyTraceJSONBody struct {
 // TopologyTraceParams defines parameters for TopologyTrace.
 type TopologyTraceParams struct {
 	// Detail Full is backward-compatible. Summary retains engineering identities and scalar facts but defers source_details and template collections, returning at most the first provenance/source-evidence entry per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does not imply no evidence.
-	Detail         *TopologyTraceParamsDetail    `form:"detail,omitempty" json:"detail,omitempty"`
+	Detail *TopologyTraceParamsDetail `form:"detail,omitempty" json:"detail,omitempty"`
+
+	// RootId Optional captured asset/rack boundary for the starting port and members.
+	RootId         *openapi_types.UUID           `form:"root_id,omitempty" json:"root_id,omitempty"`
 	ProjectId      openapi_types.UUID            `form:"project_id" json:"project_id"`
 	CmdbRevisionId openapi_types.UUID            `form:"cmdb_revision_id" json:"cmdb_revision_id"`
 	ScopeType      TopologyTraceParamsScopeType  `form:"scope_type" json:"scope_type"`
@@ -38248,6 +38302,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetConnectionsParams
 
+	// ------------- Optional query parameter "cable_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cable_id", r.URL.Query(), &params.CableId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cable_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cable_id", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "connection_id" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
@@ -38804,6 +38871,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order_by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order_by", r.URL.Query(), &params.OrderBy, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order_by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order_by", Err: err})
 		}
 		return
 	}
@@ -39380,6 +39460,19 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "detail"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "detail", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
 		}
 		return
 	}

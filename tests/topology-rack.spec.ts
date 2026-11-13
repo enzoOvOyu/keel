@@ -208,7 +208,7 @@ test("rack history, draft persistence, dual-side selection and actual endpoint n
     animations: "disabled",
   });
   await page.getByRole("button", { name: "追踪", exact: true }).first().click();
-  await page.waitForURL((u) => u.searchParams.get("view") === "trace");
+  await page.waitForURL((u) => u.pathname.endsWith("/topology/trace"));
   expect(new URL(page.url()).searchParams.get("port")).toBe(remotePort);
   const neighbor = [...racks]
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))

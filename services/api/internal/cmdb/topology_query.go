@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	c "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	api "keel/services/api/internal/platform/httpapi"
@@ -15,12 +16,14 @@ import (
 // 所有来源由不可变成员 FK 选择；不重新查询当前 effective period。
 // Selection/aggregation carries only identities and scalar engineering fields.
 // Wide evidence and JSON are expanded after the cursor page has been selected.
+// Materialize the narrow captured asset/placement/port indexes once: inlined
+// endpoint joins otherwise rescan revision_member for every connection endpoint.
 const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
-), placements AS NOT MATERIALIZED (
+), placements AS MATERIALIZED (
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
-), assets AS NOT MATERIALIZED (
+), assets AS MATERIALIZED (
  SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
@@ -30,13 +33,18 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
-), ports AS NOT MATERIALIZED (
+), ports AS MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
  FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
 ), interfaces AS NOT MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.port_id,p.network_purpose FROM members r
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
+), purpose_index AS MATERIALIZED (
+ SELECT endpoint_kind,endpoint_id,array_agg(DISTINCT network_purpose) purposes FROM (
+ SELECT 'interface' endpoint_kind,ci_id endpoint_id,network_purpose FROM interfaces WHERE network_purpose<>''
+ UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
+ ) p GROUP BY endpoint_kind,endpoint_id
 ), links AS (
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
  CASE WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
@@ -54,7 +62,9 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  LEFT JOIN placements pa ON pa.asset_id=aa.ci_id LEFT JOIN placements pb ON pb.asset_id=bb.ci_id
  LEFT JOIN members cr ON cr.section='cables' AND cr.object_id=c.cable_id
  LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cr.tenant_id AND cp.period_id=cr.cables_ref
- LEFT JOIN LATERAL(SELECT count(DISTINCT network_purpose) purpose_count,CASE WHEN count(DISTINCT network_purpose)=1 THEN 'purpose:'||min(network_purpose) END network_scope FROM interfaces i WHERE i.network_purpose<>'' AND (i.ci_id IN(c.endpoint_a_id,c.endpoint_b_id) OR i.port_id IN(c.physical_port_a_id,c.physical_port_b_id))) ns ON true
+ LEFT JOIN purpose_index ia ON ia.endpoint_kind='interface' AND ia.endpoint_id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.endpoint_kind='interface' AND ib.endpoint_id=c.endpoint_b_id
+ LEFT JOIN purpose_index ipa ON ipa.endpoint_kind='port' AND ipa.endpoint_id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.endpoint_kind='port' AND ipb.endpoint_id=c.physical_port_b_id
+ LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) purpose_count,CASE WHEN count(DISTINCT purpose)=1 THEN 'purpose:'||min(purpose) END network_scope FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true
  WHERE r.section='connections' AND p.fact_state=$3
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
  AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5 OR aa.ci_id::text=$5 OR bb.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id IN(aa.ci_id,bb.ci_id) AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
@@ -226,7 +236,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {
 		filter.Del(key)
 	}
-	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.3:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
+	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.4:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
 	if e != nil {
 		return out, e
 	}
@@ -424,7 +434,24 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
 	} else if q.Get("status") != "" && q.Get("status") != "all" {
 		return nil, 0, false, nil, iam.Invalid
 	}
-	query := topologyQueryCTE(t) + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
+	cte := topologyQueryCTE(t)
+	predicate := ""
+	if port != uuid.Nil {
+		predicate += " AND " + topologyLiteral(port.String()) + "::uuid IN(c.physical_port_a_id,c.physical_port_b_id,c.endpoint_a_id,c.endpoint_b_id)"
+	}
+	if asset != uuid.Nil {
+		predicate += " AND " + topologyLiteral(asset.String()) + "::uuid IN(p.owner_asset_a_id,p.owner_asset_b_id)"
+	}
+	if candidate != uuid.Nil {
+		predicate += " AND p.connection_id=" + topologyLiteral(candidate.String()) + "::uuid"
+	}
+	if cable, err := queryUUID(r, "cable_id"); err != nil {
+		return nil, 0, false, nil, err
+	} else if cable != uuid.Nil {
+		predicate += " AND c.cable_id=" + topologyLiteral(cable.String()) + "::uuid"
+	}
+	cte = strings.Replace(cte, "WHERE r.section='connections' AND p.fact_state=$3", "WHERE r.section='connections' AND p.fact_state=$3"+predicate, 1)
+	query := cte + extra + `, eligible AS MATERIALIZED (SELECT * FROM ` + source + ` WHERE ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN (physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + suffix + `),
  page AS MATERIALIZED (SELECT * FROM eligible WHERE connection_id>$6 ORDER BY connection_id LIMIT $7)
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
@@ -508,6 +535,25 @@ func (s *Service) topologyTrace(w http.ResponseWriter, r *http.Request) error {
 	if in.Mode != "physical" {
 		return iam.Invalid
 	}
+	var originRaw []byte
+	originPort := "to_jsonb(pp)"
+	if t.Summary {
+		originPort += "||jsonb_build_object('provenance'," + topologyFirstEvidence("pp.provenance") + ")"
+	}
+	originSQL := topologyQueryCTE(t) + ` SELECT jsonb_build_object('port',` + originPort + `||jsonb_build_object('port_id',pp.ci_id,'recorded_to',NULL),'asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'location',jsonb_build_object('asset_id',a.ci_id,'rack_id',pl.rack_id,'rack_name',ra.display_name,'u_start',pl.u_start,'u_height',pl.u_height,'mounting_face',pl.mounting_face))
+ FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id JOIN cmdb.network_port_period pp ON pp.tenant_id=$1 AND pp.period_id=p.period_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets ra ON ra.ci_id=pl.rack_id
+ WHERE p.ci_id=$6 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,pl.rack_id))`
+	originArgs := append(append([]any{}, t.Args...), in.FromPortId)
+	if e := s.IAM.Pool.QueryRow(r.Context(), originSQL, originArgs...).Scan(&originRaw); e != nil {
+		if e == pgx.ErrNoRows {
+			return iam.Missing
+		}
+		return e
+	}
+	var origin api.TopologyTraceOrigin
+	if e := json.Unmarshal(originRaw, &origin); e != nil {
+		return e
+	}
 	candidate := uuid.Nil
 	if in.CandidateConnectionId != nil {
 		candidate = *in.CandidateConnectionId
@@ -524,7 +570,7 @@ func (s *Service) topologyTrace(w http.ResponseWriter, r *http.Request) error {
 	} else if len(items) > 0 && items[0].Integrity == "incomplete" {
 		reason = "missing_endpoint"
 	}
-	iam.JSON(w, 200, api.TopologyTrace{Context: t.Context, Items: items, Coverage: api.TopologyCoverage{Total: total, Included: total, Partial: more}, HasMore: more, NextCursor: next, Reason: reason})
+	iam.JSON(w, 200, api.TopologyTrace{Context: t.Context, Items: items, Coverage: api.TopologyCoverage{Total: total, Included: total, Partial: more}, HasMore: more, NextCursor: next, Reason: reason, Origin: &origin})
 	return nil
 }
 func (s *Service) topologyRack(w http.ResponseWriter, r *http.Request) error {

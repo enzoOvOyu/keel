@@ -90,7 +90,7 @@ export function useTopologySource() {
     source.deployment_id,
     authorization,
     source,
-    "topology.v1.3.rack-first",
+    "topology.v1.4.cabling-trace",
   ]);
   const key = useMemo<unknown[]>(() => JSON.parse(keyJSON), [keyJSON]);
   const previous = useRef({ authorization, key });
@@ -232,6 +232,7 @@ export function useTopologyMatrix(
           signal,
         }),
       ),
+    staleTime: 60_000,
     retry: false,
   });
 }
@@ -240,7 +241,7 @@ export function useTopologyTrace(
   body: NonNullable<
     paths["/topology/trace"]["post"]["requestBody"]
   >["content"]["application/json"],
-  query: { cursor?: string; limit?: number } = {},
+  query: { cursor?: string; limit?: number; detail?: "summary" | "full" } = {},
   enabled = true,
 ) {
   const { session } = useSession();
@@ -258,6 +259,7 @@ export function useTopologyTrace(
           signal,
         }),
       ),
+    staleTime: 60_000,
     retry: false,
   });
 }
