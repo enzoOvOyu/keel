@@ -1149,3 +1149,10 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - Go复用已有后台任务/200条批次，持久化组范围、候选版本和所选配置，允许明确纠正尚未采用候选的既有匹配；自动匹配仍保留已有CI绑定和用户明确选择。记录审核决定，匹配阶段不采用、不入CMDB、不覆盖来源字段。缺身份但型号有效的候选可保存型号，原工程身份规则仍决定其采用就绪，不新增型号门禁。关页面不会终止已提交任务；详细日志在任务记录，本行显示进度。
 - 验证：一次独立PostgreSQL集中测试通过TestModelGroupBackgroundTask（500设备跨200条批次、切换执行者继续、幂等重放、再次选配置纠错、已采用/其他组不变、旧快照计数、任务摘要）、TestModelResolutionPreservesBindingsAndSource及TestReviewTaskLifecycle。独立库已清理，写事实端口使用测试替身，不冒称生产入库全流程。前端构建、定向ESLint、Kickoff OpenAPI lint及生成Go客户端/HTTP编译通过；保留14条既有契约warning及前端chunk warning，不宣称生产SLO。
 - 当前5174只读浏览验收：既有项目/导入下型号组表、行内配置选择、任务入口可见；1440×900与1920×1080无页面异常/API失败；型号窗口未调用候选详情或全量选择API，无POST/实际型号修改。证据`docs/qa/kickoff-recognition-workspace/model-parameters-evidence.json`及model-groups-1440/model-parameters-1920截图。后台确认无queued/running任务后重启，最新服务与前端已生效；临时IAM会话清理。本轮未重新识别/采用/入库用户项目数据。
+
+
+## 2026-11-13 — 型号组行操作消歧
+
+- 修复行尾RefreshCw图标实际提交匹配任务造成的误导：行操作改为带文字“自动匹配”，提交中标明状态；反馈包含来源型号和处理数量。窗口顶部另设“刷新状态”，仅refetch组摘要，不提交后台任务。配置选择及后端工作流不变。
+- 接续用户反馈修复全部行变灰：前端提交中状态按group_id隔离，明确配置提交也使用同一行状态；后端创建匹配任务改为按实际候选集合判断重叠，独立组可分别排队，同组/部分候选相交拒绝重入，采用/入库仍保留导入级互斥。组摘要operation_active只标记当前组匹配或导入级采用占用；完成A组不会关闭用户正在选择的B组配置。
+- 集中验证TestModelGroupBackgroundTask及TestReviewTaskLifecycle通过：A组活动时B组状态可操作，B组可提交/取消，重复A组、跨组ID但成员相交、采用任务仍按预期拒绝。沿用500条任务续接校验；独立测试库已清理，不重跑用户识别/入库。定向ESLint及前端构建通过。仅在原Kickoff OpenAPI修正operation_active说明并同步生成客户端，无新字段/路径/迁移；冻结CMDB与Topology未改动。

@@ -255,3 +255,5 @@ The recognition overview prioritizes usable/adoptable and committed data, then u
 - 后端固定成员ID/版本及参数，按既有200条批次/执行者租约续接；显式配置通过已有CMDB目录服务校验可见性、已发布状态和类型。保存候选配置及审核记录，不确认采用、不写CMDB事实。明确选择可以替换候选之前的配置，不改变已采用/入库记录。
 - `KickoffReviewTask.model_group_id`用于展示任务归属，不是CI身份；任务日志继续由既有任务记录读取。该路径复用有效配置/写入差量分离语义，不以型号缺失阻断已有有效候选采用。
 - Go/TypeScript生成产物随原OpenAPI同步；CMDB与冻结Topology契约保持不变。
+
+匹配任务并发修正：独立型号组可以分别排队，创建时用固定候选集合求交集，拒绝重复/相交的匹配范围；采用、入库仍占用导入审核范围。source_model组的operation_active只反映本组匹配或导入级审核操作，不因另一个独立组匹配而锁定本组。

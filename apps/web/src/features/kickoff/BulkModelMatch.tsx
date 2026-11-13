@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Layers3, Loader2, RefreshCw } from "lucide-react";
+import { Layers3, Loader2, RefreshCw, WandSparkles } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -103,6 +103,15 @@ function ModelMatchWindow({
   const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
   const [feedback, setFeedback] = useState("");
   const keys = useRef(new Map<string, string>());
+  const [submittingGroups, setSubmittingGroups] = useState(new Set<string>());
+  const setSubmitting = (groupId: string, pending: boolean) => {
+    setSubmittingGroups((previous) => {
+      const next = new Set(previous);
+      if (pending) next.add(groupId);
+      else next.delete(groupId);
+      return next;
+    });
+  };
   const allowed = !!scope.data?.permissions.includes("kickoff.review.approve");
   const { label: taskLabel } = useTaskLabels();
   const submitted = (task: S["KickoffReviewTask"]) => {
@@ -117,7 +126,9 @@ function ModelMatchWindow({
             "This group has no unadopted device candidates.",
           ),
     );
-    setBinding(undefined);
+    setBinding((current) =>
+      current?.group_id === task.model_group_id ? undefined : current,
+    );
     void cache.invalidateQueries({
       queryKey: ["kickoff", "bulk-model-groups", projectId],
     });
@@ -126,6 +137,8 @@ function ModelMatchWindow({
     });
   };
   const match = useMutation({
+    onMutate: (group: S["KickoffReviewGroup"]) =>
+      setSubmitting(group.group_id, true),
     mutationFn: async (g: S["KickoffReviewGroup"]) => {
       let key = keys.current.get(g.group_id);
       if (!key) {
@@ -147,8 +160,21 @@ function ModelMatchWindow({
       keys.current.delete(g.group_id);
       return result;
     },
-    onSuccess: submitted,
-    onSettled: () => {
+    onSuccess: (task, group) => {
+      submitted(task);
+      if (task.total) {
+        const name =
+          group.source_model_name || w("未填写型号", "Model unspecified");
+        setFeedback(
+          w(
+            `${name}：已提交自动匹配，后台处理 ${task.total} 台设备候选。进度在本组显示，详情见任务记录。`,
+            `${name}: automatic matching submitted for ${task.total} device candidates. Progress appears in this row; details are in task history.`,
+          ),
+        );
+      }
+    },
+    onSettled: (_data, _error, group) => {
+      setSubmitting(group.group_id, false);
       void cache.invalidateQueries({
         queryKey: ["kickoff", "bulk-model-groups", projectId],
       });
@@ -172,7 +198,22 @@ function ModelMatchWindow({
     >
       <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
         <SheetHeader>
-          <SheetTitle>{w("型号匹配", "Model matching")}</SheetTitle>
+          <div className="flex items-center justify-between gap-3 pr-6">
+            <SheetTitle>{w("型号匹配", "Model matching")}</SheetTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={groups.isFetching}
+              onClick={() => void groups.refetch()}
+            >
+              <RefreshCw
+                className={
+                  groups.isFetching ? "size-3.5 animate-spin" : "size-3.5"
+                }
+              />
+              {w("刷新状态", "Refresh status")}
+            </Button>
+          </div>
           <SheetDescription>
             {job
               ? job.display_name
@@ -238,7 +279,7 @@ function ModelMatchWindow({
                     const task = g.model_task || undefined;
                     const busy =
                       !!active ||
-                      match.isPending ||
+                      submittingGroups.has(g.group_id) ||
                       g.editable_count === 0 ||
                       (!!job &&
                         !["awaiting_review", "partially_committed"].includes(
@@ -308,22 +349,19 @@ function ModelMatchWindow({
                                 {w("选择型号", "Choose model")}
                               </Button>
                               <Button
-                                size="icon"
+                                size="sm"
                                 variant="ghost"
-                                title={w(
-                                  "重新自动匹配",
-                                  "Retry automatic matching",
-                                )}
-                                aria-label={
-                                  w(
-                                    "重新自动匹配 ",
-                                    "Retry automatic matching ",
-                                  ) + (g.source_model_name || g.subject_label)
-                                }
                                 disabled={!allowed || busy}
                                 onClick={() => match.mutate(g)}
                               >
-                                <RefreshCw className="size-3.5" />
+                                {submittingGroups.has(g.group_id) ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : (
+                                  <WandSparkles className="size-3.5" />
+                                )}
+                                {submittingGroups.has(g.group_id)
+                                  ? w("正在提交", "Submitting")
+                                  : w("自动匹配", "Auto-match")}
                               </Button>
                             </div>
                           </TableCell>
@@ -335,7 +373,13 @@ function ModelMatchWindow({
                                 group={g}
                                 close={() => setBinding(undefined)}
                                 submitted={submitted}
-                                locked={!!g.operation_active}
+                                locked={
+                                  !!g.operation_active ||
+                                  submittingGroups.has(g.group_id)
+                                }
+                                onSubmitting={(pending) =>
+                                  setSubmitting(g.group_id, pending)
+                                }
                               />
                             </TableCell>
                           </TableRow>

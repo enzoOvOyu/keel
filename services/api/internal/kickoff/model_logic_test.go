@@ -272,6 +272,70 @@ func TestModelGroupBackgroundTask(t *testing.T) {
 		if create()["task_id"] != task["task_id"] {
 			t.Fatal("request retry created another task")
 		}
+		if round == 0 {
+			// 型号组独立预约：A组运行不锁B组；同组与采用操作仍不能交错。
+			var otherGroup string
+			if err = pool.QueryRow(ctx, `SELECT `+sourceModelGroupSQL+` FROM kickoff.candidate c WHERE candidate_id=$1`, untouched).Scan(&otherGroup); err != nil {
+				t.Fatal(err)
+			}
+			r := request("GET", "/kickoff/review-queues?project_id="+pr.String()+"&import_id="+id.String()+"&group_by=source_model&limit=50", nil)
+			w := httptest.NewRecorder()
+			if err = svc.reviewQueues(w, r); err != nil {
+				t.Fatal(err)
+			}
+			var groups struct {
+				Items []struct {
+					Group  string `json:"group_id"`
+					Active bool   `json:"operation_active"`
+				} `json:"items"`
+			}
+			if err = json.Unmarshal(w.Body.Bytes(), &groups); err != nil {
+				t.Fatal(err)
+			}
+			if len(groups.Items) != 2 {
+				t.Fatal(w.Body.String())
+			}
+			for _, g := range groups.Items {
+				if g.Active != (g.Group == group) {
+					t.Fatal("unrelated model group was reserved", g)
+				}
+			}
+			createScoped := func(body map[string]any) (*httptest.ResponseRecorder, error) {
+				r := request("POST", "/kickoff/imports/"+id.String()+"/review-tasks", marsh(body))
+				r.SetPathValue("importId", id.String())
+				r.Header.Set("Idempotency-Key", uuid.NewString())
+				w := httptest.NewRecorder()
+				return w, svc.createReviewTask(w, r)
+			}
+			for _, body := range []map[string]any{
+				{"action": "match_models", "filters": map[string]any{"issue_group_id": group}},
+				{"filters": map[string]any{}},
+				// 即使没有组ID，实际成员相交也不能绕过预约。
+				{"action": "match_models", "items": []map[string]any{{"candidate_id": first, "expected_revision": 1}}},
+			} {
+				_, blocked := createScoped(body)
+				if f, ok := blocked.(*iam.Failure); !ok || f.Status != 409 {
+					t.Fatal("overlapping command was allowed", blocked)
+				}
+			}
+			otherResult, err := createScoped(map[string]any{"action": "match_models", "filters": map[string]any{"issue_group_id": otherGroup}})
+			if err != nil || otherResult.Code != 202 {
+				t.Fatal("independent group was blocked", err, otherResult.Body.String())
+			}
+			var otherTask struct {
+				TaskID uuid.UUID `json:"task_id"`
+				Total  int       `json:"total"`
+			}
+			if err = json.Unmarshal(otherResult.Body.Bytes(), &otherTask); err != nil || otherTask.Total != 1 {
+				t.Fatal(err, otherResult.Body.String())
+			}
+			cancel := request("POST", "/kickoff/review-tasks/"+otherTask.TaskID.String()+"/run", marsh(map[string]any{"action": "cancel", "reason": "cancel isolated reservation"}))
+			cancel.SetPathValue("taskId", otherTask.TaskID.String())
+			cancel.Header.Set("Idempotency-Key", uuid.NewString())
+			if err = svc.runReviewTask(httptest.NewRecorder(), cancel); err != nil {
+				t.Fatal(err)
+			}
+		}
 		var j jobs.Job
 		j.TenantID, j.ProjectID = tenant, pr
 		j.Token = uuid.New()

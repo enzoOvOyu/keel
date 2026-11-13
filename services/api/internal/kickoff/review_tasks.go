@@ -59,13 +59,6 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 			return task, nil, e
 		}
 
-		var active bool
-		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing'))`, id).Scan(&active); e != nil {
-			return task, nil, e
-		}
-		if active {
-			return task, nil, &iam.Failure{Status: 409, Code: "ADOPTION_IN_PROGRESS", Message: "当前导入已有采用操作，请等待完成或取消待确认的选择。"}
-		}
 		modelGroupID := ""
 		if in.Action == "match_models" {
 			modelGroupID = in.Filters.Group
@@ -97,6 +90,19 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 		if _, e := tx.Exec(r.Context(), query, args...); e != nil {
 			return task, nil, e
+		}
+		// 独立型号组可同时排队；只排斥候选相交的匹配任务。采用/入库仍占用整批资料。
+		var active bool
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(
+          SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id
+          WHERE t.import_id=$1 AND t.task_id<>$2 AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing')
+          AND ($3<>'match_models' OR t.action IS DISTINCT FROM 'match_models' OR EXISTS(
+            SELECT 1 FROM kickoff.review_task_item old JOIN kickoff.review_task_item selected USING(candidate_id)
+            WHERE old.task_id=t.task_id AND selected.task_id=$2)))`, id, task, in.Action).Scan(&active); e != nil {
+			return task, nil, e
+		}
+		if active {
+			return task, nil, &iam.Failure{Status: 409, Code: "ADOPTION_IN_PROGRESS", Message: "本次操作与正在执行的任务范围重叠，请等待该任务完成。"}
 		}
 		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET total=(SELECT count(*) FROM kickoff.review_task_item WHERE task_id=$1) WHERE task_id=$1`, task); e != nil {
 			return task, nil, e

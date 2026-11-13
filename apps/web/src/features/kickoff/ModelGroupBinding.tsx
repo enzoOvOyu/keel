@@ -15,9 +15,11 @@ export function ModelGroupBinding({
   close,
   submitted,
   locked = false,
+  onSubmitting,
 }: {
   group: S["KickoffReviewGroup"];
   locked?: boolean;
+  onSubmitting?: (pending: boolean) => void;
   close: () => void;
   submitted: (task: S["KickoffReviewTask"]) => void;
 }) {
@@ -32,6 +34,7 @@ export function ModelGroupBinding({
   );
   const allowed = scope.data?.permissions.includes("kickoff.review.approve");
   const apply = useMutation({
+    onMutate: () => onSubmitting?.(true),
     mutationFn: async () => {
       operation.current ??= { key: crypto.randomUUID(), model };
       return unwrap(
@@ -53,6 +56,7 @@ export function ModelGroupBinding({
     },
     onSuccess: submitted,
     onSettled: () => {
+      onSubmitting?.(false);
       void cache.invalidateQueries({
         queryKey: ["kickoff", "bulk-model-groups", scope.data?.project_id],
       });

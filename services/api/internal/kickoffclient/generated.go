@@ -2744,7 +2744,7 @@ type KickoffReviewGroup struct {
 	// ModelUnmatched Whole source-model group count without a bound configuration.
 	ModelUnmatched *int `json:"model_unmatched,omitempty"`
 
-	// OperationActive An existing import-scoped operation currently reserves these candidates. No independent device-detail query is required.
+	// OperationActive An active operation reserves candidates in this group. Independent model-matching groups can run separately; adoption and commit reserve the import. No device-detail query is required.
 	OperationActive *bool `json:"operation_active,omitempty"`
 
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.

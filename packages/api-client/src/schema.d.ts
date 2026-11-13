@@ -6259,7 +6259,7 @@ export interface components {
             samples: components["schemas"]["KickoffCandidateSelection"][];
         };
         KickoffReviewGroup: {
-            /** @description An existing import-scoped operation currently reserves these candidates. No independent device-detail query is required. */
+            /** @description An active operation reserves candidates in this group. Independent model-matching groups can run separately; adoption and commit reserve the import. No device-detail query is required. */
             operation_active?: boolean;
             /** @description Latest task explicitly scoped to this source-model group; metadata only. */
             model_task?: components["schemas"]["KickoffReviewTask"] | null;
