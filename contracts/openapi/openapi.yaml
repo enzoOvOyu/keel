@@ -50,6 +50,8 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /flows/native/{project_id}/{native_path}:
+    $ref: ./flows.yaml#/paths/~1flows~1native~1{project_id}~1{native_path}
   /flows/context:
     $ref: ./flows.yaml#/paths/~1flows~1context
   /auto-jobs/definitions:

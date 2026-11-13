@@ -4,6 +4,42 @@
  */
 
 export interface paths {
+    "/flows/native/{project_id}/{native_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kestra 原生工作台代理 / Authorized native Kestra workbench
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         */
+        get: operations["nativeFlowsGet"];
+        /**
+         * Kestra 原生工作台代理 / Authorized native Kestra workbench
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         */
+        put: operations["nativeFlowsPut"];
+        /**
+         * Kestra 原生工作台代理 / Authorized native Kestra workbench
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         */
+        post: operations["nativeFlowsPost"];
+        /**
+         * Kestra 原生工作台代理 / Authorized native Kestra workbench
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         */
+        delete: operations["nativeFlowsDelete"];
+        options?: never;
+        head?: never;
+        /**
+         * Kestra 原生工作台代理 / Authorized native Kestra workbench
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         */
+        patch: operations["nativeFlowsPatch"];
+        trace?: never;
+    };
     "/flows/context": {
         parameters: {
             query?: never;
@@ -4919,6 +4955,43 @@ export interface components {
             flow_id: string;
             flow_revision: number;
         };
+        KeelExecutionSummary: {
+            /** Format: uuid */
+            keel_execution_id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+            /** Format: uuid */
+            initiated_by: string;
+            task_key: string;
+            namespace: string;
+            flow_id: string;
+            flow_revision: number;
+            binding_revision: number;
+            kestra_execution_id: string | null;
+            /** @enum {string} */
+            status: "queued" | "running" | "paused" | "success" | "failed" | "cancelled" | "warning" | "unknown";
+            native_state: string;
+            /** @enum {string} */
+            business_status: "not_evaluated";
+            result_valid: boolean | null;
+            error: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** Format: date-time */
+            last_synced_at: string | null;
+            target_count: number;
+        };
+        KeelExecutionPage: {
+            items: components["schemas"]["KeelExecutionSummary"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
         AutoJobLaunch: {
             /** Format: uuid */
             request_id: string;
@@ -4968,11 +5041,6 @@ export interface components {
             ended_at: string | null;
             /** Format: date-time */
             last_synced_at: string | null;
-        };
-        KeelExecutionPage: {
-            items: components["schemas"]["KeelExecution"][];
-            next_cursor: string | null;
-            has_more: boolean;
         };
         FlowLog: {
             timestamp: string;
@@ -10517,6 +10585,235 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    nativeFlowsGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                native_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original upstream payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/css": string;
+                    "application/javascript": string;
+                    "text/event-stream": string;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Original upstream success without content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Original upstream status or Keel authorization/dependency error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    nativeFlowsPut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                native_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+                "application/x-yaml": string;
+                "multipart/form-data": unknown;
+            };
+        };
+        responses: {
+            /** @description Original upstream payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/css": string;
+                    "application/javascript": string;
+                    "text/event-stream": string;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Original upstream success without content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Original upstream status or Keel authorization/dependency error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    nativeFlowsPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                native_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+                "application/x-yaml": string;
+                "multipart/form-data": unknown;
+            };
+        };
+        responses: {
+            /** @description Original upstream payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/css": string;
+                    "application/javascript": string;
+                    "text/event-stream": string;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Original upstream success without content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Original upstream status or Keel authorization/dependency error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    nativeFlowsDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                native_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+                "application/x-yaml": string;
+                "multipart/form-data": unknown;
+            };
+        };
+        responses: {
+            /** @description Original upstream payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/css": string;
+                    "application/javascript": string;
+                    "text/event-stream": string;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Original upstream success without content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Original upstream status or Keel authorization/dependency error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    nativeFlowsPatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                native_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+                "application/x-yaml": string;
+                "multipart/form-data": unknown;
+            };
+        };
+        responses: {
+            /** @description Original upstream payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/css": string;
+                    "application/javascript": string;
+                    "text/event-stream": string;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Original upstream success without content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Original upstream status or Keel authorization/dependency error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFlowsContext: {
         parameters: {
             query?: never;

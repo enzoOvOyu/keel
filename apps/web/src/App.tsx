@@ -1,3 +1,4 @@
+import { FlowsWorkspace } from "./features/flows/Workspace";
 import { KickoffTaskHistory } from "./features/kickoff/TaskHistory";
 import { KickoffScenarios } from "./features/kickoff/Scenarios";
 import { TopologyPreparation } from "./features/kickoff/TopologyPreparation";
@@ -76,7 +77,7 @@ export function App() {
   if (session.user.must_change_password || pathname === "/change-password")
     return <CredentialPage />;
   if (pathname === "/login") return <Navigate to="/" replace />;
-  if (/^\/(cmdb|kickoff|topology|fabric|provision)(\/|$)/.test(pathname))
+  if (/^\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|$)/.test(pathname))
     return <Navigate to="/projects" replace />;
   const first = adminPages.find((x) => can(x[2]))?.[1] || "/";
   return (
@@ -155,6 +156,10 @@ export function App() {
               <TopologyWorkspace />
             </Suspense>
           }
+        />
+        <Route
+          path="/projects/:workspaceProjectId/flows/*"
+          element={<FlowsWorkspace />}
         />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />

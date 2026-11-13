@@ -4,7 +4,8 @@ import { forwardRef, useCallback } from "react";
 export * from "react-router-dom";
 export const projectFromURL = () =>
   window.location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
-const engineering = /^\/(cmdb|kickoff|topology|fabric|provision)(\/|\?|$)/;
+const engineering =
+  /^\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|\?|$)/;
 function scoped(to: Router.To, id = projectFromURL()): Router.To {
   const path = typeof to === "string" ? to : to.pathname;
   if (!path || !engineering.test(path)) return to;
@@ -46,7 +47,7 @@ export function useLocation() {
   return {
     ...location,
     pathname: location.pathname.replace(
-      /^\/projects\/[^/]+(?=\/(cmdb|kickoff|topology|fabric|provision)(\/|$))/,
+      /^\/projects\/[^/]+(?=\/(cmdb|kickoff|topology|fabric|provision|flows)(\/|$))/,
       "",
     ),
   };

@@ -38,13 +38,13 @@ func (e AutoJobDefinitionDomain) Valid() bool {
 
 // Defines values for KeelExecutionBusinessStatus.
 const (
-	NotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
+	KeelExecutionBusinessStatusNotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
 )
 
 // Valid indicates whether the value is a known member of the KeelExecutionBusinessStatus enum.
 func (e KeelExecutionBusinessStatus) Valid() bool {
 	switch e {
-	case NotEvaluated:
+	case KeelExecutionBusinessStatusNotEvaluated:
 		return true
 	default:
 		return false
@@ -53,34 +53,85 @@ func (e KeelExecutionBusinessStatus) Valid() bool {
 
 // Defines values for KeelExecutionStatus.
 const (
-	Cancelled KeelExecutionStatus = "cancelled"
-	Failed    KeelExecutionStatus = "failed"
-	Paused    KeelExecutionStatus = "paused"
-	Queued    KeelExecutionStatus = "queued"
-	Running   KeelExecutionStatus = "running"
-	Success   KeelExecutionStatus = "success"
-	Unknown   KeelExecutionStatus = "unknown"
-	Warning   KeelExecutionStatus = "warning"
+	KeelExecutionStatusCancelled KeelExecutionStatus = "cancelled"
+	KeelExecutionStatusFailed    KeelExecutionStatus = "failed"
+	KeelExecutionStatusPaused    KeelExecutionStatus = "paused"
+	KeelExecutionStatusQueued    KeelExecutionStatus = "queued"
+	KeelExecutionStatusRunning   KeelExecutionStatus = "running"
+	KeelExecutionStatusSuccess   KeelExecutionStatus = "success"
+	KeelExecutionStatusUnknown   KeelExecutionStatus = "unknown"
+	KeelExecutionStatusWarning   KeelExecutionStatus = "warning"
 )
 
 // Valid indicates whether the value is a known member of the KeelExecutionStatus enum.
 func (e KeelExecutionStatus) Valid() bool {
 	switch e {
-	case Cancelled:
+	case KeelExecutionStatusCancelled:
 		return true
-	case Failed:
+	case KeelExecutionStatusFailed:
 		return true
-	case Paused:
+	case KeelExecutionStatusPaused:
 		return true
-	case Queued:
+	case KeelExecutionStatusQueued:
 		return true
-	case Running:
+	case KeelExecutionStatusRunning:
 		return true
-	case Success:
+	case KeelExecutionStatusSuccess:
 		return true
-	case Unknown:
+	case KeelExecutionStatusUnknown:
 		return true
-	case Warning:
+	case KeelExecutionStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KeelExecutionSummaryBusinessStatus.
+const (
+	KeelExecutionSummaryBusinessStatusNotEvaluated KeelExecutionSummaryBusinessStatus = "not_evaluated"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionSummaryBusinessStatus enum.
+func (e KeelExecutionSummaryBusinessStatus) Valid() bool {
+	switch e {
+	case KeelExecutionSummaryBusinessStatusNotEvaluated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KeelExecutionSummaryStatus.
+const (
+	KeelExecutionSummaryStatusCancelled KeelExecutionSummaryStatus = "cancelled"
+	KeelExecutionSummaryStatusFailed    KeelExecutionSummaryStatus = "failed"
+	KeelExecutionSummaryStatusPaused    KeelExecutionSummaryStatus = "paused"
+	KeelExecutionSummaryStatusQueued    KeelExecutionSummaryStatus = "queued"
+	KeelExecutionSummaryStatusRunning   KeelExecutionSummaryStatus = "running"
+	KeelExecutionSummaryStatusSuccess   KeelExecutionSummaryStatus = "success"
+	KeelExecutionSummaryStatusUnknown   KeelExecutionSummaryStatus = "unknown"
+	KeelExecutionSummaryStatusWarning   KeelExecutionSummaryStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionSummaryStatus enum.
+func (e KeelExecutionSummaryStatus) Valid() bool {
+	switch e {
+	case KeelExecutionSummaryStatusCancelled:
+		return true
+	case KeelExecutionSummaryStatusFailed:
+		return true
+	case KeelExecutionSummaryStatusPaused:
+		return true
+	case KeelExecutionSummaryStatusQueued:
+		return true
+	case KeelExecutionSummaryStatusRunning:
+		return true
+	case KeelExecutionSummaryStatusSuccess:
+		return true
+	case KeelExecutionSummaryStatusUnknown:
+		return true
+	case KeelExecutionSummaryStatusWarning:
 		return true
 	default:
 		return false
@@ -296,10 +347,40 @@ type KeelExecutionStatus string
 
 // KeelExecutionPage defines model for KeelExecutionPage.
 type KeelExecutionPage struct {
-	HasMore    bool            `json:"has_more"`
-	Items      []KeelExecution `json:"items"`
-	NextCursor *string         `json:"next_cursor"`
+	HasMore    bool                   `json:"has_more"`
+	Items      []KeelExecutionSummary `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
 }
+
+// KeelExecutionSummary defines model for KeelExecutionSummary.
+type KeelExecutionSummary struct {
+	BindingRevision   int                                `json:"binding_revision"`
+	BusinessStatus    KeelExecutionSummaryBusinessStatus `json:"business_status"`
+	CreatedAt         time.Time                          `json:"created_at"`
+	DeploymentId      *openapi_types.UUID                `json:"deployment_id"`
+	EndedAt           *time.Time                         `json:"ended_at"`
+	Error             *string                            `json:"error"`
+	FlowId            string                             `json:"flow_id"`
+	FlowRevision      int                                `json:"flow_revision"`
+	InitiatedBy       openapi_types.UUID                 `json:"initiated_by"`
+	KeelExecutionId   openapi_types.UUID                 `json:"keel_execution_id"`
+	KestraExecutionId *string                            `json:"kestra_execution_id"`
+	LastSyncedAt      *time.Time                         `json:"last_synced_at"`
+	Namespace         string                             `json:"namespace"`
+	NativeState       string                             `json:"native_state"`
+	ProjectId         openapi_types.UUID                 `json:"project_id"`
+	ResultValid       *bool                              `json:"result_valid"`
+	StartedAt         *time.Time                         `json:"started_at"`
+	Status            KeelExecutionSummaryStatus         `json:"status"`
+	TargetCount       int                                `json:"target_count"`
+	TaskKey           string                             `json:"task_key"`
+}
+
+// KeelExecutionSummaryBusinessStatus defines model for KeelExecutionSummary.BusinessStatus.
+type KeelExecutionSummaryBusinessStatus string
+
+// KeelExecutionSummaryStatus defines model for KeelExecutionSummary.Status.
+type KeelExecutionSummaryStatus string
 
 // ListAutoJobDefinitionsParams defines parameters for ListAutoJobDefinitions.
 type ListAutoJobDefinitionsParams struct {
@@ -357,11 +438,59 @@ type SaveFlowBindingParams struct {
 	IfMatch string `json:"If-Match"`
 }
 
+// NativeFlowsDeleteJSONBody defines parameters for NativeFlowsDelete.
+type NativeFlowsDeleteJSONBody = interface{}
+
+// NativeFlowsDeleteMultipartBody defines parameters for NativeFlowsDelete.
+type NativeFlowsDeleteMultipartBody = interface{}
+
+// NativeFlowsPatchJSONBody defines parameters for NativeFlowsPatch.
+type NativeFlowsPatchJSONBody = interface{}
+
+// NativeFlowsPatchMultipartBody defines parameters for NativeFlowsPatch.
+type NativeFlowsPatchMultipartBody = interface{}
+
+// NativeFlowsPostJSONBody defines parameters for NativeFlowsPost.
+type NativeFlowsPostJSONBody = interface{}
+
+// NativeFlowsPostMultipartBody defines parameters for NativeFlowsPost.
+type NativeFlowsPostMultipartBody = interface{}
+
+// NativeFlowsPutJSONBody defines parameters for NativeFlowsPut.
+type NativeFlowsPutJSONBody = interface{}
+
+// NativeFlowsPutMultipartBody defines parameters for NativeFlowsPut.
+type NativeFlowsPutMultipartBody = interface{}
+
 // LaunchAutoJobJSONRequestBody defines body for LaunchAutoJob for application/json ContentType.
 type LaunchAutoJobJSONRequestBody = AutoJobLaunch
 
 // SaveFlowBindingJSONRequestBody defines body for SaveFlowBinding for application/json ContentType.
 type SaveFlowBindingJSONRequestBody = FlowBindingWrite
+
+// NativeFlowsDeleteJSONRequestBody defines body for NativeFlowsDelete for application/json ContentType.
+type NativeFlowsDeleteJSONRequestBody = NativeFlowsDeleteJSONBody
+
+// NativeFlowsDeleteMultipartRequestBody defines body for NativeFlowsDelete for multipart/form-data ContentType.
+type NativeFlowsDeleteMultipartRequestBody = NativeFlowsDeleteMultipartBody
+
+// NativeFlowsPatchJSONRequestBody defines body for NativeFlowsPatch for application/json ContentType.
+type NativeFlowsPatchJSONRequestBody = NativeFlowsPatchJSONBody
+
+// NativeFlowsPatchMultipartRequestBody defines body for NativeFlowsPatch for multipart/form-data ContentType.
+type NativeFlowsPatchMultipartRequestBody = NativeFlowsPatchMultipartBody
+
+// NativeFlowsPostJSONRequestBody defines body for NativeFlowsPost for application/json ContentType.
+type NativeFlowsPostJSONRequestBody = NativeFlowsPostJSONBody
+
+// NativeFlowsPostMultipartRequestBody defines body for NativeFlowsPost for multipart/form-data ContentType.
+type NativeFlowsPostMultipartRequestBody = NativeFlowsPostMultipartBody
+
+// NativeFlowsPutJSONRequestBody defines body for NativeFlowsPut for application/json ContentType.
+type NativeFlowsPutJSONRequestBody = NativeFlowsPutJSONBody
+
+// NativeFlowsPutMultipartRequestBody defines body for NativeFlowsPut for multipart/form-data ContentType.
+type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -499,6 +628,85 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /flows/context (the `GetFlowsContext` operationId).
 	GetFlowsContext(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsDeleteWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+	NativeFlowsDeleteWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsDelete Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+	NativeFlowsDelete(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsGet Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
+	NativeFlowsGet(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPatchWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+	NativeFlowsPatchWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPatch Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+	NativeFlowsPatch(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPostWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+	NativeFlowsPostWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPost Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+	NativeFlowsPost(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPutWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+	NativeFlowsPutWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+	NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ListAutoJobDefinitions listAutoJobDefinitions / 项目工作流
@@ -664,6 +872,175 @@ func (c *Client) SaveFlowBinding(ctx context.Context, params *SaveFlowBindingPar
 // Corresponds with GET /flows/context (the `GetFlowsContext` operationId).
 func (c *Client) GetFlowsContext(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFlowsContextRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsDeleteWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+func (c *Client) NativeFlowsDeleteWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsDeleteRequestWithBody(c.Server, projectId, nativePath, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsDelete Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+func (c *Client) NativeFlowsDelete(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsDeleteRequest(c.Server, projectId, nativePath, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsGet Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
+func (c *Client) NativeFlowsGet(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsGetRequest(c.Server, projectId, nativePath)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPatchWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+func (c *Client) NativeFlowsPatchWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPatchRequestWithBody(c.Server, projectId, nativePath, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPatch Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+func (c *Client) NativeFlowsPatch(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPatchRequest(c.Server, projectId, nativePath, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPostWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+func (c *Client) NativeFlowsPostWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPostRequestWithBody(c.Server, projectId, nativePath, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPost Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+func (c *Client) NativeFlowsPost(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPostRequest(c.Server, projectId, nativePath, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPutWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+func (c *Client) NativeFlowsPutWithBody(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPutRequestWithBody(c.Server, projectId, nativePath, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+func (c *Client) NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeFlowsPutRequest(c.Server, projectId, nativePath, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1207,6 +1584,263 @@ func NewGetFlowsContextRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewNativeFlowsDeleteRequest calls the generic NativeFlowsDelete builder with application/json body
+func NewNativeFlowsDeleteRequest(server string, projectId openapi_types.UUID, nativePath string, body NativeFlowsDeleteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewNativeFlowsDeleteRequestWithBody(server, projectId, nativePath, "application/json", bodyReader)
+}
+
+// NewNativeFlowsDeleteRequestWithBody constructs an http.Request for the NativeFlowsDelete method, with any body, and a specified content type
+func NewNativeFlowsDeleteRequestWithBody(server string, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "native_path", nativePath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/native/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewNativeFlowsGetRequest constructs an http.Request for the NativeFlowsGet method
+func NewNativeFlowsGetRequest(server string, projectId openapi_types.UUID, nativePath string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "native_path", nativePath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/native/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewNativeFlowsPatchRequest calls the generic NativeFlowsPatch builder with application/json body
+func NewNativeFlowsPatchRequest(server string, projectId openapi_types.UUID, nativePath string, body NativeFlowsPatchJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewNativeFlowsPatchRequestWithBody(server, projectId, nativePath, "application/json", bodyReader)
+}
+
+// NewNativeFlowsPatchRequestWithBody constructs an http.Request for the NativeFlowsPatch method, with any body, and a specified content type
+func NewNativeFlowsPatchRequestWithBody(server string, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "native_path", nativePath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/native/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewNativeFlowsPostRequest calls the generic NativeFlowsPost builder with application/json body
+func NewNativeFlowsPostRequest(server string, projectId openapi_types.UUID, nativePath string, body NativeFlowsPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewNativeFlowsPostRequestWithBody(server, projectId, nativePath, "application/json", bodyReader)
+}
+
+// NewNativeFlowsPostRequestWithBody constructs an http.Request for the NativeFlowsPost method, with any body, and a specified content type
+func NewNativeFlowsPostRequestWithBody(server string, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "native_path", nativePath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/native/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewNativeFlowsPutRequest calls the generic NativeFlowsPut builder with application/json body
+func NewNativeFlowsPutRequest(server string, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewNativeFlowsPutRequestWithBody(server, projectId, nativePath, "application/json", bodyReader)
+}
+
+// NewNativeFlowsPutRequestWithBody constructs an http.Request for the NativeFlowsPut method, with any body, and a specified content type
+func NewNativeFlowsPutRequestWithBody(server string, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "project_id", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "native_path", nativePath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/native/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -1327,6 +1961,87 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /flows/context (the `GetFlowsContext` operationId).
 	GetFlowsContextWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetFlowsContextResponse, error)
+
+	// NativeFlowsDeleteWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+	NativeFlowsDeleteWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsDeleteResponse, error)
+
+	// NativeFlowsDeleteWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+	NativeFlowsDeleteWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsDeleteResponse, error)
+
+	// NativeFlowsGetWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
+	NativeFlowsGetWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*NativeFlowsGetResponse, error)
+
+	// NativeFlowsPatchWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+	NativeFlowsPatchWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPatchResponse, error)
+
+	// NativeFlowsPatchWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+	NativeFlowsPatchWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPatchResponse, error)
+
+	// NativeFlowsPostWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+	NativeFlowsPostWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPostResponse, error)
+
+	// NativeFlowsPostWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+	NativeFlowsPostWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPostResponse, error)
+
+	// NativeFlowsPutWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+	NativeFlowsPutWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error)
+
+	// NativeFlowsPutWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+	//
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+	NativeFlowsPutWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error)
 }
 
 type ListAutoJobDefinitionsResponse struct {
@@ -2139,6 +2854,211 @@ func (r GetFlowsContextResponse) ContentType() string {
 	return ""
 }
 
+type NativeFlowsDeleteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r NativeFlowsDeleteResponse) GetJSON200() *interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r NativeFlowsDeleteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r NativeFlowsDeleteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r NativeFlowsDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r NativeFlowsDeleteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type NativeFlowsGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r NativeFlowsGetResponse) GetJSON200() *interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r NativeFlowsGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r NativeFlowsGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r NativeFlowsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r NativeFlowsGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type NativeFlowsPatchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r NativeFlowsPatchResponse) GetJSON200() *interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r NativeFlowsPatchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r NativeFlowsPatchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r NativeFlowsPatchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r NativeFlowsPatchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type NativeFlowsPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r NativeFlowsPostResponse) GetJSON200() *interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r NativeFlowsPostResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r NativeFlowsPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r NativeFlowsPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r NativeFlowsPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type NativeFlowsPutResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r NativeFlowsPutResponse) GetJSON200() *interface{} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r NativeFlowsPutResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r NativeFlowsPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r NativeFlowsPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r NativeFlowsPutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListAutoJobDefinitionsWithResponse listAutoJobDefinitions / 项目工作流
 //
 // Returns a wrapper object for the known response body format(s).
@@ -2280,6 +3200,141 @@ func (c *ClientWithResponses) GetFlowsContextWithResponse(ctx context.Context, r
 		return nil, err
 	}
 	return ParseGetFlowsContextResponse(rsp)
+}
+
+// NativeFlowsDeleteWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+func (c *ClientWithResponses) NativeFlowsDeleteWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsDeleteResponse, error) {
+	rsp, err := c.NativeFlowsDeleteWithBody(ctx, projectId, nativePath, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsDeleteResponse(rsp)
+}
+
+// NativeFlowsDeleteWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /flows/native/{project_id}/{native_path} (the `NativeFlowsDelete` operationId).
+func (c *ClientWithResponses) NativeFlowsDeleteWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsDeleteResponse, error) {
+	rsp, err := c.NativeFlowsDelete(ctx, projectId, nativePath, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsDeleteResponse(rsp)
+}
+
+// NativeFlowsGetWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
+func (c *ClientWithResponses) NativeFlowsGetWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*NativeFlowsGetResponse, error) {
+	rsp, err := c.NativeFlowsGet(ctx, projectId, nativePath, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsGetResponse(rsp)
+}
+
+// NativeFlowsPatchWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+func (c *ClientWithResponses) NativeFlowsPatchWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPatchResponse, error) {
+	rsp, err := c.NativeFlowsPatchWithBody(ctx, projectId, nativePath, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPatchResponse(rsp)
+}
+
+// NativeFlowsPatchWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /flows/native/{project_id}/{native_path} (the `NativeFlowsPatch` operationId).
+func (c *ClientWithResponses) NativeFlowsPatchWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPatchResponse, error) {
+	rsp, err := c.NativeFlowsPatch(ctx, projectId, nativePath, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPatchResponse(rsp)
+}
+
+// NativeFlowsPostWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+func (c *ClientWithResponses) NativeFlowsPostWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPostResponse, error) {
+	rsp, err := c.NativeFlowsPostWithBody(ctx, projectId, nativePath, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPostResponse(rsp)
+}
+
+// NativeFlowsPostWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/native/{project_id}/{native_path} (the `NativeFlowsPost` operationId).
+func (c *ClientWithResponses) NativeFlowsPostWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPostResponse, error) {
+	rsp, err := c.NativeFlowsPost(ctx, projectId, nativePath, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPostResponse(rsp)
+}
+
+// NativeFlowsPutWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+func (c *ClientWithResponses) NativeFlowsPutWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error) {
+	rsp, err := c.NativeFlowsPutWithBody(ctx, projectId, nativePath, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPutResponse(rsp)
+}
+
+// NativeFlowsPutWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
+//
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
+func (c *ClientWithResponses) NativeFlowsPutWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error) {
+	rsp, err := c.NativeFlowsPut(ctx, projectId, nativePath, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseNativeFlowsPutResponse(rsp)
 }
 
 // ParseListAutoJobDefinitionsResponse parses an HTTP response from a ListAutoJobDefinitionsWithResponse call
@@ -2951,6 +4006,166 @@ func ParseGetFlowsContextResponse(rsp *http.Response) (*GetFlowsContextResponse,
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseNativeFlowsDeleteResponse parses an HTTP response from a NativeFlowsDeleteWithResponse call
+func ParseNativeFlowsDeleteResponse(rsp *http.Response) (*NativeFlowsDeleteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &NativeFlowsDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseNativeFlowsGetResponse parses an HTTP response from a NativeFlowsGetWithResponse call
+func ParseNativeFlowsGetResponse(rsp *http.Response) (*NativeFlowsGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &NativeFlowsGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseNativeFlowsPatchResponse parses an HTTP response from a NativeFlowsPatchWithResponse call
+func ParseNativeFlowsPatchResponse(rsp *http.Response) (*NativeFlowsPatchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &NativeFlowsPatchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseNativeFlowsPostResponse parses an HTTP response from a NativeFlowsPostWithResponse call
+func ParseNativeFlowsPostResponse(rsp *http.Response) (*NativeFlowsPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &NativeFlowsPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseNativeFlowsPutResponse parses an HTTP response from a NativeFlowsPutWithResponse call
+func ParseNativeFlowsPutResponse(rsp *http.Response) (*NativeFlowsPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &NativeFlowsPutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/html) unsupported
 
 	}
 

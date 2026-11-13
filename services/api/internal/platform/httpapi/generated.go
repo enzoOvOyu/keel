@@ -3669,13 +3669,13 @@ func (e HealthStatus) Valid() bool {
 
 // Defines values for KeelExecutionBusinessStatus.
 const (
-	NotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
+	KeelExecutionBusinessStatusNotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
 )
 
 // Valid indicates whether the value is a known member of the KeelExecutionBusinessStatus enum.
 func (e KeelExecutionBusinessStatus) Valid() bool {
 	switch e {
-	case NotEvaluated:
+	case KeelExecutionBusinessStatusNotEvaluated:
 		return true
 	default:
 		return false
@@ -3712,6 +3712,57 @@ func (e KeelExecutionStatus) Valid() bool {
 	case KeelExecutionStatusUnknown:
 		return true
 	case KeelExecutionStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KeelExecutionSummaryBusinessStatus.
+const (
+	KeelExecutionSummaryBusinessStatusNotEvaluated KeelExecutionSummaryBusinessStatus = "not_evaluated"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionSummaryBusinessStatus enum.
+func (e KeelExecutionSummaryBusinessStatus) Valid() bool {
+	switch e {
+	case KeelExecutionSummaryBusinessStatusNotEvaluated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KeelExecutionSummaryStatus.
+const (
+	KeelExecutionSummaryStatusCancelled KeelExecutionSummaryStatus = "cancelled"
+	KeelExecutionSummaryStatusFailed    KeelExecutionSummaryStatus = "failed"
+	KeelExecutionSummaryStatusPaused    KeelExecutionSummaryStatus = "paused"
+	KeelExecutionSummaryStatusQueued    KeelExecutionSummaryStatus = "queued"
+	KeelExecutionSummaryStatusRunning   KeelExecutionSummaryStatus = "running"
+	KeelExecutionSummaryStatusSuccess   KeelExecutionSummaryStatus = "success"
+	KeelExecutionSummaryStatusUnknown   KeelExecutionSummaryStatus = "unknown"
+	KeelExecutionSummaryStatusWarning   KeelExecutionSummaryStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KeelExecutionSummaryStatus enum.
+func (e KeelExecutionSummaryStatus) Valid() bool {
+	switch e {
+	case KeelExecutionSummaryStatusCancelled:
+		return true
+	case KeelExecutionSummaryStatusFailed:
+		return true
+	case KeelExecutionSummaryStatusPaused:
+		return true
+	case KeelExecutionSummaryStatusQueued:
+		return true
+	case KeelExecutionSummaryStatusRunning:
+		return true
+	case KeelExecutionSummaryStatusSuccess:
+		return true
+	case KeelExecutionSummaryStatusUnknown:
+		return true
+	case KeelExecutionSummaryStatusWarning:
 		return true
 	default:
 		return false
@@ -11347,10 +11398,40 @@ type KeelExecutionStatus string
 
 // KeelExecutionPage defines model for KeelExecutionPage.
 type KeelExecutionPage struct {
-	HasMore    bool            `json:"has_more"`
-	Items      []KeelExecution `json:"items"`
-	NextCursor *string         `json:"next_cursor"`
+	HasMore    bool                   `json:"has_more"`
+	Items      []KeelExecutionSummary `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
 }
+
+// KeelExecutionSummary defines model for KeelExecutionSummary.
+type KeelExecutionSummary struct {
+	BindingRevision   int                                `json:"binding_revision"`
+	BusinessStatus    KeelExecutionSummaryBusinessStatus `json:"business_status"`
+	CreatedAt         time.Time                          `json:"created_at"`
+	DeploymentId      *openapi_types.UUID                `json:"deployment_id"`
+	EndedAt           *time.Time                         `json:"ended_at"`
+	Error             *string                            `json:"error"`
+	FlowId            string                             `json:"flow_id"`
+	FlowRevision      int                                `json:"flow_revision"`
+	InitiatedBy       openapi_types.UUID                 `json:"initiated_by"`
+	KeelExecutionId   openapi_types.UUID                 `json:"keel_execution_id"`
+	KestraExecutionId *string                            `json:"kestra_execution_id"`
+	LastSyncedAt      *time.Time                         `json:"last_synced_at"`
+	Namespace         string                             `json:"namespace"`
+	NativeState       string                             `json:"native_state"`
+	ProjectId         openapi_types.UUID                 `json:"project_id"`
+	ResultValid       *bool                              `json:"result_valid"`
+	StartedAt         *time.Time                         `json:"started_at"`
+	Status            KeelExecutionSummaryStatus         `json:"status"`
+	TargetCount       int                                `json:"target_count"`
+	TaskKey           string                             `json:"task_key"`
+}
+
+// KeelExecutionSummaryBusinessStatus defines model for KeelExecutionSummary.BusinessStatus.
+type KeelExecutionSummaryBusinessStatus string
+
+// KeelExecutionSummaryStatus defines model for KeelExecutionSummary.Status.
+type KeelExecutionSummaryStatus string
 
 // KickoffApplyMapping defines model for KickoffApplyMapping.
 type KickoffApplyMapping struct {
@@ -15108,6 +15189,30 @@ type SaveFlowBindingParams struct {
 	IfMatch string `json:"If-Match"`
 }
 
+// NativeFlowsDeleteJSONBody defines parameters for NativeFlowsDelete.
+type NativeFlowsDeleteJSONBody = interface{}
+
+// NativeFlowsDeleteMultipartBody defines parameters for NativeFlowsDelete.
+type NativeFlowsDeleteMultipartBody = interface{}
+
+// NativeFlowsPatchJSONBody defines parameters for NativeFlowsPatch.
+type NativeFlowsPatchJSONBody = interface{}
+
+// NativeFlowsPatchMultipartBody defines parameters for NativeFlowsPatch.
+type NativeFlowsPatchMultipartBody = interface{}
+
+// NativeFlowsPostJSONBody defines parameters for NativeFlowsPost.
+type NativeFlowsPostJSONBody = interface{}
+
+// NativeFlowsPostMultipartBody defines parameters for NativeFlowsPost.
+type NativeFlowsPostMultipartBody = interface{}
+
+// NativeFlowsPutJSONBody defines parameters for NativeFlowsPut.
+type NativeFlowsPutJSONBody = interface{}
+
+// NativeFlowsPutMultipartBody defines parameters for NativeFlowsPut.
+type NativeFlowsPutMultipartBody = interface{}
+
 // CmdbListAddressDomainsParams defines parameters for CmdbListAddressDomains.
 type CmdbListAddressDomainsParams struct {
 	Cursor    *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -16355,6 +16460,30 @@ type UpdateDeploymentJSONRequestBody = DeploymentUpdate
 
 // SaveFlowBindingJSONRequestBody defines body for SaveFlowBinding for application/json ContentType.
 type SaveFlowBindingJSONRequestBody = FlowBindingWrite
+
+// NativeFlowsDeleteJSONRequestBody defines body for NativeFlowsDelete for application/json ContentType.
+type NativeFlowsDeleteJSONRequestBody = NativeFlowsDeleteJSONBody
+
+// NativeFlowsDeleteMultipartRequestBody defines body for NativeFlowsDelete for multipart/form-data ContentType.
+type NativeFlowsDeleteMultipartRequestBody = NativeFlowsDeleteMultipartBody
+
+// NativeFlowsPatchJSONRequestBody defines body for NativeFlowsPatch for application/json ContentType.
+type NativeFlowsPatchJSONRequestBody = NativeFlowsPatchJSONBody
+
+// NativeFlowsPatchMultipartRequestBody defines body for NativeFlowsPatch for multipart/form-data ContentType.
+type NativeFlowsPatchMultipartRequestBody = NativeFlowsPatchMultipartBody
+
+// NativeFlowsPostJSONRequestBody defines body for NativeFlowsPost for application/json ContentType.
+type NativeFlowsPostJSONRequestBody = NativeFlowsPostJSONBody
+
+// NativeFlowsPostMultipartRequestBody defines body for NativeFlowsPost for multipart/form-data ContentType.
+type NativeFlowsPostMultipartRequestBody = NativeFlowsPostMultipartBody
+
+// NativeFlowsPutJSONRequestBody defines body for NativeFlowsPut for application/json ContentType.
+type NativeFlowsPutJSONRequestBody = NativeFlowsPutJSONBody
+
+// NativeFlowsPutMultipartRequestBody defines body for NativeFlowsPut for multipart/form-data ContentType.
+type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
 // CmdbCreateAddressDomainJSONRequestBody defines body for CmdbCreateAddressDomain for application/json ContentType.
 type CmdbCreateAddressDomainJSONRequestBody = CmdbAddressDomainCreate
@@ -19293,6 +19422,21 @@ type ServerInterface interface {
 	// GetFlowsContext getFlowsContext / 项目工作流
 	// (GET /flows/context)
 	GetFlowsContext(w http.ResponseWriter, r *http.Request)
+	// NativeFlowsDelete Kestra 原生工作台代理 / Authorized native Kestra workbench
+	// (DELETE /flows/native/{project_id}/{native_path})
+	NativeFlowsDelete(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
+	// NativeFlowsGet Kestra 原生工作台代理 / Authorized native Kestra workbench
+	// (GET /flows/native/{project_id}/{native_path})
+	NativeFlowsGet(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
+	// NativeFlowsPatch Kestra 原生工作台代理 / Authorized native Kestra workbench
+	// (PATCH /flows/native/{project_id}/{native_path})
+	NativeFlowsPatch(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
+	// NativeFlowsPost Kestra 原生工作台代理 / Authorized native Kestra workbench
+	// (POST /flows/native/{project_id}/{native_path})
+	NativeFlowsPost(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
+	// NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
+	// (PUT /flows/native/{project_id}/{native_path})
+	NativeFlowsPut(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
 	// GetHealth 存活检查 / Liveness
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -32939,6 +33083,181 @@ func (siw *ServerInterfaceWrapper) GetFlowsContext(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// NativeFlowsDelete operation middleware
+func (siw *ServerInterfaceWrapper) NativeFlowsDelete(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "native_path" -------------
+	var nativePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "native_path", r.PathValue("native_path"), &nativePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_path", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NativeFlowsDelete(w, r, projectId, nativePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// NativeFlowsGet operation middleware
+func (siw *ServerInterfaceWrapper) NativeFlowsGet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "native_path" -------------
+	var nativePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "native_path", r.PathValue("native_path"), &nativePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_path", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NativeFlowsGet(w, r, projectId, nativePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// NativeFlowsPatch operation middleware
+func (siw *ServerInterfaceWrapper) NativeFlowsPatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "native_path" -------------
+	var nativePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "native_path", r.PathValue("native_path"), &nativePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_path", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NativeFlowsPatch(w, r, projectId, nativePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// NativeFlowsPost operation middleware
+func (siw *ServerInterfaceWrapper) NativeFlowsPost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "native_path" -------------
+	var nativePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "native_path", r.PathValue("native_path"), &nativePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_path", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NativeFlowsPost(w, r, projectId, nativePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// NativeFlowsPut operation middleware
+func (siw *ServerInterfaceWrapper) NativeFlowsPut(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "native_path" -------------
+	var nativePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "native_path", r.PathValue("native_path"), &nativePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_path", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NativeFlowsPut(w, r, projectId, nativePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -41699,6 +42018,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/context", wrapper.GetFlowsContext)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsDelete)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsGet)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPost)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPut)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbListAddressDomains)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbCreateAddressDomain)

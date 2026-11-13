@@ -1011,6 +1011,378 @@
           }
         }
       }
+    },
+    "/flows/native/{project_id}/{native_path}": {
+      "get": {
+        "operationId": "nativeFlowsGet",
+        "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
+        "tags": ["Flows"],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "native_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original upstream payload",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "204": {
+            "description": "Original upstream success without content"
+          },
+          "default": {
+            "description": "Original upstream status or Keel authorization/dependency error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "nativeFlowsPost",
+        "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
+        "tags": ["Flows"],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "native_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original upstream payload",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "204": {
+            "description": "Original upstream success without content"
+          },
+          "default": {
+            "description": "Original upstream status or Keel authorization/dependency error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            },
+            "application/x-yaml": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "nativeFlowsPut",
+        "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
+        "tags": ["Flows"],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "native_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original upstream payload",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "204": {
+            "description": "Original upstream success without content"
+          },
+          "default": {
+            "description": "Original upstream status or Keel authorization/dependency error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            },
+            "application/x-yaml": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "nativeFlowsPatch",
+        "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
+        "tags": ["Flows"],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "native_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original upstream payload",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "204": {
+            "description": "Original upstream success without content"
+          },
+          "default": {
+            "description": "Original upstream status or Keel authorization/dependency error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            },
+            "application/x-yaml": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "nativeFlowsDelete",
+        "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
+        "tags": ["Flows"],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "native_path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original upstream payload",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "204": {
+            "description": "Original upstream success without content"
+          },
+          "default": {
+            "description": "Original upstream status or Keel authorization/dependency error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            },
+            "application/x-yaml": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {}
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1408,7 +1780,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/KeelExecution"
+              "$ref": "#/components/schemas/KeelExecutionSummary"
             }
           },
           "next_cursor": {
@@ -1456,6 +1828,113 @@
           }
         },
         "required": ["code", "message", "request_id", "details"]
+      },
+      "KeelExecutionSummary": {
+        "type": "object",
+        "properties": {
+          "keel_execution_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "initiated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "task_key": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "flow_id": {
+            "type": "string"
+          },
+          "flow_revision": {
+            "type": "integer"
+          },
+          "binding_revision": {
+            "type": "integer"
+          },
+          "kestra_execution_id": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "success",
+              "failed",
+              "cancelled",
+              "warning",
+              "unknown"
+            ]
+          },
+          "native_state": {
+            "type": "string"
+          },
+          "business_status": {
+            "type": "string",
+            "enum": ["not_evaluated"]
+          },
+          "result_valid": {
+            "type": ["boolean", "null"]
+          },
+          "error": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "last_synced_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "target_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "keel_execution_id",
+          "project_id",
+          "deployment_id",
+          "initiated_by",
+          "task_key",
+          "namespace",
+          "flow_id",
+          "flow_revision",
+          "binding_revision",
+          "kestra_execution_id",
+          "status",
+          "native_state",
+          "business_status",
+          "result_valid",
+          "error",
+          "created_at",
+          "started_at",
+          "ended_at",
+          "last_synced_at",
+          "target_count"
+        ]
       }
     }
   }

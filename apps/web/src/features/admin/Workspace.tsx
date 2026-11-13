@@ -1,3 +1,4 @@
+import { FlowsNavigation } from "../flows/Navigation";
 import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
@@ -87,6 +88,7 @@ const planned = [
   ["cmdb", "/cmdb", Box],
   ["kickoff", "/kickoff", Upload],
   ["topology", "/topology", Network],
+  ["flows", "/flows", Network],
   ["fabric", "/fabric", Network],
   ["provision", "/provision", Server],
 ] as const;
@@ -120,6 +122,8 @@ function Navigation() {
             {planned.map(([key, path, Icon]) =>
               key === "cmdb" ? (
                 <CMDBNavigation key={path} />
+              ) : key === "flows" ? (
+                <FlowsNavigation key={path} />
               ) : key === "topology" ? (
                 <TopologyNavigation key={path} />
               ) : (

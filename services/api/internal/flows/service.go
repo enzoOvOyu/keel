@@ -3,6 +3,7 @@ package flows
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -282,7 +283,7 @@ func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id
 			}
 		}
 	}
-	if refresh && ex.KestraExecutionId != nil && ((ex.Status != f.Success && ex.Status != f.Failed && ex.Status != f.Cancelled) || (ex.Status == f.Success && ex.Outputs == nil)) {
+	if refresh && ex.KestraExecutionId != nil && ((ex.Status != f.KeelExecutionStatusSuccess && ex.Status != f.KeelExecutionStatusFailed && ex.Status != f.KeelExecutionStatusCancelled) || (ex.Status == f.KeelExecutionStatusSuccess && ex.Outputs == nil)) {
 		var n nativeExecution
 		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/"+*ex.KestraExecutionId, nil, &n); e != nil {
 			return dependency(e)
@@ -324,9 +325,12 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 	query := r.URL.Query()
 	query.Set("project_id", p.String())
 	r.URL.RawQuery = query.Encode()
-	return s.IAM.List(w, r, `SELECT e.keel_execution_id::text,to_jsonb(e)-'idempotency_key'-'request_hash' FROM flows.execution e JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND e.keel_execution_id::text>$1 AND ($3='' OR e.task_key ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY e.keel_execution_id LIMIT $2`, p, r.URL.Query().Get("domain"))
+	return s.IAM.List(w, r, `SELECT (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text),jsonb_build_object('keel_execution_id',e.keel_execution_id,'project_id',e.project_id,'deployment_id',e.deployment_id,'initiated_by',e.initiated_by,'task_key',e.task_key,'namespace',e.namespace,'flow_id',e.flow_id,'flow_revision',e.flow_revision,'binding_revision',e.binding_revision,'kestra_execution_id',e.kestra_execution_id,'status',e.status,'native_state',e.native_state,'business_status',e.business_status,'result_valid',e.result_valid,'error',e.error,'created_at',e.created_at,'started_at',e.started_at,'ended_at',e.ended_at,'last_synced_at',e.last_synced_at,'target_count',jsonb_array_length(e.request->'target_assets')) FROM flows.execution e JOIN flows.job_definition d USING(task_key) WHERE project_id=$4 AND ($1='' OR (to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.US')||'|'||e.keel_execution_id::text)<$1) AND ($3='' OR e.task_key ILIKE '%'||$3||'%') AND ($5='' OR d.domain=$5) ORDER BY e.created_at DESC,e.keel_execution_id DESC LIMIT $2`, p, r.URL.Query().Get("domain"))
 }
 func (s *Service) cancel(w http.ResponseWriter, r *http.Request) error {
+	if r.Header.Get("Idempotency-Key") == "" {
+		return iam.Invalid
+	}
 	p, e := s.scope(r, "autojobs.execution.manage", true)
 	if e != nil {
 		return e
@@ -346,7 +350,7 @@ func (s *Service) cancel(w http.ResponseWriter, r *http.Request) error {
 	if !d.Capabilities.SupportsCancel || ex.KestraExecutionId == nil {
 		return iam.Conflict
 	}
-	if ex.Status == f.Cancelled || ex.Status == f.Success || ex.Status == f.Failed {
+	if ex.Status == f.KeelExecutionStatusCancelled || ex.Status == f.KeelExecutionStatusSuccess || ex.Status == f.KeelExecutionStatusFailed {
 		return s.respondExecution(w, r, p, id, false)
 	}
 	if e = s.Adapter.JSON(r.Context(), "DELETE", "/api/v1/main/executions/"+*ex.KestraExecutionId+"/actions/kill", nil, nil); e != nil {
@@ -379,11 +383,15 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
 	offset := 0
 	if q.Get("cursor") != "" {
-		parts := strings.Split(q.Get("cursor"), ":")
-		if len(parts) != 2 || parts[0] != id.String() {
+		decoded, err := base64.RawURLEncoding.DecodeString(q.Get("cursor"))
+		if err != nil {
 			return iam.Invalid
 		}
-		offset, e = strconv.Atoi(parts[1])
+		parts := strings.Split(string(decoded), ":")
+		if len(parts) != 3 || parts[0] != id.String() {
+			return iam.Invalid
+		}
+		offset, e = strconv.Atoi(parts[2])
 		if e != nil || offset < 0 {
 			return iam.Invalid
 		}
@@ -392,6 +400,12 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) error {
 	if q.Get("limit") != "" {
 		limit, e = strconv.Atoi(q.Get("limit"))
 		if e != nil || limit < 1 || limit > 200 {
+			return iam.Invalid
+		}
+	}
+	if q.Get("cursor") != "" {
+		decoded, _ := base64.RawURLEncoding.DecodeString(q.Get("cursor"))
+		if strings.Split(string(decoded), ":")[1] != strconv.Itoa(limit) {
 			return iam.Invalid
 		}
 	}
@@ -412,7 +426,7 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) error {
 		result.Items = append(result.Items, f.FlowLog{Timestamp: l.Timestamp, Level: l.Level, Message: l.Message, TaskId: l.TaskID, TaskRunId: l.TaskRunID})
 	}
 	if result.HasMore {
-		c := fmt.Sprintf("%s:%d", id, offset+1)
+		c := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf("%s:%d:%d", id, limit, offset+1)))
 		result.NextCursor = &c
 	}
 	iam.JSON(w, 200, result)

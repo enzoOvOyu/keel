@@ -95,7 +95,11 @@ func run() error {
 	}
 	var storageProbe httpapi.Probe
 	loadCredential := func(purpose, ref, initial string) (string, error) {
-		identity := secretstore.Identity{Purpose: purpose, Scope: "platform", Owner: "storage"}
+		owner := "storage"
+		if purpose == "kestra_password" {
+			owner = "flows"
+		}
+		identity := secretstore.Identity{Purpose: purpose, Scope: "platform", Owner: owner}
 		var id uuid.UUID
 		var err error
 		if ref != "" {
