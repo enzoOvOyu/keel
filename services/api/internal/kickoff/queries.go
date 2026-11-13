@@ -89,12 +89,19 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
 
 	if r.URL.Query().Get("group_by") == "source_model" {
 		return s.page(w, r, `WITH grouped AS (
-        SELECT `+sourceModelGroupSQL+` group_id,c.import_id,`+sourceModelSubjectSQL+` subject_label,count(*) n,count(c.model_revision_id) matched,count(*) FILTER(WHERE c.model_revision_id IS NULL) unmatched,(array_agg(candidate_id ORDER BY candidate_id))[1:5] samples
+        SELECT `+sourceModelGroupSQL+` group_id,c.import_id,`+sourceModelSubjectSQL+` subject_label,coalesce(min(c.content->'attributes'->>'asset_type'),'') asset_type,coalesce(min(c.content->'attributes'->>'model_name'),'') source_model_name,coalesce(min(c.content->'attributes'->>'manufacturer'),'') manufacturer,count(*) n,(array_agg(candidate_id ORDER BY candidate_id))[1:5] samples,count(*) FILTER(WHERE c.committed_at IS NULL AND c.review_state IN('suggested','needs_input')) editable_count,
+        count(coalesce(c.model_revision_id::text,nullif(c.model_enrichment#>>'{model_revision,model_revision_id}',''))) matched,
+        count(*) FILTER(WHERE coalesce(c.model_revision_id::text,nullif(c.model_enrichment#>>'{model_revision,model_revision_id}','')) IS NULL) unmatched
         FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id)
         WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR c.import_id=$4)
         AND c.review_state NOT IN('superseded','rejected') AND c.content->>'entity_type'='device'
-        GROUP BY 1,2,3)
-        SELECT jsonb_build_object('group_id',group_id,'import_id',import_id,'model_matched',matched,'model_unmatched',unmatched,'issue_type','source_model','review_lane','reference','subject_label',subject_label,'severity','info','count',n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',samples,'allowed_actions','["resolve"]'::jsonb),group_id FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6`, iam.Current(r).TenantID, p, d, id)
+        GROUP BY 1,2,3), paged AS MATERIALIZED (
+          SELECT * FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6)
+        SELECT jsonb_build_object('group_id',g.group_id,'import_id',g.import_id,'asset_type',g.asset_type,'source_model_name',g.source_model_name,'manufacturer',g.manufacturer,'editable_count',g.editable_count,'model_matched',g.matched,'model_unmatched',g.unmatched,'issue_type','source_model','review_lane','reference','subject_label',g.subject_label,'severity','info','count',g.n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',g.samples,'allowed_actions','["resolve"]'::jsonb,'model_task',mt.task,'operation_active',EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=g.import_id AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing'))),g.group_id
+        FROM paged g LEFT JOIN LATERAL (
+          SELECT `+reviewTaskJSON+` task FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id
+          WHERE t.import_id=g.import_id AND t.action='match_models' AND w.payload->>'model_group_id'=g.group_id ORDER BY t.task_id DESC LIMIT 1
+        ) mt ON true ORDER BY g.group_id`, iam.Current(r).TenantID, p, d, id)
 	}
 	return s.page(w, r, `WITH grouped AS (
  SELECT `+reviewGroupSQL+` group_id,c.import_id,c.issue_type,`+reviewLaneSQL+` review_lane,`+reviewSubjectSQL+` subject_label,count(*) n,

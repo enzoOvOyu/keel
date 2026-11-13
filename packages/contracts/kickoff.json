@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -6264,6 +6264,38 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "operation_active": {
+            "type": "boolean",
+            "description": "An existing import-scoped operation currently reserves these candidates. No independent device-detail query is required."
+          },
+          "model_task": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KickoffReviewTask"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest task explicitly scoped to this source-model group; metadata only."
+          },
+          "editable_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unadopted uncommitted device candidates in this source_model group. Execution rechecks the scope."
+          },
+          "manufacturer": {
+            "type": "string",
+            "description": "Source manufacturer shared by a source_model group, when supplied."
+          },
+          "asset_type": {
+            "type": "string",
+            "description": "Canonical device category shared by a source_model group. Allows configuration selection without fetching device candidates."
+          },
+          "source_model_name": {
+            "type": "string",
+            "description": "Source model name shared by a source_model group; empty when unspecified."
+          },
           "model_matched": {
             "type": "integer",
             "minimum": 0,
@@ -8107,6 +8139,11 @@
             ],
             "description": "Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review."
           },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With action=match_models, explicitly apply this published configuration to the selected unadopted device candidates in the background. Omit for automatic matching. Never adopts or commits CMDB facts."
+          },
           "filters": {
             "type": "object",
             "additionalProperties": false,
@@ -8170,6 +8207,13 @@
           "samples"
         ],
         "properties": {
+          "model_group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Original source-model group of this task, when group-scoped. Used for inline status, not asset identity."
+          },
           "inference_count": {
             "type": "integer",
             "minimum": 0

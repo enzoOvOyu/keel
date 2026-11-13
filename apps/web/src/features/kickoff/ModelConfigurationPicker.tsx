@@ -23,8 +23,10 @@ export function ModelConfigurationPicker({
   initialSearch = "",
   value,
   onChange,
+  compact = false,
 }: {
   modelType: string;
+  compact?: boolean;
   initialSearch?: string;
   value: string;
   onChange: (revision: string) => void;
@@ -90,19 +92,23 @@ export function ModelConfigurationPicker({
       .flatMap((p) => p.items)
       .filter((m) => m.model_type === modelType) || [];
   return (
-    <div className="space-y-3 rounded-lg border p-4">
-      <p className="text-sm font-medium">
-        {w(
-          "从型号目录选择已发布配置",
-          "Choose a published catalog configuration",
-        )}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {w(
-          "仅选择与来源一致的型号及配置，模板将用于生成预期结构。",
-          "Choose the model and configuration matching the source. Its templates define expected structures.",
-        )}
-      </p>
+    <div className={compact ? "space-y-3" : "space-y-3 rounded-lg border p-4"}>
+      {!compact && (
+        <>
+          <p className="text-sm font-medium">
+            {w(
+              "从型号目录选择已发布配置",
+              "Choose a published catalog configuration",
+            )}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {w(
+              "仅选择与来源一致的型号及配置，模板将用于生成预期结构。",
+              "Choose the model and configuration matching the source. Its templates define expected structures.",
+            )}
+          </p>
+        </>
+      )}
       <div className="flex gap-2">
         <Input
           aria-label={w("搜索型号", "Search models")}

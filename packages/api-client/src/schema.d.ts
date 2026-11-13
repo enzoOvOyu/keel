@@ -6225,32 +6225,10 @@ export interface components {
             normalized_value: unknown;
             normalization_rule_revision: string | null;
         };
-        KickoffReviewGroup: {
-            /** @description Whole source-model group matched candidate count, not sample count. */
-            model_matched?: number;
-            /** @description Whole source-model group count without a bound configuration. */
-            model_unmatched?: number;
-            /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
-            subject_label?: string;
-            review_lane?: components["schemas"]["KickoffReviewLane"];
-            group_id: string;
-            /** Format: uuid */
-            import_id: string;
-            issue_type: string;
-            /** @enum {string} */
-            severity: "critical" | "error" | "warning" | "info";
-            count: number;
-            affected_scenarios: components["schemas"]["KickoffScenarioKey"][];
-            sample_candidate_ids: string[];
-            allowed_actions: ("accept" | "reject" | "resolve" | "defer")[];
-        };
-        KickoffReviewGroupPage: {
-            items: components["schemas"]["KickoffReviewGroup"][];
-            next_cursor: string | null;
-            has_more: boolean;
-        };
         /** @description ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately. */
         KickoffReviewTask: {
+            /** @description Original source-model group of this task, when group-scoped. Used for inline status, not asset identity. */
+            model_group_id?: string | null;
             inference_count?: number;
             /** @enum {string|null} */
             action?: "accept" | "reject" | "confirm_inferences" | "match_models" | null;
@@ -6280,6 +6258,42 @@ export interface components {
             updated_at: string;
             samples: components["schemas"]["KickoffCandidateSelection"][];
         };
+        KickoffReviewGroup: {
+            /** @description An existing import-scoped operation currently reserves these candidates. No independent device-detail query is required. */
+            operation_active?: boolean;
+            /** @description Latest task explicitly scoped to this source-model group; metadata only. */
+            model_task?: components["schemas"]["KickoffReviewTask"] | null;
+            /** @description Unadopted uncommitted device candidates in this source_model group. Execution rechecks the scope. */
+            editable_count?: number;
+            /** @description Source manufacturer shared by a source_model group, when supplied. */
+            manufacturer?: string;
+            /** @description Canonical device category shared by a source_model group. Allows configuration selection without fetching device candidates. */
+            asset_type?: string;
+            /** @description Source model name shared by a source_model group; empty when unspecified. */
+            source_model_name?: string;
+            /** @description Whole source-model group matched candidate count, not sample count. */
+            model_matched?: number;
+            /** @description Whole source-model group count without a bound configuration. */
+            model_unmatched?: number;
+            /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
+            subject_label?: string;
+            review_lane?: components["schemas"]["KickoffReviewLane"];
+            group_id: string;
+            /** Format: uuid */
+            import_id: string;
+            issue_type: string;
+            /** @enum {string} */
+            severity: "critical" | "error" | "warning" | "info";
+            count: number;
+            affected_scenarios: components["schemas"]["KickoffScenarioKey"][];
+            sample_candidate_ids: string[];
+            allowed_actions: ("accept" | "reject" | "resolve" | "defer")[];
+        };
+        KickoffReviewGroupPage: {
+            items: components["schemas"]["KickoffReviewGroup"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
         KickoffReviewTaskPage: {
             items: components["schemas"]["KickoffReviewTask"][];
             next_cursor: string | null;
@@ -6291,6 +6305,11 @@ export interface components {
              * @enum {string}
              */
             action?: "reject" | "match_models";
+            /**
+             * Format: uuid
+             * @description With action=match_models, explicitly apply this published configuration to the selected unadopted device candidates in the background. Omit for automatic matching. Never adopts or commits CMDB facts.
+             */
+            model_revision_id?: string;
             filters?: {
                 review_lane?: components["schemas"]["KickoffReviewLane"];
                 review_state?: components["schemas"]["KickoffReviewState"];

@@ -2721,21 +2721,39 @@ type KickoffReviewBatch struct {
 type KickoffReviewGroup struct {
 	AffectedScenarios []KickoffScenarioKey               `json:"affected_scenarios"`
 	AllowedActions    []KickoffReviewGroupAllowedActions `json:"allowed_actions"`
-	Count             int                                `json:"count"`
-	GroupId           string                             `json:"group_id"`
-	ImportId          openapi_types.UUID                 `json:"import_id"`
-	IssueType         string                             `json:"issue_type"`
+
+	// AssetType Canonical device category shared by a source_model group. Allows configuration selection without fetching device candidates.
+	AssetType *string `json:"asset_type,omitempty"`
+	Count     int     `json:"count"`
+
+	// EditableCount Unadopted uncommitted device candidates in this source_model group. Execution rechecks the scope.
+	EditableCount *int               `json:"editable_count,omitempty"`
+	GroupId       string             `json:"group_id"`
+	ImportId      openapi_types.UUID `json:"import_id"`
+	IssueType     string             `json:"issue_type"`
+
+	// Manufacturer Source manufacturer shared by a source_model group, when supplied.
+	Manufacturer *string `json:"manufacturer,omitempty"`
 
 	// ModelMatched Whole source-model group matched candidate count, not sample count.
 	ModelMatched *int `json:"model_matched,omitempty"`
 
+	// ModelTask Latest task explicitly scoped to this source-model group; metadata only.
+	ModelTask *KickoffReviewTask `json:"model_task,omitempty"`
+
 	// ModelUnmatched Whole source-model group count without a bound configuration.
 	ModelUnmatched *int `json:"model_unmatched,omitempty"`
+
+	// OperationActive An existing import-scoped operation currently reserves these candidates. No independent device-detail query is required.
+	OperationActive *bool `json:"operation_active,omitempty"`
 
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
 	ReviewLane         *KickoffReviewLane         `json:"review_lane,omitempty"`
 	SampleCandidateIds []openapi_types.UUID       `json:"sample_candidate_ids"`
 	Severity           KickoffReviewGroupSeverity `json:"severity"`
+
+	// SourceModelName Source model name shared by a source_model group; empty when unspecified.
+	SourceModelName *string `json:"source_model_name,omitempty"`
 
 	// SubjectLabel Source model/category label for grouped catalog decisions; never an internal ID.
 	SubjectLabel *string `json:"subject_label,omitempty"`
@@ -2768,15 +2786,18 @@ type KickoffReviewState string
 
 // KickoffReviewTask ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately.
 type KickoffReviewTask struct {
-	Accepted       int                         `json:"accepted"`
-	Action         *KickoffReviewTaskAction    `json:"action,omitempty"`
-	Committed      int                         `json:"committed"`
-	CreatedAt      time.Time                   `json:"created_at"`
-	ErrorCode      *string                     `json:"error_code"`
-	FrozenAt       *time.Time                  `json:"frozen_at,omitempty"`
-	FrozenBy       *openapi_types.UUID         `json:"frozen_by,omitempty"`
-	ImportId       openapi_types.UUID          `json:"import_id"`
-	InferenceCount *int                        `json:"inference_count,omitempty"`
+	Accepted       int                      `json:"accepted"`
+	Action         *KickoffReviewTaskAction `json:"action,omitempty"`
+	Committed      int                      `json:"committed"`
+	CreatedAt      time.Time                `json:"created_at"`
+	ErrorCode      *string                  `json:"error_code"`
+	FrozenAt       *time.Time               `json:"frozen_at,omitempty"`
+	FrozenBy       *openapi_types.UUID      `json:"frozen_by,omitempty"`
+	ImportId       openapi_types.UUID       `json:"import_id"`
+	InferenceCount *int                     `json:"inference_count,omitempty"`
+
+	// ModelGroupId Original source-model group of this task, when group-scoped. Used for inline status, not asset identity.
+	ModelGroupId   *string                     `json:"model_group_id,omitempty"`
 	ModelMatched   int                         `json:"model_matched"`
 	ModelUnmatched int                         `json:"model_unmatched"`
 	Prepared       int                         `json:"prepared"`
@@ -2811,6 +2832,9 @@ type KickoffReviewTaskCreate struct {
 		CandidateId      openapi_types.UUID `json:"candidate_id"`
 		ExpectedRevision int64              `json:"expected_revision"`
 	} `json:"items,omitempty"`
+
+	// ModelRevisionId With action=match_models, explicitly apply this published configuration to the selected unadopted device candidates in the background. Omit for automatic matching. Never adopts or commits CMDB facts.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
 }
 
 // KickoffReviewTaskCreateAction Explicit background ignore or device-model matching command. Matching resolves uncommitted unaccepted devices, records whole-selection counts and finishes without adopting or writing CMDB. Omitted means prepare for review.

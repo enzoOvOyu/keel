@@ -1140,3 +1140,12 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - `ModelGroupBinding.tsx`与`Review.tsx`的手工批量命令：首次提交固定候选ID/版本、型号、说明和幂等键，失败后沿原参数/分批进度重试；即便服务端已成功而响应丢失、刷新后可关联数变为0，仍允许重放该已开始命令。更换配置需退出当前操作重新开始；失败/退出刷新已有数据缓存，避免继续用旧版本。此为浏览器当前操作内的重试一致性修复，不是持久后台续接。
 - 验证：独立PostgreSQL迁移到48；`TestEffectiveModelAndBindingDelta`、`TestModelResolutionPreservesBindingsAndSource`、`TestReviewTaskLifecycle`的16个子例通过，覆盖复用/无变化不写绑定、自动不覆盖、显式替换、新设备、歧义不阻断、源字段不覆盖、持久化关联及既有入库范围/失败恢复。写入适配器为记录/模拟端口，匹配阶段不写CMDB事实；不冒称生产项目全流程。独立库已清理。开发容器Kickoff/Jobs单测及前端构建通过；定向ESLint零错误，保留TanStack兼容warning。没有重跑用户识别、修改其型号绑定或批量改写历史快照。
 - 部署：确认无queued/running Kickoff任务后重启backend，前端Vite同步生效。没有迁移/OpenAPI/生成代码变更。注意历史source_model汇总和历史任务计数未追溯重算；旧NULL字段的历史汇总口径由下一轮查询方案统一处理，不能把本轮说成历史统计全部已修复。
+
+
+## 2026-11-13 — 型号组参数页与持久后台应用
+
+- 用户本轮明确了查询/交互方案，接续并取代上一条“查询暂缓”的待办：型号组只看型号、数量和匹配状态，选择正式配置后提交命令，不显示设备样例、配置来源或全量查询。`BulkModelMatch.tsx`改为分页组表，`ModelGroupBinding.tsx`改为行内参数选择；复用`ModelConfigurationPicker`的已发布Revision选项。移除浏览器枚举全组候选、样例详情、历史配置来源面板和全导入扫描按钮；系统既有自动匹配及按组重新匹配保留。
+- Kickoff OpenAPI兼容升级1.1.0：既有review-tasks接收可选model_revision_id，source_model组返回类别/型号/厂商/可操作数量/活动占用/最近匹配任务；Task追加model_group_id。生成TS、聚合契约和Go客户端/HTTP类型；没有修改CMDB或冻结Topology契约，没有新增路由、表或迁移。组摘要兼容旧Enrichment配置关联计数，sample_candidate_ids保持原有兼容但UI不读取设备详情；分页后补任务元数据，避免每组查询任务列表。
+- Go复用已有后台任务/200条批次，持久化组范围、候选版本和所选配置，允许明确纠正尚未采用候选的既有匹配；自动匹配仍保留已有CI绑定和用户明确选择。记录审核决定，匹配阶段不采用、不入CMDB、不覆盖来源字段。缺身份但型号有效的候选可保存型号，原工程身份规则仍决定其采用就绪，不新增型号门禁。关页面不会终止已提交任务；详细日志在任务记录，本行显示进度。
+- 验证：一次独立PostgreSQL集中测试通过TestModelGroupBackgroundTask（500设备跨200条批次、切换执行者继续、幂等重放、再次选配置纠错、已采用/其他组不变、旧快照计数、任务摘要）、TestModelResolutionPreservesBindingsAndSource及TestReviewTaskLifecycle。独立库已清理，写事实端口使用测试替身，不冒称生产入库全流程。前端构建、定向ESLint、Kickoff OpenAPI lint及生成Go客户端/HTTP编译通过；保留14条既有契约warning及前端chunk warning，不宣称生产SLO。
+- 当前5174只读浏览验收：既有项目/导入下型号组表、行内配置选择、任务入口可见；1440×900与1920×1080无页面异常/API失败；型号窗口未调用候选详情或全量选择API，无POST/实际型号修改。证据`docs/qa/kickoff-recognition-workspace/model-parameters-evidence.json`及model-groups-1440/model-parameters-1920截图。后台确认无queued/running任务后重启，最新服务与前端已生效；临时IAM会话清理。本轮未重新识别/采用/入库用户项目数据。

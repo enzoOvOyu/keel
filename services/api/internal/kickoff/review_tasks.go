@@ -14,8 +14,9 @@ import (
 )
 
 type reviewTaskInput struct {
-	Action  string `json:"action"`
-	Filters struct {
+	ModelRevisionID *uuid.UUID `json:"model_revision_id"`
+	Action          string     `json:"action"`
+	Filters         struct {
 		Lane  string `json:"review_lane"`
 		State string `json:"review_state"`
 		Group string `json:"issue_group_id"`
@@ -29,7 +30,7 @@ type reviewTaskInput struct {
 // 入库执行者停止后，已确认批次回到可重试冻结态；显式取消批次仍保留取消语义。
 const reviewTaskStateSQL = `CASE WHEN t.state='cancelled' THEN 'cancelled' WHEN t.state='committing' AND w.status IN('failed','cancelled') THEN 'frozen' WHEN w.status='cancelled' THEN 'cancelled' WHEN w.status='failed' THEN 'failed' ELSE t.state END`
 
-const reviewTaskJSON = `jsonb_build_object('inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',` + reviewTaskStateSQL + `,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',(SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL),'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+const reviewTaskJSON = `jsonb_build_object('model_group_id',nullif(w.payload->>'model_group_id',''),'inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',` + reviewTaskStateSQL + `,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'committed',CASE WHEN t.action='match_models' THEN 0 ELSE (SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL) END,'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'created_at',t.created_at,'updated_at',t.updated_at,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
 
 func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -44,7 +45,7 @@ func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 }
 func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error {
 	var in reviewTaskInput
-	if iam.Decode(r, &in) != nil || (in.Action != "" && in.Action != "reject" && in.Action != "match_models") {
+	if iam.Decode(r, &in) != nil || (in.Action != "" && in.Action != "reject" && in.Action != "match_models") || (in.ModelRevisionID != nil && (in.Action != "match_models" || *in.ModelRevisionID == uuid.Nil)) {
 		return iam.Invalid
 	}
 	id, project, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
@@ -65,7 +66,11 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		if active {
 			return task, nil, &iam.Failure{Status: 409, Code: "ADOPTION_IN_PROGRESS", Message: "当前导入已有采用操作，请等待完成或取消待确认的选择。"}
 		}
-		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task})
+		modelGroupID := ""
+		if in.Action == "match_models" {
+			modelGroupID = in.Filters.Group
+		}
+		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task, "model_revision_id": in.ModelRevisionID, "model_group_id": modelGroupID})
 		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-prepare:"+task.String(), payload); e != nil {
 			return task, nil, e
 		}
@@ -78,7 +83,11 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		args := []any{id, in.Filters.State, in.Filters.Group, in.Filters.Lane, task}
 		if in.Action == "match_models" {
 			query += ` AND c.content->>'entity_type'='device' AND c.review_state IN('suggested','needs_input')`
-			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET action='match_models',reason='Match published model configurations without adoption or CMDB writes' WHERE task_id=$1`, task); e != nil {
+			reason := "Match published model configurations without adoption or CMDB writes"
+			if in.ModelRevisionID != nil {
+				reason = "User selected published configuration " + in.ModelRevisionID.String() + " for model group " + in.Filters.Group
+			}
+			if _, e := tx.Exec(r.Context(), `UPDATE kickoff.review_task SET action='match_models',reason=$2 WHERE task_id=$1`, task, reason); e != nil {
 				return task, nil, e
 			}
 		}
@@ -228,9 +237,10 @@ func (s *Service) handleReviewTask(ctx context.Context, j jobs.Job) error {
 }
 func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error) {
 	var in struct {
-		ImportID uuid.UUID `json:"import_id"`
-		TaskID   uuid.UUID `json:"task_id"`
-		ActorID  uuid.UUID `json:"actor_id"`
+		ImportID        uuid.UUID  `json:"import_id"`
+		TaskID          uuid.UUID  `json:"task_id"`
+		ActorID         uuid.UUID  `json:"actor_id"`
+		ModelRevisionID *uuid.UUID `json:"model_revision_id"`
 	}
 	if e := json.Unmarshal(j.Payload, &in); e != nil {
 		return false, e
@@ -347,6 +357,14 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		positions := []int{}
 		for i, v := range vs {
 			if v.State != "accepted" {
+				if in.ModelRevisionID != nil {
+					resolution := map[string]any{}
+					for k, value := range v.Resolution {
+						resolution[k] = value
+					}
+					resolution["model_revision_id"] = in.ModelRevisionID.String()
+					v.Resolution = resolution
+				}
 				fresh = append(fresh, v)
 				positions = append(positions, i)
 			}
@@ -357,6 +375,9 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			}
 		}
 		for i, pos := range positions {
+			if in.ModelRevisionID != nil && !hasModelChoice(fresh[i], *in.ModelRevisionID) {
+				return false, failure("MODEL_CONFIGURATION_INCOMPATIBLE")
+			}
 			vs[pos] = fresh[i]
 		}
 	}
@@ -393,7 +414,16 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 				if e = saveResolution(ctx, tx, v); e != nil {
 					return false, e
 				}
-				if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET revision=revision+1 WHERE candidate_id=$1`, v.ID); e != nil {
+				if in.ModelRevisionID != nil {
+					decision, err := recordDecision(r, tx, v, "correct", reason)
+					if err != nil {
+						return false, err
+					}
+					_, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET resolution=$2,decision_id=$3,semantic_suggestion=NULL,revision=revision+1 WHERE candidate_id=$1`, v.ID, marsh(v.Resolution), decision)
+				} else {
+					_, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET revision=revision+1 WHERE candidate_id=$1`, v.ID)
+				}
+				if e != nil {
 					return false, e
 				}
 				v.Revision++

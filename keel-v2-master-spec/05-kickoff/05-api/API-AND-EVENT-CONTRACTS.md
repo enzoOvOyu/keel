@@ -244,3 +244,14 @@ RuleResult.preparation_context 提供可读对象、需求条目、影响视图�
 `KickoffReviewLane.processing` and `review_summary.processing` identify retained source records whose semantic interpretation is unfinished. They are excluded from `attention`; a failed model call must not turn every affected source row into a human decision. Explicit connection dependencies remain `dependency`, name-derived proposals and genuine conflicting identities remain `attention`, and reference material remains `reference`.
 
 The recognition overview prioritizes usable/adoptable and committed data, then unfinished system processing with its cause and affected scope. Human decisions explain the evidence, proposed interpretation and affected cohort. Raw rule identifiers are not the primary user instruction. Existing explicit reprocessing creates a new import using retained source files and preserves prior results/facts; it must not imply failed rows have been recognized or approved.
+
+
+## 型号组命令参数（Kickoff OpenAPI 1.1.0，2026-11-13）
+
+正式机器契约仍为`contracts/openapi/kickoff.yaml`，本次为既有接口的兼容字段扩展，不新增资产API或数据库结构。
+
+- `GET /api/v1/kickoff/review-queues?group_by=source_model`：原分组、计数和游标语义保留；关联数兼容旧候选已保存的有效Model Revision快照。追加`asset_type/source_model_name/manufacturer/editable_count/operation_active/model_task`，页面只消费组摘要及最近任务状态，不读设备明细。旧sample_candidate_ids仍保留，不强迫客户端追加明细请求。
+- `POST /api/v1/kickoff/imports/{importId}/review-tasks`：`action=match_models`、`filters.issue_group_id=<source-model-group-id>`；可选`model_revision_id=<published-revision-uuid>`。省略Revision沿原自动匹配；明确提供时将配置应用于该组尚未采用、未入库设备候选。复用既有项目授权、导入级执行互斥、幂等键和持久化任务。
+- 后端固定成员ID/版本及参数，按既有200条批次/执行者租约续接；显式配置通过已有CMDB目录服务校验可见性、已发布状态和类型。保存候选配置及审核记录，不确认采用、不写CMDB事实。明确选择可以替换候选之前的配置，不改变已采用/入库记录。
+- `KickoffReviewTask.model_group_id`用于展示任务归属，不是CI身份；任务日志继续由既有任务记录读取。该路径复用有效配置/写入差量分离语义，不以型号缺失阻断已有有效候选采用。
+- Go/TypeScript生成产物随原OpenAPI同步；CMDB与冻结Topology契约保持不变。

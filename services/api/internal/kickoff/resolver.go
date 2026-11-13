@@ -242,6 +242,11 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			}
 			continue
 		}
+		// 配置匹配独立于设备身份完整度；缺设备名称或证据仍不能采用，但可先保存确定的型号。
+		if len(match.Models) == 1 && (textField(a, "model_name") != "" || idField(v.Resolution, "model_revision_id") != nil) {
+			v.Model = &match.Models[0]
+			v.TemplateModel = v.Model
+		}
 		if textField(a, "display_name") == "" || textField(a, "asset_type") == "" {
 			v.issue("ASSET_FIELDS_REQUIRED", "Asset name and device category are required", "display_name")
 			continue
@@ -529,4 +534,13 @@ func effectiveModel(v reviewCandidate) *uuid.UUID {
 		return snapshot.Model.ID
 	}
 	return nil
+}
+
+func hasModelChoice(v reviewCandidate, id uuid.UUID) bool {
+	for _, choice := range v.Choices {
+		if choice["kind"] == "model_revision" && fmt.Sprint(choice["id"]) == id.String() {
+			return true
+		}
+	}
+	return false
 }

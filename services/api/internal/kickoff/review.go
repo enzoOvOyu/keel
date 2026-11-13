@@ -2,7 +2,6 @@ package kickoff
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -351,13 +350,7 @@ func (s *Service) resolveModelBatch(w http.ResponseWriter, r *http.Request) erro
 		out := c.KickoffBatchResult{CommandId: command, Status: "succeeded", Items: []c.KickoffItemResult{}}
 		for _, v := range vs {
 			// Unknown/incompatible configurations cannot be silently applied to a subset.
-			found := false
-			for _, choice := range v.Choices {
-				if choice["kind"] == "model_revision" && fmt.Sprint(choice["id"]) == in.ModelRevisionId.String() {
-					found = true
-				}
-			}
-			if !found {
+			if !hasModelChoice(v, in.ModelRevisionId) {
 				return command, nil, failure("MODEL_CONFIGURATION_INCOMPATIBLE")
 			}
 			decision, e := recordDecision(r, tx, v, "correct", in.Reason)

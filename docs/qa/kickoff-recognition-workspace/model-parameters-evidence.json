@@ -1,0 +1,62 @@
+{
+  "project": "df564b47-b18d-4890-98f4-4c70a1d7dc99",
+  "import": "01a1d30d-c396-79dc-8d86-556c3e79b944",
+  "rows": "mm-GPU\n\n服务器\n\n\t162\t未匹配\n\n已关联 0/162\n\n\t\n选择型号\n\n\n\nCPU-MGMT-NODE_R4900G6\n\n服务器\n\n\t22\t未匹配\n\n已关联 0/22\n\n\t\n选择型号\n\n\n\nSN5610\n\n交换机 · NVIDIA\n\n\t168\t已匹配\n\n已关联 168/168\n\n\t\n选择型号\n\n\n\nmm-OOB\n\nnetwork switch\n\n\t18\t未匹配\n\n已关联 0/18\n\n\t\n选择型号\n\n\n\nSN5400\n\n交换机 · NVIDIA\n\n\t6\t已匹配\n\n已关联 6/6\n\n\t\n选择型号\n\n\n\nmm-PWR\n\nPower equipment\n\n\t72\t未匹配\n\n已关联 0/72\n\n\t\n选择型号\n\n\n\nmm-NVSW\n\n交换机\n\n\t81\t未匹配\n\n已关联 0/81\n\n\t\n选择型号\n\n\n\nmm-PWR\n\npower equipment\n\n\t72\t未匹配\n\n已关联 0/72\n\n\t\n选择型号\n\n\n\nmm-GPU\n\nGPU compute node\n\n\t162\t未匹配\n\n已关联 0/162\n\n\t\n选择型号\n\n\n\nmm-NVSW\n\nNVLink switching equipment\n\n\t81\t未匹配\n\n已关联 0/81\n\n\t\n选择型号\n\n\n\nmm-OOB\n\n交换机\n\n\t18\t未匹配\n\n已关联 0/18\n\n\t\n选择型号\n\n\n\nSSD Storage_R4900G6\n\nstorage server\n\n\t32\t未匹配\n\n已关联 0/32\n\n\t\n选择型号\n\n\n\nHDD Storage_R4300G6\n\n服务器\n\n\t52\t未匹配\n\n已关联 0/52\n\n\t\n选择型号\n\n\n\nSN2201\n\n交换机 · NVIDIA\n\n\t15\t已匹配\n\n已关联 15/15\n\n\t\n选择型号\n\n\n\nCTRL-CPU_R4900G7AP\n\n服务器\n\n\t6\t未匹配\n\n已关联 0/6\n\n\t\n选择型号",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/engineering-context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/engineering-context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cmdb/models"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kickoff/imports/01a1d30d-c396-79dc-8d86-556c3e79b944/review-tasks"
+    }
+  ],
+  "candidateRequests": [],
+  "writes": [],
+  "errors": [],
+  "failures": [],
+  "inlineParameterForm": true,
+  "confirmVisible": true,
+  "viewportSizes": [
+    "1440x900",
+    "1920x1080"
+  ],
+  "note": "Read-only browser check. No model/adoption/CMDB commands submitted."
+}
