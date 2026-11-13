@@ -185,3 +185,16 @@ Topology补充计算提交为持久任务，范围整理、固定Revision和差�
 - Recognition and adoption use a source-batch selector, automatically showing the most recent available batch if none is selected. Keep cursor pagination for batches, adoption records and processing groups. Scope project/deployment queries and preserve background polling.
 - Use one aligned expandable list per category: task, time, state and progress first; counts, failures, attempts and revision identity in expanded detail. Processing/commit groups are secondary disclosure, not another wall of cards. No fabricated global totals.
 - Keep one contextual batch/workbench return link. Exact historical topology is accessible inside a successful calculation record; do not repeat prominent navigation buttons on every row. Do not remove logs, historical revisions or explicit adoption/commit operations.
+
+### 2026-11-13 — 识别工作区整体重排与工程数据主表（当前实施基线）
+
+本节按用户本轮确认更新识别详情的信息架构，替代此前“概览侧栏 + 表前各一套完整采用流程”的页面安排；候选确认、显式采用冻结、显式CMDB入库的业务语义不变。
+
+- **页面整体**：识别概览、工程数据、来源与修正保留既有路由和功能。概览和工程数据共用一个紧凑、原位持续显示的三步操作区；来源修正不承载采用/入库。无默认空白侧栏，不把完整任务日志或反复说明放在主操作区。
+- **概览**：同一摘要展示本批设备、端接、独立落位候选与已入库记录数，区分对象计数与记录计数。展示真实例外，系统关联放在按需展开区域，型号匹配为可选增强。稀疏分组计数中未出现的类别按现有API零计数语义处理；整份摘要缺失仍显示未知，不用0伪装完成。
+- **工程数据**：使用现有TanStack Table + shadcn Table，直接展示工程对象/CI、待入库字段、处理状态与详情操作。设备行展示名称、类型、型号、SN、已识别机柜/U位/安装面和已有角色；端接行明确A/B设备与端口，展示已识别线缆型号、介质、原文长度、模块与标签。其他已有端口、接口、IP和参考信息按候选类型展示，不输出原始JSON充当主表。
+- **身份与事实**：已有对象只显示服务端target_ci_id/result_ci_id；未入库的新设备显示“新建后生成CI”，candidate_id只作为候选行身份，不冒充CMDB CI。主表适配现有content/diff/model_enrichment，不按名字推断机柜、不生成事实、不把型号Expected规格显示成实物发现。原文没有单位的长度标明原文，不能擅自加米。
+- **筛选与选择**：分类、问题组和处理状态集中在一个工具栏，提供清除筛选，lane/status/group与当前view保存在原URL参数中；变化时清空旧行选择，查询遵循现有服务端分页且取消旧请求。已加载条数与当前选择数单独表达，不把50条已加载当作全批；完整筛选采用仍交给既有后台任务，不遍历下载全部候选。
+- **操作范围**：概览默认整批，工程数据无勾选时按当前筛选、有勾选时按显式候选ID和版本；已创建批次始终展示服务端固定总数，不随着当前筛选重写范围。切换概览/工程数据保留表格选择；后台进度、冻结与失败恢复来自既有持久任务。禁用动作就近说明权限/处理阶段/无可采用记录原因。
+- **渐进展开**：主表无需打开抽屉即可理解待入库内容；原有唯一详情Sheet保留字段差异、证据、型号模板与高级修正。批量型号配置、按型号组匹配、忽略候选、参考清理、原文件/映射修正和任务记录全部保留。详细匹配结果及执行历史回到型号窗口/统一任务记录。
+- **范围**：本轮只重排已有前端能力，复用正式生成Client，不增加后端接口、字段门禁、资产模型或Skill流程。已有API尚不提供按实体类型/任意字段搜索的列表和整批选择契约，不能把已加载页的本地筛选伪装成全批筛选；后续若需要，应在原契约内一致补齐。

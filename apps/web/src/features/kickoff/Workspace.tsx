@@ -1,3 +1,5 @@
+import { BulkModelMatch } from "./BulkModelMatch";
+import type { RowSelectionState } from "@tanstack/react-table";
 import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
 import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
@@ -639,17 +641,13 @@ function ImportDetail({
   const can = (permission: string) =>
     !!engineering.data?.permissions.includes(permission);
   const cache = useQueryClient();
-  const [view, setView] = useState<
-    "all" | "needs_input" | "suggested" | "accepted"
-  >("all");
   const [detailParams, setDetailParams] = useSearchParams();
+  const [selection, setSelection] = useState<RowSelectionState>({});
   const requestedPanel =
     detailParams.get("view") === "commit"
       ? "records"
       : detailParams.get("view") || "outcome";
-  const panel = ["outcome", "records", "processing", "commit"].includes(
-    requestedPanel,
-  )
+  const panel = ["outcome", "records", "processing"].includes(requestedPanel)
     ? requestedPanel
     : "outcome";
   const setPanel = (value: string) =>
@@ -658,8 +656,49 @@ function ImportDetail({
       next.set("view", value);
       return next;
     });
-  const [lane, setLane] = useState<ReviewLane | "all">("all");
-  const [group, setGroup] = useState("all");
+  const requestedLane = detailParams.get("lane") || "all";
+  const lane = (
+    [
+      "attention",
+      "dependency",
+      "reference",
+      "ready",
+      "closed",
+      "processing",
+    ].includes(requestedLane)
+      ? requestedLane
+      : "all"
+  ) as ReviewLane | "all";
+  const requestedState = detailParams.get("status") || "all";
+  const view = (
+    [
+      "suggested",
+      "needs_input",
+      "accepted",
+      "rejected",
+      "blocked",
+      "unresolved",
+      "superseded",
+    ].includes(requestedState)
+      ? requestedState
+      : "all"
+  ) as Schemas["KickoffReviewState"] | "all";
+  const group = detailParams.get("group") || "all";
+  const setFilters = (
+    nextFilters: { lane?: string; status?: string; group?: string },
+    showRecords = false,
+  ) => {
+    setSelection({});
+    setDetailParams((previous) => {
+      const next = new URLSearchParams(previous);
+      for (const [key, value] of Object.entries(nextFilters)) {
+        if (value === "all") next.delete(key);
+        else if (value) next.set(key, value);
+      }
+      if (showRecords) next.set("view", "records");
+      return next;
+    });
+  };
   const [candidate, setCandidate] = useState<Candidate>();
   const [mapping, setMapping] = useState<Section>();
   const job = useQuery({
@@ -766,9 +805,10 @@ function ImportDetail({
     ],
     enabled: !!job.data && panel === "records",
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
+    queryFn: async ({ pageParam, signal }) =>
       unwrap(
         await api.GET("/kickoff/imports/{importId}/candidates", {
+          signal,
           params: {
             path: { importId: id },
             query: {
@@ -847,12 +887,36 @@ function ImportDetail({
   if (!job.data)
     return <ErrorNotice error={job.error} retry={() => void job.refetch()} />;
   const data = job.data;
-  const inspect = (nextLane?: ReviewLane, nextGroup?: string) => {
-    setLane(nextLane || "all");
-    setGroup(nextGroup || "all");
-    setView("all");
-    setPanel("records");
+  const inspect = (nextLane?: ReviewLane, nextGroup?: string) =>
+    setFilters(
+      { lane: nextLane || "all", group: nextGroup || "all", status: "all" },
+      true,
+    );
+  const candidateRows = candidates.data?.pages.flatMap((p) => p.items) || [];
+  const selectedRows = candidateRows.filter(
+    (c) =>
+      selection[c.candidate_id] &&
+      !c.committed_at &&
+      !["accepted", "rejected", "superseded"].includes(c.review_state),
+  );
+  const visibleSelection: RowSelectionState = Object.fromEntries(
+    selectedRows.map((c) => [c.candidate_id, true]),
+  );
+  const filters = {
+    review_lane: lane === "all" ? undefined : lane,
+    review_state: view === "all" ? undefined : view,
+    issue_group_id: group === "all" ? undefined : group,
   };
+  const filtered = lane !== "all" || group !== "all" || view !== "all";
+  const laneLabels: [ReviewLane | "all", string][] = [
+    ["all", w("全部识别信息", "All extracted data")],
+    ["attention", w("需要判断", "Decisions needed")],
+    ["ready", w("关联已就绪", "Associations ready")],
+    ["dependency", w("待建立关联", "Pending associations")],
+    ["reference", w("辅助参考", "Reference material")],
+    ["processing", w("识别未完成", "Recognition incomplete")],
+    ["closed", w("已处理", "Processed")],
+  ];
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -965,7 +1029,7 @@ function ImportDetail({
               "Some sources could not be processed. Successfully extracted data is retained.",
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-              {data.failure.code}
+              {data.failure.message || data.failure.code}
             </p>
           </div>
         </div>
@@ -1002,12 +1066,68 @@ function ImportDetail({
             {w("来源与修正", "Sources & corrections")}
           </TabsTrigger>
         </TabsList>
+        {panel !== "processing" &&
+          (!running || data.state === "committing") && (
+            <div className="sticky top-2 z-20 mb-5 rounded-xl border bg-card px-5 py-4 shadow-sm">
+              <ReviewTasks
+                importId={id}
+                queryKey={queryKey}
+                job={data}
+                scopeLabel={
+                  panel === "records"
+                    ? selectedRows.length
+                      ? w(
+                          `已选择 ${selectedRows.length} 条`,
+                          `${selectedRows.length} selected records`,
+                        )
+                      : filtered
+                        ? w(
+                            "范围：当前筛选的全部记录",
+                            "Scope: all records matching the filters",
+                          )
+                        : w(
+                            "范围：本批资料全部候选",
+                            "Scope: all candidates in this import",
+                          )
+                    : w(
+                        "范围：本批资料全部候选",
+                        "Scope: all candidates in this import",
+                      )
+                }
+                input={
+                  panel === "records"
+                    ? selectedRows.length
+                      ? {
+                          items: selectedRows.map((c) => ({
+                            candidate_id: c.candidate_id,
+                            expected_revision: c.revision,
+                          })),
+                        }
+                      : { filters }
+                    : { filters: {} }
+                }
+                label={
+                  panel === "records" && selectedRows.length
+                    ? w(
+                        `确认所选 ${selectedRows.length} 条候选并匹配`,
+                        `Confirm & match ${selectedRows.length} selected`,
+                      )
+                    : panel === "records" && filtered
+                      ? w(
+                          "确认当前筛选候选并匹配",
+                          "Confirm & match filtered candidates",
+                        )
+                      : w("确认候选并匹配", "Confirm candidates & match")
+                }
+              />
+            </div>
+          )}
         <TabsContent value="outcome">
           <ErrorNotice
             error={groups.error}
             retry={() => void groups.refetch()}
           />
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="space-y-5">
             <ImportOutcome
               job={data}
               groups={groups.data?.items || []}
@@ -1020,38 +1140,21 @@ function ImportDetail({
                 can("kickoff.import.create") && !!files.data && !running
               }
             />
-            <aside className="space-y-5 xl:sticky xl:top-5">
-              <div className="rounded-xl border bg-card p-5">
-                <h3 className="mb-2 text-sm font-semibold">
-                  {w(
-                    "将结果转为工程事实",
-                    "Turn results into engineering facts",
-                  )}
-                </h3>
-                <p className="mb-5 text-xs leading-5 text-muted-foreground">
-                  {w(
-                    "确认候选与匹配，冻结采用范围，最后写入 CMDB。每一步保留独立确认。",
-                    "Confirm candidates and matches, freeze the adoption scope, then write to CMDB. Each step remains an explicit decision.",
-                  )}
-                </p>
-                <ReviewTasks importId={id} queryKey={queryKey} />
-              </div>
-              <div className="px-1 text-sm">
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {w(
-                    "入库后，按消费场景补齐剩余信息。",
-                    "After committing, complete the remaining information for each consumer.",
-                  )}
-                </p>
-                <Link
-                  to="/kickoff/scenarios"
-                  className="mt-3 inline-flex items-center gap-2 font-medium text-primary"
-                >
-                  {w("前往场景准备", "Open scenario preparation")}
-                  <ArrowRight className="size-4" />
-                </Link>
-              </div>
-            </aside>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+              <span className="text-muted-foreground">
+                {w(
+                  "入库后，继续按消费场景补齐工程信息。",
+                  "After committing, complete scenario-specific engineering inputs.",
+                )}
+              </span>
+              <Link
+                to="/kickoff/scenarios"
+                className="inline-flex items-center gap-2 font-medium text-primary"
+              >
+                {w("前往场景准备", "Open scenario preparation")}
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
           </div>
         </TabsContent>
         <TabsContent value="processing" className="space-y-5">
@@ -1149,91 +1252,38 @@ function ImportDetail({
           </div>
         </TabsContent>
         <TabsContent value="records">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold">
-                {w("已识别的工程信息", "Extracted engineering information")}
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {w(
-                  "按需查看证据；依赖记录不要求逐条确认。只有可入库变更进入批量审核。",
-                  "Inspect evidence as needed. Dependencies do not require row-by-row confirmation. Prepared changes can be reviewed in batches.",
-                )}
-              </p>
-            </div>
-            <Select
-              value={lane}
-              onValueChange={(v) => {
-                setLane(v as ReviewLane | "all");
-                setGroup("all");
-                setView("all");
-              }}
-            >
-              <SelectTrigger
-                className="w-48"
-                aria-label={w("结果分类", "Result category")}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[
-                  ["all", w("全部识别结果", "All results")],
-                  ["attention", w("需要你确认", "Your decisions")],
-                  ["processing", w("尚未识别", "Not yet interpreted")],
-                  ["dependency", w("入库依赖", "Dependencies")],
-                  ["reference", w("场景参考", "Scenario references")],
-                  ["ready", w("可批量审阅", "Prepared changes")],
-                  ["closed", w("已处理", "Processed")],
-                ].map(([key, label]) => (
-                  <SelectItem key={key} value={key}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-            <div className="flex items-center justify-between border-b px-4 py-3">
-              <div className="flex gap-1">
-                <Button
-                  variant={lane === "attention" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => inspect("attention")}
-                >
-                  {w("需要你确认", "Your decisions")}
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    {data.review_summary?.attention ?? 0}
-                  </span>
-                </Button>
-                <Button
-                  variant={
-                    view === "all" && lane === "all" && group === "all"
-                      ? "secondary"
-                      : "ghost"
-                  }
-                  size="sm"
-                  onClick={() => inspect()}
-                >
-                  {w("全部记录", "All records")}
-                </Button>
-              </div>
-              {running && (
-                <Loader2
-                  aria-label={w("处理中", "Processing")}
-                  className="size-4 animate-spin text-muted-foreground"
-                />
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <h3 className="sr-only">
+              {w("工程数据预览", "Engineering data preview")}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2 border-b bg-muted/15 px-4 py-3">
               <Select
-                value={group}
-                onValueChange={(value) => {
-                  setGroup(value);
-                  setView("all");
-                }}
+                value={lane}
+                onValueChange={(v) => setFilters({ lane: v, group: "all" })}
               >
                 <SelectTrigger
-                  className="w-full sm:w-72"
+                  className="w-44"
+                  aria-label={w("结果分类", "Result category")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {laneLabels.map(([key, label]) => (
+                    <SelectItem key={key} value={key}>
+                      {label}
+                      {key !== "all" && data.review_summary
+                        ? ` · ${data.review_summary[key] ?? 0}`
+                        : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={group}
+                onValueChange={(v) => setFilters({ group: v })}
+              >
+                <SelectTrigger
+                  className="w-64"
                   aria-label={w("问题分组", "Issue group")}
                 >
                   <SelectValue />
@@ -1246,39 +1296,54 @@ function ImportDetail({
                     .filter((g) => lane === "all" || g.review_lane === lane)
                     .map((g) => (
                       <SelectItem value={g.group_id} key={g.group_id}>
-                        {g.subject_label ||
-                          (g.issue_type === "CONNECTION_ENDPOINTS_REQUIRED" &&
-                          g.review_lane === "dependency"
-                            ? w(
-                                "端接已识别 · 待入库建立关联",
-                                "Connections recognized · association at commit",
-                              )
-                            : groupLabel(g.issue_type))}{" "}
-                        · {g.count}
+                        {g.subject_label || groupLabel(g.issue_type)} ·{" "}
+                        {g.count}
                       </SelectItem>
                     ))}
                 </SelectContent>
               </Select>
-              <Button
-                variant={lane === "ready" ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  inspect("ready");
-                }}
+              <Select
+                value={view}
+                onValueChange={(v) => setFilters({ status: v })}
               >
-                {w("可批量审阅", "Prepared changes")}
-              </Button>
-              <Button
-                variant={view === "accepted" ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  setLane("all");
-                  setView("accepted");
-                  setGroup("all");
-                }}
-              >
-                {w("已确认", "Approved")}
-              </Button>
+                <SelectTrigger
+                  className="w-40"
+                  aria-label={w("处理状态", "Processing status")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[
+                    ["all", w("全部处理状态", "All statuses")],
+                    ["suggested", w("未采用候选", "Unadopted candidates")],
+                    ["needs_input", w("待补充判断", "Input needed")],
+                    ["accepted", w("已采用", "Adopted")],
+                    ["rejected", w("已忽略", "Ignored")],
+                    ["blocked", w("存在冲突", "Blocked")],
+                    ["unresolved", w("尚未确定", "Unresolved")],
+                    ["superseded", w("已替代", "Superseded")],
+                  ].map(([key, label]) => (
+                    <SelectItem value={key} key={key}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="ml-auto">
+                <BulkModelMatch job={data} />
+              </div>
+              {filtered && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setFilters({ lane: "all", group: "all", status: "all" })
+                  }
+                >
+                  <X className="size-3.5" />
+                  {w("清除筛选", "Clear filters")}
+                </Button>
+              )}
             </div>
             <ErrorNotice error={groups.error} />
             {candidates.isLoading ? (
@@ -1309,19 +1374,20 @@ function ImportDetail({
                         "You can leave this page. Progress is saved automatically.",
                       )
                     : w(
-                        "分类、问题分组和审核状态共同决定结果，可调整筛选条件。空结果不代表工程校验已通过。",
-                        "Category, issue group and review status are combined. Adjust filters to see other results. An empty result is not engineering approval.",
+                        "调整筛选条件，或清除筛选查看本批全部信息。",
+                        "Adjust the filters or clear them to browse this import.",
                       )}
                 </p>
               </div>
             ) : (
               <ReviewRows
                 key={`${id}:${lane}:${view}:${group}`}
-                filters={{
-                  review_lane: lane === "all" ? undefined : lane,
-                  review_state: view === "all" ? undefined : view,
-                  issue_group_id: group === "all" ? undefined : group,
-                }}
+                selection={visibleSelection}
+                onSelectionChange={(next) =>
+                  setSelection(
+                    typeof next === "function" ? next(visibleSelection) : next,
+                  )
+                }
                 items={candidates.data.pages.flatMap((p) => p.items)}
                 open={setCandidate}
                 job={data}

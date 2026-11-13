@@ -1,4 +1,15 @@
-import { ReviewTasks, useAdoption, activeAdoption } from "./ReviewTasks";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@keel/ui/components/dropdown-menu";
+import {
+  CandidateIdentity,
+  CandidateFields,
+  candidateName,
+} from "./CandidatePreview";
+import { useAdoption, activeAdoption } from "./ReviewTasks";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { useState } from "react";
 import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
@@ -15,8 +26,9 @@ import {
   flexRender,
   type ColumnDef,
   type RowSelectionState,
+  type OnChangeFn,
 } from "@tanstack/react-table";
-import { ArrowRight, Loader2, Search } from "lucide-react";
+import { ArrowRight, Loader2, Search, ChevronDown } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -90,18 +102,7 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
-const display = (c: Candidate) =>
-  String(
-    c.content.attributes.display_name ||
-      c.content.attributes.serial_number ||
-      (c.content.attributes.endpoint_a && c.content.attributes.endpoint_b
-        ? `${c.content.attributes.endpoint_a} ↔ ${c.content.attributes.endpoint_b}`
-        : (
-            c.content.attributes.engineering as
-              Record<string, unknown> | undefined
-          )?.["material.model"]) ||
-      "—",
-  );
+const display = candidateName;
 function value(v: unknown) {
   return v == null
     ? "—"
@@ -114,14 +115,12 @@ export function ReviewRows({
   open,
   job,
   queryKey,
-  filters,
+  selection,
+  onSelectionChange,
 }: {
   items: Candidate[];
-  filters: {
-    review_lane?: components["schemas"]["KickoffReviewLane"];
-    review_state?: components["schemas"]["KickoffReviewState"];
-    issue_group_id?: string;
-  };
+  selection: RowSelectionState;
+  onSelectionChange: OnChangeFn<RowSelectionState>;
   open: (c: Candidate) => void;
   job: Import;
   queryKey: unknown[];
@@ -138,7 +137,7 @@ export function ReviewRows({
     );
   const [actionItems, setActionItems] = useState<Selection[]>([]);
   const [processed, setProcessed] = useState(0);
-  const [selection, setSelection] = useState<RowSelectionState>({});
+  const setSelection = onSelectionChange;
   const [action, setAction] = useState<"reject" | "model">();
   const [reason, setReason] = useState("");
   const [batchModel, setBatchModel] = useState("");
@@ -146,35 +145,28 @@ export function ReviewRows({
   const stateName = (c: Candidate) =>
     c.committed_at
       ? w("已入库", "Committed")
-      : c.review_lane === "processing"
-        ? w("尚未识别", "Not yet interpreted")
-        : recognizedConnection(c)
-          ? w(
-              "端接已识别 · 待入库建立关联",
-              "Connections recognized · association at commit",
-            )
-          : c.review_lane === "dependency"
-            ? w("等待关联", "Awaiting association")
-            : c.review_lane === "reference"
-              ? w("来源资料", "Source reference")
-              : {
-                  suggested: w("待确认", "Ready for review"),
-                  needs_input: w("待处理", "Needs input"),
-                  accepted: w("已确认", "Approved"),
-                  rejected: w("已忽略", "Rejected"),
-                  blocked: w("已阻断", "Blocked"),
-                  unresolved: w("待识别", "Unresolved"),
-                  superseded: w("已替代", "Superseded"),
-                }[c.review_state] || c.review_state;
+      : c.review_state === "accepted"
+        ? w("已采用 · 待入库", "Adopted · pending commit")
+        : c.review_state === "rejected"
+          ? w("已忽略", "Ignored")
+          : c.review_state === "superseded"
+            ? w("已替代", "Superseded")
+            : c.review_lane === "processing"
+              ? w("识别未完成", "Recognition incomplete")
+              : c.review_lane === "reference"
+                ? w("仅作参考", "Reference only")
+                : c.review_lane === "attention"
+                  ? w("需要判断", "Decision needed")
+                  : w("待采用", "Pending adoption");
   const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
-      create: w("创建规划资产", "Create planned asset"),
-      bind: w("关联已有资产", "Bind existing asset"),
+      create: w("新增规划记录", "Create planned record"),
+      bind: w("复用已有对象", "Reuse existing object"),
       conflict: w("身份冲突", "Identity conflict"),
       update: w("变更已有值", "Change existing value"),
       unresolved: w("尚未形成入库变更", "No commit change yet"),
       relationship_add: w("新增关系", "Add relationship"),
-      no_change: w("无变化", "No change"),
+      no_change: w("与已有信息一致", "Matches existing data"),
       duplicate: w("重复候选", "Duplicate"),
       enrich: w("补齐事实", "Enrich facts"),
       relationship_remove: w("结束关系", "End relationship"),
@@ -204,76 +196,55 @@ export function ReviewRows({
     },
     {
       id: "record",
-      header: w("工程对象", "Engineering object"),
+      header: w("工程对象 / CI", "Engineering object / CI"),
       cell: ({ row }) => (
         <button
-          className="text-left hover:text-primary focus-visible:outline-ring"
+          className="w-full min-w-56 text-left hover:text-primary focus-visible:outline-ring"
           onClick={() => open(row.original)}
         >
-          <span className="font-medium">{display(row.original)}</span>
-          <span className="mt-1 block text-xs text-muted-foreground">
-            {String(
-              row.original.content.attributes.asset_type ||
-                row.original.content.entity_type,
-            )}
-          </span>
+          <CandidateIdentity candidate={row.original} w={w} />
         </button>
       ),
     },
     {
-      id: "change",
-      header: w("拟执行变更", "Proposed change"),
+      id: "engineering",
+      header: w("待入库信息", "Engineering data to commit"),
       cell: ({ row }) => (
-        <div>
-          <span>{kindName(row.original)}</span>
-          {row.original.rule_results[0] &&
-            !["dependency", "reference", "processing"].includes(
-              row.original.review_lane || "",
-            ) && (
-              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                {row.original.rule_results[0].message}
-              </p>
-            )}
+        <div className="min-w-80 max-w-xl">
+          <CandidateFields candidate={row.original} w={w} />
         </div>
       ),
     },
     {
       id: "state",
-      header: w("审核状态", "Review"),
+      header: w("处理状态", "Status"),
       cell: ({ row }) => (
-        <Badge
-          variant="outline"
-          className={
-            row.original.review_lane === "attention"
-              ? "border-warning/30 text-warning"
-              : "font-normal"
-          }
-        >
-          {stateName(row.original)}
-        </Badge>
-      ),
-    },
-    {
-      id: "risk",
-      header: w("风险", "Risk"),
-      cell: ({ row }) => (
-        <span
-          className={
-            row.original.risk === "high"
-              ? "text-warning"
-              : "text-muted-foreground"
-          }
-        >
-          {recognizedConnection(row.original)
-            ? w("入库时自动解析端点", "Resolve endpoints at commit")
-            : row.original.review_lane === "dependency"
-              ? w("关联后校验", "Validate after binding")
-              : row.original.review_lane === "reference"
-                ? w("保留为参考", "Retained reference")
-                : row.original.risk === "high"
-                  ? w("入库前批量审阅", "Batch review before commit")
-                  : w("规划变更", "Planning change")}
-        </span>
+        <div className="min-w-32 space-y-2">
+          <Badge
+            variant="outline"
+            className={
+              row.original.review_lane === "attention"
+                ? "border-warning/30 text-warning"
+                : "font-normal"
+            }
+          >
+            {stateName(row.original)}
+          </Badge>
+          <p className="text-xs text-muted-foreground">
+            {kindName(row.original)}
+          </p>
+          {recognizedConnection(row.original) && (
+            <p className="max-w-48 text-xs text-muted-foreground">
+              {w("入库时自动建立双端关联", "Endpoints associated at commit")}
+            </p>
+          )}
+          {row.original.review_lane === "attention" &&
+            row.original.rule_results[0] && (
+              <p className="max-w-52 text-xs text-warning">
+                {row.original.rule_results[0].message}
+              </p>
+            )}
+        </div>
       ),
     },
     {
@@ -296,7 +267,7 @@ export function ReviewRows({
         ) : (
           <Button variant="ghost" size="sm" onClick={() => open(row.original)}>
             <Search className="size-3.5" />
-            {w("证据与差异", "Evidence & diff")}
+            {w("查看详情", "Details")}
           </Button>
         ),
     },
@@ -390,6 +361,11 @@ export function ReviewRows({
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <span className="mr-auto text-xs text-muted-foreground">
           {w("已加载", "Loaded")} {items.length}
+          {selected.length > 0 && (
+            <span className="ml-3 font-medium text-foreground">
+              {w("已选择", "Selected")} {selected.length}
+            </span>
+          )}
         </span>
         <Button
           variant="outline"
@@ -411,68 +387,33 @@ export function ReviewRows({
         >
           {w("取消选择", "Clear selection")}
         </Button>
-      </div>
-      <div className="border-b px-4 py-3">
-        <ReviewTasks
-          importId={job.import_id}
-          queryKey={queryKey}
-          input={
-            selected.length
-              ? {
-                  items: selected.map((c) => ({
-                    candidate_id: c.candidate_id,
-                    expected_revision: c.revision,
-                  })),
-                }
-              : { filters }
-          }
-          label={
-            selected.length
-              ? w(
-                  `确认所选 ${selected.length} 条候选并匹配`,
-                  `Confirm & match ${selected.length} selected`,
-                )
-              : w(
-                  "确认当前筛选候选并匹配",
-                  "Confirm & match filtered candidates",
-                )
-          }
-        />
-      </div>
-      {selected.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-4 py-3">
-          <span className="mr-auto text-sm">
-            {w("已选择 ", "Selected ")}
-            {selected.length}
-            {w(" 条", " records")}
-          </span>
-          <details>
-            <summary className="cursor-pointer text-xs text-muted-foreground">
-              {w("更多操作", "More actions")}
-            </summary>
-            <div className="mt-2 flex flex-wrap gap-2">
+        {selected.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                {w("所选操作", "Selection actions")}
+                <ChevronDown className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
               {canSelectModel && (
-                <Button
-                  size="sm"
-                  variant="outline"
+                <DropdownMenuItem
                   disabled={locked}
-                  onClick={() => begin("model")}
+                  onSelect={() => begin("model")}
                 >
                   {w("统一型号配置", "Set shared configuration")}
-                </Button>
+                </DropdownMenuItem>
               )}
-              <Button
-                size="sm"
-                variant="outline"
+              <DropdownMenuItem
                 disabled={locked}
-                onClick={() => begin("reject")}
+                onSelect={() => begin("reject")}
               >
-                {w("忽略本次候选", "Reject candidates")}
-              </Button>
-            </div>
-          </details>
-        </div>
-      )}
+                {w("忽略本次候选", "Ignore selected candidates")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((g) => (
@@ -492,7 +433,7 @@ export function ReviewRows({
               data-state={r.getIsSelected() ? "selected" : undefined}
             >
               {r.getVisibleCells().map((c) => (
-                <TableCell key={c.id}>
+                <TableCell key={c.id} className="py-4 align-top">
                   {flexRender(c.column.columnDef.cell, c.getContext())}
                 </TableCell>
               ))}

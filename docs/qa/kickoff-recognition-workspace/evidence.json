@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-13",
+  "implementation": "Recognition workspace UI/UX; frontend only",
+  "authority": [
+    "KEEL-GLOBAL-DESIGN-SYSTEM.md §§6–9,12",
+    "COMPONENT-STACK-AND-REUSE.md §§1–4",
+    "05-kickoff/06-ux/INTERACTION-FLOWS-DETAILED.md §§3–4 and density/interaction/browser acceptance",
+    "05-kickoff/06-ux/UX-INTERACTION-STANDARDS.md current three-step flow and new 2026-11-13 section"
+  ],
+  "mapping": {
+    "outcome": "One compact import summary; exception groups; optional model reuse; association details expanded on demand",
+    "engineering_data": "CandidateIdentity/CandidateFields show actual device/CI/model/serial/rack/U and endpoint/module/cable fields in the main table; existing detail Sheet preserves full evidence, differences and corrections",
+    "workflow": "One shared ReviewTasks for overview and records; explicit selected IDs/current filters/import-wide scope; persistent tasks and separate confirm/freeze/commit unchanged",
+    "filters": "One filter toolbar; URL lane/status/group/view; clear filters; changing filters resets local selection; completed/adopted records are excluded from local active selection",
+    "secondary_actions": "Shared DropdownMenu for selection actions; optional BulkModelMatch entry; detailed logs remain in Task history",
+    "identity": "Use server target_ci_id/result_ci_id only; new uncommitted device has no fabricated CI; candidate_id remains the row key",
+    "sources": "Original source/section/mapping features retained; no adoption controls here"
+  },
+  "verification": {
+    "build": "npm run build -w @keel/web: PASS; existing >500KB chunk warning remains",
+    "lint": "Targeted ESLint: 0 errors; TanStack useReactTable React Compiler compatibility warning remains",
+    "readonly_browser": "PASS: real existing project; selection and retained scope, filter refresh/clear, detail Escape, batch-ignore dialog cancellation, model window, sources and task history; 1440x900/1920x1080; no page errors or API writes",
+    "languages": "zh/en checked; English and Sources screenshots included; no page errors or API writes",
+    "isolated_action_browser": "PASS: one selected candidate -> prepare -> cancel -> prepare -> adoption freeze; API verifies total=1, state=frozen, committed=0; switch to overview -> explicit CMDB commit -> actual result CI visible and API committed_at confirmed",
+    "isolated_api": "Existing TestReviewCommitTransaction in KICKOFF_P4_UI_FIXTURE mode; initialization and lightweight selection assertion executed, real HTTP/Worker/CMDB used by browser; fixture mode exits before old P5 assertions. Does not imply KWF-07 is fixed.",
+    "cleanup": "Independent PostgreSQL database dropped; temporary live browser session removed"
+  },
+  "unchanged": [
+    "Skill and recognition mechanism",
+    "Backend services and database schema",
+    "OpenAPI and generated clients",
+    "Topology frozen module",
+    "User project source/candidate/CMDB facts"
+  ],
+  "limits": [
+    "KWF-04/05/06/07 retain previous audit status; no claim of repairing all backend workflow issues",
+    "Candidate list still uses existing full candidate API, 50 records per server page; no query performance SLO claimed",
+    "Existing API lacks entity-type/field-search filters shared with whole-scope adoption; no fake full-import browser-side filter introduced"
+  ]
+}

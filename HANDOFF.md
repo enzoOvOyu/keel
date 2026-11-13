@@ -1108,3 +1108,16 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - 验证：独立PostgreSQL空库迁移到48，`TestReviewTaskLifecycle`五个子例全部通过（scope/failure/worker_cancelled/cancel/mapping）；覆盖选一条只写一条、未选成员后续独立入库、部分成功后失败重试不重复写入、执行者取消后的恢复、显式取消和旧批次作废。使用真实事务/触发器/权限及HTTP命令，CMDB写适配器为记录桩；不冒称用户项目生产端到端入库。独立测试库已清理。开发容器`go test ./internal/kickoff ./internal/kickoff/jobs`通过。
 - 部署：确认Kickoff没有queued/running任务后重启`keel-v2-dev-backend`，启动正常、迁移仍为48。真实现有项目页面1440×900只读浏览无pageerror、无API写请求；没有重跑识别、采用或入库用户数据。临时浏览器会话已删除。前端源码未改动，失败恢复使用既有frozen批次按钮。
 - 证据：`docs/qa/kickoff-workflow-audit/lifecycle-fix-evidence.json`、`recognition-after-lifecycle-fix-1440.png`；回归代码`services/api/internal/kickoff/review_lifecycle_test.go`。原审查截图/结果保留作为历史，不覆盖为已通过结果。
+
+
+## 2026-11-13 — 识别工作区整体UI/UX与工程数据展示完成
+
+- 范围：按用户确认的八类问题整体重排识别详情，不只修改工程数据表。前端已在当前5174 Vite环境生效；无后端/API/迁移/生成客户端/Skill变更，没有触碰冻结Topology。
+- 页面/数据/交互映射：`Workspace.tsx`集中分类/问题组/状态筛选，将lane/status/group/view保存到既有URL，清除筛选和旧请求取消；概览/工程数据共用唯一`ReviewTasks`，整批、当前筛选、显式所选的输入边界明确，采用后不再将已关闭记录留在当前选择范围。`ReviewTasks.tsx`使用紧凑横向三步和当前主操作，保留推断批量确认、取消、冻结、独立入库、失败恢复与任务记录；撤除与主按钮调用完全相同prepare命令的重复重新匹配入口。
+- `CandidatePreview.tsx`是只读领域展示组合，主表直接展示设备/类型/型号/SN/机柜/U位/角色，以及A/B设备和端口、模块、线缆规格和标签；使用现有content/diff/model_enrichment，不生成事实。已有CI显示真实target/result ID；新设备显示“新建后生成CI”，不把候选UUID伪装成CI。明确保留型号Expected与候选角色语义，原文长度无单位时不擅自加米。
+- `ImportOutcome.tsx`合并本批统计、突出真实人工例外；系统关联按需展开，型号复用为可选增强。`Review.tsx`保留已有唯一详情Sheet、证据、差异与修正，批量忽略和同类型型号配置改用共享DropdownMenu；主表与概览仍可打开型号分组匹配。来源/映射修正、参考清理、正式资产跳转和统一任务记录均保留。
+- 权威：全局Design System §6–9/§12、Component Stack、Kickoff详细交互§3–4与密度/批量规则；在现有`05-kickoff/06-ux/UX-INTERACTION-STANDARDS.md`追加“2026-11-13 识别工作区整体重排与工程数据主表”。仅提交该追加段，用户原有未提交的规范内容继续留在工作区，未混入本次Commit。
+- 验证：前端TypeScript/Vite build通过；定向ESLint无error，保留TanStack React Compiler兼容性warning及既有大chunk构建warning。真实现有项目只读Playwright通过选择/跨标签范围、筛选刷新恢复/清除、详情Escape、批量忽略弹窗取消、型号窗口、来源和任务记录跳转；1440×900、1920×1080截图及英文展示通过，无pageerror/API写操作。
+- 关键操作另用独立空库与现有API浏览器fixture验证：所选1条→准备→取消重选→显式冻结；API验证frozen/total1/committed0；切换概览→显式入库→主表显示真实CI，API确认committed_at。独立库已删除，未采用/入库用户项目数据。API fixture模式只做初始化及已有轻量选择子例后承载浏览器操作，不继续旧P5断言，不能称KWF-07已修复。
+- 证据：`docs/qa/kickoff-recognition-workspace/evidence.json`与六张真实截图；用例`tests/kickoff-recognition-workspace.spec.ts`。临时浏览器会话已删除。
+- 保留边界：审查KWF-04/05/06/07状态不变；主表仍使用现有完整candidate正式接口、服务端每页50条，不宣称API瘦身或生产性能SLO达标。现有契约未提供实体类型/任意字段搜索与整批选择的一致过滤能力，未自行增加假全量本地筛选或第二套API。

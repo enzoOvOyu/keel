@@ -169,106 +169,90 @@ export function ImportOutcome({
   };
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
-            <Sparkles className="size-5" />
+      <section className="rounded-xl border bg-card px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="size-4 text-primary" />
+            <h3 className="text-sm font-semibold">
+              {incomplete || ["failed", "cancelled"].includes(job.state)
+                ? w(
+                    "识别结果已保留，部分资料待处理",
+                    "Results retained; some sources need processing",
+                  )
+                : w("本批资料识别成果", "Results from this import")}
+            </h3>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold">
-                {incomplete || ["failed", "cancelled"].includes(job.state)
-                  ? w(
-                      "部分资料尚未完成识别",
-                      "Some source information is not yet interpreted.",
-                    )
-                  : w(
-                      "实施对象与关系已整理",
-                      "Implementation objects and relationships organized",
-                    )}
-              </h3>
-              <Badge variant="outline">
-                {w("候选结果", "Candidate results")}
-              </Badge>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {w(
-                "来源明确的信息自动整理；型号规格用于补齐预期结构，冲突与推断按组确认。",
-                "Explicit source information is organized automatically; model specifications enrich expected structures. Review conflicts and inferences by group.",
-              )}
-            </p>
-            {!!job.equipment_profiles?.length && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {w("本批识别参考", "Recognition context")}:{" "}
-                {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
-              </p>
-            )}
-          </div>
+          <Button variant="ghost" size="sm" onClick={() => inspect()}>
+            {w("浏览工程数据", "Browse engineering data")}
+            <ArrowRight className="size-3.5" />
+          </Button>
         </div>
-        <div className="mt-6 grid gap-4 border-t pt-5 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t pt-4 sm:grid-cols-4">
           {(
             [
-              ["device", Server, w("设备候选", "Device candidates")],
+              ["device", Server, w("设备", "Devices")],
               ["physical_connection", Network, w("端接关系", "Connections")],
-              ["rack_placement", MapPin, w("位置与落位", "Placements")],
+              [
+                "rack_placement",
+                MapPin,
+                w("独立落位记录", "Placement records"),
+              ],
             ] as const
           ).map(([key, Icon, label]) => (
-            <div key={key} className="flex items-center gap-3">
+            <div key={key} className="flex items-center gap-2.5">
               <Icon className="size-4 text-muted-foreground" />
               <div>
-                <p className="text-2xl font-semibold tabular-nums">
-                  {recognized[key] == null
-                    ? "—"
-                    : recognized[key].toLocaleString()}
+                <p className="text-lg font-semibold tabular-nums">
+                  {job.engineering_summary?.recognized_by_type
+                    ? (recognized[key] ?? 0).toLocaleString()
+                    : "—"}
                 </p>
                 <p className="text-xs text-muted-foreground">{label}</p>
               </div>
             </div>
           ))}
+          <div className="border-l pl-4">
+            <p className="text-lg font-semibold tabular-nums">
+              {job.counts.committed.toLocaleString()}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {w("本批已入库记录", "Records committed")}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="grid grid-cols-2 divide-x divide-y overflow-hidden rounded-xl border bg-card sm:grid-cols-4 sm:divide-y-0">
-        {(
-          [
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3 text-xs">
+          {(
             [
-              "processing",
-              w("系统待识别", "Awaiting recognition"),
-              counts ? (counts.processing ?? 0) : undefined,
-            ],
-            [
-              "attention",
-              w("人工确认", "Human decisions"),
-              counts ? (counts.attention ?? 0) : undefined,
-            ],
-            [
-              "dependency",
-              onlyConnectionDependencies
-                ? w(
-                    "端接已识别 · 待入库建立关联",
-                    "Connections recognized · association at commit",
-                  )
-                : w("待入库或补齐", "Pending commit or enrichment"),
-              counts ? (counts.dependency ?? 0) : undefined,
-            ],
-            [
-              "ready",
-              w("可采用", "Ready to adopt"),
-              counts ? (counts.ready ?? 0) : undefined,
-            ],
-          ] as const
-        ).map(([lane, label, count]) => (
-          <button
-            key={lane}
-            onClick={() => inspect(lane)}
-            className="p-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <span className="block text-xs text-muted-foreground">{label}</span>
-            <span className="mt-1 block text-xl font-semibold tabular-nums">
-              {count?.toLocaleString() ?? "—"}
-            </span>
-          </button>
-        ))}
-      </div>
+              ["attention", w("需要判断", "Decisions needed")],
+              ["ready", w("关联已就绪", "Associations ready")],
+              [
+                "dependency",
+                onlyConnectionDependencies
+                  ? w("待建立端接关联", "Pending endpoint associations")
+                  : w("待建立关联", "Pending associations"),
+              ],
+              ["processing", w("识别未完成", "Recognition incomplete")],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => inspect(key)}
+              className={`inline-flex items-center gap-1.5 rounded px-1 py-1 hover:bg-muted focus-visible:outline-ring ${key === "attention" && counts?.attention ? "text-warning" : "text-muted-foreground"}`}
+            >
+              {label}
+              <span className="font-medium tabular-nums text-foreground">
+                {counts ? (counts[key] ?? 0).toLocaleString() : "—"}
+              </span>
+            </button>
+          ))}
+        </div>
+        {!!job.equipment_profiles?.length && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {w("识别方案", "Equipment context")} ·{" "}
+            {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
+          </p>
+        )}
+      </section>
       {incomplete && (
         <section
           className="space-y-3 rounded-xl border bg-card p-5"
@@ -413,13 +397,10 @@ export function ImportOutcome({
         <div className="flex items-center gap-2">
           <Layers3 className="size-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">
-            {w("工程关联与型号补齐", "Associations and model enrichment")}
+            {w("型号复用与自动关联", "Model reuse and associations")}
           </h3>
           <span className="text-xs text-muted-foreground">
-            {w(
-              "当前入库 · 后续场景配置",
-              "Commit requirements · Scenario setup",
-            )}
+            {w("可选增强", "Optional enrichment")}
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
@@ -432,7 +413,7 @@ export function ImportOutcome({
             </p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               {w(
-                "来源字段优先；型号提供组件、端口、几何等补齐依据。未知型号可后续完善，已知设备与连接继续入库。",
+                "复用型号的组件、端口和几何配置；不覆盖已识别信息，不要求先完成型号才能入库。",
                 "Source fields take precedence. Models provide component, port and geometry specifications. Complete unknown models later while retaining known devices and connections.",
               )}
             </p>
@@ -441,40 +422,51 @@ export function ImportOutcome({
         </div>
         {!!dependencies.filter((g) => !g.issue_type.includes("MODEL"))
           .length && (
-          <div className="divide-y rounded-xl border bg-card">
-            {dependencies
-              .filter((g) => !g.issue_type.includes("MODEL"))
-              .map((g) => {
-                const [title, detail] = explain(g);
-                return (
-                  <div
-                    key={g.group_id}
-                    className="flex flex-wrap items-start gap-4 p-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-medium">{title}</p>
-                      <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
-                        {detail}
-                      </p>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {w("影响", "Affects")} {g.count.toLocaleString()}{" "}
-                        {w("条记录", "records")}
-                      </p>
+          <details className="rounded-xl border bg-card">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+              {w(
+                "查看待建立的工程关联",
+                "Inspect pending engineering associations",
+              )}{" "}
+              · {counts?.dependency ?? "—"}
+            </summary>
+            <div className="divide-y border-t">
+              {dependencies
+                .filter((g) => !g.issue_type.includes("MODEL"))
+                .map((g) => {
+                  const [title, detail] = explain(g);
+                  return (
+                    <div
+                      key={g.group_id}
+                      className="flex flex-wrap items-start gap-4 p-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-medium">
+                          {title}
+                        </p>
+                        <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
+                          {detail}
+                        </p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {w("影响", "Affects")} {g.count.toLocaleString()}{" "}
+                          {w("条记录", "records")}
+                        </p>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => inspect("dependency", g.group_id)}
+                        >
+                          {w("查看关联依据", "Inspect evidence")}
+                          <ArrowRight />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => inspect("dependency", g.group_id)}
-                      >
-                        {w("查看关联依据", "Inspect evidence")}
-                        <ArrowRight />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
+                  );
+                })}
+            </div>
+          </details>
         )}
       </section>
       {!!counts?.reference && (
@@ -501,10 +493,6 @@ export function ImportOutcome({
           <ReferenceCleanup importId={job.import_id} count={counts.reference} />
         </section>
       )}
-      <p className="text-xs text-muted-foreground">
-        {w("本批已入库", "Committed in this batch")} ·{" "}
-        {job.counts.committed.toLocaleString()}
-      </p>
       {more && (
         <p className="text-xs text-muted-foreground">
           {w(
