@@ -1112,12 +1112,7 @@ function ImportDetail({
                         `确认所选 ${selectedRows.length} 条候选并匹配`,
                         `Confirm & match ${selectedRows.length} selected`,
                       )
-                    : panel === "records" && filtered
-                      ? w(
-                          "确认当前筛选候选并匹配",
-                          "Confirm & match filtered candidates",
-                        )
-                      : w("确认候选并匹配", "Confirm candidates & match")
+                    : w("选择全部", "Select all")
                 }
               />
             </div>
