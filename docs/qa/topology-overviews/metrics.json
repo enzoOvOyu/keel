@@ -1,0 +1,327 @@
+{
+  "context": "Local test-b300 captured revision, 1120 Connections; not production/10k/concurrency SLO",
+  "read_only": true,
+  "requests_and_browser": [
+    {
+      "path": "global",
+      "params": {},
+      "ms": 91,
+      "bytes": 8799
+    },
+    {
+      "path": "global",
+      "params": {
+        "limit": 2
+      },
+      "ms": 65,
+      "bytes": 3123
+    },
+    {
+      "path": "global",
+      "params": {
+        "limit": 2,
+        "cursor": "eyJzY29wZSI6Il8zLWlydzNlbnJqNEtaZDdQdVNQWTNpVkNNYkJvX2JuYU84aFBLWHhPLTQiLCJrZXkiOiJBMDJcdTAwMDFyYWNrOmM4YWY2ZTg5LTA5ZTktNDBiNi1hYmI2LWMxYTI2NjU4NTMzOCIsImlkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIn0"
+      },
+      "ms": 65,
+      "bytes": 3123
+    },
+    {
+      "path": "network",
+      "params": {},
+      "ms": 132,
+      "bytes": 27984
+    },
+    {
+      "path": "connections",
+      "params": {
+        "network_scope": "unclassified",
+        "member_query_ref": "exact returned opaque reference (omitted)",
+        "detail": "summary",
+        "limit": 12
+      },
+      "ms": 147,
+      "bytes": 76156
+    },
+    {
+      "path": "connections",
+      "params": {
+        "network_scope": "unclassified",
+        "member_query_ref": "exact returned opaque reference (omitted)",
+        "detail": "summary",
+        "limit": 12
+      },
+      "ms": 166,
+      "bytes": 76014
+    },
+    {
+      "path": "network",
+      "params": {
+        "group_by": "architecture"
+      },
+      "ms": 131,
+      "bytes": 48921
+    },
+    {
+      "path": "network",
+      "params": {
+        "layer": "logical"
+      },
+      "ms": 49,
+      "bytes": 2306
+    },
+    {
+      "view": "global-1440",
+      "domElements": 592,
+      "heapBytes": 50400000,
+      "svgObjects": 20
+    },
+    {
+      "view": "network-1440",
+      "domElements": 594,
+      "heapBytes": 50400000,
+      "svgObjects": 5
+    },
+    {
+      "view": "network-racks-1920",
+      "domElements": 782,
+      "heapBytes": 50400000,
+      "svgObjects": 20
+    }
+  ],
+  "plans": {
+    "global": {
+      "sql_execution_ms": 16.257,
+      "relations": [
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 94,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.092
+        },
+        {
+          "Relation Name": "rack_placement_period",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 94,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.114
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 617,
+          "Actual Loops": 2,
+          "Actual Total Time": 0.782
+        },
+        {
+          "Relation Name": "asset_version",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 1234,
+          "Actual Total Time": 0.008
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 114,
+          "Actual Total Time": 0.005
+        },
+        {
+          "Relation Name": "model_binding_period",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 450,
+          "Actual Loops": 2,
+          "Actual Total Time": 0.121
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        },
+        {
+          "Relation Name": "external_ref",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        },
+        {
+          "Relation Name": "component_template",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 14,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.031
+        }
+      ]
+    },
+    "network": {
+      "sql_execution_ms": 137.505,
+      "relations": [
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 94,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.087
+        },
+        {
+          "Relation Name": "rack_placement_period",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 94,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.079
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 617,
+          "Actual Loops": 2,
+          "Actual Total Time": 1.208
+        },
+        {
+          "Relation Name": "asset_version",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 1234,
+          "Actual Total Time": 0.007
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 114,
+          "Actual Total Time": 0.006
+        },
+        {
+          "Relation Name": "model_binding_period",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 450,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.133
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        },
+        {
+          "Relation Name": "external_ref",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 2240,
+          "Actual Loops": 1,
+          "Actual Total Time": 1.207
+        },
+        {
+          "Relation Name": "network_port_period",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 30864,
+          "Actual Loops": 1,
+          "Actual Total Time": 13.279
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.032
+        },
+        {
+          "Relation Name": "network_interface_period",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Bitmap Heap Scan",
+          "Actual Rows": 1120,
+          "Actual Loops": 1,
+          "Actual Total Time": 1.003
+        },
+        {
+          "Relation Name": "connection_period",
+          "Node Type": "Index Scan",
+          "Actual Rows": 29,
+          "Actual Loops": 114,
+          "Actual Total Time": 0.115
+        },
+        {
+          "Relation Name": "physical_connection",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 1120,
+          "Actual Total Time": 0.004
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 1120,
+          "Actual Total Time": 0.005
+        },
+        {
+          "Relation Name": "cable_period",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 1120,
+          "Actual Total Time": 0.003
+        },
+        {
+          "Relation Name": "asset_version",
+          "Node Type": "Index Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 24,
+          "Actual Total Time": 0.011
+        },
+        {
+          "Relation Name": "product_model",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 43,
+          "Actual Loops": 24,
+          "Actual Total Time": 0.009
+        },
+        {
+          "Relation Name": "model_revision",
+          "Node Type": "Seq Scan",
+          "Actual Rows": 1,
+          "Actual Loops": 24,
+          "Actual Total Time": 0.009
+        },
+        {
+          "Relation Name": "revision_member",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.012
+        },
+        {
+          "Relation Name": "hardware_relation_period",
+          "Node Type": "Index Scan",
+          "Actual Rows": 0,
+          "Actual Loops": 0,
+          "Actual Total Time": 0.0
+        }
+      ]
+    }
+  },
+  "directory_followup": {
+    "nodes": 12,
+    "collection_total": 64,
+    "bytes_before_placement_summary": 221268,
+    "bytes_after_placement_summary_and_rack_labels": 26344,
+    "captured_rack_labels_verified": true
+  }
+}

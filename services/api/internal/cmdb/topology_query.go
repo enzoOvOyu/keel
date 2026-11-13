@@ -403,6 +403,9 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 		if ref.Excluded && (ref.View != "" || ref.Row != "" || ref.Column != "" || ref.Media != "" || ref.Network != "" || ref.Technology != "" || ref.Group != "" || ref.GroupBy != "" || ref.Relationship != "") {
 			return "", nil, iam.Invalid
 		}
+		if ref.View == "global" || ref.View == "network" {
+			return overviewBundleSelection(r, t, ref, port, asset, candidate)
+		}
 		if ref.View != "" {
 			return topologyBundleSelection(r, t, ref, port, asset, candidate)
 		}

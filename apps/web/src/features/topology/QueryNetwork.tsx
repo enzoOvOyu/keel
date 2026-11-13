@@ -1,1220 +1,782 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import {
-  ReactFlow,
-  BaseEdge,
-  Background,
-  Handle,
-  Position,
-  type EdgeProps,
-  type Node,
-  type NodeProps,
-  type Edge,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
-import { ArrowDownToLine, Layers, Network, Server, X } from "lucide-react";
-import { Input } from "@keel/ui/components/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@keel/ui/components/tooltip";
-import { Info } from "lucide-react";
-import { Button } from "@keel/ui/components/button";
-import { Heading, type SetView } from "./shared";
-import { Counts, QueryState, MemberTable } from "./QueryShared";
-import {
-  useSubgraph,
-  useTopologyContext,
-  useConnections,
-  type useTopologySource,
-  type S,
-} from "./query";
-import { networkViewModel, networkTierRoute } from "./network-view-model";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@keel/ui/components/select";
 import "./network-i18n";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  Network,
+  Server,
+  Layers,
+  ArrowUpRight,
+  List,
+  X,
+  GitBranch,
+} from "lucide-react";
+import { Button } from "@keel/ui/components/button";
+import { Heading, Choice, type SetView } from "./shared";
+import { Counts, Pager, QueryState, MemberTable } from "./QueryShared";
+import {
+  EngineeringSearch,
+  useEngineeringCopy,
+  type QuerySource,
+} from "./CablingTraceShared";
+import { useNetworkOverview } from "./overview-query";
+import { useConnections, type S } from "./query";
+import { networkRoleLayout } from "./overview-layout";
+import { EndpointPairs } from "./NetworkMembers";
 import { NetworkHardware } from "./NetworkHardware";
-import { NetworkOverview } from "./NetworkOverview";
-import { EndpointPairs, MemberLinks } from "./NetworkMembers";
-
-type Source = ReturnType<typeof useTopologySource>;
-type ObjectData = {
-  group: S["TopologyGroup"];
-  active: boolean;
-  dim: boolean;
-  boundary: boolean;
-  asset?: S["TopologyNode"];
-  set: SetView;
+import "./overview.css";
+const reset = {
+  cursor: null,
+  bundle_cursor: null,
+  bundle: null,
+  member: null,
+  member_cursor: null,
+  network_group: null,
+  network_directory_cursor: null,
+  selected: null,
+  selected_kind: null,
 };
-function NetworkObject({ data }: NodeProps<Node<ObjectData>>) {
-  const { t } = useTranslation();
-  const { group: g, set } = data;
-  const device = g.kind === "device" && !!g.ci_id;
-  const DeviceIcon =
-    data.asset?.asset.asset_type === "server" ? Server : Network;
-  return (
-    <div
-      data-ci-id={g.ci_id ?? undefined}
-      data-asset-type={data.asset?.asset.asset_type}
-      className={`relative h-16 w-[148px] border bg-surface px-3 py-2 ${device ? "rounded-md" : "rounded-lg border-dashed"} ${data.active ? "border-primary ring-2 ring-primary/20" : "border-border-strong"} ${data.dim ? "opacity-75" : ""}`}
-    >
-      <Handle
-        style={{ opacity: 0 }}
-        type="target"
-        position={Position.Top}
-        id="in"
-      />
-      <Handle
-        style={{ opacity: 0 }}
-        type="target"
-        position={Position.Right}
-        id="return"
-      />
-      <div className="flex items-center gap-2">
-        {device ? (
-          <DeviceIcon className="size-4 shrink-0 text-primary" />
-        ) : (
-          <Layers className="size-4 shrink-0 text-muted-foreground" />
-        )}
-        <Button
-          variant="ghost"
-          className="nodrag h-8 min-w-0 flex-1 justify-start px-0 text-left text-xs leading-tight"
-          title={g.label}
-          onClick={() =>
-            device
-              ? set({
-                  selected: g.ci_id,
-                  selected_kind: "asset",
-                  graph_device: g.group_id,
-                  network_asset: g.ci_id,
-                  network_tier: null,
-                  bundle_cursor: null,
-                  bundle: null,
-                  member: null,
-                  member_cursor: null,
-                })
-              : g.expandable
-                ? set({
-                    scope: g.group_id,
-                    cursor: null,
-                    bundle_cursor: null,
-                    bundle: null,
-                    member: null,
-                    member_cursor: null,
-                    graph_device: null,
-                  })
-                : undefined
-          }
-          disabled={!device && !g.expandable}
-        >
-          <span className="line-clamp-2 whitespace-normal break-all">
-            {g.label}
-          </span>
-        </Button>
-      </div>
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {device
-            ? g.role || t("network.unknownRole")
-            : t("network.deviceGroup", { count: g.asset_count })}
-        </span>
-        {g.expandable ? <ArrowDownToLine className="size-3" /> : null}
-      </div>
-      {data.boundary && (
-        <span className="absolute -top-4 right-0 text-xs text-muted-foreground">
-          {t("network.boundary")}
-        </span>
-      )}
-      <Handle
-        style={{ opacity: 0 }}
-        type="source"
-        position={Position.Bottom}
-        id="out"
-      />
-      <Handle
-        style={{ opacity: 0 }}
-        type="source"
-        position={Position.Right}
-        id="sideout"
-      />
-    </div>
-  );
-}
-function RoleLabel({
-  data,
-}: NodeProps<Node<{ title: string; width: number }>>) {
-  return (
-    <div
-      className="border-b border-border-strong pb-2 text-sm font-semibold text-muted-foreground"
-      style={{ width: data.width }}
-    >
-      {data.title}
-    </div>
-  );
-}
-function BundleEdge({
-  id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  style,
-  data,
-}: EdgeProps) {
-  const path = networkTierRoute(
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    !!data?.sameColumn,
-    Number(data?.lane ?? 0),
-    Number(data?.rail ?? 1024),
-  );
-  return <BaseEdge id={id} path={path} style={style} interactionWidth={18} />;
-}
-const nodeTypes = { networkObject: NetworkObject, roleLabel: RoleLabel };
-const edgeTypes = { semanticBundle: BundleEdge };
-
-function WindowControls({
-  title,
-  more,
-  next,
-  name,
-  source,
-  set,
-}: {
-  title: string;
-  more: boolean;
-  next: string | null;
-  name: string;
-  source: Source;
-  set: SetView;
-}) {
-  const { t } = useTranslation();
-  if (!more && !source.params.get(name)) return null;
-  return (
-    <div className="flex items-center gap-1">
-      <span className="mr-1 text-xs text-muted-foreground">{title}</span>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={!source.params.get(name)}
-        onClick={() => set({ [name]: null })}
-      >
-        {t("network.reset")}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!more || !next}
-        onClick={() => set({ [name]: next })}
-      >
-        {t("network.next")}
-      </Button>
-    </div>
-  );
-}
-
 export function QueryNetwork({
   source,
   set,
 }: {
-  source: Source;
+  source: QuerySource;
   set: SetView;
 }) {
-  const { t } = useTranslation();
-  const p = source.params;
-  const layer = p.get("network_layer") ?? "physical";
-  const physical = layer === "physical";
-  const deviceMode = p.get("network_mode") === "devices";
-  const mode = p.get("member") ? (p.get("bundle_mode") ?? "flow") : "flow";
-  const [directoryOpen, setDirectoryOpen] = useState(false);
-  const canvasScroll = useRef<HTMLDivElement>(null);
-  const context = useTopologyContext(source);
-  const inventory = useSubgraph(
+  const c = useEngineeringCopy(),
+    p = source.params,
+    layer =
+      (["physical", "logical", "operational"] as const).find(
+        (v) => v === p.get("network_layer"),
+      ) ?? "physical",
+    detail = p.get("network_detail") === "racks";
+  const physical = useNetworkOverview(source, {
+    group_by: detail ? "architecture" : "role_summary",
+    layer: "physical",
+    limit: 80,
+    bundle_limit: 32,
+    cursor: p.get("cursor") ?? undefined,
+    bundle_cursor: p.get("bundle_cursor") ?? undefined,
+  });
+  const layerQuery = useNetworkOverview(
     source,
-    {
-      view: "assets",
-      limit: deviceMode ? 100 : 1,
-      cursor: p.get("device_cursor") ?? undefined,
-    },
-    physical && deviceMode,
+    { layer },
+    layer !== "physical",
   );
-  const inventoryNext = useSubgraph(
-    source,
-    {
-      view: "assets",
-      limit: 100,
-      cursor: inventory.data?.next_cursor ?? undefined,
-    },
-    physical && deviceMode && !!inventory.data?.has_more,
-  );
-  const inventoryNodes = useMemo(
+  const graph = layer === "physical" ? physical : layerQuery;
+  const data = graph.data,
+    scopeKey = physical.data?.resolved_network_scope ?? p.get("network") ?? "",
+    scopes = physical.data?.context.network_scopes ?? [],
+    plane = scopes.find((s) => s.key === scopeKey),
+    hardware = plane?.plane_type === "nvlink";
+  const groups = useMemo(
     () => [
-      ...(inventory.data?.nodes ?? []),
-      ...(inventoryNext.data?.nodes ?? []),
+      ...new Map(
+        [...(data?.groups ?? []), ...(data?.boundary_groups ?? [])].map((g) => [
+          g.group_id,
+          g,
+        ]),
+      ).values(),
     ],
-    [inventory.data, inventoryNext.data],
+    [data?.groups, data?.boundary_groups],
   );
-  const networkScopes = context.data?.network_scopes ?? [];
-  const networkScope = networkScopes.find(
-    (scope) => scope.key === p.get("network"),
-  );
-  const planeType = networkScope?.plane_type ?? "unknown";
-  const hardwarePlane = planeType === "nvlink";
-  const deviceGraph = useSubgraph(
-    source,
-    {
-      view: "fabric",
-      group_by: "device",
-      relationship: "all",
-      limit: 100,
-      bundle_limit: 1,
-      cursor: p.get("cursor") ?? undefined,
-    },
-    physical && deviceMode && !hardwarePlane,
-  );
-  const eligibleIds = new Set(deviceGraph.data?.groups?.map((g) => g.ci_id));
-  const eligibleInventory = inventoryNodes.filter((n) =>
-    eligibleIds.has(n.asset.ci_id),
-  );
-  const defaultDevice = [...eligibleInventory]
-    .filter(
-      (n) => n.asset.asset_type !== "rack" && n.asset.asset_type !== "cable",
-    )
-    .sort(
-      (a, b) =>
-        Number(b.asset.asset_type === "server") -
-          Number(a.asset.asset_type === "server") ||
-        a.asset.display_name.localeCompare(b.asset.display_name, undefined, {
-          numeric: true,
-        }),
-    )[0];
-  const focusAsset = p.get("network_asset") ?? defaultDevice?.asset.ci_id;
-  const graph = useSubgraph(
-    source,
-    {
-      view: "fabric",
-      group_by: "device",
-      relationship: "all",
-      root_id: focusAsset,
-      limit: 100,
-      bundle_limit: 200,
-      bundle_cursor: p.get("bundle_cursor") ?? undefined,
-    },
-    physical && !!focusAsset && !hardwarePlane && deviceMode,
-  );
-  const directory = useSubgraph(
+  const chosen = groups.find((g) => g.group_id === p.get("network_group")),
+    directoryOpen = p.get("network_directory") === "1";
+  const requestedGroup = p.get("network_group");
+  useEffect(() => {
+    if (graph.isSuccess && requestedGroup && !chosen)
+      set({
+        network_group: null,
+        network_directory: null,
+        network_directory_cursor: null,
+      });
+  }, [graph.isSuccess, requestedGroup, chosen, set]);
+
+  const search = useNetworkOverview(
     source,
     {
       view: "assets",
+      network_scope: scopeKey || undefined,
       q: p.get("q") || undefined,
-      cursor: p.get("directory_cursor") || undefined,
-      limit: 12,
+      limit: 8,
     },
-    physical && (directoryOpen || !!p.get("q")),
+    !!p.get("q") && !!scopeKey,
   );
+  const directory = useNetworkOverview(
+    source,
+    {
+      view: "assets",
+      network_scope: scopeKey || undefined,
+      root_id: chosen?.parent_ci_id ?? source.source.root_id,
+      device_role: chosen ? (chosen.role ?? "") : undefined,
+      asset_type: chosen?.asset_type ?? undefined,
+      unplaced:
+        (chosen?.kind === "host_group" && !chosen.parent_ci_id) || undefined,
+      limit: 16,
+      cursor: p.get("network_directory_cursor") ?? undefined,
+    },
+    directoryOpen && !!scopeKey && (!p.get("network_group") || !!chosen),
+  );
+  const memberMode = p.get("network_member_mode") ?? "pairs";
+  const memberPanel = useRef<HTMLElement | null>(null);
+  const selectedMember = p.get("member");
+  useEffect(() => {
+    if (selectedMember)
+      memberPanel.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+  }, [selectedMember]);
+
   const members = useConnections(
     source,
     {
-      member_query_ref: p.get("member") || undefined,
+      member_query_ref: p.get("member") ?? undefined,
+      network_scope: p.get("network") || undefined,
       root_id: p.get("member_root") ?? source.source.root_id,
-      cursor: p.get("member_cursor") || undefined,
-      limit: mode === "bipartite" ? 12 : 24,
+      limit: memberMode === "pairs" ? 12 : 25,
+      cursor: p.get("member_cursor") ?? undefined,
     },
-    physical && deviceMode && !!p.get("member") && mode !== "flow",
+    !!p.get("member") && layer === "physical",
   );
-  const model = deviceGraph.data
-    ? networkViewModel(
-        {
-          ...deviceGraph.data,
-          groups: [
-            ...new Map(
-              [
-                ...(deviceGraph.data.groups ?? []),
-                ...(graph.data?.groups ?? []),
-                ...(graph.data?.boundary_groups ?? []),
-              ].map((g) => [g.group_id, g]),
-            ).values(),
-          ],
-          boundary_groups: [],
-          bundles: graph.data?.bundles ?? [],
-        },
-        inventoryNodes,
-        planeType,
-      )
-    : undefined;
-  const restoredFocus = useRef("");
-  useEffect(() => {
-    if (!model || mode !== "flow") return;
-    const signature = [
-      source.source.cmdb_revision_id,
-      p.get("network_tier"),
-      p.get("network_asset"),
-    ].join(":");
-    if (restoredFocus.current === signature) return;
-    const tier = model.columns.find(
-      (entry) => entry.role === p.get("network_tier"),
-    );
-    const asset = model.positioned.find(
-      (entry) => entry.group.ci_id === p.get("network_asset"),
-    );
-    if (tier || asset)
-      canvasScroll.current?.scrollTo({
-        top: Math.max(0, (tier?.y ?? asset?.position.y ?? 0) - 12),
-      });
-    restoredFocus.current = signature;
-  }, [model, mode, p, source.source.cmdb_revision_id]);
-  // Each diagram object is a canonical CI; focus only bounds displayed incident relations.
-  const selectedBundle = graph.data?.bundles?.find(
-    (b) => b.bundle_id === p.get("bundle"),
-  );
-  const candidateBundles =
-    model?.bundles.filter(
-      ({ bundle }) =>
-        !p.get("graph_device") ||
-        [bundle.source_group_id, bundle.target_group_id].includes(
-          p.get("graph_device")!,
-        ),
-    ) ?? [];
-  const inspectedBundle = selectedBundle ?? candidateBundles[0]?.bundle;
-  const groupLabel = (id: string) =>
-    model?.positioned.find((entry) => entry.group.group_id === id)?.group
-      .label ?? t("network.boundary");
+  const bundle = data?.bundles?.find((b) => b.bundle_id === p.get("bundle"));
   const selectBundle = (b: S["TopologyBundle"]) =>
     set({
+      network: scopeKey,
       bundle: b.bundle_id,
       member: b.member_query_ref,
-      member_root: focusAsset ?? source.source.root_id ?? null,
+      member_root: source.source.root_id ?? null,
       member_cursor: null,
-      bundle_mode: "flow",
+      network_member_mode: "pairs",
       selected: null,
-      graph_device: null,
+      selected_kind: null,
     });
-  const { nodes, edges } = (() => {
-    if (!model) return { nodes: [], edges: [] };
-    const active = new Set(
-      selectedBundle
-        ? [selectedBundle.source_group_id, selectedBundle.target_group_id]
-        : model.bundles.flatMap(({ bundle }) => [
-            bundle.source_group_id,
-            bundle.target_group_id,
-          ]),
-    );
-    const matches = new Set(
-      directory.data?.nodes.map((n) => n.asset.asset_id) ?? [],
-    );
-    const nodes: Node[] = [
-      ...model.columns.map((column) => ({
-        id: `role-label:${column.role}`,
-        type: "roleLabel",
-        position: { x: column.x, y: column.y },
-        selectable: false,
-        data: {
-          width: column.width,
-          title: column.role.startsWith("server:")
-            ? `${t("network.servers")} · ${column.groups.length}`
-            : ["spine", "leaf", "host"].includes(column.role)
-              ? t(`network.role_${column.role}`)
-              : column.role === "unclassified"
-                ? t("network.unknownRole")
-                : t(`network.role_${column.role}`, {
-                    defaultValue: column.role,
-                  }),
-        },
-      })),
-      ...model.positioned.map(({ group, position, boundary }) => ({
-        id: group.group_id,
-        type: "networkObject",
-        position,
-        data: {
-          group,
-          asset: inventoryNodes.find((n) => n.asset.ci_id === group.ci_id),
-          boundary,
-          set,
-          active:
-            active.has(group.group_id) ||
-            (!!p.get("q") && !!group.ci_id && matches.has(group.ci_id)),
-          dim: active.size > 0 && !active.has(group.group_id),
-        },
-      })),
-    ];
-    const edges: Edge[] = model.bundles.map(
-      ({ bundle: b, source: start, target, sameColumn, skippedTier }) => ({
-        id: b.bundle_id,
-        source: start,
-        target,
-        sourceHandle: sameColumn ? "sideout" : "out",
-        targetHandle: sameColumn ? "return" : "in",
-        type: "semanticBundle",
-        data: {
-          sameColumn,
-          skippedTier,
-          rail: model.rail,
-          lane:
-            model.bundles.find(
-              (entry) => entry.bundle.bundle_id === b.bundle_id,
-            )?.lane ?? 0,
-        },
-        style: {
-          opacity:
-            selectedBundle && selectedBundle.bundle_id !== b.bundle_id
-              ? 0.15
-              : 1,
-          stroke: "var(--primary)",
-          strokeWidth: b.fact_state === "verified" ? 3 : 2,
-          strokeDasharray:
-            b.fact_state === "planned"
-              ? "8 4"
-              : b.fact_state === "expected"
-                ? "2 5"
-                : undefined,
-          strokeLinecap: b.fact_state === "expected" ? "round" : "butt",
-        },
-      }),
-    );
-    return { nodes, edges };
-  })();
+  const selectGroup = (g: S["TopologyGroup"]) =>
+    set({
+      network: scopeKey,
+      network_group: g.group_id,
+      network_directory: "1",
+      network_directory_cursor: null,
+      selected: null,
+    });
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Select
-          value={p.get("network") ?? "all"}
-          onValueChange={(key) =>
-            set({
-              network: key === "all" ? null : key,
-              network_asset: null,
-              network_tier: null,
-              selected: null,
-              selected_kind: null,
-              member: null,
-              bundle: null,
-              cursor: null,
-              bundle_cursor: null,
-              member_cursor: null,
-              ...Object.fromEntries(
-                [...p.keys()]
-                  .filter((key) => key.endsWith("cursor"))
-                  .map((key) => [key, null]),
-              ),
-              scope: null,
-              overview_bundle_group: null,
-            })
+    <div className="space-y-3 network-overview">
+      <div className="flex flex-wrap items-center gap-2">
+        <Choice
+          label={c("网络平面", "Network plane")}
+          value={scopeKey || "__loading"}
+          options={
+            scopes.length
+              ? scopes.map((s) => ({
+                  id: s.key,
+                  label: `${planeLabel(s, c)}${s.connection_count != null ? ` · ${s.connection_count}` : ""}`,
+                }))
+              : [{ id: "__loading", label: c("网络范围", "Network scope") }]
           }
-        >
-          <SelectTrigger
-            className="w-80 bg-surface"
-            aria-label={t("network.planeScope")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("network.allPhysical")}</SelectItem>
-            {networkScopes.map((scope) => (
-              <SelectItem key={scope.key} value={scope.key}>
-                {scope.key === "multi_purpose"
-                  ? t("network.scopeAmbiguous")
-                  : scope.plane_type === "other"
-                    ? scope.label
-                    : t(`network.plane_${scope.plane_type}`)}
-                {scope.protocol ? ` · ${scope.protocol}` : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {source.source.root_id && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
+          onChange={(network) => {
+            if (network !== "__loading")
               set({
-                root: null,
-                member: null,
-                bundle: null,
-                selected: null,
-                network_asset: null,
-                scope: null,
-                overview_cursor: null,
-                overview_bundle_cursor: null,
-              })
-            }
-          >
-            {t("globalTopo.project")}
-          </Button>
-        )}
-        <Input
-          className="h-9 max-w-sm bg-surface"
-          aria-label={t("topo.searchPinned")}
-          placeholder={t("topo.searchPinnedPlaceholder")}
-          value={p.get("q") ?? ""}
-          onChange={(e) =>
-            set({ q: e.target.value || null, directory_cursor: null })
-          }
-          onKeyDown={(e) => {
-            const found = directory.data?.nodes[0];
-            if (e.key === "Enter" && found)
-              set({ selected: found.asset.ci_id, selected_kind: "asset" });
+                ...reset,
+                network,
+                network_detail: null,
+                q: null,
+                network_directory: null,
+              });
           }}
         />
-        {networkScope && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t("network.scopeSource")}
-              >
-                <Info className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {networkScope.classification_basis === "reviewed_role"
-                ? t("network.roleScope")
-                : t(`network.plane_${planeType}`)}
-              {networkScope.missing_fields.includes("fabric_membership")
-                ? ` · ${t("network.fabricMissing")}`
-                : ""}
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="flex gap-1"
-          role="group"
-          aria-label={t("topo.networkEvidenceLayers")}
-        >
-          {["physical", "logical", "operational"].map((value) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={layer === value ? "secondary" : "ghost"}
-              aria-pressed={layer === value}
-              onClick={() =>
-                set({
-                  network_layer: value === "physical" ? null : value,
-                  bundle: null,
-                  member: null,
-                  member_cursor: null,
-                })
-              }
-            >
-              {t("topo.networkLayer_" + value)}
-            </Button>
-          ))}
-        </div>
-        {physical && !hardwarePlane && (
-          <div
-            className="flex gap-1"
-            role="group"
-            aria-label={t("network.structureMode")}
-          >
-            {["overview", "devices"].map((value) => (
-              <Button
-                key={value}
-                size="sm"
-                variant={
-                  (deviceMode ? "devices" : "overview") === value
-                    ? "secondary"
-                    : "ghost"
-                }
-                onClick={() =>
-                  set({
-                    network_mode: value === "overview" ? null : value,
-                    scope: null,
-                    member: null,
-                    bundle: null,
-                    selected: null,
-                    bundle_cursor: null,
-                    cursor: null,
-                  })
-                }
-              >
-                {t(`network.mode_${value}`)}
-              </Button>
-            ))}
-          </div>
-        )}
-      </div>
-      {!physical ? (
-        <div
-          className="topo-surface flex min-h-60 flex-col items-center justify-center gap-3 p-6 text-center"
-          role="status"
-        >
-          <Layers className="size-6 text-muted-foreground" />
-          <h2 className="font-semibold">{t("topo.networkLayer_" + layer)}</h2>
-          <p className="max-w-xl text-sm text-muted-foreground">
-            {t("topo.networkLayerMissing_" + layer)}
-          </p>
-        </div>
-      ) : (
-        <>
-          {hardwarePlane && <NetworkHardware source={source} set={set} />}
-          {!hardwarePlane && !deviceMode && (
-            <NetworkOverview
-              source={source}
-              set={set}
-              planeType={planeType}
-              matches={
-                new Set(
-                  p.get("q")
-                    ? (directory.data?.nodes.map((n) => n.asset.ci_id) ?? [])
-                    : [],
-                )
-              }
-            />
-          )}
-
-          <QueryState query={deviceGraph} />
-          <QueryState query={inventory} />
-          <QueryState query={inventoryNext} />
-          <QueryState query={graph} />
-          {graph.error && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void graph.refetch()}
-            >
-              {t("network.retry")}
-            </Button>
-          )}
-          {!hardwarePlane && deviceMode && graph.data && model && (
-            <section className="topo-surface overflow-hidden">
-              <Heading
-                title={t("network.structure")}
-                action={
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-expanded={directoryOpen}
-                      onClick={() => setDirectoryOpen(!directoryOpen)}
-                    >
-                      <Server className="size-4" />
-                      {t("network.directory")}
-                    </Button>
-                  </div>
-                }
-              />
-              <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-                <span className="text-xs font-medium">
-                  {t("network.deviceScope")}
-                </span>
-                <Select
-                  value={focusAsset ?? ""}
-                  onValueChange={(id) =>
+        <Choice
+          label={c("事实层", "Evidence layer")}
+          value={layer}
+          options={[
+            { id: "physical", label: c("物理结构", "Physical") },
+            { id: "logical", label: c("逻辑网络", "Logical") },
+            { id: "operational", label: c("运行证据", "Operational") },
+          ]}
+          onChange={(network_layer) =>
+            set({ ...reset, network_layer, network_directory: null })
+          }
+        />
+        <div className="relative min-w-56 flex-1">
+          <EngineeringSearch
+            value={p.get("q") ?? ""}
+            label={c("查找并高亮设备", "Find & highlight a device")}
+            onChange={(q) => set({ q: q || null })}
+          />
+          {p.get("q") && (
+            <div className="overview-search-results">
+              <QueryState query={search} />
+              {search.data?.nodes.map((n) => (
+                <Button
+                  key={n.asset.asset_id}
+                  variant="ghost"
+                  className="h-auto w-full flex-col items-start py-3 text-left"
+                  onClick={() =>
                     set({
-                      network_asset: id,
-                      network_tier: null,
-                      graph_device: `device:${id}`,
-                      bundle: null,
-                      member: null,
-                      member_cursor: null,
-                      bundle_cursor: null,
-                      selected: null,
+                      selected: n.asset.asset_id,
+                      selected_kind: "asset",
+                      network_asset: n.asset.asset_id,
+                      q: null,
                     })
                   }
                 >
-                  <SelectTrigger
-                    className="w-80 bg-surface"
-                    aria-label={t("network.deviceScope")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {eligibleInventory
-                      .filter(
-                        (n) =>
-                          n.asset.asset_type !== "rack" &&
-                          n.asset.asset_type !== "cable",
-                      )
-                      .sort((a, b) =>
-                        a.asset.display_name.localeCompare(
-                          b.asset.display_name,
-                          undefined,
-                          { numeric: true },
-                        ),
-                      )
-                      .map((n) => (
-                        <SelectItem key={n.asset.ci_id} value={n.asset.ci_id}>
-                          {n.asset.display_name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <span className="text-xs text-muted-foreground">
-                  {t("network.inventoryCount", {
-                    servers: eligibleInventory.filter(
-                      (n) => n.asset.asset_type === "server",
-                    ).length,
-                    switches: eligibleInventory.filter(
-                      (n) => n.asset.asset_type === "switch",
-                    ).length,
-                  })}
-                </span>
-                {((inventory.data?.has_more && !inventoryNext.data) ||
-                  inventoryNext.data?.has_more) && (
-                  <span className="text-xs text-warning">
-                    {t("network.inventoryPartial")}
-                  </span>
+                  <span>{n.asset.display_name}</span>
+                  <small className="text-muted-foreground">
+                    {n.asset.device_role ?? n.asset.asset_type} ·{" "}
+                    {n.placement?.rack_name ?? "—"}
+                  </small>
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+        <Button
+          variant={detail ? "secondary" : "outline"}
+          size="sm"
+          onClick={() =>
+            set({ ...reset, network_detail: detail ? null : "racks" })
+          }
+        >
+          <Layers className="size-4" />
+          {detail
+            ? c("角色概览", "Role overview")
+            : c("按机柜展开", "Expand racks")}
+        </Button>
+        <Button
+          variant={directoryOpen ? "secondary" : "outline"}
+          size="sm"
+          onClick={() =>
+            set({
+              network_directory: directoryOpen ? null : "1",
+              network_group: null,
+              network_directory_cursor: null,
+            })
+          }
+        >
+          <List className="size-4" />
+          {c("设备目录", "Devices")}
+        </Button>
+      </div>
+      <QueryState query={graph} />
+      {data && layer !== "physical" ? (
+        <section className="topo-surface p-10 text-center">
+          <Network className="mx-auto mb-4 size-8 text-muted-foreground" />
+          <h2 className="text-sm font-semibold">
+            {layer === "logical"
+              ? c(
+                  "尚无可消费的逻辑网络投影",
+                  "Logical network projection unavailable",
+                )
+              : c(
+                  "尚无可消费的运行证据投影",
+                  "Operational evidence projection unavailable",
                 )}
-              </div>
-              <div
-                className="flex flex-wrap items-center gap-3 border-b bg-muted/15 px-4 py-3"
-                data-testid="semantic-bundle-picker"
-              >
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t("network.inspectBundle")}
+          </h2>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {layer === "logical"
+              ? c(
+                  "VLAN、VRF、Subnet 等规划或配置须有明确登记；物理线缆不代表逻辑连通。",
+                  "VLAN, VRF and subnet plans/configuration must be explicitly recorded; cables do not establish logical reachability.",
+                )
+              : c(
+                  "后续由网络实施回写观测与时间，本视图不会把规划记录当成运行状态。",
+                  "Network implementation supplies timestamped observations; planning records are not operational state.",
+                )}
+          </p>
+        </section>
+      ) : data && hardware ? (
+        <NetworkHardware source={source} set={set} />
+      ) : data ? (
+        <>
+          <section className="topo-surface overflow-hidden">
+            <div className="overview-scene-heading">
+              <div>
+                <strong>
+                  {plane
+                    ? planeLabel(plane, c)
+                    : c("网络结构", "Network architecture")}
+                </strong>
+                <span>
+                  {c("登记角色", "Recorded roles")} · {data.coverage.included}{" "}
+                  {c("设备", "devices")} ·{" "}
+                  {data.connection_coverage?.total ?? 0}{" "}
+                  {c("端接", "terminations")}
                 </span>
-                <Select
-                  value={inspectedBundle?.bundle_id ?? ""}
-                  onValueChange={(id) => {
-                    const bundle = graph.data.bundles?.find(
-                      (b) => b.bundle_id === id,
-                    );
-                    if (bundle) selectBundle(bundle);
-                  }}
-                >
-                  <SelectTrigger
-                    className="min-w-64 max-w-xl flex-1 bg-surface"
-                    aria-label={t("network.inspectBundle")}
-                  >
-                    <SelectValue placeholder={t("network.noStructure")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {model.bundles.map(({ bundle: b }) => (
-                      <SelectItem key={b.bundle_id} value={b.bundle_id}>
-                        {groupLabel(b.source_group_id)} ↔{" "}
-                        {groupLabel(b.target_group_id)} · {b.connection_count} ·{" "}
-                        {t(`network.${b.fact_state}`)}
-                        {b.network_scope?.startsWith("multi-purpose:")
-                          ? ` · ${t("network.scopeAmbiguous")}`
-                          : ""}
-                        {b.media_type !== "unknown" ? ` · ${b.media_type}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {inspectedBundle && (
+              </div>
+              <span className="topo-label">
+                {c("规划物理连接", "Planned physical connections")}
+              </span>
+            </div>
+            <RoleFlow
+              data={data}
+              selected={p.get("bundle")}
+              selectedAsset={p.get("selected")}
+              selectBundle={selectBundle}
+              selectGroup={selectGroup}
+              set={set}
+            />
+            <div className="overview-scene-footer">
+              <span>
+                {c(
+                  "连接按角色与介质汇聚；数字是端接记录数",
+                  "Connections grouped by roles and media; numbers count recorded terminations",
+                )}
+              </span>
+              {data.connection_coverage && (
+                <Counts coverage={data.connection_coverage} />
+              )}
+            </div>
+          </section>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Pager
+              name="cursor"
+              set={set}
+              more={data.has_more}
+              cursor={data.next_cursor}
+              extra={{
+                bundle: null,
+                member: null,
+                member_cursor: null,
+                network_group: null,
+                network_directory: null,
+                network_directory_cursor: null,
+              }}
+            />
+            <Pager
+              name="bundle_cursor"
+              set={set}
+              more={data.bundle_has_more ?? false}
+              cursor={data.bundle_next_cursor ?? null}
+              extra={{
+                bundle: null,
+                member: null,
+                member_cursor: null,
+                network_group: null,
+                network_directory: null,
+                network_directory_cursor: null,
+              }}
+            />
+          </div>
+          {!!data.connection_coverage?.excluded && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                set({
+                  view: "cabling",
+                  mode: "inventory",
+                  status: "incomplete",
+                  owner: null,
+                  port: null,
+                  network: scopeKey,
+                  root: source.source.root_id ?? null,
+                })
+              }
+            >
+              {c("待核查端接", "Incomplete terminations")} ·{" "}
+              {data.connection_coverage.excluded}
+              <ArrowUpRight className="size-3" />
+            </Button>
+          )}
+        </>
+      ) : null}
+      {directoryOpen && (
+        <>
+          <QueryState query={directory} />
+          {directory.data && (
+            <section className="topo-surface">
+              <Heading
+                title={
+                  chosen
+                    ? `${chosen.label} · ${c("设备", "devices")}`
+                    : c("平面设备目录", "Plane device directory")
+                }
+                action={
                   <>
-                    <span className="rounded-md border bg-surface px-2 py-1 text-xs">
-                      {t(`network.${inspectedBundle.fact_state}`)} ·{" "}
-                      <strong className="font-mono">
-                        {inspectedBundle.connection_count}
-                      </strong>{" "}
-                      {t("network.records")}
-                    </span>
+                    <Counts coverage={directory.data.coverage} />
                     <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        selectBundle(inspectedBundle);
-                        set({
-                          bundle_mode: "bipartite",
-                          bundle: inspectedBundle.bundle_id,
-                          member: inspectedBundle.member_query_ref,
-                          member_root:
-                            focusAsset ?? source.source.root_id ?? null,
-                          member_cursor: null,
-                          selected: null,
-                        });
-                      }}
-                    >
-                      {t("network.inspectPairs")}
-                    </Button>
-                  </>
-                )}
-              </div>
-              {p.get("member") && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-4 py-2">
-                  <div className="text-xs">
-                    <span className="font-medium">
-                      {selectedBundle
-                        ? t("network.selection", {
-                            count: selectedBundle.connection_count,
-                            cables: selectedBundle.cable_count,
-                          })
-                        : t("network.selectionFallback")}
-                    </span>
-                    {selectedBundle && (
-                      <span className="ml-2 text-muted-foreground">
-                        {t(`network.${selectedBundle.fact_state}`)} ·{" "}
-                        {selectedBundle.media_type !== "unknown"
-                          ? selectedBundle.media_type
-                          : ""}
-                        {selectedBundle.technology &&
-                        selectedBundle.technology !== "unknown"
-                          ? ` · ${selectedBundle.technology}`
-                          : ""}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className="flex flex-wrap gap-1"
-                    role="group"
-                    aria-label={t("topo.memberPresentation")}
-                  >
-                    {["flow", "local", "bipartite", "inventory"].map(
-                      (value) => (
-                        <Button
-                          key={value}
-                          size="sm"
-                          variant={mode === value ? "secondary" : "ghost"}
-                          aria-pressed={mode === value}
-                          onClick={() =>
-                            set({ bundle_mode: value, member_cursor: null })
-                          }
-                        >
-                          {t(`network.${value}`)}
-                        </Button>
-                      ),
-                    )}
-                    <Button
-                      size="icon-sm"
                       variant="ghost"
-                      aria-label={t("network.clear")}
+                      size="sm"
                       onClick={() =>
-                        set({
-                          bundle: null,
-                          member: null,
-                          member_cursor: null,
-                          bundle_mode: null,
-                        })
+                        set({ network_directory: null, network_group: null })
                       }
                     >
                       <X className="size-4" />
                     </Button>
-                  </div>
-                </div>
-              )}
-              {mode === "flow" && (
-                <div
-                  className="flex flex-wrap gap-2 border-b px-4 py-2"
-                  aria-label={t("network.roleIndex")}
-                >
-                  {model.columns.map((tier) => (
-                    <Button
-                      key={tier.role}
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-xs"
-                      onClick={() => set({ network_tier: tier.role })}
-                    >
-                      {tier.role.startsWith("server:")
-                        ? t("network.servers")
-                        : t(`network.role_${tier.role}`, {
-                            defaultValue: tier.role,
-                          })}{" "}
-                      <span className="font-mono text-muted-foreground">
-                        {tier.groups.length}
-                      </span>
-                    </Button>
-                  ))}
-                </div>
-              )}
-              <div
-                ref={canvasScroll}
-                className="h-[min(65vh,680px)] min-h-[400px] overflow-auto"
-                data-testid="topology-graph"
-              >
-                {mode === "flow" ? (
-                  <>
-                    {!model.positioned.length && (
-                      <p
-                        role="status"
-                        className="p-6 text-sm text-muted-foreground"
-                      >
-                        {t("network.noStructure")}
-                      </p>
-                    )}
-                    <ReactFlow
-                      key={`${source.source.cmdb_revision_id}-${p.get("scope")}-${p.get("cursor")}`}
-                      nodes={nodes}
-                      edges={edges}
-                      style={{ width: model.width, height: model.height }}
-                      panOnDrag={false}
-                      zoomOnScroll={false}
-                      zoomOnPinch={false}
-                      preventScrolling={false}
-                      nodeTypes={nodeTypes}
-                      edgeTypes={edgeTypes}
-                      defaultViewport={{
-                        x: 0,
-                        y: 0,
-                        zoom: 1,
-                      }}
-                      onMoveEnd={(event, v) =>
-                        event &&
-                        set({
-                          network_flow_x: String(Math.round(v.x)),
-                          network_flow_y: String(Math.round(v.y)),
-                          network_flow_zoom: String(v.zoom),
-                        })
-                      }
-                      minZoom={1}
-                      maxZoom={1}
-                      nodesDraggable={false}
-                      nodesConnectable={false}
-                      deleteKeyCode={null}
-                      onEdgeClick={(_, e) => {
-                        const b = (graph.data.bundles ?? []).find(
-                          (b) => b.bundle_id === e.id,
-                        );
-                        if (b) selectBundle(b);
-                      }}
-                    >
-                      <Background gap={24} color="var(--border)" />
-                    </ReactFlow>
                   </>
-                ) : (
-                  <div className="h-full overflow-auto">
-                    <QueryState query={members} />
-                    {members.error && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void members.refetch()}
-                      >
-                        {t("network.retry")}
-                      </Button>
-                    )}
-                    {members.data && (
-                      <>
-                        {mode === "inventory" ? (
-                          <MemberTable items={members.data.items} set={set} />
-                        ) : mode === "local" ? (
-                          <MemberLinks items={members.data.items} set={set} />
-                        ) : (
-                          <EndpointPairs items={members.data.items} set={set} />
-                        )}
-                        {!members.data.items.length && (
-                          <p className="p-6 text-sm text-muted-foreground">
-                            {t("network.memberEmpty")}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs">
-                {mode === "flow" ? (
-                  <>
-                    <div className="flex flex-wrap gap-3 text-muted-foreground">
-                      <span>
-                        {t("network.visible", {
-                          count: model.positioned.length,
-                          bundles: model.bundles.length,
-                        })}
-                      </span>
-                      {!!graph.data.connection_coverage?.excluded && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 text-xs"
-                          onClick={() =>
-                            set({
-                              view: "cabling",
-                              mode: "inventory",
-                              root: focusAsset ?? null,
-                              status: "incomplete",
-                              selected: null,
-                              member: null,
-                              bundle: null,
-                            })
-                          }
-                        >
-                          {t("globalTopo.incomplete")} ·{" "}
-                          {graph.data.connection_coverage.excluded}
-                        </Button>
-                      )}
-                      <Counts
-                        coverage={
-                          graph.data.connection_coverage ?? graph.data.coverage
-                        }
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                      <WindowControls
-                        title={t("network.groupWindow")}
-                        more={deviceGraph.data?.has_more ?? false}
-                        next={deviceGraph.data?.next_cursor ?? null}
-                        name="cursor"
-                        source={source}
-                        set={set}
-                      />
-                      <WindowControls
-                        title={t("network.bundleWindow")}
-                        more={graph.data.bundle_has_more ?? false}
-                        next={graph.data.bundle_next_cursor ?? null}
-                        name="bundle_cursor"
-                        source={source}
-                        set={set}
-                      />
-                    </div>
-                  </>
-                ) : (
-                  members.data && (
-                    <>
-                      <span className="text-muted-foreground">
-                        {t("network.currentPage", {
-                          count: members.data.items.length,
-                          total:
-                            selectedBundle?.connection_count ??
-                            members.data.coverage.total,
-                        })}
-                      </span>
-                      <WindowControls
-                        title={t("network.memberWindow")}
-                        more={members.data.has_more}
-                        next={members.data.next_cursor}
-                        name="member_cursor"
-                        source={source}
-                        set={set}
-                      />
-                    </>
-                  )
-                )}
-              </div>
-              {mode === "flow" &&
-                (model.internal.length > 0 || model.unresolved > 0) && (
-                  <div className="flex flex-wrap gap-2 border-t px-4 py-2">
-                    {model.internal.map((b) => (
-                      <Button
-                        key={b.bundle_id}
-                        size="sm"
-                        variant={
-                          b.bundle_id === selectedBundle?.bundle_id
-                            ? "secondary"
-                            : "ghost"
-                        }
-                        onClick={() => selectBundle(b)}
-                      >
-                        {
-                          (graph.data.groups ?? []).find(
-                            (g) => g.group_id === b.source_group_id,
-                          )?.label
-                        }{" "}
-                        ·{" "}
-                        {t("network.internal", {
-                          count: b.connection_count,
-                          media: b.media_type,
-                        })}
-                      </Button>
-                    ))}
-                    {model.unresolved > 0 && (
-                      <span role="status" className="text-xs text-warning">
-                        {t("network.unresolved", { count: model.unresolved })}
-                      </span>
-                    )}
-                  </div>
-                )}
-              {mode === "flow" && (
-                <details className="border-t px-4 py-2">
-                  <summary className="cursor-pointer text-xs text-muted-foreground">
-                    {t("network.bundleDirectory")}
-                  </summary>
-                  <div
-                    className="flex max-h-44 flex-wrap gap-1 overflow-auto pt-2"
-                    aria-label={t("topo.members")}
-                  >
-                    {(graph.data.bundles ?? [])
-                      .filter((b) => !b.internal)
-                      .map((b) => (
-                        <Button
-                          key={b.bundle_id}
-                          size="sm"
-                          variant={
-                            b.bundle_id === selectedBundle?.bundle_id
-                              ? "secondary"
-                              : "ghost"
-                          }
-                          className="h-7 text-xs"
-                          onClick={() => selectBundle(b)}
-                          title={`${b.connection_count} Connection / ${b.cable_count} Cable`}
-                        >
-                          {[
-                            ...(graph.data.groups ?? []),
-                            ...(graph.data.boundary_groups ?? []),
-                          ].find((g) => g.group_id === b.source_group_id)
-                            ?.label ?? t("network.boundary")}{" "}
-                          ↔{" "}
-                          {[
-                            ...(graph.data.groups ?? []),
-                            ...(graph.data.boundary_groups ?? []),
-                          ].find((g) => g.group_id === b.target_group_id)
-                            ?.label ?? t("network.boundary")}{" "}
-                          · {b.connection_count} · {b.media_type}
-                        </Button>
-                      ))}
-                  </div>
-                </details>
-              )}
-            </section>
-          )}
-          {(directoryOpen || p.get("q")) && (
-            <section className="topo-surface">
-              <Heading
-                title={t("network.directory")}
-                detail={t("network.searchHint")}
-                action={
-                  directory.data && (
-                    <Counts coverage={directory.data.coverage} />
-                  )
                 }
               />
-              <QueryState query={directory} />
-              <div className="grid gap-x-4 px-4 sm:grid-cols-2">
-                {directory.data?.nodes.map((n) => (
+              <div className="overview-directory">
+                {directory.data.nodes.map((n) => (
                   <Button
                     key={n.asset.asset_id}
+                    className="overview-directory-row"
                     variant="ghost"
-                    className="justify-start border-b px-0 text-left"
                     onClick={() =>
                       set({
                         selected: n.asset.asset_id,
                         selected_kind: "asset",
-                        graph_device: `device:${n.asset.asset_id}`,
                         network_asset: n.asset.asset_id,
-                        network_tier: null,
-                        bundle: null,
-                        member: null,
-                        bundle_cursor: null,
                       })
                     }
                   >
-                    <Server className="size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">
-                      {n.asset.display_name}
+                    <span className="font-medium">{n.asset.display_name}</span>
+                    <span>{n.asset.device_role ?? n.asset.asset_type}</span>
+                    <span>
+                      {n.placement?.rack_name ?? c("未落位", "Unplaced")}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {n.asset.device_role ?? t("network.unknownRole")}
-                    </span>
+                    <ArrowUpRight className="size-3" />
                   </Button>
                 ))}
               </div>
-              {directory.data && (
-                <div className="flex justify-end p-2">
-                  <WindowControls
-                    title={t("network.groupWindow")}
-                    more={directory.data.has_more}
-                    next={directory.data.next_cursor}
-                    name="directory_cursor"
-                    source={source}
-                    set={set}
-                  />
-                </div>
-              )}
+              <Pager
+                name="network_directory_cursor"
+                set={set}
+                more={directory.data.has_more}
+                cursor={directory.data.next_cursor}
+              />
             </section>
           )}
         </>
       )}
+      {p.get("member") && layer === "physical" && (
+        <section ref={memberPanel} className="topo-surface overflow-hidden">
+          <Heading
+            title={
+              bundle
+                ? `${groups.find((g) => g.group_id === bundle.source_group_id)?.label ?? "A"} ↔ ${groups.find((g) => g.group_id === bundle.target_group_id)?.label ?? "B"}`
+                : c("连接成员", "Connection members")
+            }
+            action={
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant={memberMode === "pairs" ? "secondary" : "ghost"}
+                  onClick={() =>
+                    set({ network_member_mode: "pairs", member_cursor: null })
+                  }
+                >
+                  Bipartite
+                </Button>
+                <Button
+                  size="sm"
+                  variant={memberMode === "table" ? "secondary" : "ghost"}
+                  onClick={() =>
+                    set({ network_member_mode: "table", member_cursor: null })
+                  }
+                >
+                  {c("连接记录", "Records")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    set({ bundle: null, member: null, member_cursor: null })
+                  }
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            }
+          />
+          <QueryState query={members} />
+          {members.data && (
+            <>
+              {memberMode === "pairs" ? (
+                <EndpointPairs items={members.data.items} set={set} />
+              ) : (
+                <MemberTable items={members.data.items} set={set} />
+              )}
+              <div className="flex items-center justify-between border-t pl-4">
+                <Counts coverage={members.data.coverage} />
+                <Pager
+                  set={set}
+                  name="member_cursor"
+                  more={members.data.has_more}
+                  cursor={members.data.next_cursor}
+                />
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+function planeLabel(
+  scope: S["TopologyNetworkScope"],
+  c: (zh: string, en: string) => string,
+) {
+  const labels: Record<string, string> = {
+    ethernet: scope.protocol === "roce" ? "Ethernet / RoCE" : "Ethernet",
+    infiniband: "InfiniBand",
+    nvlink: "NVLink / NVSwitch",
+    out_of_band_management: c("带外管理 OOB", "Out-of-band management"),
+    in_band_management: c("带内管理", "In-band management"),
+    storage: c("存储网络", "Storage network"),
+    unknown: c("未分类", "Unclassified"),
+  };
+  return labels[scope.plane_type] ?? scope.label;
+}
+function RoleFlow({
+  data,
+  selected,
+  selectedAsset,
+  selectBundle,
+  selectGroup,
+  set,
+}: {
+  data: S["TopologySubgraph"];
+  selected: string | null;
+  selectedAsset: string | null;
+  selectBundle: (b: S["TopologyBundle"]) => void;
+  selectGroup: (g: S["TopologyGroup"]) => void;
+  set: SetView;
+}) {
+  const c = useEngineeringCopy();
+  const groups = useMemo(
+    () => [
+      ...new Map(
+        [...(data.groups ?? []), ...(data.boundary_groups ?? [])].map((g) => [
+          g.group_id,
+          g,
+        ]),
+      ).values(),
+    ],
+    [data.groups, data.boundary_groups],
+  );
+  const model = useMemo(
+    () => networkRoleLayout(groups, data.bundles ?? []),
+    [groups, data.bundles],
+  );
+  const active = data.bundles?.find((b) => b.bundle_id === selected),
+    activeGroups = new Set(
+      active ? [active.source_group_id, active.target_group_id] : [],
+    );
+  return (
+    <div className="network-scene" data-network-flow>
+      <div
+        className="network-scene-inner"
+        style={{ width: model.width, height: model.height }}
+      >
+        <svg
+          width={model.width}
+          height={model.height}
+          className="network-connections"
+          role="img"
+          aria-label="Fabric Flow"
+        >
+          <g className="network-group-brackets" aria-hidden="true">
+            {model.roles
+              .filter((r) => r.items.length === 1)
+              .map((r) => (
+                <path
+                  key={r.key}
+                  d={`M ${r.x - 5} 105 H ${r.x - 12} V ${model.height - 145} H ${r.x - 5} M ${r.x + 255} 105 H ${r.x + 262} V ${model.height - 145} H ${r.x + 255}`}
+                  fill="none"
+                  stroke="var(--border-strong)"
+                  strokeWidth={1}
+                />
+              ))}
+          </g>
+          <g>
+            {model.edges.map((e) => (
+              <g
+                key={e.bundle.bundle_id}
+                data-network-bundle={e.bundle.bundle_id}
+                className={`network-semantic-bundle ${selected === e.bundle.bundle_id ? "active" : ""}`}
+                style={{
+                  opacity:
+                    selected && selected !== e.bundle.bundle_id?.toString()
+                      ? 0.28
+                      : 1,
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`${e.bundle.connection_count} ${c("条端接", "terminations")}`}
+                onClick={() => selectBundle(e.bundle)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectBundle(e.bundle);
+                  }
+                }}
+              >
+                <title>
+                  {e.bundle.media_type} · {e.bundle.technology} ·{" "}
+                  {e.bundle.connection_count} {c("条端接", "terminations")}
+                </title>
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={18}
+                />
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke="var(--primary)"
+                  strokeWidth={selected === e.bundle.bundle_id ? 3 : 2}
+                />
+                <rect
+                  x={e.x - 27}
+                  y={e.y - 11}
+                  width={54}
+                  height={22}
+                  rx={6}
+                  fill="var(--surface)"
+                  stroke="var(--border)"
+                />
+                <text
+                  x={e.x}
+                  y={e.y + 4}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fontWeight={600}
+                  fill="var(--primary)"
+                >
+                  {e.bundle.connection_count}
+                </text>
+              </g>
+            ))}
+          </g>
+        </svg>
+        {model.roles.map((role) => {
+          const first = role.items[0],
+            internal = (data.bundles ?? []).filter(
+              (b) =>
+                b.internal &&
+                role.items.some((g) => g.group_id === b.source_group_id),
+            );
+          return (
+            <section
+              key={role.key}
+              className={`network-role-pane ${active && role.items.some((g) => activeGroups.has(g.group_id)) ? "active" : ""}`}
+              style={{
+                left: role.x,
+                top: 48,
+                width: role.width,
+                height: model.height - 180,
+              }}
+              data-network-role={role.role ?? role.assetType ?? "unknown"}
+            >
+              <header>
+                <div>
+                  {role.assetType === "server" ? (
+                    <Server className="size-4" />
+                  ) : (
+                    <Network className="size-4" />
+                  )}
+                  <h3>
+                    {role.role ??
+                      role.assetType ??
+                      c("未登记角色", "Unassigned role")}
+                  </h3>
+                </div>
+                <span>
+                  {role.count} {c("设备", "devices")}
+                </span>
+              </header>
+              {role.items.length > 1 ? (
+                <div className="network-placement-rows">
+                  {role.items.map((g) => (
+                    <Button
+                      variant="ghost"
+                      key={g.group_id}
+                      className="network-placement-row"
+                      style={{
+                        height: model.groupHeights.get(g.group_id) ?? 29,
+                      }}
+                      data-network-group={g.group_id}
+                      onClick={() => selectGroup(g)}
+                    >
+                      <Layers className="size-3.5" />
+                      <span>{g.label}</span>
+                      <strong>{g.asset_count}</strong>
+                    </Button>
+                  ))}
+                </div>
+              ) : role.previews.length ? (
+                <div className="network-device-roster">
+                  {role.previews.map((asset) => (
+                    <Button
+                      variant="ghost"
+                      key={asset.asset_id}
+                      data-network-device={asset.asset_id}
+                      className={
+                        selectedAsset === asset.asset_id ? "active" : ""
+                      }
+                      onClick={() =>
+                        set({
+                          selected: asset.asset_id,
+                          selected_kind: "asset",
+                          network_asset: asset.asset_id,
+                        })
+                      }
+                      title={asset.display_name}
+                    >
+                      <Network className="size-3.5" />
+                      <span>{asset.display_name}</span>
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <div className="network-role-total">
+                  <Server className="size-10 text-primary/60" />
+                  <strong>{role.count}</strong>
+                  <span>
+                    {role.assetType === "server"
+                      ? c("台服务器", "servers")
+                      : c("登记设备", "registered devices")}
+                  </span>
+                  <small>
+                    {first.rack_count} {c("个机柜", "racks")}
+                  </small>
+                  {role.assetType === "server" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => set({ ...reset, network_detail: "racks" })}
+                    >
+                      <Layers className="size-3" />
+                      {c("按机柜展开", "Expand racks")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <footer>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between"
+                  onClick={() => selectGroup(first)}
+                >
+                  {c("查看设备", "View devices")} · {role.count}
+                  <ArrowUpRight className="size-3" />
+                </Button>
+                {internal.map((b) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    key={b.bundle_id}
+                    className="w-full justify-between"
+                    onClick={() => selectBundle(b)}
+                  >
+                    <GitBranch className="size-3" />
+                    {c("角色内连接", "Within-role connections")}{" "}
+                    {b.connection_count}
+                  </Button>
+                ))}
+              </footer>
+            </section>
+          );
+        })}
+        {!groups.length && (
+          <p className="p-12 text-sm text-muted-foreground">
+            {c(
+              "当前范围尚无可展示的已登记网络对象。",
+              "No registered network objects in this scope.",
+            )}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -86,6 +86,15 @@
         "x-permission": "topology.read",
         "parameters": [
           {
+            "name": "include_networks",
+            "in": "query",
+            "description": "false returns authorized lifecycle/revision context only, without reading the physical network catalog.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
             "name": "project_id",
             "in": "query",
             "required": true,
@@ -174,6 +183,536 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TopologyContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "description": "Required published Release service is unavailable; no fallback to latest or preparation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/topology/global": {
+      "get": {
+        "operationId": "topologyGetGlobal",
+        "tags": [
+          "Topology"
+        ],
+        "summary": "Location-first composition and local relationships",
+        "description": "Summary reads location/asset summaries only. Relationships reads bounded exact inter-location aggregates; assets is a bounded canonical directory.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "project",
+                "deployment"
+              ],
+              "x-enum-varnames": [
+                "TopologyGlobalScopeTypeProject",
+                "TopologyGlobalScopeTypeDeployment"
+              ]
+            }
+          },
+          {
+            "name": "cmdb_revision_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "description": "Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planning",
+                "network_implementation",
+                "installed"
+              ],
+              "default": "planning",
+              "x-enum-varnames": [
+                "TopologyGlobalStagePlanning",
+                "TopologyGlobalStageNetworkImplementation",
+                "TopologyGlobalStageInstalled"
+              ]
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "observed"
+              ],
+              "default": "planned",
+              "x-enum-varnames": [
+                "TopologyGlobalFactStatePlanned",
+                "TopologyGlobalFactStateObserved"
+              ]
+            }
+          },
+          {
+            "name": "root_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Searches the assets directory only; does not prune location or network structure."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "device_role",
+            "in": "query",
+            "description": "Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unplaced",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "assets",
+                "relationships"
+              ],
+              "default": "summary",
+              "x-enum-varnames": [
+                "TopologyGlobalViewSummary",
+                "TopologyGlobalViewAssets",
+                "TopologyGlobalViewRelationships"
+              ]
+            }
+          },
+          {
+            "name": "bundle_cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bundle_limit",
+            "in": "query",
+            "description": "Bounded aggregate window, never a limit on counted engineering records.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48,
+              "default": 48
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pinned engineering projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologySubgraph"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "description": "Required published Release service is unavailable; no fallback to latest or preparation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/topology/network": {
+      "get": {
+        "operationId": "topologyGetNetwork",
+        "tags": [
+          "Topology"
+        ],
+        "summary": "Role-first network architecture",
+        "description": "Physical network reads batch narrow facts grouped by exact captured role/type, optionally host rack. Logical/operational projections explicitly report unsupported. No model/port/evidence expansion until drill-down.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "project",
+                "deployment"
+              ],
+              "x-enum-varnames": [
+                "TopologyNetworkScopeTypeProject",
+                "TopologyNetworkScopeTypeDeployment"
+              ]
+            }
+          },
+          {
+            "name": "cmdb_revision_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "description": "Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planning",
+                "network_implementation",
+                "installed"
+              ],
+              "default": "planning",
+              "x-enum-varnames": [
+                "TopologyNetworkStagePlanning",
+                "TopologyNetworkStageNetworkImplementation",
+                "TopologyNetworkStageInstalled"
+              ]
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "observed"
+              ],
+              "default": "planned",
+              "x-enum-varnames": [
+                "TopologyNetworkFactStatePlanned",
+                "TopologyNetworkFactStateObserved"
+              ]
+            }
+          },
+          {
+            "name": "root_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Searches the assets directory only; does not prune location or network structure."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "device_role",
+            "in": "query",
+            "description": "Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unplaced",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "network_scope",
+            "in": "query",
+            "required": false,
+            "description": "Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "description": "Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "role_summary",
+                "architecture"
+              ],
+              "default": "role_summary",
+              "x-enum-varnames": [
+                "TopologyNetworkGroupByRoleSummary",
+                "TopologyNetworkGroupByArchitecture"
+              ]
+            }
+          },
+          {
+            "name": "bundle_cursor",
+            "in": "query",
+            "required": false,
+            "description": "Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bundle_limit",
+            "in": "query",
+            "required": false,
+            "description": "Visible bundle budget, never a limit on engineering records counted.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48,
+              "default": 48
+            }
+          },
+          {
+            "name": "layer",
+            "in": "query",
+            "description": "Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "physical",
+                "logical",
+                "operational"
+              ],
+              "x-enum-varnames": [
+                "TopologyNetworkLayerPhysical",
+                "TopologyNetworkLayerLogical",
+                "TopologyNetworkLayerOperational"
+              ],
+              "default": "physical"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fabric",
+                "assets"
+              ],
+              "default": "fabric",
+              "x-enum-varnames": [
+                "TopologyNetworkViewFabric",
+                "TopologyNetworkViewAssets"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pinned engineering projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologySubgraph"
                 }
               }
             }
@@ -24466,6 +25005,11 @@
           "missing_fields"
         ],
         "properties": {
+          "connection_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Full authorized revision's exact physical connection count in this scope, independent of displayed graph windows."
+          },
           "key": {
             "type": "string"
           },
@@ -26395,6 +26939,29 @@
           "expandable"
         ],
         "properties": {
+          "asset_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact canonical asset type for homogeneous groups; null for mixed groups."
+          },
+          "server_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "switch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_gpu_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory."
+          },
           "parent_ci_id": {
             "type": [
               "string",
@@ -26732,6 +27299,41 @@
           "nodes"
         ],
         "properties": {
+          "resolved_network_scope": {
+            "type": "string",
+            "description": "Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI."
+          },
+          "group_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "support_state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "partial",
+              "unsupported"
+            ],
+            "x-enum-varnames": [
+              "TopologyProjectionAvailable",
+              "TopologyProjectionPartial",
+              "TopologyProjectionUnsupported"
+            ]
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "logical",
+              "operational"
+            ]
+          },
+          "missing_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "context": {
             "$ref": "#/components/schemas/TopologyContext"
           },

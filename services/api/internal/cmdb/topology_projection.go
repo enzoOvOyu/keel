@@ -79,6 +79,10 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
 	if e != nil {
 		return e
 	}
+	if r.URL.Query().Get("include_networks") == "false" {
+		iam.JSON(w, 200, t.Context)
+		return nil
+	}
 	scopes := []api.TopologyNetworkScope{}
 	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT key,ARRAY['cmdb_revision:'||$2::text||':'||section] FROM (
  SELECT DISTINCT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE network_scope END key,'connections' section FROM links WHERE network_scope IS NOT NULL

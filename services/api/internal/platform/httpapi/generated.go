@@ -5683,6 +5683,48 @@ func (e TopologyStageSourceProducer) Valid() bool {
 	}
 }
 
+// Defines values for TopologySubgraphLayer.
+const (
+	TopologySubgraphLayerLogical     TopologySubgraphLayer = "logical"
+	TopologySubgraphLayerOperational TopologySubgraphLayer = "operational"
+	TopologySubgraphLayerPhysical    TopologySubgraphLayer = "physical"
+)
+
+// Valid indicates whether the value is a known member of the TopologySubgraphLayer enum.
+func (e TopologySubgraphLayer) Valid() bool {
+	switch e {
+	case TopologySubgraphLayerLogical:
+		return true
+	case TopologySubgraphLayerOperational:
+		return true
+	case TopologySubgraphLayerPhysical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologySubgraphSupportState.
+const (
+	TopologyProjectionAvailable   TopologySubgraphSupportState = "available"
+	TopologyProjectionPartial     TopologySubgraphSupportState = "partial"
+	TopologyProjectionUnsupported TopologySubgraphSupportState = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the TopologySubgraphSupportState enum.
+func (e TopologySubgraphSupportState) Valid() bool {
+	switch e {
+	case TopologyProjectionAvailable:
+		return true
+	case TopologyProjectionPartial:
+		return true
+	case TopologyProjectionUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologySubgraphView.
 const (
 	TopologySubgraphViewAssets    TopologySubgraphView = "assets"
@@ -6715,6 +6757,84 @@ func (e TopologyGetContextParamsStage) Valid() bool {
 	}
 }
 
+// Defines values for TopologyGetGlobalParamsScopeType.
+const (
+	TopologyGlobalScopeTypeDeployment TopologyGetGlobalParamsScopeType = "deployment"
+	TopologyGlobalScopeTypeProject    TopologyGetGlobalParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetGlobalParamsScopeType enum.
+func (e TopologyGetGlobalParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyGlobalScopeTypeDeployment:
+		return true
+	case TopologyGlobalScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetGlobalParamsStage.
+const (
+	TopologyGlobalStageInstalled             TopologyGetGlobalParamsStage = "installed"
+	TopologyGlobalStageNetworkImplementation TopologyGetGlobalParamsStage = "network_implementation"
+	TopologyGlobalStagePlanning              TopologyGetGlobalParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetGlobalParamsStage enum.
+func (e TopologyGetGlobalParamsStage) Valid() bool {
+	switch e {
+	case TopologyGlobalStageInstalled:
+		return true
+	case TopologyGlobalStageNetworkImplementation:
+		return true
+	case TopologyGlobalStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetGlobalParamsFactState.
+const (
+	TopologyGlobalFactStateObserved TopologyGetGlobalParamsFactState = "observed"
+	TopologyGlobalFactStatePlanned  TopologyGetGlobalParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetGlobalParamsFactState enum.
+func (e TopologyGetGlobalParamsFactState) Valid() bool {
+	switch e {
+	case TopologyGlobalFactStateObserved:
+		return true
+	case TopologyGlobalFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetGlobalParamsView.
+const (
+	TopologyGlobalViewAssets        TopologyGetGlobalParamsView = "assets"
+	TopologyGlobalViewRelationships TopologyGetGlobalParamsView = "relationships"
+	TopologyGlobalViewSummary       TopologyGetGlobalParamsView = "summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetGlobalParamsView enum.
+func (e TopologyGetGlobalParamsView) Valid() bool {
+	switch e {
+	case TopologyGlobalViewAssets:
+		return true
+	case TopologyGlobalViewRelationships:
+		return true
+	case TopologyGlobalViewSummary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyGetMatrixParamsDetail.
 const (
 	TopologyGetMatrixParamsDetailFull    TopologyGetMatrixParamsDetail = "full"
@@ -6832,6 +6952,120 @@ func (e TopologyGetMatrixParamsOrderBy) Valid() bool {
 	case TopologyGetMatrixParamsOrderByName:
 		return true
 	case TopologyGetMatrixParamsOrderByPosition:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsScopeType.
+const (
+	TopologyNetworkScopeTypeDeployment TopologyGetNetworkParamsScopeType = "deployment"
+	TopologyNetworkScopeTypeProject    TopologyGetNetworkParamsScopeType = "project"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsScopeType enum.
+func (e TopologyGetNetworkParamsScopeType) Valid() bool {
+	switch e {
+	case TopologyNetworkScopeTypeDeployment:
+		return true
+	case TopologyNetworkScopeTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsStage.
+const (
+	TopologyNetworkStageInstalled             TopologyGetNetworkParamsStage = "installed"
+	TopologyNetworkStageNetworkImplementation TopologyGetNetworkParamsStage = "network_implementation"
+	TopologyNetworkStagePlanning              TopologyGetNetworkParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsStage enum.
+func (e TopologyGetNetworkParamsStage) Valid() bool {
+	switch e {
+	case TopologyNetworkStageInstalled:
+		return true
+	case TopologyNetworkStageNetworkImplementation:
+		return true
+	case TopologyNetworkStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsFactState.
+const (
+	TopologyNetworkFactStateObserved TopologyGetNetworkParamsFactState = "observed"
+	TopologyNetworkFactStatePlanned  TopologyGetNetworkParamsFactState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsFactState enum.
+func (e TopologyGetNetworkParamsFactState) Valid() bool {
+	switch e {
+	case TopologyNetworkFactStateObserved:
+		return true
+	case TopologyNetworkFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsGroupBy.
+const (
+	TopologyNetworkGroupByArchitecture TopologyGetNetworkParamsGroupBy = "architecture"
+	TopologyNetworkGroupByRoleSummary  TopologyGetNetworkParamsGroupBy = "role_summary"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsGroupBy enum.
+func (e TopologyGetNetworkParamsGroupBy) Valid() bool {
+	switch e {
+	case TopologyNetworkGroupByArchitecture:
+		return true
+	case TopologyNetworkGroupByRoleSummary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsLayer.
+const (
+	TopologyNetworkLayerLogical     TopologyGetNetworkParamsLayer = "logical"
+	TopologyNetworkLayerOperational TopologyGetNetworkParamsLayer = "operational"
+	TopologyNetworkLayerPhysical    TopologyGetNetworkParamsLayer = "physical"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsLayer enum.
+func (e TopologyGetNetworkParamsLayer) Valid() bool {
+	switch e {
+	case TopologyNetworkLayerLogical:
+		return true
+	case TopologyNetworkLayerOperational:
+		return true
+	case TopologyNetworkLayerPhysical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyGetNetworkParamsView.
+const (
+	TopologyNetworkViewAssets TopologyGetNetworkParamsView = "assets"
+	TopologyNetworkViewFabric TopologyGetNetworkParamsView = "fabric"
+)
+
+// Valid indicates whether the value is a known member of the TopologyGetNetworkParamsView enum.
+func (e TopologyGetNetworkParamsView) Valid() bool {
+	switch e {
+	case TopologyNetworkViewAssets:
+		return true
+	case TopologyNetworkViewFabric:
 		return true
 	default:
 		return false
@@ -7155,16 +7389,16 @@ func (e TopologyTraceParamsStage) Valid() bool {
 
 // Defines values for TopologyTraceJSONBodyMode.
 const (
-	Logical  TopologyTraceJSONBodyMode = "logical"
-	Physical TopologyTraceJSONBodyMode = "physical"
+	TopologyTraceJSONBodyModeLogical  TopologyTraceJSONBodyMode = "logical"
+	TopologyTraceJSONBodyModePhysical TopologyTraceJSONBodyMode = "physical"
 )
 
 // Valid indicates whether the value is a known member of the TopologyTraceJSONBodyMode enum.
 func (e TopologyTraceJSONBodyMode) Valid() bool {
 	switch e {
-	case Logical:
+	case TopologyTraceJSONBodyModeLogical:
 		return true
-	case Physical:
+	case TopologyTraceJSONBodyModePhysical:
 		return true
 	default:
 		return false
@@ -12563,12 +12797,18 @@ type TopologyEndpointLocation struct {
 // TopologyGroup Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets.
 type TopologyGroup struct {
 	// AssetCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
-	AssetCount int                 `json:"asset_count"`
+	AssetCount int `json:"asset_count"`
+
+	// AssetType Exact canonical asset type for homogeneous groups; null for mixed groups.
+	AssetType  *string             `json:"asset_type,omitempty"`
 	CiId       *openapi_types.UUID `json:"ci_id"`
 	Expandable bool                `json:"expandable"`
-	GroupId    string              `json:"group_id"`
-	Kind       TopologyGroupKind   `json:"kind"`
-	Label      string              `json:"label"`
+
+	// ExpectedGpuCount Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory.
+	ExpectedGpuCount *int              `json:"expected_gpu_count,omitempty"`
+	GroupId          string            `json:"group_id"`
+	Kind             TopologyGroupKind `json:"kind"`
+	Label            string            `json:"label"`
 
 	// LocationLevel Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
 	LocationLevel *TopologyGroupLocationLevel `json:"location_level,omitempty"`
@@ -12585,8 +12825,10 @@ type TopologyGroup struct {
 	ParentGroupId *string             `json:"parent_group_id"`
 
 	// RackCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
-	RackCount int     `json:"rack_count"`
-	Role      *string `json:"role"`
+	RackCount   int     `json:"rack_count"`
+	Role        *string `json:"role"`
+	ServerCount *int    `json:"server_count,omitempty"`
+	SwitchCount *int    `json:"switch_count,omitempty"`
 }
 
 // TopologyGroupKind defines model for TopologyGroup.Kind.
@@ -12649,6 +12891,9 @@ type TopologyMatrixCell struct {
 // TopologyNetworkScope Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors, never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same CI may participate in multiple scopes through its actual endpoints.
 type TopologyNetworkScope struct {
 	ClassificationBasis TopologyNetworkScopeClassificationBasis `json:"classification_basis"`
+
+	// ConnectionCount Full authorized revision's exact physical connection count in this scope, independent of displayed graph windows.
+	ConnectionCount *int `json:"connection_count,omitempty"`
 
 	// FabricId Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
 	FabricId      *openapi_types.UUID           `json:"fabric_id"`
@@ -12841,13 +13086,26 @@ type TopologySubgraph struct {
 
 	// Coverage Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts.
 	Coverage      TopologyCoverage       `json:"coverage"`
+	GroupTotal    *int                   `json:"group_total,omitempty"`
 	Groups        *[]TopologyGroup       `json:"groups,omitempty"`
 	HasMore       bool                   `json:"has_more"`
+	Layer         *TopologySubgraphLayer `json:"layer,omitempty"`
+	MissingFields *[]string              `json:"missing_fields,omitempty"`
 	NextCursor    *string                `json:"next_cursor"`
 	Nodes         []TopologyNode         `json:"nodes"`
 	RackSummaries *[]TopologyRackSummary `json:"rack_summaries,omitempty"`
-	View          *TopologySubgraphView  `json:"view,omitempty"`
+
+	// ResolvedNetworkScope Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI.
+	ResolvedNetworkScope *string                       `json:"resolved_network_scope,omitempty"`
+	SupportState         *TopologySubgraphSupportState `json:"support_state,omitempty"`
+	View                 *TopologySubgraphView         `json:"view,omitempty"`
 }
+
+// TopologySubgraphLayer defines model for TopologySubgraph.Layer.
+type TopologySubgraphLayer string
+
+// TopologySubgraphSupportState defines model for TopologySubgraph.SupportState.
+type TopologySubgraphSupportState string
 
 // TopologySubgraphView defines model for TopologySubgraph.View.
 type TopologySubgraphView string
@@ -15186,12 +15444,14 @@ type TopologyGetConnectionsParamsView string
 
 // TopologyGetContextParams defines parameters for TopologyGetContext.
 type TopologyGetContextParams struct {
-	ProjectId      openapi_types.UUID                 `form:"project_id" json:"project_id"`
-	CmdbRevisionId openapi_types.UUID                 `form:"cmdb_revision_id" json:"cmdb_revision_id"`
-	ScopeType      TopologyGetContextParamsScopeType  `form:"scope_type" json:"scope_type"`
-	DeploymentId   *openapi_types.UUID                `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
-	ReleaseId      *openapi_types.UUID                `form:"release_id,omitempty" json:"release_id,omitempty"`
-	FactState      *TopologyGetContextParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	// IncludeNetworks false returns authorized lifecycle/revision context only, without reading the physical network catalog.
+	IncludeNetworks *bool                              `form:"include_networks,omitempty" json:"include_networks,omitempty"`
+	ProjectId       openapi_types.UUID                 `form:"project_id" json:"project_id"`
+	CmdbRevisionId  openapi_types.UUID                 `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	ScopeType       TopologyGetContextParamsScopeType  `form:"scope_type" json:"scope_type"`
+	DeploymentId    *openapi_types.UUID                `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId       *openapi_types.UUID                `form:"release_id,omitempty" json:"release_id,omitempty"`
+	FactState       *TopologyGetContextParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
 
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetContextParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
@@ -15205,6 +15465,47 @@ type TopologyGetContextParamsFactState string
 
 // TopologyGetContextParamsStage defines parameters for TopologyGetContext.
 type TopologyGetContextParamsStage string
+
+// TopologyGetGlobalParams defines parameters for TopologyGetGlobal.
+type TopologyGetGlobalParams struct {
+	ProjectId      openapi_types.UUID               `form:"project_id" json:"project_id"`
+	ScopeType      TopologyGetGlobalParamsScopeType `form:"scope_type" json:"scope_type"`
+	CmdbRevisionId openapi_types.UUID               `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	DeploymentId   *openapi_types.UUID              `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID              `form:"release_id,omitempty" json:"release_id,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage     *TopologyGetGlobalParamsStage     `form:"stage,omitempty" json:"stage,omitempty"`
+	FactState *TopologyGetGlobalParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	RootId    *openapi_types.UUID               `form:"root_id,omitempty" json:"root_id,omitempty"`
+
+	// Q Searches the assets directory only; does not prune location or network structure.
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// DeviceRole Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference.
+	DeviceRole   *string                      `form:"device_role,omitempty" json:"device_role,omitempty"`
+	AssetType    *string                      `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	Unplaced     *bool                        `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+	View         *TopologyGetGlobalParamsView `form:"view,omitempty" json:"view,omitempty"`
+	BundleCursor *string                      `form:"bundle_cursor,omitempty" json:"bundle_cursor,omitempty"`
+
+	// BundleLimit Bounded aggregate window, never a limit on counted engineering records.
+	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
+}
+
+// TopologyGetGlobalParamsScopeType defines parameters for TopologyGetGlobal.
+type TopologyGetGlobalParamsScopeType string
+
+// TopologyGetGlobalParamsStage defines parameters for TopologyGetGlobal.
+type TopologyGetGlobalParamsStage string
+
+// TopologyGetGlobalParamsFactState defines parameters for TopologyGetGlobal.
+type TopologyGetGlobalParamsFactState string
+
+// TopologyGetGlobalParamsView defines parameters for TopologyGetGlobal.
+type TopologyGetGlobalParamsView string
 
 // TopologyGetMatrixParams defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParams struct {
@@ -15261,6 +15562,64 @@ type TopologyGetMatrixParamsStage string
 
 // TopologyGetMatrixParamsOrderBy defines parameters for TopologyGetMatrix.
 type TopologyGetMatrixParamsOrderBy string
+
+// TopologyGetNetworkParams defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParams struct {
+	ProjectId      openapi_types.UUID                `form:"project_id" json:"project_id"`
+	ScopeType      TopologyGetNetworkParamsScopeType `form:"scope_type" json:"scope_type"`
+	CmdbRevisionId openapi_types.UUID                `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	DeploymentId   *openapi_types.UUID               `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	ReleaseId      *openapi_types.UUID               `form:"release_id,omitempty" json:"release_id,omitempty"`
+
+	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
+	Stage     *TopologyGetNetworkParamsStage     `form:"stage,omitempty" json:"stage,omitempty"`
+	FactState *TopologyGetNetworkParamsFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+	RootId    *openapi_types.UUID                `form:"root_id,omitempty" json:"root_id,omitempty"`
+
+	// Q Searches the assets directory only; does not prune location or network structure.
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// DeviceRole Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference.
+	DeviceRole *string `form:"device_role,omitempty" json:"device_role,omitempty"`
+	AssetType  *string `form:"asset_type,omitempty" json:"asset_type,omitempty"`
+	Unplaced   *bool   `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+
+	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
+	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+
+	// GroupBy Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities.
+	GroupBy *TopologyGetNetworkParamsGroupBy `form:"group_by,omitempty" json:"group_by,omitempty"`
+
+	// BundleCursor Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page.
+	BundleCursor *string `form:"bundle_cursor,omitempty" json:"bundle_cursor,omitempty"`
+
+	// BundleLimit Visible bundle budget, never a limit on engineering records counted.
+	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
+
+	// Layer Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts.
+	Layer *TopologyGetNetworkParamsLayer `form:"layer,omitempty" json:"layer,omitempty"`
+	View  *TopologyGetNetworkParamsView  `form:"view,omitempty" json:"view,omitempty"`
+}
+
+// TopologyGetNetworkParamsScopeType defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsScopeType string
+
+// TopologyGetNetworkParamsStage defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsStage string
+
+// TopologyGetNetworkParamsFactState defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsFactState string
+
+// TopologyGetNetworkParamsGroupBy defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsGroupBy string
+
+// TopologyGetNetworkParamsLayer defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsLayer string
+
+// TopologyGetNetworkParamsView defines parameters for TopologyGetNetwork.
+type TopologyGetNetworkParamsView string
 
 // TopologyGetRackDetailParams defines parameters for TopologyGetRackDetail.
 type TopologyGetRackDetailParams struct {
@@ -18835,9 +19194,15 @@ type ServerInterface interface {
 	// TopologyGetContext 工程范围上下文 / Engineering scope context
 	// (GET /topology/context)
 	TopologyGetContext(w http.ResponseWriter, r *http.Request, params TopologyGetContextParams)
+	// TopologyGetGlobal Location-first composition and local relationships
+	// (GET /topology/global)
+	TopologyGetGlobal(w http.ResponseWriter, r *http.Request, params TopologyGetGlobalParams)
 	// TopologyGetMatrix topologyGetMatrix
 	// (GET /topology/matrix)
 	TopologyGetMatrix(w http.ResponseWriter, r *http.Request, params TopologyGetMatrixParams)
+	// TopologyGetNetwork Role-first network architecture
+	// (GET /topology/network)
+	TopologyGetNetwork(w http.ResponseWriter, r *http.Request, params TopologyGetNetworkParams)
 	// TopologyGetRackDetail topologyGetRackDetail
 	// (GET /topology/racks/{rack_id}/detail)
 	TopologyGetRackDetail(w http.ResponseWriter, r *http.Request, rackId openapi_types.UUID, params TopologyGetRackDetailParams)
@@ -38606,6 +38971,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetContext(w http.ResponseWriter, r *
 	// Parameter object where we will unmarshal all parameters from the context
 	var params TopologyGetContextParams
 
+	// ------------- Optional query parameter "include_networks" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_networks", r.URL.Query(), &params.IncludeNetworks, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_networks"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_networks", Err: err})
+		}
+		return
+	}
+
 	// ------------- Required query parameter "project_id" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
@@ -38699,6 +39077,247 @@ func (siw *ServerInterfaceWrapper) TopologyGetContext(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetContext(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyGetGlobal operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetGlobal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetGlobalParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "device_role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "device_role", r.URL.Query(), &params.DeviceRole, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "device_role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "device_role", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_type", r.URL.Query(), &params.AssetType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unplaced" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unplaced", r.URL.Query(), &params.Unplaced, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unplaced"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unplaced", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_cursor", r.URL.Query(), &params.BundleCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_limit", r.URL.Query(), &params.BundleLimit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetGlobal(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38966,6 +39585,286 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetMatrix(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopologyGetNetwork operation middleware
+func (siw *ServerInterfaceWrapper) TopologyGetNetwork(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TopologyGetNetworkParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "scope_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_type", r.URL.Query(), &params.ScopeType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fact_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fact_state", r.URL.Query(), &params.FactState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fact_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fact_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "device_role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "device_role", r.URL.Query(), &params.DeviceRole, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "device_role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "device_role", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_type", r.URL.Query(), &params.AssetType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unplaced" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unplaced", r.URL.Query(), &params.Unplaced, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unplaced"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unplaced", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "network_scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "network_scope", r.URL.Query(), &params.NetworkScope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group_by" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_by", r.URL.Query(), &params.GroupBy, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_by"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_by", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_cursor", r.URL.Query(), &params.BundleCursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bundle_limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bundle_limit", r.URL.Query(), &params.BundleLimit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "layer" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "layer", r.URL.Query(), &params.Layer, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "layer"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "layer", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopologyGetNetwork(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40065,7 +40964,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id}", wrapper.RevokeTenantRole)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/connections", wrapper.TopologyGetConnections)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/context", wrapper.TopologyGetContext)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/global", wrapper.TopologyGetGlobal)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/matrix", wrapper.TopologyGetMatrix)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/network", wrapper.TopologyGetNetwork)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/racks/{rack_id}/detail", wrapper.TopologyGetRackDetail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/topology/subgraph", wrapper.TopologyGetSubgraph)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/topology/trace", wrapper.TopologyTrace)

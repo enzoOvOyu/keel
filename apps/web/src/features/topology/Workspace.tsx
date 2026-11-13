@@ -52,8 +52,15 @@ export function TopologyWorkspace() {
   const mobile = useIsMobile();
   const requested = p.get("view") ?? route.workspace ?? "global",
     view = views.some(([v]) => v === requested) ? requested : "global";
-  const context = useTopologyContext(source);
+  const context = useTopologyContext(
+    source,
+    view !== "global" && view !== "fabric",
+  );
   const c = context.data;
+  const displaySource =
+    view === "global"
+      ? { ...source, source: { ...source.source, network_scope: undefined } }
+      : source;
   const networkControl = (
     <Choice
       label={t("topo.networkScope")}
@@ -225,9 +232,6 @@ export function TopologyWorkspace() {
                 isPending: view !== "racks" && context.isPending,
               }}
             />
-            {view === "global" && (
-              <div className="flex flex-wrap gap-3">{networkControl}</div>
-            )}
 
             <div
               className={
@@ -238,7 +242,9 @@ export function TopologyWorkspace() {
               }
             >
               <main className="min-w-0">
-                {view === "global" && <QueryGlobal source={source} set={set} />}
+                {view === "global" && (
+                  <QueryGlobal source={displaySource} set={set} />
+                )}
                 {view === "fabric" && (
                   <QueryNetwork source={source} set={set} />
                 )}
@@ -286,13 +292,17 @@ export function TopologyWorkspace() {
                       </SheetHeader>
                       <Evidence
                         key={p.get("selected")}
-                        source={source}
+                        source={displaySource}
                         set={set}
                       />
                     </SheetContent>
                   </Sheet>
                 ) : (
-                  <Evidence key={p.get("selected")} source={source} set={set} />
+                  <Evidence
+                    key={p.get("selected")}
+                    source={displaySource}
+                    set={set}
+                  />
                 ))}
             </div>
           </>

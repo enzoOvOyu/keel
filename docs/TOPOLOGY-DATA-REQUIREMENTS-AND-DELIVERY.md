@@ -1023,3 +1023,33 @@ Focused regression file:`tests/topology-rack.spec.ts` uses opt-in `TOPOLOGY_UI_F
 Q3新增兼容的view=cables（Topology1.4.1），复用同一成员筛选SQL。服务端先分页24个唯一Cable，再按列读取最多4个成员预览；额外成员明确标识并按独立游标下钻，多组端点不拼成一条路线。无Cable的真实Connection保留独立标识。普通Q3、Trace及Matrix成员接口共享筛选语义，固定Revision/授权不变，CMDB核心及数据库schema不变。
 
 新测试`tests/topology-biofabric.spec.ts`覆盖同Cable多成员、同名不同ID端口、A/B反转、缺端和部分预览，以及真实设备范围的唯一列、横向滚动标签固定、端点选择不改范围、列成员精准读取与URL恢复。相关Cabling/Trace浏览器和API回归通过。实际1120线缆样例的24列查询约221–318ms/155KB，未宣称万级生产SLO。截图沿用本节BioFabric链接并更新为整改后的真实界面。版本1.4.1及字段语义见共享契约§16；不再用上一版实现解释覆盖设计要求。
+
+## 19. Global / Network Planning 重构（2026-11-13）
+
+依据：当前归档 `10-topology/topology.md` §4.1/4.2、§6/§14，五工作区规范§3.1/3.2及查询/规模要求、Rack消费契约的稳定ID/版本边界、共享契约§12–17，以及全局Design System/Component Stack。独立`topology(1).md`未归档，不声称已读取。用户已明确无Pod时按实际位置层级消费，不造Pod。
+
+| 原始要求 | 当前落地 | 验收/界限 |
+|---|---|---|
+| Global最低密度、位置与关系分开 | 实际Rack轮廓/摘要的确定性位置图，选中后局部矩阵/目录；关系层显式开启 | 默认无端口/连接/矩阵请求。当前数据仅Rack级，不能伪造DC/Pod或现场平面坐标。 |
+| 局部矩阵、聚合成员 | Server×Leaf双轴独立分页，单元格/位置关系束→精确Q3成员 | 同Revision、稳定CI/Port/Connection/Cable；计数不以预览页代替总量。 |
+| Network结构先于连线 | 实际角色/类型骨架、正交语义束、服务器按实际Rack渐进展开、完整分页目录 | 不硬套三列/Spine–Leaf，不按名称判网络类型；角色组边界不是实物节点，绘制不得暗示某行交换机与某柜一一配对。 |
+| 网络平面与事实分层 | 真实用途/角色/技术范围及计数；物理、逻辑、观测分开 | 未分类保持未分类。OOB独立存在；无合格投影的逻辑/观测显示unsupported，不推导VLAN/VRF或运行健康。 |
+| 双端核查 | 选束→Bipartite真实端点配对/记录表、分页、设备/端口统一详情 | 不生成笛卡尔积；A/B不是流量方向。完整证据只在选中对象后读。 |
+| 性能与逻辑正确性 | 两个专用API/SQL内核，轻context，窄列一次索引、分页后富化，取消旧范围请求 | 修复按柜展开SQL非法聚合500、目录落位证据过载、跨视图成员被默认平面覆盖、翻译资源漏注册、异步挂载后宽度观察失效及列表页脚重叠。 |
+
+API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Schema；旧subgraph保留其他视图兼容。Go/TS生成代码同步，独立Go Client可生成并编译。数据库与冻结CMDB核心未改。查询参数、计数和窗口定义以共享契约§17/OpenAPI为准。
+
+当前真实样例：20Rack、64Server、30Switch、1120Connection。默认未分类网络包含64Server+16Leaf+8Spine、1024Connection；OOB另有96Connection，不能将6台OOB交换机的排除误报为数据丢失。按柜展开仍包含同样的64Server和完整1024Connection。SQL实测Global约16ms、Network约138ms、按柜约92ms；执行计划确认Global不扫描Port/Connection表。HTTP样例耗时/字节及实际截图见`docs/qa/topology-overviews/`；未宣称万级/并发SLO。
+
+保留供后续补录/领域读侧开发：
+1. 当前Captured Revision没有DC/Region/Pod强类型上层位置投影；Rack可正常展示。需要所属CMDB查询契约补齐后再按真实层级展开。
+2. 实际Fabric/rail标识与逻辑成员、Subnet/VLAN/VRF/VNI/ASN，及运行观测/Freshness读侧尚不完整。用途/角色范围不是正式Fabric身份；不在Topology造另一套网络事实。
+3. 当前样例多数介质/技术未知。按未知类别聚合并保留精确成员，不能由料号/设备名自动补事实。独立NVLink硬件读侧保留，IB/Storage的逻辑和运行层须有对应真实投影才展示。
+4. 仓库没有单独命名的`NetworkDeviceDrawer`；复用现有唯一Workspace对象/证据面板，不新造竞争抽屉。
+5. Fabric/Provision后续生产者及原Rack契约§12缺项沿原记录，不计为本轮Planning新增业务任务。
+
+本轮验证：Go cmdb/httpapi编译/测试；独立Go Client实际生成并编译；23个Schema正反例；TypeScript、定向ESLint、生产构建；2个布局语义测试；真实Global/Network浏览器流程（含Sidebar跨视图成员、URL刷新）；已有Cabling/Trace的2个API/UI回归通过。修复末次目录落位标签遗漏后，用真实API单独核对实际rack_name及响应大小。旧的大JS chunk构建提示仍在，不作本轮全站拆包重构。
+
+真实浏览器证据：[Global1440](qa/topology-overviews/global-1440.png)、[Global1920/局部关系](qa/topology-overviews/global-1920.png)、[矩阵/成员](qa/topology-overviews/global-local-1440.png)、[Network1440](qa/topology-overviews/network-1440.png)、[Bipartite1920](qa/topology-overviews/network-members-1920.png)、[按柜展开](qa/topology-overviews/network-racks-1920.png)、[OOB](qa/topology-overviews/network-oob-1920.png)。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
+
+目录真实12节点响应从约221KB降至26KB，同时补齐Captured Rack名称，避免已有落位被前端误显示为“未落位”。此优化不删除资产、不减少集合总量、不隐藏完整证据访问。

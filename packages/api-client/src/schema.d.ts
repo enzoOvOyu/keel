@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/topology/global": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Location-first composition and local relationships
+         * @description Summary reads location/asset summaries only. Relationships reads bounded exact inter-location aggregates; assets is a bounded canonical directory.
+         */
+        get: operations["topologyGetGlobal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topology/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Role-first network architecture
+         * @description Physical network reads batch narrow facts grouped by exact captured role/type, optionally host rack. Logical/operational projections explicitly report unsupported. No model/port/evidence expansion until drill-down.
+         */
+        get: operations["topologyGetNetwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/topology/subgraph": {
         parameters: {
             query?: never;
@@ -4724,6 +4764,8 @@ export interface components {
         };
         /** @description Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors, never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same CI may participate in multiple scopes through its actual endpoints. */
         TopologyNetworkScope: {
+            /** @description Full authorized revision's exact physical connection count in this scope, independent of displayed graph windows. */
+            connection_count?: number;
             key: string;
             label: string;
             /** @enum {string} */
@@ -5118,6 +5160,12 @@ export interface components {
         };
         /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
         TopologyGroup: {
+            /** @description Exact canonical asset type for homogeneous groups; null for mixed groups. */
+            asset_type?: string | null;
+            server_count?: number;
+            switch_count?: number;
+            /** @description Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory. */
+            expected_gpu_count?: number | null;
             /**
              * Format: uuid
              * @description Actual captured rack CI for a host container; never the presentation group identity.
@@ -5202,6 +5250,14 @@ export interface components {
         };
         /** @description Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes. */
         TopologySubgraph: {
+            /** @description Actual requested scope, or the deterministic largest recorded scope at this fixed revision. Never a fabricated Fabric CI. */
+            resolved_network_scope?: string;
+            group_total?: number;
+            /** @enum {string} */
+            support_state?: "available" | "partial" | "unsupported";
+            /** @enum {string} */
+            layer?: "physical" | "logical" | "operational";
+            missing_fields?: string[];
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
             has_more: boolean;
@@ -10190,6 +10246,8 @@ export interface operations {
     topologyGetContext: {
         parameters: {
             query: {
+                /** @description false returns authorized lifecycle/revision context only, without reading the physical network catalog. */
+                include_networks?: boolean;
                 project_id: string;
                 cmdb_revision_id: string;
                 scope_type: "project" | "deployment";
@@ -10212,6 +10270,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopologyContext"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+            /** @description Required published Release service is unavailable; no fallback to latest or preparation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbErrorEnvelope"];
+                };
+            };
+        };
+    };
+    topologyGetGlobal: {
+        parameters: {
+            query: {
+                project_id: string;
+                scope_type: "project" | "deployment";
+                cmdb_revision_id: string;
+                deployment_id?: string;
+                release_id?: string;
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                fact_state?: "planned" | "observed";
+                root_id?: string;
+                /** @description Searches the assets directory only; does not prune location or network structure. */
+                q?: string;
+                cursor?: string;
+                limit?: number;
+                /** @description Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference. */
+                device_role?: string;
+                asset_type?: string;
+                unplaced?: boolean;
+                view?: "summary" | "assets" | "relationships";
+                bundle_cursor?: string;
+                /** @description Bounded aggregate window, never a limit on counted engineering records. */
+                bundle_limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pinned engineering projection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologySubgraph"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+            /** @description Required published Release service is unavailable; no fallback to latest or preparation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbErrorEnvelope"];
+                };
+            };
+        };
+    };
+    topologyGetNetwork: {
+        parameters: {
+            query: {
+                project_id: string;
+                scope_type: "project" | "deployment";
+                cmdb_revision_id: string;
+                deployment_id?: string;
+                release_id?: string;
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+                fact_state?: "planned" | "observed";
+                root_id?: string;
+                /** @description Searches the assets directory only; does not prune location or network structure. */
+                q?: string;
+                cursor?: string;
+                limit?: number;
+                /** @description Exact captured role for the assets directory. Presence with an empty string selects records whose role is unassigned; no name inference. */
+                device_role?: string;
+                asset_type?: string;
+                unplaced?: boolean;
+                /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
+                network_scope?: string;
+                /** @description Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group reveals its devices while other roles remain aggregated. Does not create CI identities. */
+                group_by?: "role_summary" | "architecture";
+                /** @description Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints must be included even if outside the main group page. */
+                bundle_cursor?: string;
+                /** @description Visible bundle budget, never a limit on engineering records counted. */
+                bundle_limit?: number;
+                /** @description Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts. */
+                layer?: "physical" | "logical" | "operational";
+                view?: "fabric" | "assets";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pinned engineering projection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologySubgraph"];
                 };
             };
             400: components["responses"]["Error400"];

@@ -125,11 +125,13 @@ export function useTopologySource() {
 }
 export function useTopologyContext(
   source: ReturnType<typeof useTopologySource>,
+  includeNetworks = true,
 ) {
   return useQuery({
     queryKey: [
       ...source.key.slice(0, 6),
-      "context-v1.3",
+      "context-v1.5",
+      includeNetworks,
       source.source.project_id,
       source.source.deployment_id,
       source.source.cmdb_revision_id,
@@ -142,6 +144,7 @@ export function useTopologyContext(
         await api.GET("/topology/context", {
           params: {
             query: {
+              include_networks: includeNetworks,
               project_id: source.source.project_id,
               scope_type: source.source.scope_type,
               cmdb_revision_id: source.source.cmdb_revision_id,

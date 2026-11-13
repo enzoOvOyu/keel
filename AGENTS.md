@@ -60,18 +60,18 @@
 
 ### 权威文件与代码入口
 
-- 正式 HTTP 源：`contracts/openapi/topology.yaml` **v1.4.1**（OpenAPI3.1；兼容v1.3机柜基线，新增布线排序/精确Cable筛选/Trace起点）；由`contracts/openapi/openapi.yaml`聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`。修改契约后按已有工具生成，禁止手改生成代码或新增平行DTO/API。
-- 五视图范围、统计、分页和查询条件：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§16**。§14是已落实的v1.3机柜查询基线，§15是v1.4布线/追踪查询、执行及路由基线，§16纠正BioFabric唯一Cable列/固定标签与精确成员查询；旧章节示例不能覆盖当前OpenAPI。
+- 正式 HTTP 源：`contracts/openapi/topology.yaml` **v1.5.0**（OpenAPI3.1；兼容机柜/布线/追踪基线，新增Global/Network专用轻量投影）；由`contracts/openapi/openapi.yaml`聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`。修改契约后按已有工具生成，禁止手改生成代码或新增平行DTO/API。
+- 五视图范围、统计、分页和查询条件：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§17**。§14是已落实的v1.3机柜查询基线，§15是v1.4布线/追踪查询、执行及路由基线，§16纠正BioFabric唯一Cable列/固定标签与精确成员查询，§17固定Global/Network专用查询、角色骨架、范围与成员语义；旧章节示例不能覆盖当前OpenAPI。
 - 机柜最高密度消费规范：`keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md` **v0.2.0，§12缺项、§14实施、§14.1 Demo画布/端接**；字段字典`RACK-CONSUMPTION-FIELDS.csv`（571行：543现有/嵌套/Release字段+28明确缺项）。字典是映射清单，不是第二套CMDB模型。
 - 产品/交互：`10-topology/topology.md`、`rack-visualization.md`及当前适用专业设计；以上路径均相对设计包`keel-v2-master-spec/`。当前未找到单独归档的`topology(1).md`，不得声称已读该缺失文件或猜测其内容。
-- 交付/实际差异：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17/§18**（布线/追踪验收与缺项）、`HANDOFF.md`。视觉同时遵循全局`KEEL-GLOBAL-DESIGN-SYSTEM.md`和`COMPONENT-STACK-AND-REUSE.md`。
-- 后端读侧：`services/api/internal/cmdb/topology_query.go`、`topology_projection.go`、`topology_mapping.go`；前端：`apps/web/src/features/topology/query.ts`、`Workspace.tsx`及专用视图。当前机柜：`QueryRacks.tsx`、`RackCanvas.tsx`、`RackInformation.tsx`、`RackRoom.tsx`、`rack-canvas.css`。
+- 交付/实际差异：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17–§19**（机柜/布线/追踪及Global/Network验收与缺项）、`HANDOFF.md`。视觉同时遵循全局`KEEL-GLOBAL-DESIGN-SYSTEM.md`和`COMPONENT-STACK-AND-REUSE.md`。
+- 后端读侧：`services/api/internal/cmdb/topology_query.go`、`topology_projection.go`、`topology_mapping.go`、`topology_overview*.go`与`topology_network_overview.go`；前端：`apps/web/src/features/topology/query.ts`、`Workspace.tsx`及专用视图。当前机柜：`QueryRacks.tsx`、`RackCanvas.tsx`、`RackInformation.tsx`、`RackRoom.tsx`、`rack-canvas.css`。
 
 ### 必须保持的数据和查询语义
 
 1. CMDB是唯一工程事实源；Topology只作授权查询、只读适配和展示，不创建资产/关系主库，不推断未登记关系。工程路由沿`/projects/:projectId/topology/...`，稳定CI/Port/Connection/Cable/Rack ID跨视图传递，不按名称近似关联。无Pod就消费已有DC/Rack层级，位置缺失进入未分组，不能猜Pod。
 2. 每次消费绑定同一项目授权、CMDB Revision/Snapshot与适用Release。Query Key/cursor/member ref隔离授权、项目、版本、筛选及窗口；旧请求不能覆盖新范围。当前准备态Planning可直接绘制，不能要求Fabric/Provision先完成或伪造已发布Release。
-3. 查询职责固定：`GET /api/v1/topology/context`一次读取生命周期/范围目录；Q1`subgraph`承担层级/网络聚合/资产或机柜摘要；Q2`matrix`承担明确双轴及独立行列分页；Q3`connections`承担精确成员、双端和`view=ports`；Trace沿现有正式operation；Q5`racks/{rack_id}/detail`承担单柜落位及typed组件分区。具体参数/Schema以OpenAPI为准，不另造全量图接口。
+3. 查询职责固定：`GET /api/v1/topology/context`一次读取生命周期/范围目录；Global使用`/topology/global`独立位置摘要/目录/按需关系投影，Network使用`/topology/network`独立角色/机柜展开/目录投影；这两个首屏不再走旧Q1全图链。Q1`subgraph`保留其他视图兼容及机柜摘要；Q2`matrix`承担明确双轴及独立行列分页；Q3`connections`承担精确成员、双端和`view=ports`；Trace沿现有正式operation；Q5`racks/{rack_id}/detail`承担单柜落位及typed组件分区。具体参数/Schema以OpenAPI为准，不另造全量图接口。
 4. Gallery/Room仅加载分页摘要；单柜仅加载本柜落位；Port/Component/Expected/Cable/证据按所选设备、端口或成员分页。摘要总量独立于预览/当前页，端口连接数来自完整匹配集合。不得用取前50条、丢设备/线缆或浏览器全量下载来“优化性能”。
 5. 模型固有规格、项目Planning、实际工程事实分开；Expected Component不算Physical Component，型号额定功率不算实际负载，both安装面不等于full_depth。线缆不要求机柜落位；有明确双端的Planning Connection不因缺型号、尺寸或未来观测而被额外门禁阻断。
 6. 已有SQL改进包括窄列/适用CTE内联、页后明细、精确计数、避免每个响应重复计算网络目录；迁移00048仅增加Revision/section相关统计。继续优化需保持完整成员/总量，不重建CMDB。现有1120连接样本验证不等于万级生产SLO。
