@@ -1187,3 +1187,9 @@ Validation: 49 positive/negative JSON Schema cases plus cross-consumer identity/
 - User reported overlapping labels and immediately rejected increasing only vertical geometry. Kept the demo's original12.8 logical-U/cabinet-width proportions and enlarged BOTH SVG dimensions at default1.25 drawing scale: actual default U height16px. Canvas scrolls rather than silently shrinking the entire rack; Fit explicitly restores an overview and Zoom restores readable scale. Shared zoom controls stay outside scrolling content; selected U/device is revealed after selection/view change.
 - Shortened in-cabinet hostname text to keep the U badge separate(full identity remains in title/details). Small rear devices use a compact name and omit a second summary line when it cannot fit; actual counts remain in the panel. Colors,Cable behavior,CMDB facts/API untouched.
 - TypeScript and targeted ESLint passed. Real1440px browser measured16px/U,checked name/U-badge bounds for network devices,Fit/Zoom switching and a server width/height ratio1.872(rectangular,unchanged diagram proportions). No backend/schema changes or broad test rerun.
+
+
+## 2026-11-13 — Topology baseline pinned in root AGENTS.md
+
+- User requested persistent agent guidance. Added current v1.3 OpenAPI/generated-client paths,Rack v0.2 field dictionary/shared query baseline,actual implementation locations,scope/revision/count/paging semantics,five-view/three-lifecycle boundaries,Demo rack interaction/proportion baseline and explicit remaining source gaps. Clearly states stable Planning baseline is not a declaration of complete formal freeze.
+- Documentation only; no API/schema/business/UI changes or repeated runtime tests. Checked referenced files and versions. Existing user edits to AGENTS.md preserved; only the new baseline block is staged/committed with this handoff.
