@@ -122,3 +122,47 @@ The default Network Overview renders the role skeleton, actual rack/server marke
 NVLink consumes the existing fixed-revision CMDB engineering `components` and `relationships` pages, preserving GPU/NVSwitch CI identity and `nvlink_connected_to` relationship IDs; it never substitutes Ethernet Cable adjacency or invents a Domain. IB endpoint detail retains captured component names and port GUIDs. Logical and operational layers require their own registered facts; no VLAN/VRF/VNI/FIB or health is inferred from physical Cable records. Missing producer sources remain unavailable for later lifecycle stages, not fabricated from Planning.
 
 All scopes, member cursors, labels and previews are authorized against the project and pinned Revision. Query caches include projection contract version as well as authorization/project/filter/snapshot context. Scope changes clear bound cursors and selections. Layout, member ordering, anchors and routing are pure presentation operations and cannot write CMDB facts.
+
+
+## 12. 五工作区查询执行基线：项目 / 固定 Revision / 按需明细（2026-11-13）
+
+本节固定后续 SQL 与前端请求优化的查询条件，不声明这些优化已实施。产品依据为 `10-topology/topology.md §3、§4.1–4.4`、`TOPOLOGY-FIVE-WORKSPACES.md §2–3、§14` 和 `rack-visualization.md §2、§5、§7`；HTTP 字段、枚举与响应仍以当前 `contracts/openapi/topology.yaml` 及其生成客户端为准。本节不新增参数、接口、领域模型或入库条件；性能优化不得改变下列集合语义。
+
+### 12.1 共用查询条件与集合边界
+
+- 基础范围为当前用户授权与项目固定 Revision 成员的交集。项目来自 `/projects/:projectId/...` 的请求上下文（`X-Project-ID`）；请求 `project_id`、Revision manifest 的 `project_id` 必须一致。内部 tenant ownership 保留，不要求用户选择租户。不扫描其他项目后再在前端过滤。
+- 所有工作区明确传 `scope_type=project`、`project_id`、`cmdb_revision_id`、`stage=planning`；若确有 Deployment，改用 `scope_type=deployment` 和匹配 manifest 的 `deployment_id`，不混用项目级快照。初始化从现有场景接口获得 Revision 后固定，后续详情/分页/跨视图均不隐式切 latest。
+- `release_id` 只在已有正式 Release 时传入；未发布的准备态仍能绘制规划，不伪造已发布来源。后续两周期只记录生产者依赖，不在当前 Planning 请求中混读 observed。
+- 当前物理主查询使用 `fact_state=planned`（当前 wire 默认值）。Expected Components 单独通过已有类型化 mapping/engineering section 读取；不把 expected 组件当实际 GPU、端口或 Cable。当前 wire 不新增 `expected` / `verified` 查询枚举。
+- `root_id` 是已有稳定 CI 的范围筛选；当前支持的资产/机柜范围按实际投影执行。DC/Region/Pod 未被当前固定快照捕获时，跳过不存在层级，保留未知位置对象；不得以新参数或名称推断补出层级。
+- `network_scope` 只能使用同版本响应返回的 key；不凭 hostname、型号或线缆数量推断网络平面。未登记归属的记录仍属于可消费的规划事实。
+- **选择不等于筛选**：`selected`、面板、相机、face、focus、布局为展示状态；只有显式范围操作才改变 API 集合。点击一个端口默认只打开对象；执行“查看该端口连接”才启用 `port_id` 筛选，并显示可清除的范围标签。
+- 切换项目、Revision、网络范围、root、搜索或矩阵轴时，清除不再有效的成员引用和相应 cursor；不得携带旧成员 ref 与新条件组合。cursor/member ref 按现有契约绑定授权、版本、查询条件。
+
+### 12.2 五工作区查询条件表
+
+下表 API 路径均位于 `/api/v1`，`B` 表示 §12.1 基础范围；`detail=summary` 用于概览，完整来源仅按对象在同 Revision 下读取。
+
+| 工作区 | 首屏与筛选条件 | 操作后按需查询 | 集合、计数与边界 |
+| --- | --- | --- | --- |
+| 全局拓扑 | Q1 `/topology/subgraph`：`B + view=hierarchy + relationship=all` 获取真实位置分组；`view=racks` 获取有界机柜/落位摘要。`root_id` 仅在用户限定真实机柜/资产时加入。网络叠加关闭时，不因位置总览去下载项目端口或精确 Cable 明细 | 搜索走 `view=assets&q=...`，命中稳定 ID 后定位；展开位置/资产目录使用返回 group/稳定 CI；开启网络关联后查询同范围 bundles；局部矩阵用 Q2；点击束/单元格用 Q3 的 `member_query_ref` 和原始 root | 资产按 CI 去重；位置分组不被网络算法改变。缺位置入未分组。范围分组/资产总量与当前分组页分别计数；边界对象不重复计入主范围资产量。当前 hierarchy 响应仍附带 bundle 信息，真正避免关闭叠加时的关联 SQL 计算是后续查询优化项，不虚构无边参数 |
+| 网络架构 | Q1：`B + view=fabric + group_by=role + relationship=all`；用户选择平面时加入 `network_scope`。骨架按实际类型、角色、真实机柜组织；没有 plane 归属时仍保留未分类物理连接 | 展开组使用 `group_id`/`group_by=device` 与 cursor；设备邻域使用真实 `root_id`；束线点击用 Q3 exact member ref；成员、端口按页。NVLink 使用已有固定版本 engineering `components`、`relationships`，不套 Ethernet Cable 查询 | 聚合分别保留 network scope、fact state、介质、technology、两端角色/组及完整 selector。Connection 数与唯一 Cable 数分开；预览长度不是设备总量。搜索用独立资产结果高亮，不能从结构查询删除不匹配节点造成假断链。Logical/Operational 只消费已有明确来源，当前不冒充已实现查询 |
+| 物理布线 | Q2 `/topology/matrix`：`B + axes`；保留现有初始 `rack_leaf`，可显式切 `server_switch/server_leaf/leaf_spine/port_pair`；范围可用 root、network_scope、q。行/列各自 cursor、limit，不能先全量下载再分页 | 单元格用 Q3 `/topology/connections?member_query_ref=...`；矩阵外用 `excluded_member_query_ref`；明确查看缺端用 `status=incomplete`。设备端口面板用 Q3 `view=ports&asset_id=...`；查看端口连接用 `port_id`；BioFabric/Inventory 复用当前 exact 集合并各自分页 | `total` 为所选范围 Connection 总量；`included` 为符合轴的全部连接；`excluded=total-included`；`visible` 为本次轴窗口记录数。无记录不等于空闲。成员 selector 已含轴/介质等条件，不叠加残留 owner/port/status 意外缩小集合。BioFabric 的 Cable/Connection 多记录对应须明确；无 Cable 不伪造 CI |
+| 链路追踪 | 没有起点时只读取有界 Q3 搜索候选，不执行项目全图追踪；选定真实 Port 后 POST `/topology/trace`，query=`B`，body=`from_port_id, mode=physical` | 多候选由返回结果显式选择 `candidate_connection_id`；trace cursor 只用于该起点/候选。相关支路用 Q3 `asset_id`，与当前路径分开。起点或候选变化清理旧 trace/branch cursor | 只追已有物理段；普通交换机邻接不代表可穿越。无获准 patch-through 时停在端口。支路记录不是下一跳/备路。缺证据 logical 返回 unsupported，不凭 LLDP/BGP 推路径，不先做全图 BFS |
+| 机柜可视化 | Gallery 用 Q1 `view=racks&q=...&cursor=...` 的服务端摘要；不逐柜请求所有端口/线缆。进入真实 rack ID 后 GET `/topology/racks/{rack_id}/detail?B&view=placements`，只分页读取该柜安装记录 | 选设备后按需 `view=components/expected_components/slots/realizations&asset_id=...`；真实端口走 Q3 `view=ports&asset_id=...`，连接按 asset/port 读取。型号/几何为固定绑定 Revision。Gallery、Spatial、双面、Section/3D 共享单柜事实，不各自请求整项目 | 容量按同版本落位区间并集，不能用当前页安装数算全柜。设备/组件/预期数量分开，face 是投影而非身份；邻柜与远端连接保留稳定 ID，不能扩大为整个项目明细。缺尺寸/电力保留未知，不阻断已有安装显示 |
+
+### 12.3 查询预算与优化实施约束
+
+1. 项目内几千至几万条工程记录是服务端统计/聚合的完整输入，不是必须先截取的集合。`limit` 限制当前分组、轴、端口或成员页，不限制统计分母，不丢掉后续成员。默认页大小沿现有页面与 OpenAPI 预算，不能用修改成前50条作为性能方案。
+2. 单条查询先限定已授权 Revision 和必要 `section`，通过捕获 FK 做集合关联；只在需要连接的查询构建连接关联。不要每处理一个 Connection 就顺序扫描全部资产、端口、落位。完整 provenance、型号模板和宽 JSON 在选页后按需展开。
+3. 公共授权和版本核对仍逐请求执行。稳定网络分类/范围摘要可在服务内按授权上下文+项目/Deployment+Revision+查询版本复用并合并并发计算；有界缓存，不复制资产关系为第二套主库。
+4. 共用缓存/请求键至少包含用户/收到的授权版本、项目/Deployment、Revision、Release、stage/fact、操作、root、network scope、搜索、轴/分组、cursor/limit。投影语义升级独立版本化。旧范围响应不得覆盖新范围。
+5. 前端概览不预取项目全部端口、Cable、GPU 组件或所有单柜详情；同语义上下文共享，隐藏视图不主动执行重查询。搜索防抖；搜索高亮与明确缩小范围分开。
+6. 优化验收对同一当前 Revision 比较：资产与原始成员 ID、全范围计数、轴窗口成员、边界/矩阵外集合均不变；同时记录 EXPLAIN 扫描/循环、API 时间与字节、浏览器可用时间。一次有针对性的前后对照，不重新验证整个 GPU/CMDB 模型。
+
+### 12.4 当前已知差异，不新增产品范围
+
+- 公共上下文仍计算完整 links 且在多个 API 重复；当前资产/端口 CTE 的错误行数估计与嵌套循环已出现百万级无效比较。下一步优先按上述集合边界优化 SQL、统计与公共结果复用，不能靠事实截断提速。
+- 布线搜索保留旧 member ref 会返回409；owner/port/status 与矩阵条件未统一，四种表达不能保证相同有效集合。这是现有前端状态缺陷，按 §12.1、§12.2 修复，不删除服务端成员范围绑定。
+- 当前 hierarchy 未有按需完全省去 bundle 计算的 wire 开关；上层位置捕获、正式 Fabric membership、Logical/Operational 来源及发布 reader 接线沿现有缺口台账处理。需要 wire 扩展时先修改现有 OpenAPI，再生成客户端；本节不视为批准一个未定义参数。
+- 本轮只固定 Planning 查询执行条件，不声称未来两周期生产者、正式 Acceptance 或新增工作区已经实施；不变更冻结的 CMDB 核心模型。
