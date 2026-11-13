@@ -1,0 +1,291 @@
+/* User-approved 8080 rack drawing material palette; scoped visualization styles only. Shared app controls/tokens are unchanged. */
+.rack-demo .sr-cabinet-frame {
+  fill: #2c3a50;
+  stroke: #46566e;
+  stroke-width: 1;
+}
+.rack-demo .sr-frame-id {
+  fill: #d2dceb;
+  font:
+    8px ui-monospace,
+    monospace;
+  letter-spacing: 1.4px;
+}
+.rack-demo .sr-u-label {
+  fill: #7b899f;
+  font:
+    8.5px ui-monospace,
+    monospace;
+}
+.rack-demo .sr-device {
+  cursor: pointer;
+  outline: none;
+}
+.rack-demo .sr-device-body {
+  fill: #364c69;
+  stroke: #516580;
+  stroke-width: 1;
+}
+.rack-demo .sr-device-accent {
+  fill: #849ab9;
+}
+.rack-demo .sr-device.switch .sr-device-body {
+  fill: #365657;
+  stroke: #58787b;
+}
+.rack-demo .sr-device.switch .sr-device-accent {
+  fill: #82aba9;
+}
+.rack-demo .sr-device.selected .sr-device-body {
+  fill: #465787;
+  stroke: #919cec;
+}
+.rack-demo .sr-device.selected .sr-device-accent {
+  fill: #a8b2ff;
+}
+.rack-demo .sr-device.compute .sr-device-body {
+  fill: #51486f;
+  stroke: #756a94;
+}
+.rack-demo .sr-device.conflict .sr-device-body {
+  stroke: #dc7c7c;
+  stroke-width: 2;
+}
+.rack-demo .sr-device:focus-visible .sr-device-body,
+.rack-demo .sr-device:hover .sr-device-body {
+  stroke: #c1cdf8;
+  stroke-width: 1.7;
+}
+.rack-demo .sr-device-name {
+  font-size: 11px;
+  font-weight: 650;
+  fill: #eff3fb;
+}
+.rack-demo .sr-device-name.compact {
+  font-size: 9px;
+  font-weight: 550;
+}
+.rack-demo .sr-device-u {
+  font:
+    9px ui-monospace,
+    monospace;
+  fill: #c0cee1;
+}
+.rack-demo .sr-device-model {
+  font-size: 9px;
+  fill: #b7c7dc;
+}
+.rack-demo .sr-device-resources {
+  font:
+    8.5px ui-monospace,
+    monospace;
+  fill: #cad5e8;
+}
+.rack-demo .sr-category-glyph {
+  stroke: #a9bcd8;
+  fill: none;
+  stroke-width: 1;
+}
+.rack-demo .sr-axis-note {
+  font-size: 9px;
+  fill: #7f8da3;
+}
+.rack-demo .sr-callout-name {
+  font-size: 9px;
+  font-weight: 600;
+  fill: #66769b;
+}
+.rack-demo .sr-guide {
+  stroke: #99acc4;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+.rack-demo .sr-free-label {
+  fill: #8498b3;
+  font-size: 10px;
+}
+.rack-demo .sr-scene-heading {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #5c6c85;
+}
+.rack-demo .sr-section-outline {
+  stroke: #7f92ad;
+  stroke-width: 3;
+  fill: none;
+}
+.rack-demo .sr-section-name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #62718a;
+}
+.rack-demo .sr-axis-triad path {
+  stroke: #98a8bd;
+  fill: none;
+  stroke-width: 1.5;
+}
+.rack-demo .sr-axis-triad text {
+  font:
+    9px ui-monospace,
+    monospace;
+  fill: #8d9db4;
+}
+.rack-demo .sr-axis-triad circle {
+  fill: #8d9db4;
+}
+.rack-demo .sr-connection-guide circle {
+  fill: #7b81d9;
+  stroke: #eef2f6;
+  stroke-width: 2;
+}
+.rack-demo .sr-connection-guide text {
+  font-size: 9px;
+  fill: #6970c7;
+}
+.rack-demo .sr-device.connected .sr-device-body {
+  stroke: #a5a5fa;
+  stroke-width: 2;
+}
+.rack-demo .sr-device.connected .sr-device-accent {
+  fill: #b7bbff;
+}
+.rack-demo .rv-connection-panel .rv-rear-name {
+  fill: #ecf2fa;
+  font:
+    600 12px ui-monospace,
+    monospace;
+}
+.rack-demo .rv-connection-panel .rv-rear-summary {
+  fill: #c1d3e8;
+  font-size: 10px;
+}
+.rack-demo .rv-port-chip {
+  cursor: pointer;
+}
+.rack-demo .rv-port-chip rect {
+  fill: #243c58;
+  stroke: #7691b2;
+  stroke-width: 0.7;
+}
+.rack-demo .rv-port-chip text {
+  fill: #e0eafa;
+  font:
+    8px ui-monospace,
+    monospace;
+  pointer-events: none;
+}
+.rack-demo .rv-port-chip:hover rect,
+.rack-demo .rv-port-chip:focus-visible rect,
+.rack-demo .rv-port-chip.selected rect {
+  fill: #626b9c;
+  stroke: #c4ccff;
+  stroke-width: 1.5;
+}
+.rack-demo .rv-port-chip:focus {
+  outline: none;
+}
+.rack-demo .sr-connection-guide .sr-port-caption {
+  font-size: 11px;
+  fill: #6a75b2;
+}
+.rack-demo .sr-remote-endpoint.known {
+  cursor: pointer;
+}
+.rack-demo .sr-remote-endpoint rect {
+  fill: #fafbff;
+  stroke: #b3bee4;
+  stroke-width: 1;
+}
+.rack-demo .sr-remote-endpoint.missing rect {
+  fill: #fffaf1;
+  stroke: #bd9b68;
+  stroke-dasharray: 4 3;
+}
+.rack-demo .sr-remote-endpoint.known:hover rect,
+.rack-demo .sr-remote-endpoint.known:focus rect {
+  stroke: #6b77bf;
+  stroke-width: 2;
+}
+.rack-demo .sr-remote-endpoint .sr-endpoint-context {
+  font-size: 10px;
+  fill: #8b97b2;
+}
+.rack-demo .sr-remote-endpoint .sr-endpoint-name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #596a8a;
+}
+.rack-demo .sr-remote-endpoint .sr-endpoint-port {
+  font:
+    11px ui-monospace,
+    monospace;
+  fill: #7c8cad;
+}
+.rack-demo .sr-remote-endpoint .sr-endpoint-action {
+  font-size: 10px;
+  fill: #7684ba;
+}
+.rack-demo .sr-remote-endpoint.missing .sr-endpoint-action {
+  fill: #a08153;
+}
+.rack-demo .sr-device-name {
+  font-size: 13px;
+}
+.rack-demo .sr-device-model,
+.rack-demo .sr-device-resources,
+.rack-demo .sr-device-u {
+  font-size: 10px;
+}
+.rack-demo .sr-callout-name {
+  font-size: 11px;
+}
+.rack-demo.sr-scene-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  min-height: 380px;
+  font-family: inherit;
+  touch-action: none;
+  user-select: none;
+}
+.rack-demo text {
+  pointer-events: none;
+}
+.rack-demo .sr-pan-background {
+  cursor: grab;
+}
+.rack-demo .sr-pan-background:active {
+  cursor: grabbing;
+}
+.rack-demo .sr-dimension path {
+  stroke: #a5b4c9;
+  fill: none;
+  stroke-width: 1;
+}
+.rack-demo .sr-dimension text {
+  fill: #8d9db4;
+  font-size: 9px;
+}
+.rack-demo .sr-dual-labels text {
+  pointer-events: auto;
+  cursor: pointer;
+  fill: #72819a;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.rack-demo .sr-device:focus-visible .sr-device-body,
+.rack-demo .sr-section-device:focus-visible rect {
+  stroke: var(--ring);
+  stroke-width: 2;
+}
+
+.rack-demo .sr-connection-guide {
+  cursor: pointer;
+  outline: none;
+}
+.rack-demo .sr-connection-guide:focus-visible > path,
+.rack-demo .sr-connection-guide:hover > path {
+  stroke: var(--ring);
+  stroke-width: 3;
+}

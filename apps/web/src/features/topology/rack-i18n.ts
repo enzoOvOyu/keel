@@ -1,5 +1,27 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  inspectConnection: ["查看端接", "Inspect termination"],
+  registeredPosition: ["登记位置", "Registered position"],
+  searchDevices: ["搜索设备", "Search devices"],
+  allPortsInPanel: ["右栏查看全部", "All ports in panel"],
+  selectPorts: ["选择设备查看端口", "Select device for ports"],
+  unoccupied: ["未占用", "unoccupied"],
+  unbounded: ["未定界", "Unbounded"],
+  registeredAsset: ["登记资产", "Registered asset"],
+  widthUnknown: ["横向未标定", "Width uncalibrated"],
+  uScale: ["U 向按登记比例", "U positions to registered scale"],
+  installationSection: ["安装剖面", "Installation section"],
+  modelDimensions: ["型号尺寸", "Model dimensions"],
+  referenceExtent: [
+    "参照区间不是设备体积",
+    "Reference extent, not device volume",
+  ],
+  connectionGuide: [
+    "端接关联 · 非实体走线",
+    "Termination association · not a cable route",
+  ],
+  externalEndpoint: ["柜外端接", "External termination"],
+  locatePeer: ["定位对端", "Locate peer"],
   tab_assets: ["资产", "Asset"],
   tab_cabling: ["端接", "Ports"],
   tab_composition: ["组成", "Parts"],

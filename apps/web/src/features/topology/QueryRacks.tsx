@@ -174,6 +174,8 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
         placement: n.placement,
         expected_gpu_count: n.expected_gpu_count,
         depth_mm: n.model?.specification.depth_mm,
+        port_count: n.port_count,
+        component_counts: n.component_counts,
       })),
     [nodes],
   );
@@ -200,7 +202,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     [explode, setExplode] = useState(false),
     [side, setSide] = useState(false),
     [drafting, setDrafting] = useState(false);
-  const zoom = Math.max(1, Math.min(2, Number(p.get("rack_zoom")) || 1));
+  const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
+  const [canvasReset, setCanvasReset] = useState(0);
+  const fitCanvas = () => {
+    set({ rack_zoom: null });
+    setCanvasReset((v) => v + 1);
+  };
   const ports = useConnections(
     rackSource,
     {
@@ -216,8 +223,42 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     { connection_id: p.get("selected") ?? undefined, limit: 1 },
     !isGallery && p.get("selected_kind") === "connection",
   );
+  const portConnections = useConnections(
+    rackSource,
+    {
+      root_id: undefined,
+      asset_id: device?.asset_id,
+      port_id: p.get("port") ?? undefined,
+      limit: 12,
+      cursor: p.get("member_cursor") ?? undefined,
+    },
+    !isGallery && !!device && !!p.get("port"),
+  );
+  const exactPort = useConnections(
+    rackSource,
+    {
+      view: "ports",
+      asset_id: device?.asset_id,
+      port_id: p.get("port") ?? undefined,
+      limit: 1,
+    },
+    !isGallery &&
+      !!device &&
+      !!p.get("port") &&
+      !ports.data?.ports?.some((x) => x.port_id === p.get("port")),
+  );
+  const drawingPorts = [
+    ...(ports.data?.ports ?? []),
+    ...(exactPort.data?.ports ?? []),
+  ].filter((x, i, a) => a.findIndex((v) => v.port_id === x.port_id) === i);
+  const guideConnection =
+    p.get("selected_kind") === "connection"
+      ? currentConnection.data?.items[0]
+      : p.get("port")
+        ? portConnections.data?.items[0]
+        : undefined;
   const connectedOwners =
-    currentConnection.data?.items
+    (guideConnection ? [guideConnection] : [])
       .flatMap((x) => [x.asset_a?.asset_id, x.asset_b?.asset_id])
       .filter((x): x is string => !!x) ?? [];
   const draftKey = `keel.topology.rack-draft.${source.source.project_id}.${source.source.cmdb_revision_id}.${id}`;
@@ -317,16 +358,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               : tab,
     });
   const canvas = useRef<HTMLDivElement>(null);
-  const [canvasHeight, setCanvasHeight] = useState(600);
-  useEffect(() => {
-    const host = canvas.current;
-    if (!host) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setCanvasHeight(entry.contentRect.height),
-    );
-    observer.observe(host);
-    return () => observer.disconnect();
-  }, [isGallery, detail.data]);
   const exportSVG = () => {
     const original = canvas.current?.querySelector("svg");
     if (!original) return;
@@ -334,13 +365,26 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     const descendants = original.querySelectorAll("*");
     clone.querySelectorAll("*").forEach((el, index) => {
       const style = getComputedStyle(descendants[index]);
-      for (const key of ["fill", "stroke", "color", "font-family"]) {
+      for (const key of [
+        "fill",
+        "stroke",
+        "color",
+        "font-family",
+        "font-size",
+        "font-weight",
+        "letter-spacing",
+        "stroke-width",
+        "stroke-dasharray",
+        "opacity",
+      ]) {
         const value = style.getPropertyValue(key);
         if (!value.includes("url("))
           (el as SVGElement).style.setProperty(key, value);
       }
     });
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(original.viewBox.baseVal.width));
+    clone.setAttribute("height", String(original.viewBox.baseVal.height));
     const label = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "title",
@@ -566,7 +610,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                   value={p.get("overlay") ?? "asset"}
                   onValueChange={(v) => set({ overlay: v })}
                 >
-                  <TabsList className="h-8 bg-transparent">
+                  <TabsList className="h-8 bg-[#eaf0f7]">
                     {["asset", "capacity", "compute"].map((v) => (
                       <TabsTrigger
                         key={v}
@@ -579,7 +623,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                   </TabsList>
                 </Tabs>
               </div>
-              <div className="grid min-h-[520px] xl:h-[calc(100dvh-330px)] xl:grid-cols-[180px_minmax(0,1fr)_360px] 2xl:grid-cols-[190px_minmax(0,1fr)_400px]">
+              <div className="grid min-h-[520px] xl:h-[calc(100dvh-330px)] xl:grid-cols-[168px_minmax(0,1fr)_385px] 2xl:grid-cols-[180px_minmax(0,1fr)_430px]">
                 <aside className="hidden min-h-0 flex-col border-r bg-surface-subtle/40 xl:flex">
                   <header className="flex justify-between px-3 pt-3 text-xs font-medium">
                     <span>{t("rack.objects")}</span>
@@ -589,7 +633,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                     <Search className="absolute left-2 top-2.5 size-3.5 text-muted-foreground" />
                     <Input
                       className="h-8 pl-7 text-xs"
-                      placeholder={t("rack.search")}
+                      placeholder={t("rack.searchDevices")}
                       aria-label={t("rack.objects")}
                       value={localSearch}
                       onChange={(e) => setLocalSearch(e.target.value)}
@@ -605,11 +649,25 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                             ? "secondary"
                             : "ghost"
                         }
-                        className="mb-1 h-auto w-full justify-start gap-2 px-2 py-2.5 text-left"
+                        className={
+                          "mb-1 h-auto w-full justify-start gap-2 rounded-md border px-2 py-2.5 text-left " +
+                          (device?.asset_id === d.asset_id
+                            ? "border-[#d9dcff] bg-[#edeeff] hover:bg-[#edeeff]"
+                            : "border-transparent")
+                        }
                         title={d.display_name}
                         onClick={() => select(d.asset_id)}
                       >
-                        {icon(d)}
+                        <span
+                          className={
+                            "rounded p-1 " +
+                            (d.asset_type === "switch"
+                              ? "bg-[#e5f1ef] text-[#608c89]"
+                              : "bg-[#e8edf6] text-[#6c87ad]")
+                          }
+                        >
+                          {icon(d)}
+                        </span>
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-medium">
                             {d.display_name}
@@ -679,11 +737,40 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       />
                     )}
                   </div>
+                  <div className="flex shrink-0 items-center justify-between border-t px-2 py-1 text-xs">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      disabled={rackIndex <= 0}
+                      aria-label={t("rack.back")}
+                      onClick={() => openRack(rackList[rackIndex - 1].rack_id)}
+                    >
+                      <ChevronLeft className="size-3.5" />
+                    </Button>
+                    <span className="truncate text-muted-foreground">
+                      {Object.keys(values).length
+                        ? t("rack.draftNote")
+                        : t("rack.placementOnly")}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      disabled={
+                        rackIndex < 0 || rackIndex >= rackList.length - 1
+                      }
+                      aria-label={t("rack.more")}
+                      onClick={() => openRack(rackList[rackIndex + 1].rack_id)}
+                    >
+                      <ChevronRight className="size-3.5" />
+                    </Button>
+                  </div>
                 </aside>
                 <div className="flex min-h-0 min-w-0 flex-col bg-surface-subtle/40">
                   <div className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-surface px-2 py-2">
                     <Tabs value={mode} onValueChange={changeMode}>
-                      <TabsList className="h-8 bg-transparent">
+                      <TabsList className="h-8 bg-[#eaf0f7]">
                         {["spatial", "dual", "front", "rear", "section"].map(
                           (v) => (
                             <TabsTrigger
@@ -720,23 +807,52 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                   </div>
                   <div
                     ref={canvas}
-                    className="relative min-h-[450px] flex-1 overflow-auto py-3 xl:min-h-0"
+                    className="relative min-h-[450px] flex-1 overflow-hidden bg-[#eef2f6] xl:min-h-0"
                     data-testid="rack-canvas"
                   >
                     {rack ? (
                       <RackCanvas
+                        key={canvasReset}
                         rack={rack}
                         devices={ds}
                         selected={device?.asset_id ?? ""}
                         highlighted={connectedOwners}
-                        ports={ports.data?.ports ?? []}
+                        ports={drawingPorts}
+                        portSummaries={[
+                          ...(ports.data?.port_summaries ?? []),
+                          ...(exactPort.data?.port_summaries ?? []),
+                        ]}
+                        selectedPort={p.get("port")}
+                        connection={guideConnection}
+                        onConnection={(connection) =>
+                          set({
+                            selected: connection,
+                            selected_kind: "connection",
+                            owner: device?.asset_id ?? null,
+                            rack_tab: "cabling",
+                          })
+                        }
+                        onEndpoint={(asset, port, rackId) =>
+                          set({
+                            view: rackId ? "racks" : "cabling",
+                            rack: rackId ?? null,
+                            mode: rackId ? "rear" : "panel",
+                            selected: port ?? asset,
+                            selected_kind: port ? "port" : "asset",
+                            owner: asset,
+                            port: port ?? null,
+                            rack_tab: "cabling",
+                            port_cursor: null,
+                            member_cursor: null,
+                            mapping_cursor: null,
+                          })
+                        }
                         mode={mode}
                         overlay={p.get("overlay") ?? "asset"}
                         focus={focus}
                         explode={explode}
                         side={side}
                         zoom={zoom}
-                        availableHeight={canvasHeight}
                         drafts={values}
                         onSelect={select}
                         onPort={(port) =>
@@ -769,6 +885,28 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                         {t("rack.unknownHeight")}
                       </div>
                     )}
+                    <div className="absolute bottom-3 right-3 z-10 flex items-center rounded-md border bg-surface/95 p-1 shadow-sm">
+                      {iconButton(
+                        "rack.zoomOut",
+                        () =>
+                          set({
+                            rack_zoom: String(Math.max(0.6, zoom - 0.15)),
+                          }),
+                        Minus,
+                      )}
+                      <span className="w-10 text-center text-xs tabular-nums">
+                        {Math.round(zoom * 100)}%
+                      </span>
+                      {iconButton(
+                        "rack.zoomIn",
+                        () =>
+                          set({
+                            rack_zoom: String(Math.min(2.5, zoom + 0.15)),
+                          }),
+                        Plus,
+                      )}
+                      {iconButton("rack.fit", fitCanvas, Maximize)}
+                    </div>
                   </div>
                   {rack && (
                     <div className="flex shrink-0 items-center gap-3 border-t bg-surface px-3 py-2">
@@ -791,9 +929,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                               className={
                                 "h-2.5 min-w-0 flex-1 rounded-[1px] " +
                                 (d?.asset_id === device?.asset_id
-                                  ? "bg-primary"
+                                  ? "bg-[#747ce0]"
                                   : d
-                                    ? "bg-primary/35"
+                                    ? "bg-[#a2afc7]"
                                     : "bg-muted")
                               }
                               title={`U${u}${d ? " · " + d.display_name : ""}`}
@@ -808,29 +946,13 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       </span>
                     </div>
                   )}
-                  <footer className="flex shrink-0 flex-wrap items-center gap-1 border-t bg-surface px-2 py-1.5">
-                    <div className="mr-auto flex items-center">
-                      {iconButton(
-                        "rack.zoomOut",
-                        () =>
-                          set({ rack_zoom: String(Math.max(1, zoom - 0.15)) }),
-                        Minus,
-                      )}
-                      <span className="w-10 text-center text-xs tabular-nums">
-                        {Math.round(zoom * 100)}%
-                      </span>
-                      {iconButton(
-                        "rack.zoomIn",
-                        () =>
-                          set({ rack_zoom: String(Math.min(2, zoom + 0.15)) }),
-                        Plus,
-                      )}
-                      {iconButton(
-                        "rack.fit",
-                        () => set({ rack_zoom: null }),
-                        Maximize,
-                      )}
-                    </div>
+                  <footer className="flex shrink-0 flex-wrap items-center gap-1 border-t bg-surface px-2 py-1">
+                    <span className="mr-auto flex items-center gap-2 text-[10px] text-muted-foreground">
+                      <span className="w-3 border-t border-[#8194b7]" />
+                      {t("rack.registeredPosition")}
+                      <span className="ml-2 w-3 border-t border-dashed border-[#8194b7]" />
+                      {t("rack.unbounded")}
+                    </span>
                     <Button
                       variant={drafting ? "secondary" : "ghost"}
                       size="sm"
@@ -935,35 +1057,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       </Button>
                     </div>
                   )}
-                  <div className="flex shrink-0 items-center justify-between border-t px-2 py-1 text-xs">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-6"
-                      disabled={rackIndex <= 0}
-                      aria-label={t("rack.back")}
-                      onClick={() => openRack(rackList[rackIndex - 1].rack_id)}
-                    >
-                      <ChevronLeft className="size-3.5" />
-                    </Button>
-                    <span className="truncate text-muted-foreground">
-                      {Object.keys(values).length
-                        ? t("rack.draftNote")
-                        : t("rack.placementOnly")}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-6"
-                      disabled={
-                        rackIndex < 0 || rackIndex >= rackList.length - 1
-                      }
-                      aria-label={t("rack.more")}
-                      onClick={() => openRack(rackList[rackIndex + 1].rack_id)}
-                    >
-                      <ChevronRight className="size-3.5" />
-                    </Button>
-                  </div>
                 </div>
                 <RackInformation
                   source={rackSource}
