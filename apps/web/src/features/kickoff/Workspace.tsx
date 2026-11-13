@@ -29,14 +29,12 @@ import {
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowUpRight,
   ArrowRight,
   Upload,
   FileSpreadsheet,
   FileText,
   Check,
   Loader2,
-  ArrowLeft,
   SlidersHorizontal,
   CircleAlert,
   Layers3,
@@ -47,6 +45,7 @@ import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
+import { Card } from "@keel/ui/components/card";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
@@ -139,9 +138,8 @@ export function KickoffWorkspace() {
   const engineering = useEngineering();
   const can = (permission: string) =>
     !!engineering.data?.permissions.includes(permission);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const legacyId = params.get("import");
-  const id = route.importId || legacyId;
   const project = scope.data?.project_id;
   const key = [
     "kickoff",
@@ -167,7 +165,34 @@ export function KickoffWorkspace() {
         }),
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
+    refetchInterval: (query) =>
+      !overview &&
+      !uploading &&
+      query.state.data?.pages.some((page) =>
+        page.items.some((item) => active(item.state)),
+      )
+        ? 4000
+        : false,
   });
+  const importItems = imports.data?.pages.flatMap((page) => page.items) || [];
+  const id =
+    route.importId ||
+    params.get("task") ||
+    legacyId ||
+    (!overview && !uploading ? importItems[0]?.import_id : undefined);
+  const selectTask = (importId: string) => {
+    if (id === importId) return;
+    if (route.importId) {
+      navigate(`/kickoff/results?task=${encodeURIComponent(importId)}`);
+      return;
+    }
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      for (const name of ["view", "lane", "status", "group"]) next.delete(name);
+      next.set("task", importId);
+      return next;
+    });
+  };
   if (legacyId)
     return (
       <Navigate
@@ -228,14 +253,110 @@ export function KickoffWorkspace() {
         <p role="alert">
           {w("没有此项目的导入读取权限", "Import read access is required")}
         </p>
-      ) : id ? (
-        <ImportDetail
-          key={key.join(":") + id}
-          id={id}
-          project={project}
-          queryKey={key}
-          close={() => navigate("/kickoff/results")}
-        />
+      ) : !overview && !uploading ? (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,10fr)]">
+          <Card className="min-w-0 gap-0 overflow-hidden py-0 lg:sticky lg:top-4">
+            <aside aria-label={w("识别任务", "Recognition tasks")}>
+              <div className="border-b px-2 py-3 text-xs font-semibold">
+                {w("识别任务", "Tasks")}
+              </div>
+              <div className="max-h-[calc(100vh-16rem)] overflow-y-auto p-1">
+                {imports.isLoading ? (
+                  <Skeleton className="h-24" />
+                ) : !importItems.length ? (
+                  <p className="px-2 py-5 text-xs text-muted-foreground">
+                    {w("暂无任务", "No tasks")}
+                  </p>
+                ) : (
+                  importItems.map((item) => {
+                    const selected = item.import_id === id;
+                    return (
+                      <button
+                        key={item.import_id}
+                        type="button"
+                        title={item.display_name}
+                        aria-label={item.display_name}
+                        aria-pressed={selected}
+                        onClick={() => selectTask(item.import_id)}
+                        className={`mb-1 block w-full min-w-0 rounded-md border-l-2 px-2 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${selected ? "border-primary bg-primary/10 text-foreground hover:bg-primary/15" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
+                      >
+                        <span
+                          className={`line-clamp-3 break-all text-xs leading-5 ${selected ? "font-semibold" : "font-medium"}`}
+                        >
+                          {item.display_name}
+                        </span>
+                        <time
+                          className="mt-2 block text-[11px] text-muted-foreground"
+                          dateTime={item.created_at}
+                        >
+                          {new Date(item.created_at).toLocaleDateString(
+                            undefined,
+                            { month: "2-digit", day: "2-digit" },
+                          )}
+                        </time>
+                        <span className="mt-1 flex items-center gap-1 text-[11px]">
+                          {active(item.state) && (
+                            <Loader2 className="size-3 shrink-0 animate-spin" />
+                          )}
+                          {active(item.state)
+                            ? w("处理中", "Running")
+                            : item.state === "failed"
+                              ? w("失败", "Failed")
+                              : item.state === "cancelled"
+                                ? w("已取消", "Cancelled")
+                                : item.state === "uploaded"
+                                  ? w("待开始", "Ready")
+                                  : w("查看结果", "Results")}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+              {imports.hasNextPage && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto w-full whitespace-normal px-2 py-3 text-xs"
+                  disabled={imports.isFetchingNextPage}
+                  onClick={() => void imports.fetchNextPage()}
+                >
+                  {w("更多任务", "More tasks")}
+                </Button>
+              )}
+            </aside>
+          </Card>
+          <Card
+            className="min-w-0 gap-0 p-4 lg:p-5"
+            aria-label={w("任务详情", "Task details")}
+          >
+            {id ? (
+              <ImportDetail
+                key={key.join(":") + id}
+                id={id}
+                project={project}
+                queryKey={key}
+              />
+            ) : imports.isLoading ? (
+              <Skeleton className="h-72" />
+            ) : (
+              <div className="flex min-h-72 flex-col items-center justify-center gap-3 text-center">
+                <FileSpreadsheet className="size-8 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  {w(
+                    "上传资料后，最新识别任务会自动显示在这里。",
+                    "Upload sources to see the latest recognition task here.",
+                  )}
+                </p>
+                <Button asChild variant="outline">
+                  <Link to="/kickoff/imports">
+                    {w("导入资料", "Import sources")}
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
       ) : (
         <>
           {overview && (
@@ -257,75 +378,6 @@ export function KickoffWorkspace() {
                 navigate(`/kickoff/results/${id}?view=processing`);
               }}
             />
-          )}
-          {!overview && !uploading && (
-            <section>
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-semibold">
-                  {w("识别任务", "Recognition tasks")}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {w(
-                    "可随时离开，后台继续处理",
-                    "Processing continues when you leave",
-                  )}
-                </span>
-              </div>
-              <div className="overflow-hidden rounded-xl border bg-card">
-                {imports.isLoading ? (
-                  <Skeleton className="m-5 h-24" />
-                ) : !imports.data?.pages[0].items.length ? (
-                  <p className="px-6 py-8 text-sm text-muted-foreground">
-                    {w(
-                      "尚无导入记录。添加设备清单、上架表或连接表，开始整理工程资料。",
-                      "No imports yet. Start with an inventory, placement plan or connection schedule.",
-                    )}
-                  </p>
-                ) : (
-                  imports.data.pages
-                    .flatMap((p) => p.items)
-                    .map((item) => (
-                      <button
-                        key={item.import_id}
-                        onClick={() =>
-                          navigate(`/kickoff/results/${item.import_id}`)
-                        }
-                        className="flex w-full items-center gap-4 border-b px-5 py-4 text-left last:border-0 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {item.display_name}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {new Date(item.created_at).toLocaleString()} ·{" "}
-                            {item.counts.processed}{" "}
-                            {w("条已解析", "records extracted")}
-                          </p>
-                        </div>
-                        <State
-                          state={item.state}
-                          incomplete={
-                            !!item.review_summary?.processing ||
-                            item.ai_state === "unavailable"
-                          }
-                        />
-                        <ArrowUpRight className="size-4 text-muted-foreground" />
-                      </button>
-                    ))
-                )}
-              </div>
-              {imports.hasNextPage && (
-                <Button
-                  variant="ghost"
-                  className="mt-3"
-                  onClick={() => void imports.fetchNextPage()}
-                  disabled={imports.isFetchingNextPage}
-                >
-                  {w("加载更多", "Load more")}
-                </Button>
-              )}
-            </section>
           )}
           {uploading && (
             <p className="text-sm text-muted-foreground">
@@ -628,12 +680,10 @@ function ImportDetail({
   id,
   project,
   queryKey,
-  close,
 }: {
   id: string;
   project: string;
   queryKey: unknown[];
-  close: () => void;
 }) {
   const w = useWords();
   const navigate = useNavigate();
@@ -921,14 +971,6 @@ function ImportDetail({
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={w("返回识别任务", "Back to recognition tasks")}
-            onClick={close}
-          >
-            <ArrowLeft />
-          </Button>
           <div className="min-w-0">
             <h2 className="truncate font-semibold">{data.display_name}</h2>
             <p className="mt-1 text-xs text-muted-foreground">
