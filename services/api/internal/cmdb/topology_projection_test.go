@@ -35,6 +35,22 @@ func verifyTopologyProjectionWindows(t *testing.T, call topologyTestCall, owner 
 	if len(ports["ports"].([]any)) != 3 {
 		t.Fatal("unconnected registered port missing", ports)
 	}
+	context := call(owner, "GET", "/topology/context"+query, nil, "", 0, 200)
+	if context["cmdb_revision"] == nil || context["network_scopes"] == nil {
+		t.Fatal("lightweight context missing", context)
+	}
+	for _, v := range ports["port_summaries"].([]any) {
+		summary := v.(map[string]any)
+		id := summary["port_id"].(string)
+		selected := call(owner, "GET", "/topology/connections"+query+"&view=ports&asset_id="+asset+"&port_id="+id, nil, "", 0, 200)
+		if len(selected["ports"].([]any)) != 1 {
+			t.Fatal("exact selected port lost", selected)
+		}
+		members := call(owner, "GET", "/topology/connections"+query+"&port_id="+id, nil, "", 0, 200)
+		if members["coverage"].(map[string]any)["total"] != summary["connection_count"] {
+			t.Fatal("port count must cover exact members, not current page", summary, members)
+		}
+	}
 	matrix := call(owner, "GET", "/topology/matrix"+query+"&axes=port_pair&row_limit=3&column_limit=3", nil, "", 0, 200)
 	if matrix["window_complete"] != true || matrix["rows"].(map[string]any)["total"] != float64(3) || matrix["columns"].(map[string]any)["total"] != float64(3) {
 		t.Fatal("zero-connection axis omitted", matrix)

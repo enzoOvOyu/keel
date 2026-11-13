@@ -17,23 +17,23 @@ import (
 // Wide evidence and JSON are expanded after the cursor page has been selected.
 const topologyCTE = `WITH members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
-), placements AS MATERIALIZED (
+), placements AS NOT MATERIALIZED (
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
-), assets AS MATERIALIZED (
+), assets AS NOT MATERIALIZED (
  SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
- LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets'
+ LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets' AND v.asset_type<>'cable'
 ), aliases AS MATERIALIZED (
  SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
-), ports AS MATERIALIZED (
+), ports AS NOT MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
  FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
-), interfaces AS MATERIALIZED (
+), interfaces AS NOT MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.port_id,p.network_purpose FROM members r
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
@@ -226,7 +226,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {
 		filter.Del(key)
 	}
-	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.2:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
+	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.3:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
 	if e != nil {
 		return out, e
 	}
@@ -251,13 +251,15 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
- WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
+ WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM placements pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
  page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
+ page_ports AS (SELECT p.owner_asset_id,count(*)::integer n FROM ports p JOIN page ON page.ci_id=p.owner_asset_id GROUP BY p.owner_asset_id),
+ page_hardware AS (SELECT p.root_asset_id,h.component_type,count(DISTINCT p.ci_id)::integer n FROM members rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=p.tenant_id AND h.ci_id=p.ci_id JOIN page ON page.ci_id=p.root_asset_id WHERE rm.section='components' GROUP BY p.root_asset_id,h.component_type),
  page_models AS MATERIALIZED (SELECT m.model_revision_id,` + modelBody + ` body,
  (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
  FROM cmdb.model_revision m JOIN members mr ON mr.section='models' AND mr.models_ref=m.model_revision_id
  WHERE m.model_revision_id IN(SELECT a.model_revision_id FROM page JOIN assets a USING(ci_id)))
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
  FROM page JOIN assets a USING(ci_id)
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  LEFT JOIN placements p ON p.asset_id=a.ci_id
@@ -304,7 +306,7 @@ type topologyMemberRef struct {
 }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
-	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope, "topology.v1.2"})
+	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope, "topology.v1.3"})
 }
 func memberRef(r *http.Request, t topologyRead, axes, row, col, media string) string {
 	b, _ := json.Marshal(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Row: row, Column: col, Media: media})

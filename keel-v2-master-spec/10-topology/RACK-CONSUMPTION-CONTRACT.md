@@ -1,8 +1,8 @@
 # Rack-First Canonical Consumption Contract
 
-版本：`0.1.0-review` · 日期：2026-11-13 · **状态：待用户确认，可供冻结审阅，尚未批准实施。**
+版本：`0.2.0` · 日期：2026-11-13 · **状态：用户已授权实施；Planning 机柜消费基线。**
 
-本契约是现有 CMDB 数据的消费规范，不是第二套 CMDB 模型或新的 HTTP API。完整契约由本文与同目录 [RACK-CONSUMPTION-FIELDS.csv](RACK-CONSUMPTION-FIELDS.csv) 字段字典组成。现有 wire 仍以 OpenAPI 为准。确认本契约不代表缺项已实现；本次不修改数据库、API、客户端或页面。
+本契约是现有 CMDB 数据的消费规范，不是第二套 CMDB 模型或新的 HTTP API。完整契约由本文与同目录 [RACK-CONSUMPTION-FIELDS.csv](RACK-CONSUMPTION-FIELDS.csv) 字段字典组成。现有 wire 仍以 OpenAPI 为准。用户后续已批准按8080 Demo交互实施机柜工作区及查询重写。批准不代表所有缺项已实现；具体交付与保留边界见§14。
 
 ## 1. 权威、阅读范围与版本
 
@@ -24,7 +24,7 @@
 本次字段核对版本指纹：
 
 - `keel-v2-master-spec/contracts/openapi/cmdb.yaml` SHA-256：`dc4fd1b40cfa8e5db13d31f4e731e5c827e2decdcb0b53040bd138c59f7ce7c9`。
-- `contracts/openapi/topology.yaml` SHA-256：`4ed9df3048ed47f24989db9ca3f5e2423e43aa06fbf20ef376e2cf03aaf9d607`。
+- `contracts/openapi/topology.yaml` SHA-256：`9e2ef44dc937c2c3cd795162e49b20ee9e42734b77c1783873d2dd767557d012`。
 - `contracts/schemas/cmdb-consumer-release.schema.json` 是已有三场景Release形状；不在本文另建Envelope。
 
 ## 2. 领域对象清单与关系
@@ -237,7 +237,7 @@ Demo中的SYNTHETIC状态、缺端/过期/冲突案例只说明期望如何表�
 | G10 **INCOMPLETE** | Provenance有源/时间/策略；没有通用freshness评估/正式fact confidence字段；候选confidence不能提升事实 | 原时间可读，freshness未知；仅有批准字段策略才评估，候选分数单独按需保留 | 新鲜度/可信度结论，非连接存在性 |
 | G11 **INCOMPLETE** | CMDB有change event，Kickoff有独立ChangeSet；正式事实并非普遍带change_set_id | 保留已有事件/来源引用；若界面需历史链，在现有read projection补可空引用及可查目标，不造ID | 完整变更追溯；不影响事实显示 |
 | G12 **INCOMPLETE** | CPU/DIMM等component_type存在，不等于容量/核心数/实测尺寸等已存在强类型Canonical字段 | 已有ModelRevision适用参数先复用；确需实例参数时扩展所属硬件typed schema/观测与捕获，不塞一包JSONB | 部件详细参数，非已有结构树 |
-| G13 **CONFLICT** | `revision_engineering.go` placements投影固定写`u_validation=passed`；迁移44已允许planned容量未知且应not_evaluable | 按捕获Placement实际容量/验证能力派生或返回对应状态，不能让历史读误报通过 | 未知柜高的验证文字，不要求禁止绘图 |
+| G13 **READY（本轮修复）** | `revision_engineering.go` placements旧投影曾固定写`u_validation=passed` | 已改为捕获柜高缺失时not_evaluable；已知容量沿正式领域约束；不回写历史Placement | 未知柜高不误报通过，也不禁止已知事实绘图 |
 | G14 **CONFLICT** | 历史Canonical举例含x/y/z/rail；实际Placement wire无这些字段；旧文有“未知型号阻断精确发布”不能变全局展示门槛 | 本文区分目标/已实现；冻结schema不动，缺项按能力降级；几何缺失不阻断已有Planning | 防止实现擅自用不存在字段或新增入库门禁 |
 | G15 **INCOMPLETE** | 正式Topology Release reader尚未完成应用装配；准备Revision可读不等于正式Release消费已验收 | 仅在正式发布任务中接既有PublishedReleaseReader、核对精确Release/Revision/Receipt；不假造发布 | 正式发布消费，不阻断准备态规划 |
 | G16 **INCOMPLETE** | 正式Connection两端非空；缺端可能是TP映射缺失，也可能仅在未提交导入/Observation里；当前缺端0不等于全资料无异常 | 明确正式物理记录与待解析来源两个集合，已有关系正常消费；需要时接既有来源查询，不放宽双端FK | 缺端原记录审阅，不造半条正式Connection |
@@ -256,3 +256,17 @@ Demo中的SYNTHETIC状态、缺端/过期/冲突案例只说明期望如何表�
 8. 后续性能验证固定当前真实Revision与实际操作；优化前后对象/成员/计数一致，不以历史Synthetic Fixture或裁剪结果冒充通过。
 
 本次仅有文档/字段字典的静态一致性检查；不执行业务测试、迁移、造数据、生成客户端或页面验收。字段存在性由当前Schema与对应领域代码/迁移核实；没有以历史样例替代正式项目数据。**请用户确认本契约及D00原稿对应关系后，再进入缺项最小修复和性能实现；本轮在此停止。**
+
+
+## 14. Planning 机柜消费实施基线（2026-11-13）
+
+Topology OpenAPI v1.3.0落实已有契约，未修改冻结CMDB核心模型。字段字典同步至571行：543个现有/嵌套/Release字段，28个明确未建模需求。新增的是只读摘要，不是工程事实主库。
+
+- 新增 `GET /topology/context`，一次读取授权/Revision/生命周期与网络范围目录。数据查询只携带轻量同版Context，不再每次重算全项目网络范围。客户端统一缓存；授权变化仍隔离/清理。
+- Q1 `view=racks` 只返回分页机柜摘要及有界Placement预览，补充实际登记GPU/端口计数；预期GPU保持独立。Q5单柜Placement节点补充精确端口数与物理组件分类计数。均由同版typed成员计算，预览截断不改变总数。
+- Q3 `view=ports&asset_id` 分页设备端口，`port_id`可精确恢复深链接；`port_summaries`给出完整范围内连接数及显式Interface ID，`interfaces`只回传本页真实映射。选择端口后才加载分页Connection/Cable双端；选中线缆保留同一Connection ID。组件/Expected/Slot/Realization沿已有Q5分区读取。
+- 工作台遵从8080参考：柜内对象树、Spatial/Front/Rear/Dual/Section、右侧七类设备信息；跨柜/端口选择由稳定ID驱动。Gallery/Room仅摘要；Room使用Three.js按需渲染示意布局，无实测坐标声明。设备深度/导轨/实际端口面板坐标缺失时，不伪造装配净空/面板位置。
+- 安装草稿只保存在浏览器，按Project+Revision+Rack隔离，支持0.5U移动、撤销、保存与SVG导出；不是CMDB写命令，也不改变规划事实。精确安装关系仍由已有CMDB领域服务管理。
+- SQL保留授权与固定版本关联；窄列选择/分页后展开明细，适用CTE可内联。迁移00048只增加Revision/section相关统计并ANALYZE，纠正错误估算导致的重复扫描，不增加资产字段。CMDB Placement已知柜高才能给出U校验通过；缺柜高返回not_evaluable。
+
+G02–G12、G14–G16中未提供的实测坐标、Full-depth、0U、实际Breakout/面板锚点、供电端接、MIG/安装完整固定读侧、通用Freshness及正式发布装配仍按§12登记。已知Planning资产、U位、模板和连接不因此被阻断。不宣称未来Fabric/Provision数据生产或一万条关系生产SLO已完成。

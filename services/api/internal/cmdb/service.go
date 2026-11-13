@@ -26,6 +26,7 @@ type Service struct {
 
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /topology/context":                                                      s.topologyGetContext,
 		"GET /topology/subgraph":                                                     s.topologySubgraph,
 		"GET /topology/matrix":                                                       s.topologyMatrix,
 		"GET /topology/connections":                                                  s.topologyConnections,

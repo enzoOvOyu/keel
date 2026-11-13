@@ -25,6 +25,7 @@ import { Heading, type SetView } from "./shared";
 import { Counts, QueryState, MemberTable } from "./QueryShared";
 import {
   useSubgraph,
+  useTopologyContext,
   useConnections,
   type useTopologySource,
   type S,
@@ -235,6 +236,7 @@ export function QueryNetwork({
   const mode = p.get("member") ? (p.get("bundle_mode") ?? "flow") : "flow";
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const canvasScroll = useRef<HTMLDivElement>(null);
+  const context = useTopologyContext(source);
   const inventory = useSubgraph(
     source,
     {
@@ -242,7 +244,7 @@ export function QueryNetwork({
       limit: deviceMode ? 100 : 1,
       cursor: p.get("device_cursor") ?? undefined,
     },
-    physical,
+    physical && deviceMode,
   );
   const inventoryNext = useSubgraph(
     source,
@@ -260,7 +262,7 @@ export function QueryNetwork({
     ],
     [inventory.data, inventoryNext.data],
   );
-  const networkScopes = inventory.data?.context.network_scopes ?? [];
+  const networkScopes = context.data?.network_scopes ?? [];
   const networkScope = networkScopes.find(
     (scope) => scope.key === p.get("network"),
   );

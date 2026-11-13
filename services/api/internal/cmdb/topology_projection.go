@@ -67,9 +67,21 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	}
 	stages := []api.TopologyStageAvailability{{Stage: "planning", State: "available", Sources: sources}, {Stage: "network_implementation", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}, {Stage: "installed", State: "unavailable", Reason: &unavailable, Sources: []api.TopologyStageSource{}}}
 	t.Context.StageAvailability = &stages
+	gaps := []api.TopologyRequirementGap{{RequirementIds: []string{"D07"}, Kind: "producer_pending", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "racks"}, AffectedCapability: "actual_lifecycle", Message: unavailable, Action: "await_producer", Count: 1}, {RequirementIds: []string{"G01"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"global"}, AffectedCapability: "upper_location_hierarchy", Message: "This captured revision has no canonical upper-location hierarchy section; known rack placements remain available", Action: "implementation", Count: 1}}
+	gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"N02"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "cabling"}, AffectedCapability: "fabric_rail_mapping", Message: "Captured interface purpose groups do not establish Fabric or Rail identity; the canonical mapping projection is not available", Action: "implementation", Count: 1})
+	t.Context.Gaps = &gaps
+	return nil
+}
+
+// Context is fetched once by the shell; detail reads never rebuild the scope catalog.
+func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) error {
+	t, e := s.topologyAccess(r)
+	if e != nil {
+		return e
+	}
 	scopes := []api.TopologyNetworkScope{}
 	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT key,ARRAY['cmdb_revision:'||$2::text||':'||section] FROM (
- SELECT DISTINCT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'conflict' ELSE network_scope END key,'connections' section FROM links WHERE network_scope IS NOT NULL
+ SELECT DISTINCT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE network_scope END key,'connections' section FROM links WHERE network_scope IS NOT NULL
  UNION SELECT DISTINCT 'purpose:'||network_purpose,'interfaces' FROM interfaces WHERE network_purpose<>''
  UNION SELECT 'role:oob','assets' FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
  UNION SELECT 'hardware:nvlink','hardware_relations' FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
@@ -95,9 +107,8 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	}
 	scopes = append(scopes, topologyNetworkDescriptor("unclassified", []string{}))
 	t.Context.NetworkScopes = &scopes
-	gaps := []api.TopologyRequirementGap{{RequirementIds: []string{"D07"}, Kind: "producer_pending", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "racks"}, AffectedCapability: "actual_lifecycle", Message: unavailable, Action: "await_producer", Count: 1}, {RequirementIds: []string{"G01"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"global"}, AffectedCapability: "upper_location_hierarchy", Message: "This captured revision has no canonical upper-location hierarchy section; known rack placements remain available", Action: "implementation", Count: 1}}
-	gaps = append(gaps, api.TopologyRequirementGap{RequirementIds: []string{"N02"}, Kind: "projection_unavailable", AffectedViews: []api.TopologyRequirementGapAffectedViews{"fabric", "cabling"}, AffectedCapability: "fabric_rail_mapping", Message: "Captured interface purpose groups do not establish Fabric or Rail identity; the canonical mapping projection is not available", Action: "implementation", Count: 1})
-	t.Context.Gaps = &gaps
+
+	iam.JSON(w, 200, t.Context)
 	return nil
 }
 
@@ -515,6 +526,10 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
 	query := topologyQueryCTE(t) + `, rack_placements AS (
  SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
  FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
+ ), rack_inventory AS (
+ SELECT p.rack_id,p.asset_id,(SELECT count(*) FROM ports port WHERE port.owner_asset_id=p.asset_id) port_count,
+ (SELECT count(DISTINCT component.ci_id) FROM members rm JOIN cmdb.hardware_component_period component ON component.tenant_id=rm.tenant_id AND component.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=component.tenant_id AND h.ci_id=component.ci_id WHERE rm.section='components' AND component.root_asset_id=p.asset_id AND h.component_type='gpu') gpu_count
+ FROM placements p WHERE p.rack_id=ANY($6::uuid[])
  ), rack_stats AS(
  SELECT a.ci_id,a.display_name,a.model_revision_id,
  count(p.placement_id)::integer placement_count,
@@ -526,7 +541,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s`
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s`
 	var raw []byte
 	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
 		return nil, e
@@ -573,34 +588,65 @@ func (s *Service) topologyPorts(w http.ResponseWriter, r *http.Request, t topolo
 		return iam.Invalid
 	}
 	args := append([]any{}, t.Args...)
-	args = append(args, asset, t.Cursor.ID, t.Limit+1)
+	port, e := queryUUID(r, "port_id")
+	if e != nil {
+		return e
+	}
+	args = append(args, asset, t.Cursor.ID, t.Limit+1, port)
 	portBody := "to_jsonb(p)"
 	if t.Summary {
 		portBody += "||jsonb_build_object('provenance'," + topologyFirstEvidence("p.provenance") + ")"
 	}
-	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED(SELECT * FROM ports WHERE owner_asset_id=$6),page AS(SELECT * FROM eligible WHERE ci_id>$7 ORDER BY ci_id LIMIT $8)
- SELECT EXISTS(SELECT 1 FROM assets WHERE ci_id=$6),(SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + portBody + `||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL) ORDER BY p.ci_id) FROM page v JOIN cmdb.network_port_period p ON p.period_id=v.period_id),'[]')`
+	t.Args = append([]any{}, t.Args...)
+	t.Args[3] = asset
+	args[3] = asset
+	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED(SELECT * FROM ports WHERE owner_asset_id=$6 AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR ci_id=$9)),page AS(SELECT * FROM eligible WHERE ci_id>$7 ORDER BY ci_id LIMIT $8),
+ counts AS(SELECT port_id,count(DISTINCT connection_id)::integer n FROM(SELECT connection_id,physical_port_a_id port_id FROM links UNION ALL SELECT connection_id,physical_port_b_id FROM links) endpoints WHERE port_id IN(SELECT ci_id FROM page) GROUP BY port_id)
+ SELECT EXISTS(SELECT 1 FROM assets WHERE ci_id=$6),(SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + portBody + `||jsonb_build_object('port_id',p.ci_id,'recorded_to',NULL,'component_display_name',(SELECT display_name FROM members rm WHERE rm.section='components' AND rm.object_id=p.component_id)) ORDER BY p.ci_id) FROM page v JOIN cmdb.network_port_period p ON p.period_id=v.period_id),'[]'),
+ coalesce((SELECT jsonb_agg(jsonb_build_object('port_id',v.ci_id,'connection_count',coalesce((SELECT n FROM counts WHERE port_id=v.ci_id),0),'interface_ids',coalesce((SELECT jsonb_agg(i.ci_id ORDER BY i.ci_id) FROM interfaces i WHERE i.port_id=v.ci_id),'[]')) ORDER BY v.ci_id) FROM page v),'[]'),
+ coalesce((SELECT jsonb_agg(to_jsonb(ip)||jsonb_build_object('interface_id',ip.ci_id,'recorded_to',NULL) ORDER BY ip.ci_id) FROM interfaces i JOIN cmdb.network_interface_period ip ON ip.period_id=i.period_id WHERE i.port_id IN(SELECT ci_id FROM page)),'[]')`
 	var found bool
 	var total int
-	var raw []byte
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&found, &total, &raw); e != nil {
+	var raw, summaryRaw, interfaceRaw []byte
+	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&found, &total, &raw, &summaryRaw, &interfaceRaw); e != nil {
 		return e
 	}
 	if !found {
 		return iam.Missing
 	}
 	ports := []api.CmdbPort{}
+	summaries := []api.TopologyPortSummary{}
+	interfaces := []api.CmdbInterface{}
+	if e := json.Unmarshal(summaryRaw, &summaries); e != nil {
+		return e
+	}
+	if e := json.Unmarshal(interfaceRaw, &interfaces); e != nil {
+		return e
+	}
 	if e := json.Unmarshal(raw, &ports); e != nil {
 		return e
 	}
 	more := len(ports) > t.Limit
 	if more {
 		ports = ports[:t.Limit]
+		summaries = summaries[:t.Limit]
 	}
+	// The look-ahead port is pagination metadata, not part of the returned interface window.
+	visiblePorts := map[uuid.UUID]bool{}
+	for _, p := range ports {
+		visiblePorts[p.CiId] = true
+	}
+	visibleInterfaces := interfaces[:0]
+	for _, i := range interfaces {
+		if i.PortId != nil && visiblePorts[*i.PortId] {
+			visibleInterfaces = append(visibleInterfaces, i)
+		}
+	}
+	interfaces = visibleInterfaces
 	var next *string
 	if more {
 		next = nextCatalogCursor(t.Binding, "", ports[len(ports)-1].CiId)
 	}
-	iam.JSON(w, 200, api.TopologyConnections{Context: t.Context, Items: []api.TopologyConnectionMember{}, Ports: &ports, Coverage: topologyCoverage(total, total, len(ports), "port", more), HasMore: more, NextCursor: next})
+	iam.JSON(w, 200, api.TopologyConnections{Context: t.Context, Items: []api.TopologyConnectionMember{}, Ports: &ports, PortSummaries: &summaries, Interfaces: &interfaces, Coverage: topologyCoverage(total, total, len(ports), "port", more), HasMore: more, NextCursor: next})
 	return nil
 }

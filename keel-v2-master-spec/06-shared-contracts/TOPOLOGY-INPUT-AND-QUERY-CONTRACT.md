@@ -171,3 +171,21 @@ All scopes, member cursors, labels and previews are authorized against the proje
 ## 13. Rack-first canonical consumption review package
 
 The user-requested field-level Rack consumption contract is `10-topology/RACK-CONSUMPTION-CONTRACT.md` with its single dictionary attachment `RACK-CONSUMPTION-FIELDS.csv`. Status is **0.1.0-review, awaiting user confirmation**, not an approved new HTTP API. It maps existing canonical objects and actual services to Gallery/Spatial/Dual/Section/Room3D/details/mapping and marks the four other workspace subsets. §12 lists exact missing/contradictory capabilities; no missing geometry/model/observed source becomes a new global Planning display or ingestion gate. Existing OpenAPI, frozen CMDB identities and typed history remain unchanged. The 8080 demo is presentation reference only.
+
+
+## 14. Rack-first Topology v1.3查询实施
+
+本节落实§12–§13，不另造资产模型。正式OpenAPI：`contracts/openapi/topology.yaml` v1.3.0。
+
+| 请求 | 固定集合与响应边界 |
+| --- | --- |
+| GET /topology/context | 当前授权项目+精确Revision/Release/阶段，一次计算可用网络范围；不得用assets?limit=1替代。数据响应Context不重复范围目录SQL。 |
+| Q1 subgraph?view=racks | 独立游标机柜摘要：设备/服务器/交换机、Expected GPU、实际登记GPU、端口、占用U；有界落位预览仅用于缩略图。q可搜索柜及柜内设备/型号/序列号。 |
+| Q5 racks/{id}/detail?view=placements | 仅所选柜的真实落位和设备。节点的port_count/component_counts是完整计数，不依赖当前端口/组件页。 |
+| Q3 connections?view=ports&asset_id=... | 设备端口分页；port_id精确查询；同页port_summaries给出精确连接计数/显式Interface ID，interfaces给出对应正式接口。不得用本页Connection条数代替端口连接总数。 |
+| Q3 connections?port_id=... / connection_id=... | 精确连接成员分页和双端位置/设备/端口/Cable。选择后才读取；跨柜跳转沿location.rack_id，未知位置不伪造当前柜。 |
+| Q5 typed mapping sections | 选中设备后按分区读取Expected/Physical/Slots/Realization；模板不变成实物。 |
+
+共同版本、授权、游标绑定及异常语义沿现有契约。查询缓存包含授权版本、项目、Revision、筛选和窗口；分区加载不等于截断事实。Migration00048仅为捕获成员相关统计，结合窄列/可内联连接消除错误估算的重复扫描。没有新增CMDB业务字段、复制表或全量图下载。
+
+交互与字段缺项以`10-topology/RACK-CONSUMPTION-CONTRACT.md`§12/§14为准；模型额定电力不等于实际负载，Room示意坐标不等于现场坐标。

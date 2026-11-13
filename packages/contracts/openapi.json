@@ -70,6 +70,148 @@
     }
   ],
   "paths": {
+    "/topology/context": {
+      "get": {
+        "operationId": "topologyGetContext",
+        "tags": [
+          "Topology"
+        ],
+        "summary": "工程范围上下文 / Engineering scope context",
+        "description": "Lightweight authorized pinned scope and lifecycle metadata. No asset/model/port payload. Network scope catalog is resolved once here, never repeated by every detail request. Current project authorization and immutable Revision remain mandatory.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "topology.read",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cmdb_revision_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "project",
+                "deployment"
+              ]
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fact_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "observed"
+              ],
+              "default": "planned"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "description": "Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planning",
+                "network_implementation",
+                "installed"
+              ],
+              "default": "planning",
+              "x-enum-varnames": [
+                "TopologyGetSubgraphStageSchemaPlanning",
+                "TopologyGetSubgraphStageSchemaNetworkImplementation",
+                "TopologyGetSubgraphStageSchemaInstalled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pinned engineering projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "description": "Required published Release service is unavailable; no fallback to latest or preparation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/topology/subgraph": {
       "get": {
         "operationId": "topologyGetSubgraph",
@@ -24695,7 +24837,139 @@
               "$ref": "#/components/schemas/TopologyRequirementGap"
             }
           }
-        }
+        },
+        "description": "Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback."
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ]
       },
       "TopologyCoverage": {
         "type": "object",
@@ -25978,6 +26252,41 @@
         ],
         "description": "Exact immutable model engineering contents and templates. Mutable catalog lifecycle state is excluded."
       },
+      "TopologyHardwareCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_type",
+          "count"
+        ],
+        "properties": {
+          "component_type": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "gpu",
+              "memory",
+              "nic",
+              "hca",
+              "dpu",
+              "nvswitch",
+              "pcie_switch",
+              "drive",
+              "storage_controller",
+              "psu",
+              "fan",
+              "optic",
+              "board",
+              "tray_module",
+              "other"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "TopologyNode": {
         "type": "object",
         "additionalProperties": false,
@@ -26022,6 +26331,17 @@
               "null"
             ],
             "minimum": 0
+          },
+          "port_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "component_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyHardwareCount"
+            },
+            "description": "Unique registered physical component CIs under this asset, at the same captured Revision. Expected/MIG records are excluded; empty means no registered physical components, not a complete actual inventory."
           }
         }
       },
@@ -26255,6 +26575,19 @@
           },
           "mounting_face": {
             "type": "string"
+          },
+          "device_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected_gpu_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           }
         },
         "description": "Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never fabricated from device names."
@@ -26338,6 +26671,18 @@
             "type": "integer",
             "minimum": 0,
             "description": "Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total."
+          },
+          "registered_gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "port_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unplaced_device_count": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "description": "Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default."
@@ -26470,137 +26815,6 @@
               ]
             }
           }
-        ]
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "field",
-                "code",
-                "message"
-              ]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
         ]
       },
       "TopologyMatrixCell": {
@@ -27325,6 +27539,167 @@
           }
         }
       },
+      "TopologyPortSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "port_id",
+          "connection_count",
+          "interface_ids"
+        ],
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interface_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "description": "Exact connection-record count for one returned Port at this scope/Revision, computed before connection pagination. Interface IDs are explicit captured port mappings, never name matches."
+      },
+      "CmdbInterface": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "interface_kind": {
+            "type": "string"
+          },
+          "network_purpose": {
+            "type": "string"
+          },
+          "mac_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "component_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "port_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ci_id",
+          "interface_id",
+          "owner_asset_id",
+          "component_id",
+          "name",
+          "interface_kind",
+          "network_purpose",
+          "mac_address",
+          "fact_state",
+          "provenance"
+        ]
+      },
       "TopologyConnections": {
         "type": "object",
         "additionalProperties": false,
@@ -27362,6 +27737,19 @@
             "items": {
               "$ref": "#/components/schemas/CmdbPort"
             }
+          },
+          "port_summaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopologyPortSummary"
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbInterface"
+            },
+            "description": "Captured interface mappings for the returned Port window only; not project interface inventory."
           }
         }
       },
@@ -33121,140 +33509,6 @@
             ]
           }
         }
-      },
-      "CmdbInterface": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "owner_asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "interface_kind": {
-            "type": "string"
-          },
-          "network_purpose": {
-            "type": "string"
-          },
-          "mac_address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fact_state": {
-            "$ref": "#/components/schemas/CmdbFactState"
-          },
-          "provenance": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProvenanceRef"
-            }
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "valid_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recorded_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "component_display_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "port_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "port_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "ci_id",
-          "interface_id",
-          "owner_asset_id",
-          "component_id",
-          "name",
-          "interface_kind",
-          "network_purpose",
-          "mac_address",
-          "fact_state",
-          "provenance"
-        ]
       },
       "CmdbRevisionInterfacesPage": {
         "type": "object",

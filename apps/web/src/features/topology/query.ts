@@ -90,7 +90,7 @@ export function useTopologySource() {
     source.deployment_id,
     authorization,
     source,
-    "topology.v1.2.network-overview",
+    "topology.v1.3.rack-first",
   ]);
   const key = useMemo<unknown[]>(() => JSON.parse(keyJSON), [keyJSON]);
   const previous = useRef({ authorization, key });
@@ -123,6 +123,40 @@ export function useTopologySource() {
     scenario,
   };
 }
+export function useTopologyContext(
+  source: ReturnType<typeof useTopologySource>,
+) {
+  return useQuery({
+    queryKey: [
+      ...source.key.slice(0, 6),
+      "context-v1.3",
+      source.source.project_id,
+      source.source.deployment_id,
+      source.source.cmdb_revision_id,
+      source.source.stage,
+      source.source.release_id,
+    ],
+    enabled: source.enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/topology/context", {
+          params: {
+            query: {
+              project_id: source.source.project_id,
+              scope_type: source.source.scope_type,
+              cmdb_revision_id: source.source.cmdb_revision_id,
+              stage: source.source.stage,
+              deployment_id: source.source.deployment_id,
+              release_id: source.source.release_id,
+            },
+          },
+          signal,
+        }),
+      ),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
 export function useSubgraph(
   source: ReturnType<typeof useTopologySource>,
   query: Partial<Source>,
@@ -138,6 +172,7 @@ export function useSubgraph(
           signal,
         }),
       ),
+    staleTime: 60_000,
     retry: false,
   });
   return {
@@ -168,6 +203,7 @@ export function useConnections(
           signal,
         }),
       ),
+    staleTime: 60_000,
     retry: false,
   });
   return {

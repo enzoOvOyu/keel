@@ -50,6 +50,8 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /topology/context:
+    $ref: ./topology.yaml#/paths/~1topology~1context
   /topology/subgraph:
     $ref: ./topology.yaml#/paths/~1topology~1subgraph
   /topology/matrix:

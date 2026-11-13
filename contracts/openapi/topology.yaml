@@ -1,226 +1,242 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.2.0
-  description: Five engineering read projections over immutable CMDB facts. Full-scope aggregates with
-    bounded visual windows and exact members; no frontend full-project scan. Planning is readable without
-    later producer deliveries.
+  version: 1.3.0
+  description:
+    Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
+    windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
-- url: /api/v1
+  - url: /api/v1
 security:
-- sessionCookie: []
+  - sessionCookie: []
 tags:
-- name: Topology
-  description: Pinned engineering views
+  - name: Topology
+    description: Pinned engineering views
 paths:
   /topology/subgraph:
     get:
       operationId: topologyGetSubgraph
       tags:
-      - Topology
+        - Topology
       summary: topologyGetSubgraph
-      description: 'Q1: view=assets preserves pinned asset paging. hierarchy/fabric return server-computed
-        full-scope grouped structure and connection bundles; racks returns gallery summaries. Scope statistics
-        are independent of window pagination. Never reconstruct aggregates from the returned asset page.
-        Location and network membership are separate. Missing upper location hierarchy must not erase
-        valid rack placement. All bundle members resolve through Q3 at the same Revision. No CMDB mutation.'
+      description:
+        "Q1: view=assets preserves pinned asset paging. hierarchy/fabric return server-computed full-scope
+        grouped structure and connection bundles; racks returns gallery summaries. Scope statistics are independent
+        of window pagination. Never reconstruct aggregates from the returned asset page. Location and network membership
+        are separate. Missing upper location hierarchy must not erase valid rack placement. All bundle members resolve
+        through Q3 at the same Revision. No CMDB mutation."
       parameters:
-      - name: detail
-        in: query
-        required: false
-        description: Full is backward-compatible. Summary retains engineering identities and scalar facts
-          but defers source_details and template collections, returning at most the first provenance/source-evidence
-          entry per object. Use full with the same fixed Revision to inspect complete evidence; absence
-          in summary does not imply no evidence.
-        schema:
-          type: string
-          enum:
-          - full
-          - summary
-          default: full
-      - name: project_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: cmdb_revision_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: scope_type
-        in: query
-        required: true
-        schema:
-          type: string
-          enum:
-          - project
-          - deployment
-      - name: deployment_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: release_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: fact_state
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - planned
-          - observed
-          default: planned
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 200
-          default: 50
-      - name: root_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: asset_type
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: unplaced
-        in: query
-        required: false
-        schema:
-          type: boolean
-      - name: stage
-        in: query
-        required: false
-        description: Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
-          baseline even before release publication. Later stages require server-resolved qualified producer
-          evidence; never relabel planning as observed.
-        schema:
-          type: string
-          enum:
-          - planning
-          - network_implementation
-          - installed
-          default: planning
-          x-enum-varnames:
-          - TopologyGetSubgraphStageSchemaPlanning
-          - TopologyGetSubgraphStageSchemaNetworkImplementation
-          - TopologyGetSubgraphStageSchemaInstalled
-      - name: network_scope
-        in: query
-        required: false
-        description: Opaque network grouping key returned by this projection, bound to fixed scope/revision.
-          Only explicit source-backed membership can create a named network scope; unknown remains unclassified.
-          No name heuristics.
-        schema: &id001
-          type: string
-      - name: view
-        in: query
-        required: false
-        description: Visual query grammar, not lifecycle.
-        schema:
-          type: string
-          enum:
-          - assets
-          - hierarchy
-          - fabric
-          - racks
-          default: assets
-          x-enum-varnames:
-          - TopologyGetSubgraphViewSchemaAssets
-          - TopologyGetSubgraphViewSchemaHierarchy
-          - TopologyGetSubgraphViewSchemaFabric
-          - TopologyGetSubgraphViewSchemaRacks
-      - name: group_id
-        in: query
-        required: false
-        description: Expand a returned presentation group within the same scope and Revision; not a CMDB
-          CI.
-        schema: *id001
-      - name: group_by
-        in: query
-        description: Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned
-          role group reveals its devices while other roles remain aggregated. Does not create CI identities.
-        schema:
-          type: string
-          enum: [device, role]
-          default: device
-          x-enum-varnames: [TopologyGroupingDevice, TopologyGroupingRole]
-      - name: relationship
-        in: query
-        description: Engineering relation subset selected before counting or aggregation in hierarchy
-          and fabric views. Complete and incomplete records in this subset form the coverage denominator;
-          exact members retain this filter.
-        schema:
-          type: string
-          enum: [all, leaf_spine, server_leaf]
-          default: all
-          x-enum-varnames: [TopologyRelationshipsAll, TopologyRelationshipsLeafSpine, TopologyRelationshipsServerLeaf]
-      - name: bundle_cursor
-        in: query
-        required: false
-        description: Independent bundle keyset window; group summaries needed to resolve emitted bundle
-          endpoints must be included even if outside the main group page.
-        schema: *id001
-      - name: bundle_limit
-        in: query
-        required: false
-        description: Visible bundle budget, never a limit on engineering records counted.
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 500
-          default: 200
+        - name: detail
+          in: query
+          required: false
+          description:
+            Full is backward-compatible. Summary retains engineering identities and scalar facts but defers
+            source_details and template collections, returning at most the first provenance/source-evidence entry
+            per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does
+            not imply no evidence.
+          schema:
+            type: string
+            enum:
+              - full
+              - summary
+            default: full
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: root_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: asset_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: unplaced
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyGetSubgraphStageSchemaPlanning
+              - TopologyGetSubgraphStageSchemaNetworkImplementation
+              - TopologyGetSubgraphStageSchemaInstalled
+        - name: network_scope
+          in: query
+          required: false
+          description:
+            Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only
+            explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
+            heuristics.
+          schema: &id001
+            type: string
+        - name: view
+          in: query
+          required: false
+          description: Visual query grammar, not lifecycle.
+          schema:
+            type: string
+            enum:
+              - assets
+              - hierarchy
+              - fabric
+              - racks
+            default: assets
+            x-enum-varnames:
+              - TopologyGetSubgraphViewSchemaAssets
+              - TopologyGetSubgraphViewSchemaHierarchy
+              - TopologyGetSubgraphViewSchemaFabric
+              - TopologyGetSubgraphViewSchemaRacks
+        - name: group_id
+          in: query
+          required: false
+          description: Expand a returned presentation group within the same scope and Revision; not a CMDB CI.
+          schema: *id001
+        - name: group_by
+          in: query
+          description:
+            Fabric aggregation level. Role yields a bounded role skeleton; expanding a returned role group
+            reveals its devices while other roles remain aggregated. Does not create CI identities.
+          schema:
+            type: string
+            enum:
+              - device
+              - role
+            default: device
+            x-enum-varnames:
+              - TopologyGroupingDevice
+              - TopologyGroupingRole
+        - name: relationship
+          in: query
+          description:
+            Engineering relation subset selected before counting or aggregation in hierarchy and fabric
+            views. Complete and incomplete records in this subset form the coverage denominator; exact members retain
+            this filter.
+          schema:
+            type: string
+            enum:
+              - all
+              - leaf_spine
+              - server_leaf
+            default: all
+            x-enum-varnames:
+              - TopologyRelationshipsAll
+              - TopologyRelationshipsLeafSpine
+              - TopologyRelationshipsServerLeaf
+        - name: bundle_cursor
+          in: query
+          required: false
+          description:
+            Independent bundle keyset window; group summaries needed to resolve emitted bundle endpoints
+            must be included even if outside the main group page.
+          schema: *id001
+        - name: bundle_limit
+          in: query
+          required: false
+          description: Visible bundle budget, never a limit on engineering records counted.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
       responses:
-        '200':
+        "200":
           description: Pinned engineering projection
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TopologySubgraph'
-        '400':
+                $ref: "#/components/schemas/TopologySubgraph"
+        "400":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
-        '401':
+        "401":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
-        '403':
+        "403":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
-        '404':
+        "404":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
-        '409':
+        "409":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
-        '422':
+        "422":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
-        '500':
+        "500":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
-        '503':
+        "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
@@ -230,180 +246,183 @@ paths:
     get:
       operationId: topologyGetMatrix
       tags:
-      - Topology
+        - Topology
       summary: topologyGetMatrix
-      description: 'Q2: independent registered row/column axes, including zero-connection objects. Cells
-        aggregate the complete fixed scope for the returned axis rectangle. Coverage counts all scope
-        connections, not current cells. A/B swap preserves membership. Legacy cursor applies to legacy
-        cell mode only; axis-window mode is selected by row_limit/column_limit or axis cursors. A missing
-        cell in a completed window means no recorded connection, not verified disconnected.'
+      description:
+        "Q2: independent registered row/column axes, including zero-connection objects. Cells aggregate
+        the complete fixed scope for the returned axis rectangle. Coverage counts all scope connections, not current
+        cells. A/B swap preserves membership. Legacy cursor applies to legacy cell mode only; axis-window mode is
+        selected by row_limit/column_limit or axis cursors. A missing cell in a completed window means no recorded
+        connection, not verified disconnected."
       parameters:
-      - name: detail
-        in: query
-        required: false
-        description: Full is backward-compatible. Summary retains engineering identities and scalar facts
-          but defers source_details and template collections, returning at most the first provenance/source-evidence
-          entry per object. Use full with the same fixed Revision to inspect complete evidence; absence
-          in summary does not imply no evidence.
-        schema:
-          type: string
-          enum:
-          - full
-          - summary
-          default: full
-      - name: project_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: cmdb_revision_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: scope_type
-        in: query
-        required: true
-        schema:
-          type: string
-          enum:
-          - project
-          - deployment
-      - name: deployment_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: release_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: fact_state
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - planned
-          - observed
-          default: planned
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 200
-          default: 50
-      - name: root_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: axes
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - server_switch
-          - server_leaf
-          - leaf_spine
-          - rack_leaf
-          - port_pair
-          default: rack_leaf
-      - name: stage
-        in: query
-        required: false
-        description: Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
-          baseline even before release publication. Later stages require server-resolved qualified producer
-          evidence; never relabel planning as observed.
-        schema:
-          type: string
-          enum:
-          - planning
-          - network_implementation
-          - installed
-          default: planning
-          x-enum-varnames:
-          - TopologyGetMatrixStageSchemaPlanning
-          - TopologyGetMatrixStageSchemaNetworkImplementation
-          - TopologyGetMatrixStageSchemaInstalled
-      - name: network_scope
-        in: query
-        required: false
-        description: Opaque network grouping key returned by this projection, bound to fixed scope/revision.
-          Only explicit source-backed membership can create a named network scope; unknown remains unclassified.
-          No name heuristics.
-        schema: *id001
-      - name: row_cursor
-        in: query
-        required: false
-        description: Independent stable row-axis cursor. All cells for the returned row/column window
-          are provided.
-        schema: *id001
-      - name: column_cursor
-        in: query
-        required: false
-        description: Independent stable column-axis cursor.
-        schema: *id001
-      - name: row_limit
-        in: query
-        required: false
-        description: Row window, distinct from member record page.
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 24
-      - name: column_limit
-        in: query
-        required: false
-        description: Column window, distinct from member record page.
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 16
+        - name: detail
+          in: query
+          required: false
+          description:
+            Full is backward-compatible. Summary retains engineering identities and scalar facts but defers
+            source_details and template collections, returning at most the first provenance/source-evidence entry
+            per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does
+            not imply no evidence.
+          schema:
+            type: string
+            enum:
+              - full
+              - summary
+            default: full
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: root_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: axes
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - server_switch
+              - server_leaf
+              - leaf_spine
+              - rack_leaf
+              - port_pair
+            default: rack_leaf
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyGetMatrixStageSchemaPlanning
+              - TopologyGetMatrixStageSchemaNetworkImplementation
+              - TopologyGetMatrixStageSchemaInstalled
+        - name: network_scope
+          in: query
+          required: false
+          description:
+            Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only
+            explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
+            heuristics.
+          schema: *id001
+        - name: row_cursor
+          in: query
+          required: false
+          description: Independent stable row-axis cursor. All cells for the returned row/column window are provided.
+          schema: *id001
+        - name: column_cursor
+          in: query
+          required: false
+          description: Independent stable column-axis cursor.
+          schema: *id001
+        - name: row_limit
+          in: query
+          required: false
+          description: Row window, distinct from member record page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 24
+        - name: column_limit
+          in: query
+          required: false
+          description: Column window, distinct from member record page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 16
       responses:
-        '200':
+        "200":
           description: Pinned engineering projection
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TopologyMatrix'
-        '400':
+                $ref: "#/components/schemas/TopologyMatrix"
+        "400":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
-        '401':
+        "401":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
-        '403':
+        "403":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
-        '404':
+        "404":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
-        '409':
+        "409":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
-        '422':
+        "422":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
-        '500':
+        "500":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
-        '503':
+        "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
@@ -413,187 +432,192 @@ paths:
     get:
       operationId: topologyGetConnections
       tags:
-      - Topology
+        - Topology
       summary: topologyGetConnections
-      description: 'Q3: exact original members of a bundle/matrix/group selector at the same fixed Revision
-        and authorized scope. Opaque member_query_ref binds a reproducible predicate, not a client-provided
-        list of IDs; server re-authorizes and validates all selector fields. Return actual endpoint locations,
-        never page-derived missing placement. Independent cursor <=200 records; counts unaffected by member
-        pagination. Records outside a matrix axis remain accessible here.'
+      description:
+        "Q3: exact original members of a bundle/matrix/group selector at the same fixed Revision and
+        authorized scope. Opaque member_query_ref binds a reproducible predicate, not a client-provided list of
+        IDs; server re-authorizes and validates all selector fields. Return actual endpoint locations, never page-derived
+        missing placement. Independent cursor <=200 records; counts unaffected by member pagination. Records outside
+        a matrix axis remain accessible here."
       parameters:
-      - name: connection_id
-        in: query
-        required: false
-        description: Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision.
-        schema:
-          type: string
-          format: uuid
-      - name: detail
-        in: query
-        required: false
-        description: Full is backward-compatible. Summary retains engineering identities and scalar facts
-          but defers source_details and template collections, returning at most the first provenance/source-evidence
-          entry per object. Use full with the same fixed Revision to inspect complete evidence; absence
-          in summary does not imply no evidence.
-        schema:
-          type: string
-          enum:
-          - full
-          - summary
-          default: full
-      - name: project_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: cmdb_revision_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: scope_type
-        in: query
-        required: true
-        schema:
-          type: string
-          enum:
-          - project
-          - deployment
-      - name: deployment_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: release_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: fact_state
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - planned
-          - observed
-          default: planned
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 200
-          default: 50
-      - name: root_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: asset_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: port_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: member_query_ref
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - all
-          - incomplete
-          default: all
-      - name: stage
-        in: query
-        required: false
-        description: Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
-          baseline even before release publication. Later stages require server-resolved qualified producer
-          evidence; never relabel planning as observed.
-        schema:
-          type: string
-          enum:
-          - planning
-          - network_implementation
-          - installed
-          default: planning
-          x-enum-varnames:
-          - TopologyGetConnectionsStageSchemaPlanning
-          - TopologyGetConnectionsStageSchemaNetworkImplementation
-          - TopologyGetConnectionsStageSchemaInstalled
-      - name: network_scope
-        in: query
-        required: false
-        description: Opaque network grouping key returned by this projection, bound to fixed scope/revision.
-          Only explicit source-backed membership can create a named network scope; unknown remains unclassified.
-          No name heuristics.
-        schema: *id001
-      - name: view
-        in: query
-        required: false
-        description: connections is default. ports returns independent registered port inventory for required
-          asset_id, including zero-connection ports. items is empty in ports mode; ports and standard
-          cursor/coverage are returned. No full-project port download.
-        schema:
-          type: string
-          enum:
-          - connections
-          - ports
-          default: connections
-          x-enum-varnames:
-          - TopologyConnectionsViewConnections
-          - TopologyConnectionsViewPorts
+        - name: connection_id
+          in: query
+          required: false
+          description: Exact stable connection ID for lazy full-detail retrieval inside the fixed Revision.
+          schema:
+            type: string
+            format: uuid
+        - name: detail
+          in: query
+          required: false
+          description:
+            Full is backward-compatible. Summary retains engineering identities and scalar facts but defers
+            source_details and template collections, returning at most the first provenance/source-evidence entry
+            per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does
+            not imply no evidence.
+          schema:
+            type: string
+            enum:
+              - full
+              - summary
+            default: full
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: root_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: asset_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: port_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: member_query_ref
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - all
+              - incomplete
+            default: all
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyGetConnectionsStageSchemaPlanning
+              - TopologyGetConnectionsStageSchemaNetworkImplementation
+              - TopologyGetConnectionsStageSchemaInstalled
+        - name: network_scope
+          in: query
+          required: false
+          description:
+            Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only
+            explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
+            heuristics.
+          schema: *id001
+        - name: view
+          in: query
+          required: false
+          description:
+            connections is default. ports returns independent registered port inventory for required asset_id,
+            including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are
+            returned. No full-project port download.
+          schema:
+            type: string
+            enum:
+              - connections
+              - ports
+            default: connections
+            x-enum-varnames:
+              - TopologyConnectionsViewConnections
+              - TopologyConnectionsViewPorts
       responses:
-        '200':
+        "200":
           description: Pinned engineering projection
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TopologyConnections'
-        '400':
+                $ref: "#/components/schemas/TopologyConnections"
+        "400":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
-        '401':
+        "401":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
-        '403':
+        "403":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
-        '404':
+        "404":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
-        '409':
+        "409":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
-        '422':
+        "422":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
-        '500':
+        "500":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
-        '503':
+        "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
@@ -603,158 +627,168 @@ paths:
     get:
       operationId: topologyGetRackDetail
       tags:
-      - Topology
+        - Topology
       summary: topologyGetRackDetail
-      description: 'Read-only projection of exact captured CMDB members. Requires topology.read and current
-        CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant,
-        filters, revision and limit. Current authorization is checked on every request. Release is validated
-        by its owning module; absent Release means preparation only. Pinned rack model, bounded placed
-        devices and full-revision occupied-U union. Unknown geometry is not defaulted. Power connection
-        observations are unavailable; model ratings remain in the model specification. Stage and publication
-        status are independent: missing publication does not prevent a preparation planning drawing. Future
-        producer stages without evidence return STAGE_UNAVAILABLE only for that requested stage.'
+      description:
+        "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB
+        visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters,
+        revision and limit. Current authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Pinned rack model, bounded placed devices and full-revision
+        occupied-U union. Unknown geometry is not defaulted. Power connection observations are unavailable; model
+        ratings remain in the model specification. Stage and publication status are independent: missing publication
+        does not prevent a preparation planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE
+        only for that requested stage."
       parameters:
-      - name: view
-        in: query
-        description: Placements is the default rack view. Other views return one typed mapping page for
-          asset_id at this same Revision; devices is empty and coverage counts mapping records. The asset
-          must belong to this rack at the pinned Revision. Component descendants are resolved from captured
-          parent identities, never from names or current state.
-        schema:
-          type: string
-          enum: [placements, components, expected_components, slots, realizations]
-          default: placements
-          x-enum-varnames:
-          - TopologyRackViewPlacements
-          - TopologyRackViewComponents
-          - TopologyRackViewExpectedComponents
-          - TopologyRackViewSlots
-          - TopologyRackViewRealizations
-      - name: asset_id
-        in: query
-        description: Required for mapping views; stable owner asset CI in the selected rack.
-        schema:
-          type: string
-          format: uuid
-      - name: detail
-        in: query
-        required: false
-        description: Full is backward-compatible. Summary retains engineering identities and scalar facts
-          but defers source_details and template collections, returning at most the first provenance/source-evidence
-          entry per object. Use full with the same fixed Revision to inspect complete evidence; absence
-          in summary does not imply no evidence.
-        schema:
-          type: string
-          enum:
-          - full
-          - summary
-          default: full
-      - name: project_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: cmdb_revision_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: scope_type
-        in: query
-        required: true
-        schema:
-          type: string
-          enum:
-          - project
-          - deployment
-      - name: deployment_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: release_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: fact_state
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - planned
-          - observed
-          default: planned
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 200
-          default: 50
-      - name: rack_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: stage
-        in: query
-        required: false
-        description: Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
-          baseline even before release publication. Later stages require server-resolved qualified producer
-          evidence; never relabel planning as observed.
-        schema:
-          type: string
-          enum:
-          - planning
-          - network_implementation
-          - installed
-          default: planning
-          x-enum-varnames:
-          - TopologyGetRackDetailStageSchemaPlanning
-          - TopologyGetRackDetailStageSchemaNetworkImplementation
-          - TopologyGetRackDetailStageSchemaInstalled
-      - name: network_scope
-        in: query
-        required: false
-        description: Opaque network grouping key returned by this projection, bound to fixed scope/revision.
-          Only explicit source-backed membership can create a named network scope; unknown remains unclassified.
-          No name heuristics.
-        schema: *id001
+        - name: view
+          in: query
+          description:
+            Placements is the default rack view. Other views return one typed mapping page for asset_id
+            at this same Revision; devices is empty and coverage counts mapping records. The asset must belong to
+            this rack at the pinned Revision. Component descendants are resolved from captured parent identities,
+            never from names or current state.
+          schema:
+            type: string
+            enum:
+              - placements
+              - components
+              - expected_components
+              - slots
+              - realizations
+            default: placements
+            x-enum-varnames:
+              - TopologyRackViewPlacements
+              - TopologyRackViewComponents
+              - TopologyRackViewExpectedComponents
+              - TopologyRackViewSlots
+              - TopologyRackViewRealizations
+        - name: asset_id
+          in: query
+          description: Required for mapping views; stable owner asset CI in the selected rack.
+          schema:
+            type: string
+            format: uuid
+        - name: detail
+          in: query
+          required: false
+          description:
+            Full is backward-compatible. Summary retains engineering identities and scalar facts but defers
+            source_details and template collections, returning at most the first provenance/source-evidence entry
+            per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does
+            not imply no evidence.
+          schema:
+            type: string
+            enum:
+              - full
+              - summary
+            default: full
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: rack_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyGetRackDetailStageSchemaPlanning
+              - TopologyGetRackDetailStageSchemaNetworkImplementation
+              - TopologyGetRackDetailStageSchemaInstalled
+        - name: network_scope
+          in: query
+          required: false
+          description:
+            Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only
+            explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
+            heuristics.
+          schema: *id001
       responses:
-        '200':
+        "200":
           description: Pinned engineering projection
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TopologyRack'
-        '400':
+                $ref: "#/components/schemas/TopologyRack"
+        "400":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
-        '401':
+        "401":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
-        '403':
+        "403":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
-        '404':
+        "404":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
-        '409':
+        "409":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
-        '422':
+        "422":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
-        '500':
+        "500":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
-        '503':
+        "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
@@ -764,135 +798,139 @@ paths:
     post:
       operationId: topologyTrace
       tags:
-      - Topology
+        - Topology
       summary: topologyTrace
-      description: 'Read-only projection of exact captured CMDB members. Requires topology.read and current
-        CMDB visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant,
-        filters, revision and limit. Current authorization is checked on every request. Release is validated
-        by its owning module; absent Release means preparation only. Physical adjacency only: terminal
-        boundary or explicit candidate selection. No implicit switch forwarding or patch-through. Logical
-        tracing without forwarding evidence returns UNSUPPORTED. Stage and publication status are independent:
-        missing publication does not prevent a preparation planning drawing. Future producer stages without
-        evidence return STAGE_UNAVAILABLE only for that requested stage.'
+      description:
+        "Read-only projection of exact captured CMDB members. Requires topology.read and current CMDB
+        visibility. Explicit project/deployment scope. No latest fallback. Cursor binds actor, tenant, filters,
+        revision and limit. Current authorization is checked on every request. Release is validated by its owning
+        module; absent Release means preparation only. Physical adjacency only: terminal boundary or explicit candidate
+        selection. No implicit switch forwarding or patch-through. Logical tracing without forwarding evidence returns
+        UNSUPPORTED. Stage and publication status are independent: missing publication does not prevent a preparation
+        planning drawing. Future producer stages without evidence return STAGE_UNAVAILABLE only for that requested
+        stage."
       parameters:
-      - name: detail
-        in: query
-        required: false
-        description: Full is backward-compatible. Summary retains engineering identities and scalar facts
-          but defers source_details and template collections, returning at most the first provenance/source-evidence
-          entry per object. Use full with the same fixed Revision to inspect complete evidence; absence
-          in summary does not imply no evidence.
-        schema:
-          type: string
-          enum:
-          - full
-          - summary
-          default: full
-      - name: project_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: cmdb_revision_id
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: scope_type
-        in: query
-        required: true
-        schema:
-          type: string
-          enum:
-          - project
-          - deployment
-      - name: deployment_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: release_id
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-      - name: fact_state
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - planned
-          - observed
-          default: planned
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 200
-          default: 50
-      - name: X-CSRF-Token
-        in: header
-        required: true
-        schema:
-          type: string
-      - name: stage
-        in: query
-        required: false
-        description: Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
-          baseline even before release publication. Later stages require server-resolved qualified producer
-          evidence; never relabel planning as observed.
-        schema:
-          type: string
-          enum:
-          - planning
-          - network_implementation
-          - installed
-          default: planning
-          x-enum-varnames:
-          - TopologyTraceStageSchemaPlanning
-          - TopologyTraceStageSchemaNetworkImplementation
-          - TopologyTraceStageSchemaInstalled
-      - name: network_scope
-        in: query
-        required: false
-        description: Opaque network grouping key returned by this projection, bound to fixed scope/revision.
-          Only explicit source-backed membership can create a named network scope; unknown remains unclassified.
-          No name heuristics.
-        schema: *id001
+        - name: detail
+          in: query
+          required: false
+          description:
+            Full is backward-compatible. Summary retains engineering identities and scalar facts but defers
+            source_details and template collections, returning at most the first provenance/source-evidence entry
+            per object. Use full with the same fixed Revision to inspect complete evidence; absence in summary does
+            not imply no evidence.
+          schema:
+            type: string
+            enum:
+              - full
+              - summary
+            default: full
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyTraceStageSchemaPlanning
+              - TopologyTraceStageSchemaNetworkImplementation
+              - TopologyTraceStageSchemaInstalled
+        - name: network_scope
+          in: query
+          required: false
+          description:
+            Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only
+            explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
+            heuristics.
+          schema: *id001
       responses:
-        '200':
+        "200":
           description: Pinned engineering projection
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TopologyTrace'
-        '400':
+                $ref: "#/components/schemas/TopologyTrace"
+        "400":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
-        '401':
+        "401":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
-        '403':
+        "403":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
-        '404':
+        "404":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
-        '409':
+        "409":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
-        '422':
+        "422":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
-        '500':
+        "500":
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
-        '503':
+        "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
@@ -906,8 +944,8 @@ paths:
               type: object
               additionalProperties: false
               required:
-              - from_port_id
-              - mode
+                - from_port_id
+                - mode
               properties:
                 from_port_id:
                   type: string
@@ -918,9 +956,109 @@ paths:
                 mode:
                   type: string
                   enum:
-                  - physical
-                  - logical
+                    - physical
+                    - logical
                   default: physical
+  /topology/context:
+    get:
+      operationId: topologyGetContext
+      tags:
+        - Topology
+      summary: 工程范围上下文 / Engineering scope context
+      description:
+        Lightweight authorized pinned scope and lifecycle metadata. No asset/model/port payload. Network
+        scope catalog is resolved once here, never repeated by every detail request. Current project authorization
+        and immutable Revision remain mandatory.
+      security:
+        - sessionCookie: []
+      x-permission: topology.read
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cmdb_revision_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: scope_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - project
+              - deployment
+        - name: deployment_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: release_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: fact_state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - planned
+              - observed
+            default: planned
+        - name: stage
+          in: query
+          required: false
+          description:
+            Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected
+            baseline even before release publication. Later stages require server-resolved qualified producer evidence;
+            never relabel planning as observed.
+          schema:
+            type: string
+            enum:
+              - planning
+              - network_implementation
+              - installed
+            default: planning
+            x-enum-varnames:
+              - TopologyGetSubgraphStageSchemaPlanning
+              - TopologyGetSubgraphStageSchemaNetworkImplementation
+              - TopologyGetSubgraphStageSchemaInstalled
+      responses:
+        "200":
+          description: Pinned engineering projection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopologyContext"
+        "400":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+        "401":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+        "403":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+        "404":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+        "409":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+        "422":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+        "500":
+          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+        "503":
+          description: Required published Release service is unavailable; no fallback to latest or preparation.
+          content:
+            application/json:
+              schema:
+                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
 components:
   securitySchemes:
     sessionCookie:
@@ -932,23 +1070,22 @@ components:
       type: object
       additionalProperties: false
       required:
-      - cmdb_revision
-      - project_id
-      - deployment_id
-      - valid_at
-      - known_at
-      - release_id
-      - delivery_state
-      - network_implementation
-      - installed
+        - cmdb_revision
+        - project_id
+        - deployment_id
+        - valid_at
+        - known_at
+        - release_id
+        - delivery_state
+        - network_implementation
+        - installed
       properties:
         detail_level:
           type: string
           enum:
-          - full
-          - summary
-          description: Summary evidence/template collections are deferred, not known absent. Full remains
-            the default.
+            - full
+            - summary
+          description: Summary evidence/template collections are deferred, not known absent. Full remains the default.
         cmdb_revision:
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbRevisionRef
         project_id:
@@ -956,8 +1093,8 @@ components:
           format: uuid
         deployment_id:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
           format: uuid
         valid_at:
           type: string
@@ -967,151 +1104,167 @@ components:
           format: date-time
         release_id:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
           format: uuid
         delivery_state:
           type: string
           enum:
-          - preparation
-          - planning
+            - preparation
+            - planning
           x-enum-varnames:
-          - TopologyContextDeliveryStatePreparation
-          - TopologyContextDeliveryStatePlanning
+            - TopologyContextDeliveryStatePreparation
+            - TopologyContextDeliveryStatePlanning
         network_implementation:
           type: string
           enum:
-          - unavailable
-          - partial
-          - available
+            - unavailable
+            - partial
+            - available
           x-enum-varnames:
-          - TopologyContextNetworkImplementationUnavailable
-          - TopologyContextNetworkImplementationPartial
-          - TopologyContextNetworkImplementationAvailable
+            - TopologyContextNetworkImplementationUnavailable
+            - TopologyContextNetworkImplementationPartial
+            - TopologyContextNetworkImplementationAvailable
         installed:
           type: string
           enum:
-          - unavailable
-          - partial
-          - available
+            - unavailable
+            - partial
+            - available
           x-enum-varnames:
-          - TopologyContextInstalledUnavailable
-          - TopologyContextInstalledPartial
-          - TopologyContextInstalledAvailable
+            - TopologyContextInstalledUnavailable
+            - TopologyContextInstalledPartial
+            - TopologyContextInstalledAvailable
         stage:
           type: string
           enum:
-          - planning
-          - network_implementation
-          - installed
+            - planning
+            - network_implementation
+            - installed
           x-enum-varnames:
-          - TopologyContextStagePlanning
-          - TopologyContextStageNetworkImplementation
-          - TopologyContextStageInstalled
+            - TopologyContextStagePlanning
+            - TopologyContextStageNetworkImplementation
+            - TopologyContextStageInstalled
         stage_availability:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyStageAvailability'
+            $ref: "#/components/schemas/TopologyStageAvailability"
         network_scopes:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyNetworkScope'
+            $ref: "#/components/schemas/TopologyNetworkScope"
         gaps:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyRequirementGap'
+            $ref: "#/components/schemas/TopologyRequirementGap"
+      description:
+        Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes
+        are supplied by /topology/context and may be omitted elsewhere. No latest fallback.
     TopologyNode:
       type: object
       additionalProperties: false
       required:
-      - asset
-      - placement
-      - model
-      - expected_gpu_count
+        - asset
+        - placement
+        - model
+        - expected_gpu_count
       properties:
         details_deferred:
           type: boolean
           default: false
-          description: True for summary projection. Read full detail at the same Revision before presenting
-            the complete provenance or template collection.
+          description:
+            True for summary projection. Read full detail at the same Revision before presenting the
+            complete provenance or template collection.
         asset:
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
         placement:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPlacement
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPlacement
+            - type: "null"
         model:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPinnedModelRevision
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPinnedModelRevision
+            - type: "null"
         expected_gpu_count:
           type:
-          - integer
-          - 'null'
+            - integer
+            - "null"
           minimum: 0
+        port_count:
+          type: integer
+          minimum: 0
+        component_counts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopologyHardwareCount"
+          description:
+            Unique registered physical component CIs under this asset, at the same captured Revision.
+            Expected/MIG records are excluded; empty means no registered physical components, not a complete actual
+            inventory.
     TopologyConnectionMember:
       type: object
       additionalProperties: false
       required:
-      - connection
-      - cable
-      - endpoint_a
-      - endpoint_b
-      - asset_a
-      - asset_b
-      - integrity
+        - connection
+        - cable
+        - endpoint_a
+        - endpoint_b
+        - asset_a
+        - asset_b
+        - integrity
       properties:
         details_deferred:
           type: boolean
           default: false
-          description: True for summary projection. Read full detail at the same Revision before presenting
-            the complete provenance or template collection.
+          description:
+            True for summary projection. Read full detail at the same Revision before presenting the
+            complete provenance or template collection.
         connection:
           $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbConnection
         cable:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbCable
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbCable
+            - type: "null"
         endpoint_a:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+            - type: "null"
         endpoint_b:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+            - type: "null"
         asset_a:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+            - type: "null"
         asset_b:
           anyOf:
-          - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
-          - type: 'null'
+            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+            - type: "null"
         integrity:
           type: string
           enum:
-          - complete
-          - incomplete
+            - complete
+            - incomplete
           x-enum-varnames:
-          - TopologyConnectionMemberIntegrityComplete
-          - TopologyConnectionMemberIntegrityIncomplete
+            - TopologyConnectionMemberIntegrityComplete
+            - TopologyConnectionMemberIntegrityIncomplete
         location_a:
-          $ref: '#/components/schemas/TopologyEndpointLocation'
+          $ref: "#/components/schemas/TopologyEndpointLocation"
         location_b:
-          $ref: '#/components/schemas/TopologyEndpointLocation'
+          $ref: "#/components/schemas/TopologyEndpointLocation"
         network_scope: &id003
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
     TopologyCoverage:
       type: object
       additionalProperties: false
       required:
-      - total
-      - included
-      - excluded
-      - partial
+        - total
+        - included
+        - excluded
+        - partial
       properties:
         total:
           type: integer
@@ -1127,171 +1280,184 @@ components:
         unit:
           type: string
           enum:
-          - asset
-          - connection
-          - rack
-          - segment
-          - port
-          - component
-          - expectation
-          - slot
-          - realization
+            - asset
+            - connection
+            - rack
+            - segment
+            - port
+            - component
+            - expectation
+            - slot
+            - realization
           x-enum-varnames:
-          - TopologyCoverageUnitAsset
-          - TopologyCoverageUnitConnection
-          - TopologyCoverageUnitRack
-          - TopologyCoverageUnitSegment
-          - TopologyCoverageUnitPort
-          - TopologyCoverageUnitComponent
-          - TopologyCoverageUnitExpectation
-          - TopologyCoverageUnitSlot
-          - TopologyCoverageUnitRealization
+            - TopologyCoverageUnitAsset
+            - TopologyCoverageUnitConnection
+            - TopologyCoverageUnitRack
+            - TopologyCoverageUnitSegment
+            - TopologyCoverageUnitPort
+            - TopologyCoverageUnitComponent
+            - TopologyCoverageUnitExpectation
+            - TopologyCoverageUnitSlot
+            - TopologyCoverageUnitRealization
         visible: &id002
           type: integer
           minimum: 0
-          description: Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
+          description:
+            Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering
+            total.
         exclusions:
           type: array
           items:
             type: object
             additionalProperties: false
             required:
-            - reason
-            - count
+              - reason
+              - count
             properties:
               reason: *id001
               count: *id002
-      description: 'Counts refer to one authorized filtered scope and declared unit: total=included+excluded
-        for mutually exclusive classified sets. visible refers to represented members in current window,
-        not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts.
-        Distinct Cable counts are separate from Connection counts.'
+      description:
+        "Counts refer to one authorized filtered scope and declared unit: total=included+excluded for
+        mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph
+        count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are
+        separate from Connection counts."
     TopologySubgraph:
       type: object
       additionalProperties: false
       required:
-      - context
-      - coverage
-      - has_more
-      - next_cursor
-      - nodes
+        - context
+        - coverage
+        - has_more
+        - next_cursor
+        - nodes
       properties:
         context:
-          $ref: '#/components/schemas/TopologyContext'
+          $ref: "#/components/schemas/TopologyContext"
         coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         has_more:
           type: boolean
         next_cursor:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
         nodes:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyNode'
+            $ref: "#/components/schemas/TopologyNode"
         view:
           type: string
           enum:
-          - assets
-          - hierarchy
-          - fabric
-          - racks
+            - assets
+            - hierarchy
+            - fabric
+            - racks
           x-enum-varnames:
-          - TopologySubgraphViewAssets
-          - TopologySubgraphViewHierarchy
-          - TopologySubgraphViewFabric
-          - TopologySubgraphViewRacks
+            - TopologySubgraphViewAssets
+            - TopologySubgraphViewHierarchy
+            - TopologySubgraphViewFabric
+            - TopologySubgraphViewRacks
         groups:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyGroup'
+            $ref: "#/components/schemas/TopologyGroup"
         boundary_groups:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyGroup'
+            $ref: "#/components/schemas/TopologyGroup"
         bundles:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyBundle'
+            $ref: "#/components/schemas/TopologyBundle"
         connection_coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         bundle_has_more: &id004
           type: boolean
         bundle_next_cursor: *id003
         rack_summaries:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyRackSummary'
-      description: 'Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups,
-        bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries.
-        Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups.
-        Full-scope aggregation never depends on paged asset nodes.'
+            $ref: "#/components/schemas/TopologyRackSummary"
+      description:
+        "Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups,
+        bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level
+        cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation
+        never depends on paged asset nodes."
       allOf:
-      - if:
-          required:
-          - view
-          properties:
-            view:
-              enum:
-              - hierarchy
-              - fabric
-        then:
-          required:
-          - groups
-          - boundary_groups
-          - bundles
-          - connection_coverage
-          - bundle_has_more
-          - bundle_next_cursor
-      - if:
-          required:
-          - view
-          properties:
-            view:
-              const: racks
-        then:
-          required:
-          - rack_summaries
+        - if:
+            required:
+              - view
+            properties:
+              view:
+                enum:
+                  - hierarchy
+                  - fabric
+          then:
+            required:
+              - groups
+              - boundary_groups
+              - bundles
+              - connection_coverage
+              - bundle_has_more
+              - bundle_next_cursor
+        - if:
+            required:
+              - view
+            properties:
+              view:
+                const: racks
+          then:
+            required:
+              - rack_summaries
     TopologyConnections:
       type: object
       additionalProperties: false
       required:
-      - context
-      - coverage
-      - has_more
-      - next_cursor
-      - items
+        - context
+        - coverage
+        - has_more
+        - next_cursor
+        - items
       properties:
         context:
-          $ref: '#/components/schemas/TopologyContext'
+          $ref: "#/components/schemas/TopologyContext"
         coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         has_more:
           type: boolean
         next_cursor:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
         items:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyConnectionMember'
+            $ref: "#/components/schemas/TopologyConnectionMember"
         ports:
           type: array
           items:
             $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+        port_summaries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopologyPortSummary"
+        interfaces:
+          type: array
+          items:
+            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbInterface
+          description: Captured interface mappings for the returned Port window only; not project interface inventory.
     TopologyMatrixCell:
       type: object
       additionalProperties: false
       required:
-      - row_id
-      - row_label
-      - column_id
-      - column_label
-      - fact_state
-      - media_type
-      - connection_count
-      - member_query_ref
+        - row_id
+        - row_label
+        - column_id
+        - column_label
+        - fact_state
+        - media_type
+        - connection_count
+        - member_query_ref
       properties:
         row_id:
           type: string
@@ -1319,179 +1485,193 @@ components:
       type: object
       additionalProperties: false
       required:
-      - context
-      - coverage
-      - has_more
-      - next_cursor
-      - cells
+        - context
+        - coverage
+        - has_more
+        - next_cursor
+        - cells
       properties:
         excluded_member_query_ref:
           type: string
-          description: Exact complement of eligible matrix connections within the same authorized scope,
-            Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints
-            and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded;
-            it is independent of the visible row/column window.
+          description:
+            Exact complement of eligible matrix connections within the same authorized scope, Revision,
+            axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint
+            classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the
+            visible row/column window.
         context:
-          $ref: '#/components/schemas/TopologyContext'
+          $ref: "#/components/schemas/TopologyContext"
         coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         has_more:
           type: boolean
         next_cursor:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
         cells:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyMatrixCell'
+            $ref: "#/components/schemas/TopologyMatrixCell"
         rows:
-          $ref: '#/components/schemas/TopologyAxisWindow'
+          $ref: "#/components/schemas/TopologyAxisWindow"
         columns:
-          $ref: '#/components/schemas/TopologyAxisWindow'
+          $ref: "#/components/schemas/TopologyAxisWindow"
         window_complete: *id004
-      description: In axis-window mode rows/columns/window_complete required. Cells include every nonzero
-        compatible category in the returned rectangle; pagination must never silently truncate cells.
-        coverage remains full scope. Legacy cell pagination remains supported.
+      description:
+        In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible
+        category in the returned rectangle; pagination must never silently truncate cells. coverage remains full
+        scope. Legacy cell pagination remains supported.
       allOf:
-      - if:
-          required:
-          - rows
-        then:
-          required:
-          - columns
-          - window_complete
-      - if:
-          required:
-          - columns
-        then:
-          required:
-          - rows
-          - window_complete
+        - if:
+            required:
+              - rows
+          then:
+            required:
+              - columns
+              - window_complete
+        - if:
+            required:
+              - columns
+          then:
+            required:
+              - rows
+              - window_complete
     TopologyTrace:
       type: object
       additionalProperties: false
       required:
-      - context
-      - coverage
-      - has_more
-      - next_cursor
-      - items
-      - reason
+        - context
+        - coverage
+        - has_more
+        - next_cursor
+        - items
+        - reason
       properties:
         context:
-          $ref: '#/components/schemas/TopologyContext'
+          $ref: "#/components/schemas/TopologyContext"
         coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         has_more:
           type: boolean
         next_cursor:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
         items:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyConnectionMember'
+            $ref: "#/components/schemas/TopologyConnectionMember"
         reason:
           type: string
           enum:
-          - endpoint_boundary
-          - missing_endpoint
-          - select_connection
-          - no_record
-          - unsupported
+            - endpoint_boundary
+            - missing_endpoint
+            - select_connection
+            - no_record
+            - unsupported
           x-enum-varnames:
-          - TopologyTraceReasonEndpointBoundary
-          - TopologyTraceReasonMissingEndpoint
-          - TopologyTraceReasonSelectConnection
-          - TopologyTraceReasonNoRecord
-          - TopologyTraceReasonUnsupported
-      description: Q4 uses ordered exact connection items, retaining Connection identity even without
-        Cable CI. Physical trace stops at endpoint boundary without explicit patch-through. Alternatives
-        reason=select_connection is not a failed import. Unknown future logical evidence returns unsupported,
-        never ordinary graph BFS.
+            - TopologyTraceReasonEndpointBoundary
+            - TopologyTraceReasonMissingEndpoint
+            - TopologyTraceReasonSelectConnection
+            - TopologyTraceReasonNoRecord
+            - TopologyTraceReasonUnsupported
+      description:
+        Q4 uses ordered exact connection items, retaining Connection identity even without Cable CI.
+        Physical trace stops at endpoint boundary without explicit patch-through. Alternatives reason=select_connection
+        is not a failed import. Unknown future logical evidence returns unsupported, never ordinary graph BFS.
     TopologyRack:
       type: object
       additionalProperties: false
       required:
-      - context
-      - coverage
-      - has_more
-      - next_cursor
-      - rack
-      - devices
-      - occupied_u
-      - power_connection_state
+        - context
+        - coverage
+        - has_more
+        - next_cursor
+        - rack
+        - devices
+        - occupied_u
+        - power_connection_state
       properties:
         context:
-          $ref: '#/components/schemas/TopologyContext'
+          $ref: "#/components/schemas/TopologyContext"
         coverage:
-          $ref: '#/components/schemas/TopologyCoverage'
+          $ref: "#/components/schemas/TopologyCoverage"
         has_more:
           type: boolean
         next_cursor:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
         rack:
-          $ref: '#/components/schemas/TopologyNode'
+          $ref: "#/components/schemas/TopologyNode"
         devices:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyNode'
+            $ref: "#/components/schemas/TopologyNode"
         occupied_u:
           type:
-          - number
-          - 'null'
+            - number
+            - "null"
         power_connection_state:
           type: string
           enum:
-          - unavailable
+            - unavailable
           x-enum-varnames:
-          - TopologyRackPowerConnectionStateUnavailable
+            - TopologyRackPowerConnectionStateUnavailable
         summary:
-          $ref: '#/components/schemas/TopologyRackSummary'
+          $ref: "#/components/schemas/TopologyRackSummary"
         free_u_intervals:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyUInterval'
+            $ref: "#/components/schemas/TopologyUInterval"
         gaps:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyRequirementGap'
+            $ref: "#/components/schemas/TopologyRequirementGap"
         mapping:
-          $ref: '#/components/schemas/TopologyRackMapping'
-      description: 'Q5: summary, occupancy and free intervals derive from the full rack placement set,
-        independent of devices page. Reuse pinned model dimensions and rated power, not catalog latest.
-        Unknown depth limits precision only, not known-U drawing. Page placement devices explicitly for
-        detailed elevations; do not fetch all project ports.'
+          $ref: "#/components/schemas/TopologyRackMapping"
+      description:
+        "Q5: summary, occupancy and free intervals derive from the full rack placement set, independent
+        of devices page. Reuse pinned model dimensions and rated power, not catalog latest. Unknown depth limits
+        precision only, not known-U drawing. Page placement devices explicitly for detailed elevations; do not fetch
+        all project ports."
     TopologyRackMapping:
       type: object
       additionalProperties: false
-      required: [asset_id, section]
+      required:
+        - asset_id
+        - section
       allOf:
-      - if:
-          properties:
-            section: {const: components}
-        then:
-          required: [components]
-      - if:
-          properties:
-            section: {const: expected_components}
-        then:
-          required: [expected_components]
-      - if:
-          properties:
-            section: {const: slots}
-        then:
-          required: [slots]
-      - if:
-          properties:
-            section: {const: realizations}
-        then:
-          required: [realizations]
-      description: One cursor-paginated typed section for the selected asset and captured component descendants.
+        - if:
+            properties:
+              section:
+                const: components
+          then:
+            required:
+              - components
+        - if:
+            properties:
+              section:
+                const: expected_components
+          then:
+            required:
+              - expected_components
+        - if:
+            properties:
+              section:
+                const: slots
+          then:
+            required:
+              - slots
+        - if:
+            properties:
+              section:
+                const: realizations
+          then:
+            required:
+              - realizations
+      description:
+        One cursor-paginated typed section for the selected asset and captured component descendants.
         Use the outer response coverage, has_more and next_cursor. Expected objects are never physical instances;
         realization links are explicit. Only the array named by section is returned, including an empty array.
       properties:
@@ -1500,12 +1680,16 @@ components:
           format: uuid
         section:
           type: string
-          enum: [components, expected_components, slots, realizations]
+          enum:
+            - components
+            - expected_components
+            - slots
+            - realizations
           x-enum-varnames:
-          - TopologyRackMappingComponents
-          - TopologyRackMappingExpectedComponents
-          - TopologyRackMappingSlots
-          - TopologyRackMappingRealizations
+            - TopologyRackMappingComponents
+            - TopologyRackMappingExpectedComponents
+            - TopologyRackMappingSlots
+            - TopologyRackMappingRealizations
         components:
           type: array
           items:
@@ -1526,23 +1710,23 @@ components:
       type: object
       additionalProperties: false
       required:
-      - producer
-      - cmdb_revision_id
-      - source_revision_ids
-      - release_id
-      - evidence_refs
-      - observed_at
+        - producer
+        - cmdb_revision_id
+        - source_revision_ids
+        - release_id
+        - evidence_refs
+        - observed_at
       properties:
         producer:
           type: string
           enum:
-          - kickoff
-          - fabric
-          - provision
+            - kickoff
+            - fabric
+            - provision
           x-enum-varnames:
-          - TopologyStageSourcePropertiesProducerKickoff
-          - TopologyStageSourcePropertiesProducerFabric
-          - TopologyStageSourcePropertiesProducerProvision
+            - TopologyStageSourcePropertiesProducerKickoff
+            - TopologyStageSourcePropertiesProducerFabric
+            - TopologyStageSourcePropertiesProducerProvision
         cmdb_revision_id: &id007
           type: string
           format: uuid
@@ -1551,67 +1735,68 @@ components:
           items: *id001
         release_id: &id005
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
           format: uuid
         evidence_refs:
           type: array
           items: *id001
         observed_at:
           type:
-          - string
-          - 'null'
+            - string
+            - "null"
           format: date-time
-      description: Server-resolved source binding; never accepts browser-supplied assertions of delivery.
-        Sources reference existing producer contracts, not a new release protocol.
+      description:
+        Server-resolved source binding; never accepts browser-supplied assertions of delivery. Sources
+        reference existing producer contracts, not a new release protocol.
     TopologyStageAvailability:
       type: object
       additionalProperties: false
       required:
-      - stage
-      - state
-      - reason
-      - sources
+        - stage
+        - state
+        - reason
+        - sources
       properties:
         stage:
           type: string
           enum:
-          - planning
-          - network_implementation
-          - installed
+            - planning
+            - network_implementation
+            - installed
           x-enum-varnames:
-          - TopologyStageAvailabilityPropertiesStagePlanning
-          - TopologyStageAvailabilityPropertiesStageNetworkImplementation
-          - TopologyStageAvailabilityPropertiesStageInstalled
+            - TopologyStageAvailabilityPropertiesStagePlanning
+            - TopologyStageAvailabilityPropertiesStageNetworkImplementation
+            - TopologyStageAvailabilityPropertiesStageInstalled
         state:
           type: string
           enum:
-          - available
-          - partial
-          - unavailable
+            - available
+            - partial
+            - unavailable
           x-enum-varnames:
-          - TopologyStageAvailabilityPropertiesStateAvailable
-          - TopologyStageAvailabilityPropertiesStatePartial
-          - TopologyStageAvailabilityPropertiesStateUnavailable
+            - TopologyStageAvailabilityPropertiesStateAvailable
+            - TopologyStageAvailabilityPropertiesStatePartial
+            - TopologyStageAvailabilityPropertiesStateUnavailable
         reason: *id003
         sources:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyStageSource'
+            $ref: "#/components/schemas/TopologyStageSource"
       description: Partial delivery enriches only its evidenced object set. No implicit stage advancement.
     TopologyRequirementGap:
       type: object
       additionalProperties: false
       required:
-      - requirement_ids
-      - kind
-      - object_id
-      - field_path
-      - affected_views
-      - affected_capability
-      - message
-      - action
-      - count
+        - requirement_ids
+        - kind
+        - object_id
+        - field_path
+        - affected_views
+        - affected_capability
+        - message
+        - action
+        - count
       properties:
         requirement_ids:
           type: array
@@ -1619,17 +1804,17 @@ components:
         kind:
           type: string
           enum:
-          - data_missing
-          - source_conflict
-          - projection_unavailable
-          - producer_pending
-          - optional_enrichment
+            - data_missing
+            - source_conflict
+            - projection_unavailable
+            - producer_pending
+            - optional_enrichment
           x-enum-varnames:
-          - TopologyRequirementGapPropertiesKindDataMissing
-          - TopologyRequirementGapPropertiesKindSourceConflict
-          - TopologyRequirementGapPropertiesKindProjectionUnavailable
-          - TopologyRequirementGapPropertiesKindProducerPending
-          - TopologyRequirementGapPropertiesKindOptionalEnrichment
+            - TopologyRequirementGapPropertiesKindDataMissing
+            - TopologyRequirementGapPropertiesKindSourceConflict
+            - TopologyRequirementGapPropertiesKindProjectionUnavailable
+            - TopologyRequirementGapPropertiesKindProducerPending
+            - TopologyRequirementGapPropertiesKindOptionalEnrichment
         object_id: *id005
         field_path: *id003
         affected_views:
@@ -1637,143 +1822,186 @@ components:
           items:
             type: string
             enum:
-            - global
-            - fabric
-            - cabling
-            - trace
-            - racks
+              - global
+              - fabric
+              - cabling
+              - trace
+              - racks
             x-enum-varnames:
-            - TopologyRequirementGapPropertiesAffectedViewsItemsGlobal
-            - TopologyRequirementGapPropertiesAffectedViewsItemsFabric
-            - TopologyRequirementGapPropertiesAffectedViewsItemsCabling
-            - TopologyRequirementGapPropertiesAffectedViewsItemsTrace
-            - TopologyRequirementGapPropertiesAffectedViewsItemsRacks
+              - TopologyRequirementGapPropertiesAffectedViewsItemsGlobal
+              - TopologyRequirementGapPropertiesAffectedViewsItemsFabric
+              - TopologyRequirementGapPropertiesAffectedViewsItemsCabling
+              - TopologyRequirementGapPropertiesAffectedViewsItemsTrace
+              - TopologyRequirementGapPropertiesAffectedViewsItemsRacks
         affected_capability: *id001
         message: *id001
         action:
           type: string
           enum:
-          - supplement
-          - review
-          - implementation
-          - await_producer
-          - none
+            - supplement
+            - review
+            - implementation
+            - await_producer
+            - none
           x-enum-varnames:
-          - TopologyRequirementGapPropertiesActionSupplement
-          - TopologyRequirementGapPropertiesActionReview
-          - TopologyRequirementGapPropertiesActionImplementation
-          - TopologyRequirementGapPropertiesActionAwaitProducer
-          - TopologyRequirementGapPropertiesActionNone
+            - TopologyRequirementGapPropertiesActionSupplement
+            - TopologyRequirementGapPropertiesActionReview
+            - TopologyRequirementGapPropertiesActionImplementation
+            - TopologyRequirementGapPropertiesActionAwaitProducer
+            - TopologyRequirementGapPropertiesActionNone
         count: *id002
-      description: Requirement IDs refer to the existing data-contract G/N/C/L/R/H/D tables. Only source-backed
-        actual data gaps go to Kickoff supplementation; unavailable query implementation is not missing
-        customer data. No global readiness gate.
+      description:
+        Requirement IDs refer to the existing data-contract G/N/C/L/R/H/D tables. Only source-backed
+        actual data gaps go to Kickoff supplementation; unavailable query implementation is not missing customer
+        data. No global readiness gate.
       allOf:
-      - if:
-          properties:
-            kind:
-              const: projection_unavailable
-        then:
-          properties:
-            action:
-              enum:
-              - implementation
-      - if:
-          properties:
-            kind:
-              const: producer_pending
-        then:
-          properties:
-            action:
-              enum:
-              - await_producer
-      - if:
-          properties:
-            kind:
-              const: source_conflict
-        then:
-          properties:
-            action:
-              enum:
-              - review
-      - if:
-          properties:
-            kind:
-              const: data_missing
-        then:
-          properties:
-            action:
-              enum:
-              - supplement
-      - if:
-          properties:
-            kind:
-              const: optional_enrichment
-        then:
-          properties:
-            action:
-              enum:
-              - supplement
-              - none
+        - if:
+            properties:
+              kind:
+                const: projection_unavailable
+          then:
+            properties:
+              action:
+                enum:
+                  - implementation
+        - if:
+            properties:
+              kind:
+                const: producer_pending
+          then:
+            properties:
+              action:
+                enum:
+                  - await_producer
+        - if:
+            properties:
+              kind:
+                const: source_conflict
+          then:
+            properties:
+              action:
+                enum:
+                  - review
+        - if:
+            properties:
+              kind:
+                const: data_missing
+          then:
+            properties:
+              action:
+                enum:
+                  - supplement
+        - if:
+            properties:
+              kind:
+                const: optional_enrichment
+          then:
+            properties:
+              action:
+                enum:
+                  - supplement
+                  - none
     TopologyNetworkScope:
       type: object
       additionalProperties: false
-      required: [key, label, state, source_refs, plane_type, classification_basis, support, fabric_id, missing_fields]
+      required:
+        - key
+        - label
+        - state
+        - source_refs
+        - plane_type
+        - classification_basis
+        - support
+        - fabric_id
+        - missing_fields
       properties:
         key: *id001
         label: *id001
         state:
           type: string
-          enum: [recorded, unclassified]
+          enum:
+            - recorded
+            - unclassified
         source_refs:
           type: array
           items: *id001
         plane_type:
           type: string
-          enum: [ethernet, infiniband, nvlink, out_of_band_management, in_band_management, storage, other, unknown]
+          enum:
+            - ethernet
+            - infiniband
+            - nvlink
+            - out_of_band_management
+            - in_band_management
+            - storage
+            - other
+            - unknown
         classification_basis:
           type: string
-          enum: [interface_purpose, connection_technology, hardware_relationship, reviewed_role, unclassified]
+          enum:
+            - interface_purpose
+            - connection_technology
+            - hardware_relationship
+            - reviewed_role
+            - unclassified
         support:
           type: string
-          enum: [available, partial, unsupported]
-          x-enum-varnames: [TopologyScopeAvailable, TopologyScopePartial, TopologyScopeUnsupported]
+          enum:
+            - available
+            - partial
+            - unsupported
+          x-enum-varnames:
+            - TopologyScopeAvailable
+            - TopologyScopePartial
+            - TopologyScopeUnsupported
         fabric_id:
-          type: [string, 'null']
+          type:
+            - string
+            - "null"
           format: uuid
-          description: Canonical Fabric reference only when captured; a purpose, role or technology never creates a Fabric CI.
+          description:
+            Canonical Fabric reference only when captured; a purpose, role or technology never creates
+            a Fabric CI.
         technology:
-          type: [string, 'null']
+          type:
+            - string
+            - "null"
         protocol:
-          type: [string, 'null']
+          type:
+            - string
+            - "null"
         purpose:
-          type: [string, 'null']
+          type:
+            - string
+            - "null"
         missing_fields:
           type: array
           items: *id001
-      description: >-
+      description:
         Read-only scope within the authorized fixed CMDB Revision. Scope keys are projection selectors,
-        never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware
-        relationship is preserved as classification_basis; reviewed_role is partial and does not establish
-        Fabric membership. Unknown and conflicting purpose remain unclassified. Technology, protocol and
-        purpose are independent. Same CI may participate in multiple scopes through its actual endpoints.
+        never CI identities. Explicit interface purpose, connection technology, reviewed role or hardware relationship
+        is preserved as classification_basis; reviewed_role is partial and does not establish Fabric membership.
+        Unknown and conflicting purpose remain unclassified. Technology, protocol and purpose are independent. Same
+        CI may participate in multiple scopes through its actual endpoints.
     TopologyGroup:
       type: object
       additionalProperties: false
       required:
-      - group_id
-      - kind
-      - label
-      - ci_id
-      - parent_group_id
-      - role
-      - asset_count
-      - rack_count
-      - location_state
-      - expandable
+        - group_id
+        - kind
+        - label
+        - ci_id
+        - parent_group_id
+        - role
+        - asset_count
+        - rack_count
+        - location_state
+        - expandable
       properties:
         parent_ci_id:
-          type: [string, 'null']
+          type:
+            - string
+            - "null"
           format: uuid
           description: Actual captured rack CI for a host container; never the presentation group identity.
         member_preview:
@@ -1781,81 +2009,94 @@ components:
           maxItems: 16
           items:
             $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
-          description: Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
+          description:
+            Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response
+            budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
         members_has_more:
           type: boolean
-          description: More assets exist than preview; expand group_id to page through exact devices. Never infer total from preview length.
+          description:
+            More assets exist than preview; expand group_id to page through exact devices. Never infer
+            total from preview length.
         group_id: *id001
         kind:
           type: string
           enum:
-          - location
-          - rack
-          - device
-          - host_group
-          - role_group
-          - unplaced
-          - unclassified
+            - location
+            - rack
+            - device
+            - host_group
+            - role_group
+            - unplaced
+            - unclassified
           x-enum-varnames:
-          - TopologyGroupPropertiesKindLocation
-          - TopologyGroupPropertiesKindRack
-          - TopologyGroupPropertiesKindDevice
-          - TopologyGroupPropertiesKindHostGroup
-          - TopologyGroupPropertiesKindRoleGroup
-          - TopologyGroupPropertiesKindUnplaced
-          - TopologyGroupPropertiesKindUnclassified
+            - TopologyGroupPropertiesKindLocation
+            - TopologyGroupPropertiesKindRack
+            - TopologyGroupPropertiesKindDevice
+            - TopologyGroupPropertiesKindHostGroup
+            - TopologyGroupPropertiesKindRoleGroup
+            - TopologyGroupPropertiesKindUnplaced
+            - TopologyGroupPropertiesKindUnclassified
         label: *id001
         ci_id: *id005
         parent_group_id: *id003
         location_level:
           type: string
-          enum: [site, datacenter, region, pod, room, row, rack, unknown]
-          description: Captured canonical location level. Rack is never relabelled Pod. Unknown marks
-            unavailable location attribution; presentation grouping creates no physical location identity.
+          enum:
+            - site
+            - datacenter
+            - region
+            - pod
+            - room
+            - row
+            - rack
+            - unknown
+          description:
+            Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable
+            location attribution; presentation grouping creates no physical location identity.
           x-enum-varnames:
-          - TopologyLocationLevelSite
-          - TopologyLocationLevelDatacenter
-          - TopologyLocationLevelRegion
-          - TopologyLocationLevelPod
-          - TopologyLocationLevelRoom
-          - TopologyLocationLevelRow
-          - TopologyLocationLevelRack
-          - TopologyLocationLevelUnknown
+            - TopologyLocationLevelSite
+            - TopologyLocationLevelDatacenter
+            - TopologyLocationLevelRegion
+            - TopologyLocationLevelPod
+            - TopologyLocationLevelRoom
+            - TopologyLocationLevelRow
+            - TopologyLocationLevelRack
+            - TopologyLocationLevelUnknown
         role: *id003
         asset_count: *id002
         rack_count: *id002
         location_state:
           type: string
           enum:
-          - recorded
-          - rack_only
-          - unknown
-          - not_applicable
+            - recorded
+            - rack_only
+            - unknown
+            - not_applicable
           x-enum-varnames:
-          - TopologyGroupPropertiesLocationStateRecorded
-          - TopologyGroupPropertiesLocationStateRackOnly
-          - TopologyGroupPropertiesLocationStateUnknown
-          - TopologyGroupPropertiesLocationStateNotApplicable
+            - TopologyGroupPropertiesLocationStateRecorded
+            - TopologyGroupPropertiesLocationStateRackOnly
+            - TopologyGroupPropertiesLocationStateUnknown
+            - TopologyGroupPropertiesLocationStateNotApplicable
         expandable: *id004
-      description: Stable deterministic presentation group per scope/revision. A project container or
-        role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement.
-        role is a presentation class derived from explicit role/type, original labels remain in source
-        assets.
+      description:
+        Stable deterministic presentation group per scope/revision. A project container or role group
+        is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation
+        class derived from explicit role/type, original labels remain in source assets.
     TopologyBundle:
       type: object
       additionalProperties: false
       required:
-      - bundle_id
-      - source_group_id
-      - target_group_id
-      - internal
-      - fact_state
-      - network_scope
-      - media_type
-      - technology
-      - connection_count
-      - cable_count
-      - member_query_ref
+        - bundle_id
+        - source_group_id
+        - target_group_id
+        - internal
+        - fact_state
+        - network_scope
+        - media_type
+        - technology
+        - connection_count
+        - cable_count
+        - member_query_ref
       properties:
         bundle_id: *id001
         source_group_id: *id001
@@ -1869,16 +2110,17 @@ components:
         connection_count: *id002
         cable_count: *id002
         member_query_ref: *id001
-      description: Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint
-        groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count
-        is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups.
-        bundle_id stable across highlight/layout changes.
+      description:
+        Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint
+        groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not
+        bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable
+        across highlight/layout changes.
     TopologyUInterval:
       type: object
       additionalProperties: false
       required:
-      - start_u
-      - end_u
+        - start_u
+        - end_u
       properties:
         start_u: &id006
           type: number
@@ -1888,12 +2130,12 @@ components:
       type: object
       additionalProperties: false
       required:
-      - asset_id
-      - display_name
-      - asset_type
-      - u_start
-      - u_height
-      - mounting_face
+        - asset_id
+        - display_name
+        - asset_type
+        - u_start
+        - u_height
+        - mounting_face
       properties:
         asset_id: *id007
         display_name: *id001
@@ -1901,116 +2143,184 @@ components:
         u_start: *id006
         u_height: *id006
         mounting_face: *id001
-      description: Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement;
-        never fabricated from device names.
+        device_role:
+          type:
+            - string
+            - "null"
+        expected_gpu_count:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+      description:
+        Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never
+        fabricated from device names.
     TopologyRackSummary:
       type: object
       additionalProperties: false
       required:
-      - rack_id
-      - name
-      - model_revision_id
-      - rack_height_u
-      - occupied_u
-      - device_count
-      - server_count
-      - switch_count
-      - expected_gpu_count
-      - placement_preview
-      - preview_partial
-      - placement_count
+        - rack_id
+        - name
+        - model_revision_id
+        - rack_height_u
+        - occupied_u
+        - device_count
+        - server_count
+        - switch_count
+        - expected_gpu_count
+        - placement_preview
+        - preview_partial
+        - placement_count
       properties:
         rack_id: *id007
         name: *id001
         model_revision_id: *id005
         rack_height_u:
           type:
-          - number
-          - 'null'
+            - number
+            - "null"
         occupied_u:
           type:
-          - number
-          - 'null'
+            - number
+            - "null"
         device_count: *id002
         server_count: *id002
         switch_count: *id002
         expected_gpu_count:
           type:
-          - integer
-          - 'null'
+            - integer
+            - "null"
           minimum: 0
         placement_preview:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyRackPlacementPreview'
+            $ref: "#/components/schemas/TopologyRackPlacementPreview"
         preview_partial: *id004
         placement_count: *id002
-      description: Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight
-        geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts
-        never imply actual component count. No false 52U default.
+        registered_gpu_count:
+          type: integer
+          minimum: 0
+        port_count:
+          type: integer
+          minimum: 0
+        unplaced_device_count:
+          type: integer
+          minimum: 0
+      description:
+        Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight
+        geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never
+        imply actual component count. No false 52U default.
     TopologyAxisItem:
       type: object
       additionalProperties: false
       required:
-      - id
-      - label
-      - kind
-      - role
+        - id
+        - label
+        - kind
+        - role
       properties:
         id: *id007
         label: *id001
         kind:
           type: string
           enum:
-          - asset
-          - rack
-          - port
+            - asset
+            - rack
+            - port
           x-enum-varnames:
-          - TopologyAxisItemPropertiesKindAsset
-          - TopologyAxisItemPropertiesKindRack
-          - TopologyAxisItemPropertiesKindPort
+            - TopologyAxisItemPropertiesKindAsset
+            - TopologyAxisItemPropertiesKindRack
+            - TopologyAxisItemPropertiesKindPort
         role: *id003
     TopologyAxisWindow:
       type: object
       additionalProperties: false
       required:
-      - items
-      - total
-      - has_more
-      - next_cursor
+        - items
+        - total
+        - has_more
+        - next_cursor
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/TopologyAxisItem'
+            $ref: "#/components/schemas/TopologyAxisItem"
         total: *id002
         has_more: *id004
         next_cursor: *id003
-      description: Stable ordered authorized axis, including registered zero-connection objects. Separate
-        row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty
-        axis.
+      description:
+        Stable ordered authorized axis, including registered zero-connection objects. Separate row and
+        column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
     TopologyEndpointLocation:
       type: object
       additionalProperties: false
       required:
-      - asset_id
-      - rack_id
-      - rack_name
-      - u_start
-      - u_height
-      - mounting_face
+        - asset_id
+        - rack_id
+        - rack_name
+        - u_start
+        - u_height
+        - mounting_face
       properties:
         asset_id: *id007
         rack_id: *id005
         rack_name: *id003
         u_start:
           type:
-          - number
-          - 'null'
+            - number
+            - "null"
         u_height:
           type:
-          - number
-          - 'null'
+            - number
+            - "null"
         mounting_face: *id003
-      description: Same-revision endpoint context. Null means genuinely absent in the source binding,
-        never not-loaded. Missing upper hierarchy does not null rack placement.
+      description:
+        Same-revision endpoint context. Null means genuinely absent in the source binding, never not-loaded.
+        Missing upper hierarchy does not null rack placement.
+    TopologyPortSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - port_id
+        - connection_count
+        - interface_ids
+      properties:
+        port_id: &id008
+          type: string
+          format: uuid
+        connection_count: &id009
+          type: integer
+          minimum: 0
+        interface_ids:
+          type: array
+          items: *id008
+      description:
+        Exact connection-record count for one returned Port at this scope/Revision, computed before connection
+        pagination. Interface IDs are explicit captured port mappings, never name matches.
+    TopologyHardwareCount:
+      type: object
+      additionalProperties: false
+      required:
+        - component_type
+        - count
+      properties:
+        component_type:
+          type: string
+          enum:
+            - cpu
+            - gpu
+            - memory
+            - nic
+            - hca
+            - dpu
+            - nvswitch
+            - pcie_switch
+            - drive
+            - storage_controller
+            - psu
+            - fan
+            - optic
+            - board
+            - tray_module
+            - other
+        count: *id009

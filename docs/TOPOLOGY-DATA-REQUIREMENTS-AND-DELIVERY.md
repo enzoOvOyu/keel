@@ -936,3 +936,28 @@ This section supersedes the single-device default and partial-design claims in �
 | Published Release assembly | Current preparation reads pin the actual CMDB Revision. Existing formal published-release reader assembly is a separate previously recorded producer dependency (D03). | Kickoff publication/consumer assembly; do not bypass validation or label preparation as a published/as-built delivery. |
 
 These entries are concrete follow-up input/projection references for supplementation; they do not authorize expanding into Fabric/Provision implementation or another CMDB schema. No future producer stage is counted as current Planning UI work.
+
+
+## 17. Rack-first Planning delivery — 2026-11-13
+
+User approved implementation against the 8080 demo interaction and the existing Rack Consumption Contract, replacing the previous rack presentation rather than adding another asset product.
+
+### Engineering/data changes
+
+- Read-only Topology OpenAPI v1.3.0: dedicated `/topology/context`; exact Node port/physical-component counts; Rack registered-GPU/port summaries; selected-device paged Port summaries and explicit Interface mappings. Same CMDB IDs, fixed Revision, server authorization, existing Q1–Q5 semantics and cursor binding. Generated aggregate Go HTTP models and TS client updated; standalone Topology Go client generated/compiled. No frozen CMDB model/schema changes.
+- Reworked shared SQL execution: narrow captured-member joins, applicable CTE inlining, selected-device root for Port counts, summaries before payload expansion. Removed repeated network scope catalog computation from every data response. Migration00048 creates correlated revision-member statistics and ANALYZE only; existing relevant period/version tables were ANALYZEd. Statistics repair and join shape are both necessary evidence; this is not a claim that HTTP payload size caused the old slowness.
+- Fixed captured Placement U-validation text: missing captured capacity is `not_evaluable`. A bound model may supply known displayed cabinet U, but does not retroactively assert an old Placement validation passed.
+
+### Rack presentation
+
+Gallery and Room load cursor-paged summaries (24/page); a single Rack loads only its own placements. Spatial/Front/Rear/Dual/Section share a stable device selection, U-sorted tree, zoom/focus/explode and install overlay. Rear/port selection progressively loads exact port capability/config/operational references and Connection/Cable/remote endpoint; unknown actual panel coordinates are an index, not fabricated panel geometry. Right-side Asset, Ports, Parts, Fit, Space, Power and Data tabs keep detail contextual. Expected components remain distinct from physical components. Published model electrical ratings are not actual load. Room is lazy, demand-rendered Three.js schematic; no site coordinates or physical distances are claimed. Placement draft/undo/save/export are local presentation state, never CMDB writes.
+
+### Focused evidence and limits
+
+Real `test-b300`, Revision `ae6d29df-5f7b-4470-a940-fc9ed708c818`: 20 racks,64 servers,30 switches,2240 ports,1120 Connections. Validated real Context/Gallery/detail/ports/exact-port/members/network/matrix payloads against the current bundled JSON Schemas. Summary equals selected rack detail, port count equals exact members, paged port lookahead does not leak an extra interface, Network bundle sum remains1120 and Matrix server axis64. Source records were not rewritten, and no synthetic dataset was substituted.
+
+Development samples after query/statistics changes: initial idle sample Context196ms/Gallery776ms/detail129ms/ports171ms/connections138ms; final batch during frontend restart/dependency compilation had121–2819ms API responses. Actual response sizes2.5–124KB. The first rack workspace was usable in approximately3–6s in these development runs. These are samples, not latency percentiles or a ten-thousand-connection production SLO. The current dataset is1120connections. Rendered source membership is complete within its explicit paging windows; performance is not achieved by selecting the first50facts.
+
+Full physical dimensions/rail coordinates,0U/full_depth,actual breakout/panel anchors,power Outlet connections and qualified future producer facts remain the existing Rack Contract§12 gaps. Main display uses all known Planning identities/placements/connections without adding those gaps as import/display gates. Formal published Release assembly remains the previously recorded producer wiring; preparation is not labeled published/as-built. Other four workspaces reuse improved read execution/context without a product redesign in this task.
+
+Browser acceptance additionally covered1440×900 Spatial/Rear/Dual/Section/Gallery/Room and1920×1080 selected-device/Expected composition. Local draft move/save/undo,SVG download,exact Port URL reload and a real Connection endpoint jump to remote rack/device passed. English labels switched successfully. Successful final workflow checks recorded no page errors or failed Topology API responses. Development-container Three.js dependency synchronization and Vite restart were necessary deployment steps, not source-data failures.

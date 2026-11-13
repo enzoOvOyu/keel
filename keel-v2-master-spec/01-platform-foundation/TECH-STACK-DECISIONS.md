@@ -53,3 +53,8 @@
 - Activate already-selected `@xyflow/react` at pinned version `12.12.1` (MIT) for bounded Global/Network node-edge canvases, pan/zoom, keyboard selection and controls. Follow the upstream [ReactFlow component](https://reactflow.dev/api-reference/react-flow) and [custom node](https://reactflow.dev/learn/customization/custom-nodes) APIs. Disable connecting, reconnecting, node dragging and delete actions for read-only engineering views.
 - Lazy-load Topology and its renderer; keep connection matrix/TanStack inventory, BioFabric, evidence trace and rack SVG as their distinct domain expressions. No new competing component library, graph database or custom graph interaction engine.
 - Current activation is an explicitly labeled isolated Mock presentation milestone; production query/Release integration remains separate. React/TypeScript build and browser behavior verified in the delivery record.
+
+
+### Rack 3D implementation pin (2026-11-13)
+
+The already-selected optional Three.js engine is pinned to `three@0.187.0` with matching TypeScript types. RackRoom loads lazily and uses native Three.js/OrbitControls with change-driven rendering and disposal. No additional React 3D abstraction or competing renderer is required for the current schematic room. Layout coordinates remain presentation-only; measured room geometry is a separate canonical input gap.

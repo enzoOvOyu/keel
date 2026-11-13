@@ -32,6 +32,7 @@ import { QueryRacks } from "./QueryRacks";
 import { QueryState, MemberEndpoint } from "./QueryShared";
 import {
   useTopologySource,
+  useTopologyContext,
   useSubgraph,
   useConnections,
   useRevisionSection,
@@ -52,8 +53,8 @@ export function TopologyWorkspace() {
   const mobile = useIsMobile();
   const requested = p.get("view") ?? route.workspace ?? "global",
     view = views.some(([v]) => v === requested) ? requested : "global";
-  const context = useSubgraph(source, { view: "assets", limit: 1 });
-  const c = context.data?.context;
+  const context = useTopologyContext(source);
+  const c = context.data;
   return (
     <div className="topology-workspace -m-4 md:-m-6">
       <header className="border-b bg-surface px-4 py-3 md:px-6">
@@ -176,7 +177,7 @@ export function TopologyWorkspace() {
           <>
             <QueryState query={context} />
             <div className="flex flex-wrap gap-3">
-              {view !== "fabric" && (
+              {view !== "fabric" && view !== "racks" && (
                 <Choice
                   label={t("topo.networkScope")}
                   value={p.get("network") ?? "all"}

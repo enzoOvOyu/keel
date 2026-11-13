@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/topology/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 工程范围上下文 / Engineering scope context
+         * @description Lightweight authorized pinned scope and lifecycle metadata. No asset/model/port payload. Network scope catalog is resolved once here, never repeated by every detail request. Current project authorization and immutable Revision remain mandatory.
+         */
+        get: operations["topologyGetContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/topology/subgraph": {
         parameters: {
             query?: never;
@@ -4741,6 +4761,7 @@ export interface components {
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             count: number;
         } & (unknown & unknown & unknown & unknown & unknown);
+        /** @description Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback. */
         TopologyContext: {
             /**
              * @description Summary evidence/template collections are deferred, not known absent. Full remains the default.
@@ -4769,6 +4790,44 @@ export interface components {
             stage_availability?: components["schemas"]["TopologyStageAvailability"][];
             network_scopes?: components["schemas"]["TopologyNetworkScope"][];
             gaps?: components["schemas"]["TopologyRequirementGap"][];
+        };
+        CmdbIPAMConflict: {
+            code: string;
+            message: string;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            conflicting_assignment_id?: string;
+            ip_address: string;
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            interface_ci_id?: string;
+            /** Format: uuid */
+            conflicting_interface_ci_id?: string;
+            item_id: string;
+        };
+        CmdbErrorDetails: {
+            field_errors?: {
+                field: string;
+                code: string;
+                message: string;
+            }[];
+            conflict_refs?: string[];
+            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
+            expected_revision?: number;
+            actual_revision?: number;
+            /** Format: uuid */
+            policy_revision?: string;
+            conflict_count?: number;
+            truncated?: boolean;
+        };
+        CmdbErrorEnvelope: {
+            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
+            code: string;
+            message: string;
+            details: components["schemas"]["CmdbErrorDetails"];
+            request_id: string;
         };
         /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
         TopologyCoverage: {
@@ -5038,6 +5097,11 @@ export interface components {
              */
             based_on_revision_id?: string;
         };
+        TopologyHardwareCount: {
+            /** @enum {string} */
+            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
+            count: number;
+        };
         TopologyNode: {
             /**
              * @description True for summary projection. Read full detail at the same Revision before presenting the complete provenance or template collection.
@@ -5048,6 +5112,9 @@ export interface components {
             placement: components["schemas"]["CmdbPlacement"] | null;
             model: components["schemas"]["CmdbPinnedModelRevision"] | null;
             expected_gpu_count: number | null;
+            port_count?: number;
+            /** @description Unique registered physical component CIs under this asset, at the same captured Revision. Expected/MIG records are excluded; empty means no registered physical components, not a complete actual inventory. */
+            component_counts?: components["schemas"]["TopologyHardwareCount"][];
         };
         /** @description Stable deterministic presentation group per scope/revision. A project container or role group is not a location/asset fact. Unknown Pod is separate from unknown rack placement. role is a presentation class derived from explicit role/type, original labels remain in source assets. */
         TopologyGroup: {
@@ -5106,6 +5173,8 @@ export interface components {
             u_start: number;
             u_height: number;
             mounting_face: string;
+            device_role?: string | null;
+            expected_gpu_count?: number | null;
         };
         /** @description Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default. */
         TopologyRackSummary: {
@@ -5127,6 +5196,9 @@ export interface components {
             preview_partial: boolean;
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             placement_count: number;
+            registered_gpu_count?: number;
+            port_count?: number;
+            unplaced_device_count?: number;
         };
         /** @description Conditional response: assets mode uses nodes. hierarchy/fabric require groups, boundary_groups, bundles, connection_coverage and bundle cursors even when empty. racks requires rack_summaries. Top-level cursor pages primary groups/racks; each returned bundle resolves both endpoint groups. Full-scope aggregation never depends on paged asset nodes. */
         TopologySubgraph: {
@@ -5145,44 +5217,6 @@ export interface components {
             bundle_next_cursor?: string | null;
             rack_summaries?: components["schemas"]["TopologyRackSummary"][];
         } & (unknown & unknown);
-        CmdbIPAMConflict: {
-            code: string;
-            message: string;
-            /** Format: uuid */
-            assignment_id?: string;
-            /** Format: uuid */
-            conflicting_assignment_id?: string;
-            ip_address: string;
-            /** Format: uuid */
-            address_domain_id: string;
-            /** Format: uuid */
-            interface_ci_id?: string;
-            /** Format: uuid */
-            conflicting_interface_ci_id?: string;
-            item_id: string;
-        };
-        CmdbErrorDetails: {
-            field_errors?: {
-                field: string;
-                code: string;
-                message: string;
-            }[];
-            conflict_refs?: string[];
-            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
-            expected_revision?: number;
-            actual_revision?: number;
-            /** Format: uuid */
-            policy_revision?: string;
-            conflict_count?: number;
-            truncated?: boolean;
-        };
-        CmdbErrorEnvelope: {
-            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
-            code: string;
-            message: string;
-            details: components["schemas"]["CmdbErrorDetails"];
-            request_id: string;
-        };
         TopologyMatrixCell: {
             /** Format: uuid */
             row_id: string;
@@ -5339,6 +5373,38 @@ export interface components {
             location_b?: components["schemas"]["TopologyEndpointLocation"];
             network_scope?: string | null;
         };
+        /** @description Exact connection-record count for one returned Port at this scope/Revision, computed before connection pagination. Interface IDs are explicit captured port mappings, never name matches. */
+        TopologyPortSummary: {
+            /** Format: uuid */
+            port_id: string;
+            connection_count: number;
+            interface_ids: string[];
+        };
+        CmdbInterface: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            interface_id: string;
+            /** Format: uuid */
+            owner_asset_id: string;
+            component_id: string | null;
+            name: string;
+            interface_kind: string;
+            network_purpose: string;
+            mac_address: string | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            revision?: number;
+            /** Format: date-time */
+            valid_from?: string;
+            valid_to?: string | null;
+            /** Format: date-time */
+            recorded_from?: string;
+            recorded_to?: string | null;
+            component_display_name?: string | null;
+            port_name?: string | null;
+            port_id?: string | null;
+        };
         TopologyConnections: {
             context: components["schemas"]["TopologyContext"];
             coverage: components["schemas"]["TopologyCoverage"];
@@ -5346,6 +5412,9 @@ export interface components {
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
             ports?: components["schemas"]["CmdbPort"][];
+            port_summaries?: components["schemas"]["TopologyPortSummary"][];
+            /** @description Captured interface mappings for the returned Port window only; not project interface inventory. */
+            interfaces?: components["schemas"]["CmdbInterface"][];
         };
         /** @description Half-open U interval [start_u,end_u); U1 begins at 1. Preserve half-U precision. */
         TopologyUInterval: {
@@ -6626,31 +6695,6 @@ export interface components {
             items: components["schemas"]["CmdbComponentRealization"][];
             has_more: boolean;
             next_cursor: string | null;
-        };
-        CmdbInterface: {
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            interface_id: string;
-            /** Format: uuid */
-            owner_asset_id: string;
-            component_id: string | null;
-            name: string;
-            interface_kind: string;
-            network_purpose: string;
-            mac_address: string | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
-            revision?: number;
-            /** Format: date-time */
-            valid_from?: string;
-            valid_to?: string | null;
-            /** Format: date-time */
-            recorded_from?: string;
-            recorded_to?: string | null;
-            component_display_name?: string | null;
-            port_name?: string | null;
-            port_id?: string | null;
         };
         CmdbRevisionInterfacesPage: {
             cmdb_revision: components["schemas"]["CmdbRevisionRef"];
@@ -10108,6 +10152,51 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    topologyGetContext: {
+        parameters: {
+            query: {
+                project_id: string;
+                cmdb_revision_id: string;
+                scope_type: "project" | "deployment";
+                deployment_id?: string;
+                release_id?: string;
+                fact_state?: "planned" | "observed";
+                /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
+                stage?: "planning" | "network_implementation" | "installed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pinned engineering projection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopologyContext"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            422: components["responses"]["Error422"];
+            500: components["responses"]["Error500"];
+            /** @description Required published Release service is unavailable; no fallback to latest or preparation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbErrorEnvelope"];
+                };
+            };
+        };
+    };
     topologyGetSubgraph: {
         parameters: {
             query: {
