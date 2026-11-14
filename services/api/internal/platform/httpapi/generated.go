@@ -11247,6 +11247,22 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
+// FlowAssistantRequest defines model for FlowAssistantRequest.
+type FlowAssistantRequest struct {
+	Prompt string `json:"prompt"`
+	Source string `json:"source"`
+}
+
+// FlowAssistantResponse defines model for FlowAssistantResponse.
+type FlowAssistantResponse struct {
+	Explanation string             `json:"explanation"`
+	ModelId     openapi_types.UUID `json:"model_id"`
+	ProviderId  openapi_types.UUID `json:"provider_id"`
+	Valid       bool               `json:"valid"`
+	Validation  interface{}        `json:"validation"`
+	Yaml        string             `json:"yaml"`
+}
+
 // FlowBinding defines model for FlowBinding.
 type FlowBinding struct {
 	BindingRevision int                `json:"binding_revision"`
@@ -16458,6 +16474,9 @@ type CmdbCaptureCMDBRevisionJSONRequestBody = CmdbRevisionCreate
 // UpdateDeploymentJSONRequestBody defines body for UpdateDeployment for application/json ContentType.
 type UpdateDeploymentJSONRequestBody = DeploymentUpdate
 
+// AssistFlowAuthoringJSONRequestBody defines body for AssistFlowAuthoring for application/json ContentType.
+type AssistFlowAuthoringJSONRequestBody = FlowAssistantRequest
+
 // SaveFlowBindingJSONRequestBody defines body for SaveFlowBinding for application/json ContentType.
 type SaveFlowBindingJSONRequestBody = FlowBindingWrite
 
@@ -19413,6 +19432,9 @@ type ServerInterface interface {
 	// ArchiveDeployment archiveDeployment
 	// (POST /deployments/{deployment_id}/archive)
 	ArchiveDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID, params ArchiveDeploymentParams)
+	// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
+	// (POST /flows/assistant)
+	AssistFlowAuthoring(w http.ResponseWriter, r *http.Request)
 	// ListFlowBindings listFlowBindings / 项目工作流
 	// (GET /flows/bindings)
 	ListFlowBindings(w http.ResponseWriter, r *http.Request, params ListFlowBindingsParams)
@@ -32965,6 +32987,20 @@ func (siw *ServerInterfaceWrapper) ArchiveDeployment(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// AssistFlowAuthoring operation middleware
+func (siw *ServerInterfaceWrapper) AssistFlowAuthoring(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssistFlowAuthoring(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListFlowBindings operation middleware
 func (siw *ServerInterfaceWrapper) ListFlowBindings(w http.ResponseWriter, r *http.Request) {
 
@@ -42015,6 +42051,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/assistant", wrapper.AssistFlowAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/context", wrapper.GetFlowsContext)

@@ -16,3 +16,8 @@ playwright-report/
 *.swo
 
 /var/knowledge-sources/
+
+/.cache/kestra-workbench/
+/apps/web/public/flows-workbench/
+
+/integrations/kestra-workbench/__pycache__/

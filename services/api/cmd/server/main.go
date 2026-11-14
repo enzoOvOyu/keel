@@ -169,7 +169,8 @@ func run() error {
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	kickoffService.Knowledge = knowledgeService
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
-	kickoffService.Skill = &skill.Runner{Knowledge: knowledgeService, Gateway: &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}}
+	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}
+	kickoffService.Skill = &skill.Runner{Knowledge: knowledgeService, Gateway: gateway}
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
 	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
@@ -185,7 +186,7 @@ func run() error {
 		}
 		flowAdapter.Password = credential
 	}
-	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, ValidateTargets: cmdbService.ValidateExecutionTargets}
+	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, Gateway: gateway, ValidateTargets: cmdbService.ValidateExecutionTargets}
 	if err = flowService.Bootstrap(ctx); err != nil {
 		return err
 	}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Flows & Auto Jobs",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "项目工作流和统一工程执行 / Project flows and shared engineering execution",
     "license": {
       "name": "Proprietary",
@@ -30,7 +30,9 @@
       "get": {
         "operationId": "getFlowsContext",
         "summary": "getFlowsContext / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -120,7 +122,9 @@
       "get": {
         "operationId": "listAutoJobDefinitions",
         "summary": "listAutoJobDefinitions / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "cursor",
@@ -143,7 +147,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["fabric", "provision"]
+              "enum": [
+                "fabric",
+                "provision"
+              ]
             }
           }
         ],
@@ -235,7 +242,9 @@
       "get": {
         "operationId": "listFlowBindings",
         "summary": "listFlowBindings / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "cursor",
@@ -258,7 +267,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["fabric", "provision"]
+              "enum": [
+                "fabric",
+                "provision"
+              ]
             }
           }
         ],
@@ -348,7 +360,9 @@
       "put": {
         "operationId": "saveFlowBinding",
         "summary": "saveFlowBinding / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "If-Match",
@@ -458,7 +472,9 @@
       "post": {
         "operationId": "launchAutoJob",
         "summary": "launchAutoJob / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -567,7 +583,9 @@
       "get": {
         "operationId": "listKeelExecutions",
         "summary": "listKeelExecutions / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "cursor",
@@ -590,7 +608,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["fabric", "provision"]
+              "enum": [
+                "fabric",
+                "provision"
+              ]
             }
           }
         ],
@@ -682,7 +703,9 @@
       "get": {
         "operationId": "getKeelExecution",
         "summary": "getKeelExecution / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "execution_id",
@@ -782,7 +805,9 @@
       "get": {
         "operationId": "listKeelExecutionLogs",
         "summary": "listKeelExecutionLogs / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "execution_id",
@@ -814,7 +839,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["fabric", "provision"]
+              "enum": [
+                "fabric",
+                "provision"
+              ]
             }
           }
         ],
@@ -906,7 +934,9 @@
       "post": {
         "operationId": "cancelKeelExecution",
         "summary": "cancelKeelExecution / 项目工作流",
-        "tags": ["Flows"],
+        "tags": [
+          "Flows"
+        ],
         "parameters": [
           {
             "name": "execution_id",
@@ -1016,8 +1046,10 @@
       "get": {
         "operationId": "nativeFlowsGet",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": ["Flows"],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "tags": [
+          "Flows"
+        ],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -1100,8 +1132,10 @@
       "post": {
         "operationId": "nativeFlowsPost",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": ["Flows"],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "tags": [
+          "Flows"
+        ],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -1199,8 +1233,10 @@
       "put": {
         "operationId": "nativeFlowsPut",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": ["Flows"],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "tags": [
+          "Flows"
+        ],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -1298,8 +1334,10 @@
       "patch": {
         "operationId": "nativeFlowsPatch",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": ["Flows"],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "tags": [
+          "Flows"
+        ],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -1397,8 +1435,10 @@
       "delete": {
         "operationId": "nativeFlowsDelete",
         "summary": "Kestra 原生工作台代理 / Authorized native Kestra workbench",
-        "tags": ["Flows"],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "tags": [
+          "Flows"
+        ],
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -1493,6 +1533,77 @@
           }
         }
       }
+    },
+    "/flows/assistant": {
+      "post": {
+        "operationId": "assistFlowAuthoring",
+        "summary": "Draft or explain a Flow through the configured Keel AI Gateway",
+        "tags": [
+          "Flows"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowAssistantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reviewed candidate; never saved or executed automatically",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowAssistantResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Project authoring permission required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured AI unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1504,6 +1615,57 @@
       }
     },
     "schemas": {
+      "FlowAssistantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "source"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        }
+      },
+      "FlowAssistantResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "explanation",
+          "yaml",
+          "valid",
+          "validation",
+          "provider_id",
+          "model_id"
+        ],
+        "properties": {
+          "explanation": {
+            "type": "string"
+          },
+          "yaml": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "validation": {},
+          "provider_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "FlowCapabilities": {
         "type": "object",
         "properties": {
@@ -1538,7 +1700,10 @@
           },
           "domain": {
             "type": "string",
-            "enum": ["fabric", "provision"]
+            "enum": [
+              "fabric",
+              "provision"
+            ]
           },
           "input_schema_version": {
             "type": "string"
@@ -1601,7 +1766,11 @@
             "minimum": 1
           }
         },
-        "required": ["task_key", "flow_id", "flow_revision"]
+        "required": [
+          "task_key",
+          "flow_id",
+          "flow_revision"
+        ]
       },
       "FlowBinding": {
         "type": "object",
@@ -1696,7 +1865,10 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "initiated_by": {
@@ -1719,7 +1891,10 @@
             "type": "integer"
           },
           "kestra_execution_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string",
@@ -1739,35 +1914,55 @@
           },
           "business_status": {
             "type": "string",
-            "enum": ["not_evaluated"]
+            "enum": [
+              "not_evaluated"
+            ]
           },
           "request": {
             "$ref": "#/components/schemas/AutoJobLaunch"
           },
           "outputs": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true
           },
           "result_valid": {
-            "type": ["boolean", "null"]
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "error": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "started_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "ended_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "last_synced_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
@@ -1840,13 +2035,25 @@
             "type": "string"
           },
           "task_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "task_run_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": ["timestamp", "level", "message", "task_id", "task_run_id"]
+        "required": [
+          "timestamp",
+          "level",
+          "message",
+          "task_id",
+          "task_run_id"
+        ]
       },
       "AutoJobPage": {
         "type": "object",
@@ -1858,13 +2065,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "FlowBindingPage": {
         "type": "object",
@@ -1876,13 +2090,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "KeelExecutionPage": {
         "type": "object",
@@ -1894,13 +2115,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "FlowLogPage": {
         "type": "object",
@@ -1912,13 +2140,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "has_more": {
             "type": "boolean"
           }
         },
-        "required": ["items", "next_cursor", "has_more"]
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
       },
       "FlowError": {
         "type": "object",
@@ -1937,7 +2172,12 @@
             "additionalProperties": true
           }
         },
-        "required": ["code", "message", "request_id", "details"]
+        "required": [
+          "code",
+          "message",
+          "request_id",
+          "details"
+        ]
       },
       "KeelExecutionSummary": {
         "type": "object",
@@ -1951,7 +2191,10 @@
             "format": "uuid"
           },
           "deployment_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "initiated_by": {
@@ -1974,7 +2217,10 @@
             "type": "integer"
           },
           "kestra_execution_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string",
@@ -1994,28 +2240,45 @@
           },
           "business_status": {
             "type": "string",
-            "enum": ["not_evaluated"]
+            "enum": [
+              "not_evaluated"
+            ]
           },
           "result_valid": {
-            "type": ["boolean", "null"]
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "error": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "started_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "ended_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "last_synced_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "target_count": {

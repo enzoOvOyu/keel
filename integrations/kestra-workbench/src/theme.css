@@ -1,0 +1,19 @@
+/* Adapt the retained native components to Keel's semantic tokens. */
+#kestra-workbench {
+  --ks-btn-primary-bg-default: var(--primary);
+  --ks-btn-primary-bg-hover: var(--primary);
+  --ks-btn-primary-bg-active: var(--primary);
+  --ks-btn-primary-text: var(--primary-foreground);
+  --ks-border-focus: var(--ring);
+  --ks-button-primary-background-hover: var(--primary);
+  --ks-text-link: var(--primary);
+  --ks-border-active: var(--ring);
+  --ks-background-body: var(--background);
+  --ks-background-card: var(--card);
+  --ks-text-primary: var(--foreground);
+  font-family: inherit;
+  height: 100%;
+}
+#kestra-workbench #app-shell { height: 100%; }
+#kestra-workbench #app-body { min-height: 0; height: 100%; }
+#kestra-workbench main { min-width: 0; }

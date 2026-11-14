@@ -60,18 +60,8 @@ export function FlowsNavigation() {
                 <Link
                   to={path}
                   aria-current={selected(path) ? "page" : undefined}
-                  onClick={(event) => {
+                  onClick={() => {
                     close();
-                    if (path.includes("/workbench/")) {
-                      event.preventDefault();
-                      const project =
-                        window.location.pathname.match(
-                          /^\/projects\/([^/]+)/,
-                        )?.[1];
-                      window.location.assign(
-                        project ? `/projects/${project}${path}` : "/projects",
-                      );
-                    }
                   }}
                 >
                   <Icon />
@@ -109,18 +99,8 @@ export function FlowsNavigation() {
                 <SidebarMenuSubButton asChild isActive={selected(path)}>
                   <Link
                     to={path}
-                    onClick={(event) => {
+                    onClick={() => {
                       close();
-                      if (path.includes("/workbench/")) {
-                        event.preventDefault();
-                        const project =
-                          window.location.pathname.match(
-                            /^\/projects\/([^/]+)/,
-                          )?.[1];
-                        window.location.assign(
-                          project ? `/projects/${project}${path}` : "/projects",
-                        );
-                      }
                     }}
                     aria-current={selected(path) ? "page" : undefined}
                   >

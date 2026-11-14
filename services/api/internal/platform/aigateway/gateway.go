@@ -28,6 +28,7 @@ var ErrBusy = errors.New("AI_PROVIDER_BUSY")
 
 type Request struct {
 	TenantID, ProjectID, ImportID, ActorID                   uuid.UUID
+	OperationID                                              uuid.UUID
 	Task, Prompt, PromptVersion, SkillVersion, SchemaVersion string
 	PackRevision                                             *uuid.UUID
 	Schema, Context                                          json.RawMessage
@@ -100,12 +101,24 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 		return m, uuid.Nil, 0, e
 	}
 	defer tx.Rollback(ctx)
-	if !s.IAM.AllowedWithDB(ctx, tx, r.ActorID, "kickoff.import.create", &r.TenantID, &r.ProjectID, nil) {
+	permission := "kickoff.import.create"
+	if r.Task == "flows.authoring" {
+		permission = "flows.manage"
+	}
+	if !s.IAM.AllowedWithDB(ctx, tx, r.ActorID, permission, &r.TenantID, &r.ProjectID, nil) {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
 	// Resolve every attempt afresh, including the fallback. Import scope and policy
 	// are server-owned; provider/model test results must match the current revision.
-	e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
+
+	if r.Task == "flows.authoring" {
+		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
+ FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $2 THEN t.fallback_model_id ELSE t.primary_model_id END JOIN platform.ai_provider p USING(provider_id)
+ WHERE t.task_profile='flows.authoring' AND p.enabled AND m.enabled AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
+ AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
+ AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
+	} else {
+		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
  JOIN platform.ai_provider p USING(provider_id)
  JOIN kickoff.import_job i ON i.import_id=$2 AND i.tenant_id=$1 AND i.project_id=$3
@@ -114,6 +127,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
  AND (t.task_profile='kickoff.document_semantics' OR NOT t.requires_knowledge_pack OR (i.versions->>'knowledge_pack_revision')::uuid=$6)
  AND (i.versions->>'knowledge_pack_revision')::uuid IS NOT DISTINCT FROM $6::uuid`, r.TenantID, r.ImportID, r.ProjectID, "kickoff."+r.Task, fallback, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
+	}
 	if e == pgx.ErrNoRows {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
@@ -143,7 +157,15 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 		return m, uuid.Nil, 0, e
 	}
 	var spent, providerActive int
-	if e = tx.QueryRow(ctx, `SELECT COALESCE(sum(tokens+reserved_tokens),0) FROM platform.ai_usage WHERE tenant_id=$1 AND import_id=$2`, r.TenantID, r.ImportID).Scan(&spent); e != nil {
+	var usageImport any = r.ImportID
+	var usageOperation any
+	profile := "kickoff." + r.Task
+	if r.Task == "flows.authoring" {
+		usageImport = nil
+		usageOperation = r.OperationID
+		profile = r.Task
+	}
+	if e = tx.QueryRow(ctx, `SELECT COALESCE(sum(tokens+reserved_tokens),0) FROM platform.ai_usage WHERE tenant_id=$1 AND (($2::uuid IS NOT NULL AND import_id=$2) OR ($3::uuid IS NOT NULL AND operation_id=$3 AND project_id=$4))`, r.TenantID, usageImport, usageOperation, r.ProjectID).Scan(&spent); e != nil {
 		return m, uuid.Nil, 0, e
 	}
 	if e = tx.QueryRow(ctx, `SELECT count(*) FROM platform.ai_usage WHERE provider_id=$1 AND status='reserved' AND lease_until>now()`, m.ProviderID).Scan(&providerActive); e != nil {
@@ -160,7 +182,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if r.PackRevision != nil {
 		knowledge = r.PackRevision.String()
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO platform.ai_usage(usage_id,tenant_id,import_id,provider_id,model_id,task_profile,status,tokens,reserved_tokens,request_id,lease_until,profile_revision,model_revision,provider_revision,schema_version,prompt_version,skill_version,knowledge_revision) VALUES($1,$2,$3,$4,$5,$6,'reserved',0,$7,$8,now()+$9*interval '1 second',$10,$11,$12,$13,$14,$15,$16)`, id, r.TenantID, r.ImportID, m.ProviderID, m.ModelID, "kickoff."+r.Task, reserve, id.String(), m.Timeout+10, m.ProfileRevision, m.ModelRevision, m.ProviderRevision, r.SchemaVersion, r.PromptVersion, r.SkillVersion, knowledge)
+	_, e = tx.Exec(ctx, `INSERT INTO platform.ai_usage(usage_id,tenant_id,import_id,provider_id,model_id,task_profile,status,tokens,reserved_tokens,request_id,lease_until,profile_revision,model_revision,provider_revision,schema_version,prompt_version,skill_version,knowledge_revision,project_id,operation_id) VALUES($1,$2,$3,$4,$5,$6,'reserved',0,$7,$8,now()+$9*interval '1 second',$10,$11,$12,$13,$14,$15,$16,$17,$18)`, id, r.TenantID, usageImport, m.ProviderID, m.ModelID, profile, reserve, id.String(), m.Timeout+10, m.ProfileRevision, m.ModelRevision, m.ProviderRevision, r.SchemaVersion, r.PromptVersion, r.SkillVersion, knowledge, r.ProjectID, usageOperation)
 	if e != nil {
 		return m, id, 0, e
 	}

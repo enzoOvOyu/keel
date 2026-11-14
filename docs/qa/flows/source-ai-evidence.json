@@ -1,0 +1,23 @@
+{
+  "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+  "response": {
+    "explanation": "此流程仅包含一个 Log 任务，输出指定文本；不访问外部网络，也不创建实际资源。以下仅为 YAML 草稿，未执行。",
+    "model_id": "fa170113-b1e9-4d5d-bf54-736a33fab79c",
+    "provider_id": "a1486e85-28e2-4df3-84cd-267d313d53d2",
+    "valid": true,
+    "validation": [
+      {
+        "deprecationPaths": [],
+        "flow": "keel_ai_draft_check",
+        "index": 0,
+        "infos": [],
+        "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+        "outdated": false,
+        "warnings": []
+      }
+    ],
+    "yaml": "id: keel_ai_draft_check\nnamespace: keel.p76cd3c7c96484418b437f04f466086e6\n\ntasks:\n  - id: log_check\n    type: io.kestra.plugin.core.log.Log\n    message: \"Keel AI integration check\"\n"
+  },
+  "automatic_save": false,
+  "automatic_execution": false
+}

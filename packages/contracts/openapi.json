@@ -77,7 +77,7 @@
         "tags": [
           "Flows"
         ],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -163,7 +163,7 @@
         "tags": [
           "Flows"
         ],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -264,7 +264,7 @@
         "tags": [
           "Flows"
         ],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -365,7 +365,7 @@
         "tags": [
           "Flows"
         ],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -466,7 +466,7 @@
         "tags": [
           "Flows"
         ],
-        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
+        "description": "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.",
         "parameters": [
           {
             "name": "project_id",
@@ -557,6 +557,77 @@
             },
             "multipart/form-data": {
               "schema": {}
+            }
+          }
+        }
+      }
+    },
+    "/flows/assistant": {
+      "post": {
+        "operationId": "assistFlowAuthoring",
+        "summary": "Draft or explain a Flow through the configured Keel AI Gateway",
+        "tags": [
+          "Flows"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowAssistantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reviewed candidate; never saved or executed automatically",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowAssistantResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Project authoring permission required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured AI unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowError"
+                }
+              }
             }
           }
         }
@@ -26357,6 +26428,81 @@
       }
     },
     "schemas": {
+      "FlowAssistantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "source"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        }
+      },
+      "FlowAssistantResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "explanation",
+          "yaml",
+          "valid",
+          "validation",
+          "provider_id",
+          "model_id"
+        ],
+        "properties": {
+          "explanation": {
+            "type": "string"
+          },
+          "yaml": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "validation": {},
+          "provider_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FlowError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id",
+          "details"
+        ]
+      },
       "FlowsContext": {
         "type": "object",
         "properties": {
@@ -26387,30 +26533,6 @@
           "authenticated",
           "namespace_verified",
           "native_base"
-        ]
-      },
-      "FlowError": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "request_id": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "request_id",
-          "details"
         ]
       },
       "FlowCapabilities": {

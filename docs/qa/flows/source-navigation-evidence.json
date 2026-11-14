@@ -1,0 +1,9 @@
+{
+  "ready_from_jobs_ms": 2387,
+  "return_ready_ms": 581,
+  "document_requests": 1,
+  "external_requests": [],
+  "errors": [],
+  "failures": [],
+  "spa_return": true
+}

@@ -1,323 +1,168 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Loader2 } from "lucide-react";
 import { useSession } from "../auth/session";
 import { ErrorNotice } from "../admin/common";
 import type { components } from "@keel/api-client/schema";
-import { APIError, csrfHeaders } from "@keel/api-client/index";
+import { APIError } from "@keel/api-client/index";
 import "./native.css";
-declare global {
-  interface Window {
-    KESTRA_UI_PATH: string;
-    KESTRA_BASE_PATH: string;
-    KESTRA_GOOGLE_ANALYTICS: null;
-    __keelKestraLoaded?: boolean;
-  }
+
+type NativeInstance = {
+  setPermissions: (permissions: string[]) => void;
+  navigate: (path: string) => Promise<unknown>;
+  unmount: () => void;
+};
+type NativeModule = {
+  mount: (
+    node: HTMLElement,
+    host: {
+      project: string;
+      namespace: string;
+      base: string;
+      csrf: string;
+      permissions: string[];
+    },
+  ) => Promise<NativeInstance>;
+};
+let modulePromise: Promise<NativeModule> | undefined;
+const styles = new Set<string>();
+async function loadWorkbench() {
+  const response = await fetch("/flows-workbench/manifest.json");
+  if (!response.ok) throw new Error("Flows workbench build is not installed");
+  const manifest = (await response.json()) as {
+    entry: string;
+    host:string;
+    styles: string[];
+  };
+  await Promise.all(
+    manifest.styles.map(
+      (href) =>
+        new Promise<void>((resolve, reject) => {
+          if (styles.has(href)) {
+            resolve();
+            return;
+          }
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "/flows-workbench/" + href;
+          link.onload = () => {
+            styles.add(href);
+            resolve();
+          };
+          link.onerror = () => {
+            link.remove();
+            reject(new Error("Workbench stylesheet failed to load"));
+          };
+          document.head.append(link);
+        }),
+    ),
+  );
+  return new Promise<NativeModule>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/flows-workbench/"+manifest.host;
+    script.onload = () =>
+      resolve(
+        (window as unknown as Window & { __keelFlowWorkbench: NativeModule })
+          .__keelFlowWorkbench,
+      );
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Flows workbench module failed to load"));
+    };
+    document.head.append(script);
+  });
 }
 export function NativeWorkbench({
   context,
+  permissions,
 }: {
   context: components["schemas"]["FlowsContext"];
+  permissions: string[];
 }) {
   const { t } = useTranslation();
   const { session } = useSession();
-  const [error, setError] = useState<unknown>();
-  const root = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const permissionsRef = useRef(permissions);
+  const root = useRef<HTMLDivElement>(null),
+    instance = useRef<NativeInstance | null>(null);
   useEffect(() => {
-    const controller = new AbortController();
-    let started = false;
-    let restoreFrame = 0;
-    let removeDraftGuard: (() => void) | undefined;
-    const resources: HTMLElement[] = [];
-    const nativeVariables = new Map<string, string>();
-    const previousNamespace = localStorage.getItem("defaultNamespace");
-    const nativeURL = (value: string) => {
-      const url = new URL(value, location.origin);
-      if (
-        url.origin === location.origin &&
-        /^\/api\/v1\/(main(?:\/|$)|plugins(?:\/|$)|configs(?:\/|$)|basicAuthValidationErrors$)/.test(
-          url.pathname,
-        )
-      )
-        return (
-          context.native_base.replace(/\/$/, "") + url.pathname + url.search
-        );
-      return value;
-    };
-    const originalFetch = window.fetch;
-    const originalOpen = XMLHttpRequest.prototype.open;
-    window.fetch = async (input, init) => {
-      if (input instanceof Request) {
-        const mapped = nativeURL(input.url);
-        if (mapped !== input.url) {
-          const body = ["GET", "HEAD"].includes(input.method)
-            ? undefined
-            : await input.clone().arrayBuffer();
-          return originalFetch(mapped, {
-            method: input.method,
-            headers: input.headers,
-            body,
-            credentials: input.credentials,
-            cache: input.cache,
-            redirect: input.redirect,
-            signal: input.signal,
-            ...init,
-          });
+    permissionsRef.current = permissions;
+    instance.current?.setPermissions(permissions);
+  }, [permissions]);
+  const [error, setError] = useState<unknown>(),
+    [loading, setLoading] = useState(true);
+  const route =
+    location.pathname.replace("/flows/workbench", "") + location.search;
+  useEffect(() => {
+    let disposed = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const native = await (modulePromise ??= loadWorkbench().catch((e) => {
+          modulePromise = undefined;
+          throw e;
+        }));
+        if (disposed || !root.current) return;
+        const mounted = await native.mount(root.current, {
+          project: context.project_id,
+          namespace: context.namespace,
+          base: context.native_base,
+          csrf: session?.csrf_token || "",
+          permissions: permissionsRef.current,
+        });
+        if (disposed) {
+          mounted.unmount();
+          return;
         }
-        return originalFetch(input, init);
-      }
-      return originalFetch(nativeURL(String(input)), init);
-    };
-    XMLHttpRequest.prototype.open = function (
-      method: string,
-      url: string | URL,
-      async: boolean = true,
-      username?: string | null,
-      password?: string | null,
-    ) {
-      return originalOpen.call(
-        this,
-        method,
-        nativeURL(String(url)),
-        async,
-        username,
-        password,
-      );
-    };
-
-    const boot = async () => {
-      const response = await fetch(context.native_base + "ui/", {
-        signal: controller.signal,
-        headers: csrfHeaders(),
+        instance.current = mounted;
+        setLoading(false);
+      })().catch((e) => {
+        if (!disposed) {
+          console.error("Workbench initialization", e);
+          setError(
+            new APIError(
+              "FLOWS_WORKBENCH_LOAD",
+              e instanceof Error ? e.message : String(e),
+            ),
+          );
+          setLoading(false);
+        }
       });
-      if (!response.ok) throw new Error(`Kestra HTTP ${response.status}`);
-      const html = new DOMParser().parseFromString(
-        await response.text(),
-        "text/html",
-      );
-      if (controller.signal.aborted) return;
-      if (window.__keelKestraLoaded) {
-        window.location.reload();
-        return;
-      }
-      window.__keelKestraLoaded = true;
-      window.KESTRA_UI_PATH = `/projects/${context.project_id}/flows/workbench/`;
-      window.KESTRA_BASE_PATH = context.native_base;
-      window.KESTRA_GOOGLE_ANALYTICS = null;
-      localStorage.setItem("defaultNamespace", context.namespace);
-      // This flag bypasses the native login form only. Every HTTP request still passes Keel authorization.
-      document.cookie = `kestraBasicAuthenticated=true; path=/projects/${context.project_id}/flows/; SameSite=Lax`;
-      const meta = document.createElement("meta");
-      meta.name = "csrf-token";
-      meta.content = session?.csrf_token || "";
-      document.head.append(meta);
-      resources.push(meta);
-      const stylesReady: Promise<void>[] = [];
-      for (const source of html.querySelectorAll<HTMLLinkElement>(
-        'link[rel="stylesheet"]',
-      )) {
-        // Keel owns loading visibility; native loader.css hides the mount before draft editor sizing.
-        if (source.getAttribute("href")?.endsWith("/loader.css")) continue;
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = source.getAttribute("href")!;
-        stylesReady.push(
-          new Promise<void>((resolve, reject) => {
-            link.onload = () => resolve();
-            link.onerror = () =>
-              reject(new Error("Kestra stylesheet failed to load"));
-          }),
-        );
-        document.head.append(link);
-        resources.push(link);
-      }
-      await Promise.all(stylesReady);
-      if (controller.signal.aborted) return;
-      // Native charts read their own prefixed tokens from documentElement. Keel tokens stay untouched.
-      const style = getComputedStyle(
-        root.current!.closest("#kestra-workbench")!,
-      );
-      for (const name of style) {
-        if (/^--(?:ks|kel|kbs)-/.test(name)) {
-          const value = style.getPropertyValue(name);
-          if (value) {
-            nativeVariables.set(
-              name,
-              document.documentElement.style.getPropertyValue(name),
-            );
-            document.documentElement.style.setProperty(name, value);
-          }
-        }
-      }
-      const source = html.querySelector<HTMLScriptElement>(
-        'script[type="module"][src]',
-      );
-      if (!source) throw new Error("Kestra module entry is missing");
-      const originalRoute = location.pathname + location.search + location.hash;
-      const nativeBase = `/projects/${context.project_id}/flows/workbench/`;
-      const draftRoute =
-        location.pathname === nativeBase + "main/flows/new"
-          ? originalRoute.slice(nativeBase.length - 1)
-          : null;
-      // Native draft panels initialize after the shell registers its editor factories.
-      // Restore a bookmarked draft through the native router once that shell has mounted.
-      if (draftRoute)
-        history.replaceState(history.state, "", nativeBase + "main/flows");
-      const script = document.createElement("script");
-      script.type = "module";
-      script.src = source.getAttribute("src")!;
-      script.onerror = () =>
-        setError(
-          new APIError(
-            "NATIVE_WORKBENCH_LOAD",
-            "Kestra native module failed to load",
-          ),
-        );
-      document.head.append(script);
-      resources.push(script);
-      if (draftRoute) {
-        const restore = () => {
-          const app = (
-            document.getElementById("app") as HTMLElement & {
-              __vue_app__?: {
-                config: {
-                  globalProperties: {
-                    $router?: {
-                      beforeEach: (
-                        guard: (to: { path: string }) => string | void,
-                      ) => () => void;
-                    };
-                  };
-                };
-              };
-            }
-          )?.__vue_app__;
-          const router = app?.config.globalProperties.$router;
-          const create = root.current
-            ?.closest("#kestra-workbench")
-            ?.querySelector<HTMLAnchorElement>('a[href*="/flows/new"]');
-          if (router && create) {
-            // Enter drafts through the native authoring action after its shell is ready.
-            // A one-shot native guard preserves every original query parameter.
-            removeDraftGuard = router.beforeEach((to) => {
-              if (to.path.endsWith("/flows/new")) {
-                removeDraftGuard?.();
-                removeDraftGuard = undefined;
-                return draftRoute;
-              }
-            });
-            create.click();
-            return;
-          }
-          restoreFrame = requestAnimationFrame(restore);
-        };
-        restoreFrame = requestAnimationFrame(restore);
-      }
-      started = true;
-    };
-    // Defer past React StrictMode's setup/cleanup probe, so the native app mounts exactly once.
-    const timer = setTimeout(
-      () =>
-        void boot().catch((e) => {
-          if (!controller.signal.aborted)
-            setError(
-              new APIError(
-                "NATIVE_WORKBENCH_LOAD",
-                e instanceof Error ? e.message : String(e),
-              ),
-            );
-        }),
-      0,
-    );
-    const exit = (event: MouseEvent) => {
-      const anchor = (event.target as Element)?.closest<HTMLAnchorElement>(
-        "a[href]",
-      );
-      if (
-        !anchor ||
-        event.ctrlKey ||
-        event.metaKey ||
-        anchor.target === "_blank"
-      )
-        return;
-      const url = new URL(anchor.href, location.origin);
-      if (
-        url.origin === location.origin &&
-        !url.pathname.startsWith(
-          `/projects/${context.project_id}/flows/workbench/`,
-        )
-      ) {
-        event.preventDefault();
-        window.location.assign(url.href);
-      }
-    };
-    document.addEventListener("click", exit, true);
-    const portals = new MutationObserver((records) => {
-      const host = root.current?.closest("#kestra-workbench");
-      if (!host) return;
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (
-            node instanceof HTMLElement &&
-            node.parentElement === document.body &&
-            (node.classList.contains("kel-overlay") ||
-              node.classList.contains("kel-popper") ||
-              node.classList.contains("kel-message") ||
-              node.classList.contains("kel-notification") ||
-              node.id === "ks-monaco-overflow-widgets")
-          ) {
-            host.append(node);
-          }
-        }
-      }
-    });
-    portals.observe(document.body, { childList: true });
-
+    }, 0);
     return () => {
+      disposed = true;
       clearTimeout(timer);
-      cancelAnimationFrame(restoreFrame);
-      removeDraftGuard?.();
-      portals.disconnect();
-      window.fetch = originalFetch;
-      XMLHttpRequest.prototype.open = originalOpen;
-      controller.abort();
-      document.removeEventListener("click", exit, true);
-      if (started) {
-        const mount = document.getElementById("app") as HTMLElement & {
-          __vue_app__?: { unmount: () => void };
-        };
-        mount?.__vue_app__?.unmount();
-      }
-      resources.forEach((node) => node.remove());
-      if (previousNamespace === null)
-        localStorage.removeItem("defaultNamespace");
-      else localStorage.setItem("defaultNamespace", previousNamespace);
-      nativeVariables.forEach((value, name) => {
-        if (value) document.documentElement.style.setProperty(name, value);
-        else document.documentElement.style.removeProperty(name);
-      });
+      instance.current?.unmount();
+      instance.current = null;
     };
   }, [
-    context.native_base,
     context.project_id,
     context.namespace,
+    context.native_base,
     session?.csrf_token,
   ]);
+  useEffect(() => {
+    if (instance.current) void instance.current.navigate(route);
+  }, [route]);
   return (
     <>
-      <nav aria-label="Kestra" className="mb-3 flex gap-2">
+      <nav aria-label="Flows" className="mb-3 flex gap-2">
         {[
           ["nativeFlows", "flows"],
           ["nativeRuns", "executions"],
           ["nativeLogs", "logs"],
         ].map(([key, path]) => (
-          <Button key={key} size="sm" variant="outline" asChild>
-            <a
-              href={`/projects/${context.project_id}/flows/workbench/main/${path}`}
-            >
-              {t("flows." + key)}
-            </a>
+          <Button
+            key={key}
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void instance.current?.navigate("/main/" + path);
+            }}
+          >
+            {t("flows." + key)}
           </Button>
         ))}
       </nav>
@@ -327,15 +172,19 @@ export function NativeWorkbench({
         aria-label={t("flows.native")}
       >
         {error ? (
-          <ErrorNotice error={error} retry={() => location.reload()} />
+          <ErrorNotice
+            error={error}
+            retry={() => location && window.location.reload()}
+          />
+        ) : null}
+        {loading && !error ? (
+          <div className="flex h-80 items-center justify-center gap-3 text-muted-foreground">
+            <Loader2 className="size-5 animate-spin" />
+            {t("flows.loadNative")}
+          </div>
         ) : null}
         <div id="app-container">
-          <div id="app" ref={root}>
-            <div className="flex h-80 items-center justify-center gap-3 text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
-              {t("flows.loadNative")}
-            </div>
-          </div>
+          <div id="app" ref={root} />
         </div>
       </section>
     </>

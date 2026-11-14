@@ -247,6 +247,22 @@ type AutoJobPage struct {
 	NextCursor *string             `json:"next_cursor"`
 }
 
+// FlowAssistantRequest defines model for FlowAssistantRequest.
+type FlowAssistantRequest struct {
+	Prompt string `json:"prompt"`
+	Source string `json:"source"`
+}
+
+// FlowAssistantResponse defines model for FlowAssistantResponse.
+type FlowAssistantResponse struct {
+	Explanation string             `json:"explanation"`
+	ModelId     openapi_types.UUID `json:"model_id"`
+	ProviderId  openapi_types.UUID `json:"provider_id"`
+	Valid       bool               `json:"valid"`
+	Validation  interface{}        `json:"validation"`
+	Yaml        string             `json:"yaml"`
+}
+
 // FlowBinding defines model for FlowBinding.
 type FlowBinding struct {
 	BindingRevision int                `json:"binding_revision"`
@@ -465,6 +481,9 @@ type NativeFlowsPutMultipartBody = interface{}
 // LaunchAutoJobJSONRequestBody defines body for LaunchAutoJob for application/json ContentType.
 type LaunchAutoJobJSONRequestBody = AutoJobLaunch
 
+// AssistFlowAuthoringJSONRequestBody defines body for AssistFlowAuthoring for application/json ContentType.
+type AssistFlowAuthoringJSONRequestBody = FlowAssistantRequest
+
 // SaveFlowBindingJSONRequestBody defines body for SaveFlowBinding for application/json ContentType.
 type SaveFlowBindingJSONRequestBody = FlowBindingWrite
 
@@ -605,6 +624,20 @@ type ClientInterface interface {
 	// Corresponds with GET /auto-jobs/executions/{execution_id}/logs (the `ListKeelExecutionLogs` operationId).
 	ListKeelExecutionLogs(ctx context.Context, executionId openapi_types.UUID, params *ListKeelExecutionLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AssistFlowAuthoringWithBody Draft or explain a Flow through the configured Keel AI Gateway
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+	AssistFlowAuthoringWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+	AssistFlowAuthoring(ctx context.Context, body AssistFlowAuthoringJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListFlowBindings listFlowBindings / 项目工作流
 	//
 	// Corresponds with GET /flows/bindings (the `ListFlowBindings` operationId).
@@ -631,7 +664,7 @@ type ClientInterface interface {
 
 	// NativeFlowsDeleteWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -640,7 +673,7 @@ type ClientInterface interface {
 
 	// NativeFlowsDelete Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -649,14 +682,14 @@ type ClientInterface interface {
 
 	// NativeFlowsGet Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
 	NativeFlowsGet(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// NativeFlowsPatchWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -665,7 +698,7 @@ type ClientInterface interface {
 
 	// NativeFlowsPatch Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -674,7 +707,7 @@ type ClientInterface interface {
 
 	// NativeFlowsPostWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -683,7 +716,7 @@ type ClientInterface interface {
 
 	// NativeFlowsPost Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -692,7 +725,7 @@ type ClientInterface interface {
 
 	// NativeFlowsPutWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -701,7 +734,7 @@ type ClientInterface interface {
 
 	// NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -818,6 +851,40 @@ func (c *Client) ListKeelExecutionLogs(ctx context.Context, executionId openapi_
 	return c.Client.Do(req)
 }
 
+// AssistFlowAuthoringWithBody Draft or explain a Flow through the configured Keel AI Gateway
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+func (c *Client) AssistFlowAuthoringWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAssistFlowAuthoringRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+func (c *Client) AssistFlowAuthoring(ctx context.Context, body AssistFlowAuthoringJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAssistFlowAuthoringRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListFlowBindings listFlowBindings / 项目工作流
 //
 // Corresponds with GET /flows/bindings (the `ListFlowBindings` operationId).
@@ -884,7 +951,7 @@ func (c *Client) GetFlowsContext(ctx context.Context, reqEditors ...RequestEdito
 
 // NativeFlowsDeleteWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -903,7 +970,7 @@ func (c *Client) NativeFlowsDeleteWithBody(ctx context.Context, projectId openap
 
 // NativeFlowsDelete Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -922,7 +989,7 @@ func (c *Client) NativeFlowsDelete(ctx context.Context, projectId openapi_types.
 
 // NativeFlowsGet Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Corresponds with GET /flows/native/{project_id}/{native_path} (the `NativeFlowsGet` operationId).
 func (c *Client) NativeFlowsGet(ctx context.Context, projectId openapi_types.UUID, nativePath string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -939,7 +1006,7 @@ func (c *Client) NativeFlowsGet(ctx context.Context, projectId openapi_types.UUI
 
 // NativeFlowsPatchWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -958,7 +1025,7 @@ func (c *Client) NativeFlowsPatchWithBody(ctx context.Context, projectId openapi
 
 // NativeFlowsPatch Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -977,7 +1044,7 @@ func (c *Client) NativeFlowsPatch(ctx context.Context, projectId openapi_types.U
 
 // NativeFlowsPostWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -996,7 +1063,7 @@ func (c *Client) NativeFlowsPostWithBody(ctx context.Context, projectId openapi_
 
 // NativeFlowsPost Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -1015,7 +1082,7 @@ func (c *Client) NativeFlowsPost(ctx context.Context, projectId openapi_types.UU
 
 // NativeFlowsPutWithBody Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type.
 //
@@ -1034,7 +1101,7 @@ func (c *Client) NativeFlowsPutWithBody(ctx context.Context, projectId openapi_t
 
 // NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -1422,6 +1489,46 @@ func NewListKeelExecutionLogsRequest(server string, executionId openapi_types.UU
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewAssistFlowAuthoringRequest calls the generic AssistFlowAuthoring builder with application/json body
+func NewAssistFlowAuthoringRequest(server string, body AssistFlowAuthoringJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAssistFlowAuthoringRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewAssistFlowAuthoringRequestWithBody constructs an http.Request for the AssistFlowAuthoring method, with any body, and a specified content type
+func NewAssistFlowAuthoringRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/assistant")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -1934,6 +2041,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /auto-jobs/executions/{execution_id}/logs (the `ListKeelExecutionLogs` operationId).
 	ListKeelExecutionLogsWithResponse(ctx context.Context, executionId openapi_types.UUID, params *ListKeelExecutionLogsParams, reqEditors ...RequestEditorFn) (*ListKeelExecutionLogsResponse, error)
 
+	// AssistFlowAuthoringWithBodyWithResponse Draft or explain a Flow through the configured Keel AI Gateway
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+	AssistFlowAuthoringWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssistFlowAuthoringResponse, error)
+
+	// AssistFlowAuthoringWithResponse Draft or explain a Flow through the configured Keel AI Gateway
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+	AssistFlowAuthoringWithResponse(ctx context.Context, body AssistFlowAuthoringJSONRequestBody, reqEditors ...RequestEditorFn) (*AssistFlowAuthoringResponse, error)
+
 	// ListFlowBindingsWithResponse listFlowBindings / 项目工作流
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -1964,7 +2085,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsDeleteWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -1973,7 +2094,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsDeleteWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -1982,7 +2103,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsGetWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -1991,7 +2112,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPatchWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2000,7 +2121,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPatchWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2009,7 +2130,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPostWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2018,7 +2139,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPostWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2027,7 +2148,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPutWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2036,7 +2157,7 @@ type ClientWithResponsesInterface interface {
 
 	// NativeFlowsPutWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 	//
-	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+	// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2578,6 +2699,75 @@ func (r ListKeelExecutionLogsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListKeelExecutionLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AssistFlowAuthoringResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FlowAssistantResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *FlowError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *FlowError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *FlowError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *FlowError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AssistFlowAuthoringResponse) GetJSON200() *FlowAssistantResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AssistFlowAuthoringResponse) GetJSON400() *FlowError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AssistFlowAuthoringResponse) GetJSON401() *FlowError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AssistFlowAuthoringResponse) GetJSON403() *FlowError {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AssistFlowAuthoringResponse) GetJSON503() *FlowError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r AssistFlowAuthoringResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AssistFlowAuthoringResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AssistFlowAuthoringResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AssistFlowAuthoringResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -3220,6 +3410,32 @@ func (c *ClientWithResponses) ListKeelExecutionLogsWithResponse(ctx context.Cont
 	return ParseListKeelExecutionLogsResponse(rsp)
 }
 
+// AssistFlowAuthoringWithBodyWithResponse Draft or explain a Flow through the configured Keel AI Gateway
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+func (c *ClientWithResponses) AssistFlowAuthoringWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssistFlowAuthoringResponse, error) {
+	rsp, err := c.AssistFlowAuthoringWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAssistFlowAuthoringResponse(rsp)
+}
+
+// AssistFlowAuthoringWithResponse Draft or explain a Flow through the configured Keel AI Gateway
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/assistant (the `AssistFlowAuthoring` operationId).
+func (c *ClientWithResponses) AssistFlowAuthoringWithResponse(ctx context.Context, body AssistFlowAuthoringJSONRequestBody, reqEditors ...RequestEditorFn) (*AssistFlowAuthoringResponse, error) {
+	rsp, err := c.AssistFlowAuthoring(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAssistFlowAuthoringResponse(rsp)
+}
+
 // ListFlowBindingsWithResponse listFlowBindings / 项目工作流
 //
 // Returns a wrapper object for the known response body format(s).
@@ -3274,7 +3490,7 @@ func (c *ClientWithResponses) GetFlowsContextWithResponse(ctx context.Context, r
 
 // NativeFlowsDeleteWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3289,7 +3505,7 @@ func (c *ClientWithResponses) NativeFlowsDeleteWithBodyWithResponse(ctx context.
 
 // NativeFlowsDeleteWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3304,7 +3520,7 @@ func (c *ClientWithResponses) NativeFlowsDeleteWithResponse(ctx context.Context,
 
 // NativeFlowsGetWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -3319,7 +3535,7 @@ func (c *ClientWithResponses) NativeFlowsGetWithResponse(ctx context.Context, pr
 
 // NativeFlowsPatchWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3334,7 +3550,7 @@ func (c *ClientWithResponses) NativeFlowsPatchWithBodyWithResponse(ctx context.C
 
 // NativeFlowsPatchWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3349,7 +3565,7 @@ func (c *ClientWithResponses) NativeFlowsPatchWithResponse(ctx context.Context, 
 
 // NativeFlowsPostWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3364,7 +3580,7 @@ func (c *ClientWithResponses) NativeFlowsPostWithBodyWithResponse(ctx context.Co
 
 // NativeFlowsPostWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3379,7 +3595,7 @@ func (c *ClientWithResponses) NativeFlowsPostWithResponse(ctx context.Context, p
 
 // NativeFlowsPutWithBodyWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3394,7 +3610,7 @@ func (c *ClientWithResponses) NativeFlowsPutWithBodyWithResponse(ctx context.Con
 
 // NativeFlowsPutWithResponse Kestra 原生工作台代理 / Authorized native Kestra workbench
 //
-// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+// Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3844,6 +4060,60 @@ func ParseListKeelExecutionLogsResponse(rsp *http.Response) (*ListKeelExecutionL
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest FlowError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAssistFlowAuthoringResponse parses an HTTP response from a AssistFlowAuthoringWithResponse call
+func ParseAssistFlowAuthoringResponse(rsp *http.Response) (*AssistFlowAuthoringResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AssistFlowAuthoringResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FlowAssistantResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest FlowError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest FlowError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest FlowError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest FlowError

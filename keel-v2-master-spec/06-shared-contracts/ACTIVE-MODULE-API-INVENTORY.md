@@ -366,3 +366,8 @@ HTTP authority: repository `contracts/openapi/flows.yaml` 1.0.0, included in the
 - `POST/GET /auto-jobs/executions`, `GET /auto-jobs/executions/{execution_id}`, `GET .../logs`, `POST .../cancel`: common Fabric/Provision invocation, project-scoped idempotency, typed output validation, thin cursor-paged summaries and runtime-owned log pagination. Flow success retains `business_status=not_evaluated`.
 - `/flows/native/{project_id}/{native_path}`: version-pinned upstream native UI/API passthrough, not another domain API. Server applies Keel authentication, CSRF, project RBAC and namespace ownership; credentials remain server-side.
 - Real consumers: project Flows workbench, Job binding/parameter form, execution list/detail and native execution links. The two diagnostic tasks perform no device operations. Fabric/Provision business services and their Release/artifact producers are not implemented by this integration.
+
+
+### Flows source workbench and AI authoring (2026-11-14)
+
+Flows HTTP authority is now `contracts/openapi/flows.yaml` 1.1.0. `POST /flows/assistant` has a real source-workbench consumer and generated Go/TypeScript request/response types: current YAML plus instruction → Gateway-generated candidate → native validation → explicit editor review. It requires project authoring permission; no automatic save/execute. Existing AI Provider task routing adds `flows.authoring`, independent from Kickoff. Native API passthrough remains project scoped; the obsolete upstream UI bootstrap redirects to the locally source-built workbench. Offline blueprint source/search/page/graph reads preserve the native consumer protocol.

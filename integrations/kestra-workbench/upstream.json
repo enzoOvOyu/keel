@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/kestra-io/kestra.git",
+  "tag": "v2.0.7",
+  "commit": "49b62a2c820d37e98a1c7b63aa35fd83f960d4ec",
+  "license": "Apache-2.0",
+  "source_directory": "ui",
+  "modified_by": "Keel",
+  "customization": "Source-built project workbench; changes in apply.py and src; Apache attribution retained."
+}

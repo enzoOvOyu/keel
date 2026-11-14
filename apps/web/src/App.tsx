@@ -1,19 +1,54 @@
-import { FlowsWorkspace } from "./features/flows/Workspace";
-import { KickoffTaskHistory } from "./features/kickoff/TaskHistory";
-import { KickoffScenarios } from "./features/kickoff/Scenarios";
-import { TopologyPreparation } from "./features/kickoff/TopologyPreparation";
+const FlowsWorkspace = lazy(() =>
+  import("./features/flows/Workspace").then((m) => ({
+    default: m.FlowsWorkspace,
+  })),
+);
+const KickoffTaskHistory = lazy(() =>
+  import("./features/kickoff/TaskHistory").then((m) => ({
+    default: m.KickoffTaskHistory,
+  })),
+);
+const KickoffScenarios = lazy(() =>
+  import("./features/kickoff/Scenarios").then((m) => ({
+    default: m.KickoffScenarios,
+  })),
+);
+const TopologyPreparation = lazy(() =>
+  import("./features/kickoff/TopologyPreparation").then((m) => ({
+    default: m.TopologyPreparation,
+  })),
+);
 import { lazy, Suspense } from "react";
 const TopologyWorkspace = lazy(() =>
   import("./features/topology/Workspace").then((m) => ({
     default: m.TopologyWorkspace,
   })),
 );
-import { KickoffWorkspace } from "./features/kickoff/Workspace";
-import { CMDBOverview } from "./features/cmdb/Overview";
-import { Relationships } from "./features/cmdb/Relationships";
-import { ModelCatalog, ModelDetail } from "./features/cmdb/Catalog";
-import { Assets } from "./features/cmdb/Assets";
-import { AssetDetail } from "./features/cmdb/Detail";
+const KickoffWorkspace = lazy(() =>
+  import("./features/kickoff/Workspace").then((m) => ({
+    default: m.KickoffWorkspace,
+  })),
+);
+const CMDBOverview = lazy(() =>
+  import("./features/cmdb/Overview").then((m) => ({ default: m.CMDBOverview })),
+);
+const Relationships = lazy(() =>
+  import("./features/cmdb/Relationships").then((m) => ({
+    default: m.Relationships,
+  })),
+);
+const ModelCatalog = lazy(() =>
+  import("./features/cmdb/Catalog").then((m) => ({ default: m.ModelCatalog })),
+);
+const ModelDetail = lazy(() =>
+  import("./features/cmdb/Catalog").then((m) => ({ default: m.ModelDetail })),
+);
+const Assets = lazy(() =>
+  import("./features/cmdb/Assets").then((m) => ({ default: m.Assets })),
+);
+const AssetDetail = lazy(() =>
+  import("./features/cmdb/Detail").then((m) => ({ default: m.AssetDetail })),
+);
 import { Projects, ProjectDetail } from "./features/project/Projects";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Navigate } from "./routing";
@@ -82,211 +117,213 @@ export function App() {
   const first = adminPages.find((x) => can(x[2]))?.[1] || "/";
   return (
     <Workspace>
-      <Routes>
-        <Route path="/" element={<Navigate to="/projects" replace />} />
-        <Route path="/admin/overview" element={<Overview />} />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb"
-          element={<Navigate to="/cmdb/overview" replace />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/overview"
-          element={<CMDBOverview />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/relationships"
-          element={<Relationships />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/models"
-          element={<ModelCatalog />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/models/:modelId"
-          element={<ModelDetail />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/assets"
-          element={<Assets />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/cmdb/assets/:assetId"
-          element={<AssetDetail />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/scenarios/topology"
-          element={<TopologyPreparation />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/tasks"
-          element={<KickoffTaskHistory />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/scenarios"
-          element={<KickoffScenarios />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff"
-          element={<KickoffWorkspace />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/imports"
-          element={<KickoffWorkspace />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/results"
-          element={<KickoffWorkspace />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/kickoff/results/:importId"
-          element={<KickoffWorkspace />}
-        />
-        <Route
-          path="/projects/:workspaceProjectId/topology"
-          element={
-            <Suspense fallback={<Skeleton className="h-96" />}>
-              <TopologyWorkspace />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/projects/:workspaceProjectId/topology/:workspace"
-          element={
-            <Suspense fallback={<Skeleton className="h-96" />}>
-              <TopologyWorkspace />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/projects/:workspaceProjectId/flows/*"
-          element={<FlowsWorkspace />}
-        />
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:projectId" element={<ProjectDetail />} />
-        <Route path="/admin" element={<Navigate to={first} replace />} />
-        <Route
-          path="/admin/tenants"
-          element={
-            <Gate permission="platform.tenants.read">
-              <Tenants />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/tenants/new"
-          element={
-            <Gate permission="platform.tenants.manage">
-              <TenantCreate />
-            </Gate>
-          }
-        />
-        <Route path="/admin/tenants/:tenantId" element={<TenantDetail />} />
-        <Route
-          path="/admin/tenants/:tenantId/roles/:roleId"
-          element={
-            <Gate permission="tenant.roles.read">
-              <RoleEditor />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/users"
-          element={
-            <Gate permission="platform.users.read">
-              <Users />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/users/:userId"
-          element={
-            <Gate permission="platform.users.read">
-              <UserDetail />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/roles"
-          element={
-            <Gate permission="platform.roles.read">
-              <Roles />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/roles/:roleId"
-          element={
-            <Gate permission="platform.roles.read">
-              <RoleEditor />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/auth/providers"
-          element={
-            <Gate permission="platform.auth.providers.read">
-              <Providers oidc />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/auth/providers/:providerId"
-          element={
-            <Gate permission="platform.auth.providers.read">
-              <ProviderEditor oidc />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/ai/providers"
-          element={
-            <Gate permission="platform.ai.providers.read">
-              <Providers />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/ai/providers/:providerId"
-          element={
-            <Gate permission="platform.ai.providers.read">
-              <ProviderEditor />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/settings"
-          element={
-            <Gate permission="platform.settings.read">
-              <Settings />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/storage"
-          element={
-            <Gate permission="platform.storage.read">
-              <Storage />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/audit"
-          element={
-            <Gate permission="platform.audit.read">
-              <Activity />
-            </Gate>
-          }
-        />
-        <Route
-          path="/admin/logs"
-          element={
-            <Gate permission="platform.logs.read">
-              <Activity logs />
-            </Gate>
-          }
-        />
-        <Route path="*" element={<Planned />} />
-      </Routes>
+      <Suspense fallback={<Skeleton className="h-96" />}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/projects" replace />} />
+          <Route path="/admin/overview" element={<Overview />} />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb"
+            element={<Navigate to="/cmdb/overview" replace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/overview"
+            element={<CMDBOverview />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/relationships"
+            element={<Relationships />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/models"
+            element={<ModelCatalog />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/models/:modelId"
+            element={<ModelDetail />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/assets"
+            element={<Assets />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/cmdb/assets/:assetId"
+            element={<AssetDetail />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/scenarios/topology"
+            element={<TopologyPreparation />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/tasks"
+            element={<KickoffTaskHistory />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/scenarios"
+            element={<KickoffScenarios />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff"
+            element={<KickoffWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/imports"
+            element={<KickoffWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/results"
+            element={<KickoffWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/results/:importId"
+            element={<KickoffWorkspace />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/topology"
+            element={
+              <Suspense fallback={<Skeleton className="h-96" />}>
+                <TopologyWorkspace />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:workspaceProjectId/topology/:workspace"
+            element={
+              <Suspense fallback={<Skeleton className="h-96" />}>
+                <TopologyWorkspace />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:workspaceProjectId/flows/*"
+            element={<FlowsWorkspace />}
+          />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/admin" element={<Navigate to={first} replace />} />
+          <Route
+            path="/admin/tenants"
+            element={
+              <Gate permission="platform.tenants.read">
+                <Tenants />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/tenants/new"
+            element={
+              <Gate permission="platform.tenants.manage">
+                <TenantCreate />
+              </Gate>
+            }
+          />
+          <Route path="/admin/tenants/:tenantId" element={<TenantDetail />} />
+          <Route
+            path="/admin/tenants/:tenantId/roles/:roleId"
+            element={
+              <Gate permission="tenant.roles.read">
+                <RoleEditor />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <Gate permission="platform.users.read">
+                <Users />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/users/:userId"
+            element={
+              <Gate permission="platform.users.read">
+                <UserDetail />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/roles"
+            element={
+              <Gate permission="platform.roles.read">
+                <Roles />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/roles/:roleId"
+            element={
+              <Gate permission="platform.roles.read">
+                <RoleEditor />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/auth/providers"
+            element={
+              <Gate permission="platform.auth.providers.read">
+                <Providers oidc />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/auth/providers/:providerId"
+            element={
+              <Gate permission="platform.auth.providers.read">
+                <ProviderEditor oidc />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/ai/providers"
+            element={
+              <Gate permission="platform.ai.providers.read">
+                <Providers />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/ai/providers/:providerId"
+            element={
+              <Gate permission="platform.ai.providers.read">
+                <ProviderEditor />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <Gate permission="platform.settings.read">
+                <Settings />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/storage"
+            element={
+              <Gate permission="platform.storage.read">
+                <Storage />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/audit"
+            element={
+              <Gate permission="platform.audit.read">
+                <Activity />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/logs"
+            element={
+              <Gate permission="platform.logs.read">
+                <Activity logs />
+              </Gate>
+            }
+          />
+          <Route path="*" element={<Planned />} />
+        </Routes>
+      </Suspense>
     </Workspace>
   );
 }

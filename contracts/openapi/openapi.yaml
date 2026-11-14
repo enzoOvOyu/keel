@@ -52,6 +52,8 @@ tags:
 paths:
   /flows/native/{project_id}/{native_path}:
     $ref: ./flows.yaml#/paths/~1flows~1native~1{project_id}~1{native_path}
+  /flows/assistant:
+    $ref: ./flows.yaml#/paths/~1flows~1assistant
   /flows/context:
     $ref: ./flows.yaml#/paths/~1flows~1context
   /auto-jobs/definitions:

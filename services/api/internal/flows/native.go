@@ -10,7 +10,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -61,6 +60,13 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 	if s.Adapter.BaseURL == "" {
 		return iam.Unavailable
 	}
+	if strings.HasPrefix(path, "/ui") {
+		http.Redirect(w, r, "/projects/"+p.String()+"/flows/workbench/main/flows", http.StatusFound)
+		return nil
+	}
+	if !strings.HasPrefix(path, "/api/v1/") {
+		return iam.Missing
+	}
 	ns := namespace(p)
 	prefix := fmt.Sprintf("/api/v1/flows/native/%s", p)
 	body, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 8<<20))
@@ -77,6 +83,9 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 		if e = s.authorizeNative(r, p, ns, path, body); e != nil {
 			return e
 		}
+	}
+	if strings.HasPrefix(path, "/api/v1/main/blueprints/offline/") {
+		return s.offlineBlueprints(w, r, path, ns)
 	}
 	if e = s.Adapter.authenticate(r.Context()); e != nil {
 		return dependency(e)
@@ -140,41 +149,7 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	content := resp.Header.Get("Content-Type")
-	if strings.HasPrefix(path, "/ui/") && (strings.Contains(content, "text/html") || strings.Contains(content, "javascript") || strings.Contains(content, "text/css")) {
-		b, e := io.ReadAll(resp.Body)
-		if e != nil {
-			return e
-		}
-		text := string(b)
-		if strings.Contains(content, "javascript") {
-			for _, quote := range []string{`"`, "'", "`"} {
-				text = strings.ReplaceAll(text, quote+"/ui/", quote+prefix+"/ui/")
-			}
-			// A hosted workbench must not register a second PWA worker over the Keel application.
-			text = strings.Replace(text, "Ji(),Vv(),R_();", "Ji(),R_();", 1)
-		} else {
-			text = strings.ReplaceAll(text, "/ui/", prefix+"/ui/")
-		}
-		if strings.Contains(content, "text/html") {
-			// Vue router belongs to the project route; API and assets belong to this authenticated adapter.
-			text = strings.Replace(text, `window.KESTRA_UI_PATH = "`+prefix+`/ui/";`, `window.KESTRA_UI_PATH = "/projects/`+p.String()+`/flows/workbench/";`, 1)
-			start := strings.Index(text, "window.KESTRA_BASE_PATH = function")
-			if start >= 0 {
-				end := strings.Index(text[start:], "}();")
-				if end >= 0 {
-					text = text[:start] + `window.KESTRA_BASE_PATH = "` + prefix + `/";` + text[start+end+4:]
-				}
-			}
-		}
-		if strings.Contains(content, "text/css") {
-			// Keep Kestra's own design inside the native surface, without restyling Keel's shell.
-			text = cssRoot.ReplaceAllString(text, "${1}:scope${3}")
-			text = "@scope (#kestra-workbench) {" + text + "}"
-		}
-		w.WriteHeader(resp.StatusCode)
-		_, e = w.Write([]byte(text))
-		return e
-	}
+
 	w.WriteHeader(resp.StatusCode)
 	if strings.Contains(content, "text/event-stream") {
 		controller := http.NewResponseController(w)
@@ -195,8 +170,6 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 	_, e = io.Copy(w, resp.Body)
 	return e
 }
-
-var cssRoot = regexp.MustCompile(`(^|[},])\s*(html:root|:root|html|body)([[:space:]{,.#:\[])`)
 
 func namespaceSearch(path string) bool {
 	for _, resource := range []string{"flows", "executions", "logs", "triggers"} {
@@ -444,7 +417,7 @@ func scopeChart(body []byte, ns string) ([]byte, error) {
 		return nil, iam.Invalid
 	}
 	data, ok := chart["data"].(map[string]any)
-	if !ok || data["type"] != "io.kestra.plugin.core.dashboard.data.Executions" {
+	if !ok || (data["type"] != "io.kestra.plugin.core.dashboard.data.Executions" && data["type"] != "io.kestra.plugin.core.dashboard.data.Logs") {
 		return nil, iam.Denied
 	}
 	where, _ := data["where"].([]any)
@@ -453,6 +426,22 @@ func scopeChart(body []byte, ns string) ([]byte, error) {
 	if e != nil {
 		return nil, e
 	}
+	global, _ := request["globalFilter"].(map[string]any)
+	if global == nil {
+		global = map[string]any{}
+	}
+	filters, _ := global["filters"].([]any)
+	scoped := make([]any, 0, len(filters)+1)
+	for _, item := range filters {
+		if filter, ok := item.(map[string]any); ok && strings.EqualFold(fmt.Sprint(filter["field"]), "namespace") {
+			continue
+		}
+		scoped = append(scoped, item)
+	}
+	scoped = append(scoped, map[string]any{"field": "namespace", "operation": "EQUALS", "value": ns})
+	global["filters"] = scoped
+	global["namespace"] = ns
+	request["globalFilter"] = global
 	request["chart"] = string(raw)
 	return json.Marshal(request)
 }

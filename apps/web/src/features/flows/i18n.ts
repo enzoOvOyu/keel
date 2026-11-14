@@ -1,5 +1,6 @@
 import i18n from "i18next";
 const en = {
+  lastSynced: "Last synchronized",
   nativeFlows: "Flows",
   nativeRuns: "Flow executions",
   nativeLogs: "Runtime logs",
@@ -84,6 +85,7 @@ const en = {
   unknown: "Unknown",
 };
 const zh: typeof en = {
+  lastSynced: "最近同步",
   nativeFlows: "流程管理",
   nativeRuns: "流程执行",
   nativeLogs: "运行日志",

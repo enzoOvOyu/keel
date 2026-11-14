@@ -19,6 +19,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/project"
 )
 
@@ -26,6 +27,7 @@ type Service struct {
 	IAM             *iam.Service
 	Projects        *project.Service
 	Adapter         *Adapter
+	Gateway         aigateway.Gateway
 	ValidateTargets func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
 	ValidateRelease func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, string) error
 }
@@ -46,7 +48,7 @@ func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UU
 	return id, nil
 }
 func (s *Service) Register(m *http.ServeMux) {
-	routes := map[string]iam.Handler{"GET /flows/context": s.context, "GET /auto-jobs/definitions": s.listDefinitions, "GET /flows/bindings": s.bindings, "PUT /flows/bindings": s.bind, "POST /auto-jobs/executions": s.launch, "GET /auto-jobs/executions": s.list, "GET /auto-jobs/executions/{execution_id}": s.get, "GET /auto-jobs/executions/{execution_id}/logs": s.logs, "POST /auto-jobs/executions/{execution_id}/cancel": s.cancel}
+	routes := map[string]iam.Handler{"GET /flows/context": s.context, "POST /flows/assistant": s.assist, "GET /auto-jobs/definitions": s.listDefinitions, "GET /flows/bindings": s.bindings, "PUT /flows/bindings": s.bind, "POST /auto-jobs/executions": s.launch, "GET /auto-jobs/executions": s.list, "GET /auto-jobs/executions/{execution_id}": s.get, "GET /auto-jobs/executions/{execution_id}/logs": s.logs, "POST /auto-jobs/executions/{execution_id}/cancel": s.cancel}
 	for path, h := range routes {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
@@ -339,7 +341,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		if e = json.Unmarshal(raw, &item); e != nil {
 			return e
 		}
-		if terminalState(string(item.Status)) {
+		if terminalState(string(item.Status)) || (item.LastSyncedAt != nil && time.Since(*item.LastSyncedAt) < 3*time.Second) {
 			continue
 		}
 		group.Go(func() error {
@@ -351,7 +353,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 				q := url.Values{"filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS][keel_execution_id]": {item.KeelExecutionId.String()}, "size": {"2"}}
 				var found struct{ Results []nativeExecution }
 				if err := s.Adapter.JSON(ctx, "GET", "/api/v1/main/executions/search?"+q.Encode(), nil, &found); err != nil {
-					return dependency(err)
+					return nil // Preserve the last synchronized row; one failed refresh must not hide history.
 				}
 				if len(found.Results) != 1 {
 					return nil
@@ -359,7 +361,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 				n = found.Results[0]
 			} else {
 				if err := s.Adapter.JSON(ctx, "GET", "/api/v1/main/executions/"+*item.KestraExecutionId, nil, &n); err != nil {
-					return dependency(err)
+					return nil
 				}
 			}
 			if n.Namespace != namespace(p) || n.FlowID != item.FlowId || n.FlowRevision != item.FlowRevision {
@@ -371,7 +373,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 			}
 			valid, problem, err := s.sync(ctx, item.KeelExecutionId, n, definition)
 			if err != nil {
-				return err
+				return nil
 			}
 			item.KestraExecutionId = &n.ID
 			item.Status = f.KeelExecutionSummaryStatus(state(n.State.Current))

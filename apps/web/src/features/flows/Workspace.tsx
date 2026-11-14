@@ -144,10 +144,10 @@ export function FlowsWorkspace() {
           )}
           {!native && (
             <Button variant="outline" size="sm" asChild>
-              <a href={`/projects/${project}/flows/workbench/main/flows`}>
+              <Link to="/flows/workbench/main/flows">
                 <ArrowUpRight className="size-4" />
                 {t("flows.workbench")}
-              </a>
+              </Link>
             </Button>
           )}
         </div>
@@ -155,7 +155,10 @@ export function FlowsWorkspace() {
       <ErrorNotice error={runtime.error} retry={() => void runtime.refetch()} />
       {native ? (
         runtime.data ? (
-          <NativeWorkbench context={runtime.data} />
+          <NativeWorkbench
+            context={runtime.data}
+            permissions={context.data?.permissions || []}
+          />
         ) : (
           <Skeleton className="h-[600px]" />
         )
@@ -593,6 +596,13 @@ function ExecutionList() {
       cell: ({ row }) => <ExecutionStatus value={row.original.status} />,
     },
     {
+      header: t("flows.lastSynced"),
+      accessorKey: "last_synced_at",
+      cell: ({ row }) => (
+        <DateValue value={row.original.last_synced_at || undefined} />
+      ),
+    },
+    {
       header: t("flows.created"),
       accessorKey: "created_at",
       cell: ({ row }) => <DateValue value={row.original.created_at} />,
@@ -793,12 +803,12 @@ function ExecutionDetail({
         </div>
         {context && ex.kestra_execution_id && (
           <Button variant="link" className="mt-4 h-auto p-0" asChild>
-            <a
-              href={`/projects/${project}/flows/workbench/main/executions/${ex.namespace}/${ex.flow_id}/${ex.kestra_execution_id}`}
+            <Link
+              to={`/flows/workbench/main/executions/${ex.namespace}/${ex.flow_id}/${ex.kestra_execution_id}`}
             >
               <ArrowUpRight />
               {t("flows.inspectNative")}
-            </a>
+            </Link>
           </Button>
         )}
         {ex.error && (

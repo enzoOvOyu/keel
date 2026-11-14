@@ -154,7 +154,7 @@ export function ProviderModels({ providerId }: { providerId: string }) {
     <div className="border-t py-6">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="font-semibold">
-          {w("模型与 Kickoff 任务", "Models and Kickoff tasks")}
+          {w("模型与模块接入", "Models and module integrations")}
         </h2>
         {can("platform.ai.models.manage") && (
           <Button variant="outline" onClick={() => open("new")}>
@@ -235,7 +235,11 @@ export function ProviderModels({ providerId }: { providerId: string }) {
                   key={profile.task_profile}
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                 >
-                  <span>{profile.task_profile}</span>
+                  <span>
+                    {profile.task_profile === "flows.authoring"
+                      ? w("Flows · 流程 AI 助手", "Flows · Authoring assistant")
+                      : profile.task_profile}
+                  </span>
                   {profile.primary_model_id === model.model_id ? (
                     <div className="flex items-center gap-2">
                       <Badge variant="outline">

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 1.0.0
+  version: 1.1.0
   description: 项目工作流和统一工程执行 / Project flows and shared engineering execution
   license:
     name: Proprietary
@@ -598,7 +598,7 @@ paths:
         - Flows
       description:
         "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested path segments (ui/assets/... or api/v1/main/...). Keel project
+        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
         authorization, namespace filtering and CSRF apply; upstream credentials/cookies
         never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
         is not a parallel Keel domain API."
@@ -658,7 +658,7 @@ paths:
         - Flows
       description:
         "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested path segments (ui/assets/... or api/v1/main/...). Keel project
+        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
         authorization, namespace filtering and CSRF apply; upstream credentials/cookies
         never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
         is not a parallel Keel domain API."
@@ -727,7 +727,7 @@ paths:
         - Flows
       description:
         "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested path segments (ui/assets/... or api/v1/main/...). Keel project
+        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
         authorization, namespace filtering and CSRF apply; upstream credentials/cookies
         never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
         is not a parallel Keel domain API."
@@ -796,7 +796,7 @@ paths:
         - Flows
       description:
         "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested path segments (ui/assets/... or api/v1/main/...). Keel project
+        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
         authorization, namespace filtering and CSRF apply; upstream credentials/cookies
         never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
         is not a parallel Keel domain API."
@@ -865,7 +865,7 @@ paths:
         - Flows
       description:
         "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested path segments (ui/assets/... or api/v1/main/...). Keel project
+        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
         authorization, namespace filtering and CSRF apply; upstream credentials/cookies
         never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
         is not a parallel Keel domain API."
@@ -927,6 +927,48 @@ paths:
               type: string
           multipart/form-data:
             schema: {}
+  /flows/assistant:
+    post:
+      operationId: assistFlowAuthoring
+      summary: Draft or explain a Flow through the configured Keel AI Gateway
+      tags: [Flows]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowAssistantRequest"
+      responses:
+        "200":
+          description: Reviewed candidate; never saved or executed automatically
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowAssistantResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowError"
+        "403":
+          description: Project authoring permission required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowError"
+        "503":
+          description: Configured AI unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowError"
 components:
   securitySchemes:
     sessionCookie:
@@ -934,6 +976,25 @@ components:
       in: cookie
       name: keel_session
   schemas:
+    FlowAssistantRequest:
+      type: object
+      additionalProperties: false
+      required: [prompt, source]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 16000 }
+        source: { type: string, maxLength: 131072 }
+    FlowAssistantResponse:
+      type: object
+      additionalProperties: false
+      required: [explanation, yaml, valid, validation, provider_id, model_id]
+      properties:
+        explanation: { type: string }
+        yaml: { type: string }
+        valid: { type: boolean }
+        validation: {}
+        provider_id: { type: string, format: uuid }
+        model_id: { type: string, format: uuid }
+
     FlowCapabilities:
       type: object
       properties:

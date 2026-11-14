@@ -13,31 +13,48 @@ export interface paths {
         };
         /**
          * Kestra 原生工作台代理 / Authorized native Kestra workbench
-         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
          */
         get: operations["nativeFlowsGet"];
         /**
          * Kestra 原生工作台代理 / Authorized native Kestra workbench
-         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
          */
         put: operations["nativeFlowsPut"];
         /**
          * Kestra 原生工作台代理 / Authorized native Kestra workbench
-         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
          */
         post: operations["nativeFlowsPost"];
         /**
          * Kestra 原生工作台代理 / Authorized native Kestra workbench
-         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
          */
         delete: operations["nativeFlowsDelete"];
         options?: never;
         head?: never;
         /**
          * Kestra 原生工作台代理 / Authorized native Kestra workbench
-         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested path segments (ui/assets/... or api/v1/main/...). Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
+         * @description Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.
          */
         patch: operations["nativeFlowsPatch"];
+        trace?: never;
+    };
+    "/flows/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft or explain a Flow through the configured Keel AI Gateway */
+        post: operations["assistFlowAuthoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/flows/context": {
@@ -4888,14 +4905,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        FlowsContext: {
+        FlowAssistantRequest: {
+            prompt: string;
+            source: string;
+        };
+        FlowAssistantResponse: {
+            explanation: string;
+            yaml: string;
+            valid: boolean;
+            validation: unknown;
             /** Format: uuid */
-            project_id: string;
-            namespace: string;
-            version: string;
-            authenticated: boolean;
-            namespace_verified: boolean;
-            native_base: string;
+            provider_id: string;
+            /** Format: uuid */
+            model_id: string;
         };
         FlowError: {
             code: string;
@@ -4904,6 +4926,15 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        FlowsContext: {
+            /** Format: uuid */
+            project_id: string;
+            namespace: string;
+            version: string;
+            authenticated: boolean;
+            namespace_verified: boolean;
+            native_base: string;
         };
         FlowCapabilities: {
             supports_dry_run: boolean;
@@ -10921,6 +10952,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    assistFlowAuthoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowAssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description Reviewed candidate; never saved or executed automatically */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowAssistantResponse"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowError"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowError"];
+                };
+            };
+            /** @description Project authoring permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowError"];
+                };
+            };
+            /** @description Configured AI unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowError"];
+                };
             };
         };
     };
