@@ -1213,3 +1213,10 @@ Keel Job forms use generated API types and existing shadcn/Radix/React Hook Form
 - Final desktop diagnostic: workbench return to visible real Flow rows improved from ~5.2–5.5s to 581ms after batching token reads/writes; initial path in that run was 2387ms including initial Keel/Jobs load. One document request, zero external requests/browser errors/API failures. AI UI submission returned a native-valid draft and opened it in the editor; No-code uses upstream BlockEditor (not the legacy `.no-code` component). See final evidence, not earlier loading-frame measurements.
 
 - Native UI action visibility maps the existing Keel read/author/launch/execution-control permissions rather than OSS Me always granting every action; role refresh updates the native user without remounting or losing the editor. This is UI adaptation only; Go authorization remains authoritative.
+
+
+## Flows — 自研工作台接口整理（2026-11-14，等待用户指导）
+
+- 当前任务已收窄为只整理后续开发接口。新增 `contracts/openapi/proposals/flows-workbench.yaml` 0.1.0-draft；45个新operation与原assistant引用。原集成规范§12记录页面/权限/原生接口映射、ID、分页、并发、控制/日志/SSE、文件输入、AI及上游实际分页边界。
+- **候选未实现、未接入生产root；正式仍为flows.yaml 1.1.0。** 不把静态契约/生成通过当作接口已交付。后续按用户统一指导批准并合并原flows.yaml，移除候选，不保留第二套正式契约。
+- 本轮不修改工作台、Adapter、数据库或运行数据，不停止Kestra；现有界面及Auto Jobs/AI保持。Go/TS生成在临时目录完成，不触碰正式客户端；只有SSE扩展引用产生的未使用组件提示。后续开发针对对应操作验证上游能力，不重跑全套业务。
