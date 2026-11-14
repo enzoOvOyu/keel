@@ -62,3 +62,7 @@ The already-selected optional Three.js engine is pinned to `three@0.187.0` with 
 ## 2026-11-14 — Flows V2.4 self-owned workbench
 
 The user-approved `KEEL-FLOWS-Kestra.md` replaces the embedded Vue workbench with Keel React pages. Activate Monaco Editor `0.56.0` with `@monaco-editor/react` `4.7.0` (MIT), loaded locally with its Worker; no CDN loader. Use `yaml` `2.9.0` (ISC) for source-preserving AST patches and ELK.js `0.11.0` (EPL-2.0) for compound task layout in the existing React Flow renderer. Versions are pinned in package-lock.json. YAML remains the engine definition; graph positions are presentation only. This does not authorize another component library, execution engine or script store.
+
+## 2026-11-14 — Flows Copilot response rendering
+
+Use `react-markdown@10.1.0` and `remark-gfm@4.0.1` (MIT, exact versions in the web workspace and lockfile) to render conversational explanations, lists, tables and code blocks. This is a text renderer, not a second UI library or AI framework. Follow the [official React Markdown component API](https://github.com/remarkjs/react-markdown): no raw HTML plugin; Keel renders generated links/images as text so model content does not create external navigation or network image requests. Local shared controls and Monaco Diff remain responsible for proposal review/apply; the existing Gateway owns model calls. No native Vue host, autonomous tool runtime or competing editor is introduced.

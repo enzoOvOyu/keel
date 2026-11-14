@@ -3652,6 +3652,24 @@ func (e EngineeringProjectStatus) Valid() bool {
 	}
 }
 
+// Defines values for FlowAssistantRequestMessagesRole.
+const (
+	FlowAssistantRequestMessagesRoleAssistant FlowAssistantRequestMessagesRole = "assistant"
+	FlowAssistantRequestMessagesRoleUser      FlowAssistantRequestMessagesRole = "user"
+)
+
+// Valid indicates whether the value is a known member of the FlowAssistantRequestMessagesRole enum.
+func (e FlowAssistantRequestMessagesRole) Valid() bool {
+	switch e {
+	case FlowAssistantRequestMessagesRoleAssistant:
+		return true
+	case FlowAssistantRequestMessagesRoleUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowAssistantRequestMode.
 const (
 	Ask  FlowAssistantRequestMode = "ask"
@@ -11471,13 +11489,22 @@ type Error struct {
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
-	ExecutionId *string                   `json:"execution_id,omitempty"`
-	Mode        *FlowAssistantRequestMode `json:"mode,omitempty"`
-	Prompt      string                    `json:"prompt"`
-	Source      string                    `json:"source"`
-	TaskPath    *string                   `json:"task_path,omitempty"`
-	TaskRunId   *string                   `json:"task_run_id,omitempty"`
+	ExecutionId *string `json:"execution_id,omitempty"`
+
+	// Messages Prior turns from this project/Flow conversation; previous proposals remain candidates. / 当前项目和流程的既有对话，历史建议不视为已保存事实。
+	Messages *[]struct {
+		Content string                           `json:"content"`
+		Role    FlowAssistantRequestMessagesRole `json:"role"`
+	} `json:"messages,omitempty"`
+	Mode      *FlowAssistantRequestMode `json:"mode,omitempty"`
+	Prompt    string                    `json:"prompt"`
+	Source    string                    `json:"source"`
+	TaskPath  *string                   `json:"task_path,omitempty"`
+	TaskRunId *string                   `json:"task_run_id,omitempty"`
 }
+
+// FlowAssistantRequestMessagesRole defines model for FlowAssistantRequest.Messages.Role.
+type FlowAssistantRequestMessagesRole string
 
 // FlowAssistantRequestMode defines model for FlowAssistantRequest.Mode.
 type FlowAssistantRequestMode string

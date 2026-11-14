@@ -308,8 +308,10 @@ export function RunDialog({
   context,
   open,
   onClose,
+  draftPending = false,
 }: {
   source: SourceDocument;
+  draftPending?: boolean;
   context: WBContext;
   open: boolean;
   onClose: () => void;
@@ -425,6 +427,11 @@ export function RunDialog({
           className="space-y-4"
         >
           <ErrorNotice error={error || receipt.error} />
+          {draftPending && (
+            <p className="rounded-md bg-muted px-3 py-2 text-sm">
+              {t("wb.runSavedNotice", { revision: source.revision })}
+            </p>
+          )}
           {inputs
             .filter(
               (i) =>

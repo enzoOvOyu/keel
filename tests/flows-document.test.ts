@@ -58,3 +58,49 @@ test("New root input collection does not rebuild unrelated YAML", () => {
   assert.ok(updated.startsWith(original));
   assert.equal(flowDocument(updated).error, "");
 });
+
+test("Script fields distinguish Shell Commands, Shell Script and Python; unsupported languages stay code-only", async () => {
+  const { scriptField, scriptLanguage } =
+    await import("../apps/web/src/features/flows/document.ts");
+  assert.equal(
+    scriptField("io.kestra.plugin.scripts.shell.Commands"),
+    "commands",
+  );
+  assert.equal(scriptField("io.kestra.plugin.scripts.shell.Script"), "script");
+  assert.equal(
+    scriptLanguage("io.kestra.plugin.scripts.shell.Script"),
+    "shell",
+  );
+  assert.equal(scriptField("io.kestra.plugin.scripts.python.Script"), "script");
+  assert.equal(
+    scriptLanguage("io.kestra.plugin.scripts.python.Script"),
+    "python",
+  );
+  assert.equal(scriptField("io.kestra.plugin.scripts.bun.Script"), undefined);
+  const next = addFlowTask(
+    "id: shell\nnamespace: test\ntasks: []\n",
+    "io.kestra.plugin.scripts.shell.Script",
+    "shell",
+  );
+  const doc = flowDocument(next).doc;
+  assert.equal(doc.getIn(["tasks", 0, "script"]), 'echo "Hello from Keel"\n');
+  assert.equal(doc.getIn(["tasks", 0, "commands"]), undefined);
+});
+
+test("Binary content is never decoded into replacement text; original download bytes are retained", async () => {
+  const { decodeFile } =
+    await import("../apps/web/src/features/flows/file-data.ts");
+  const bytes = new Uint8Array([
+    0x50, 0x4b, 0x03, 0x04, 0xff, 0x00, 0x80, 0x41,
+  ]);
+  const blob = new Blob([bytes]);
+  assert.equal(await decodeFile(blob, "driver.zip"), null);
+  assert.equal(await decodeFile(blob, "unknown.data"), null);
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
+  const script = new Blob(['echo "你好"\r\n']);
+  assert.equal(await decodeFile(script, "check.sh"), 'echo "你好"\r\n');
+  assert.deepEqual(
+    new Uint8Array(await script.arrayBuffer()),
+    new TextEncoder().encode('echo "你好"\r\n'),
+  );
+});

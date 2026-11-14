@@ -1262,3 +1262,13 @@ Keel Job forms use generated API types and existing shadcn/Radix/React Hook Form
 - 证据及截图：`docs/qa/flows/stage3/`，以`validation.json`、`workbench-api.json`、`auto-jobs.json`、`browser.json`、`batch.json`、`batch-browser.json`及同目录真实截图为准。原集成规范§15记录设计条款→真实消费者/证据映射。可复跑脚本`check-flows-generated.sh`只检查本模块及实际聚合客户端；SSH脚本支持workbench/batch两种独立验收。旧Auto Jobs验收已切到正式Flow保存API，不能再依赖退休的native定义写入口。
 - 清理：临时SSH目标容器、私钥/runtime.env、SecretStore fixture和运行时Secret注入已清理；临时验收session及只读IAM fixture清理；保留验收项目、Flow、文件Revision和执行历史以便用户查看。用户原有未提交规范/数据/其他模块改动保持原样，不纳入本阶段提交。
 - 已知边界仍明确：大型OS/固件Media Library流式传输尚未实现，当前固定版本脚本/工具文件可用；OSS Secret ACL、开发Docker socket生产隔离、生产规模SLO不因本次通过而变成已完成。没有为这些边界新建框架或虚构“全能力”。当前任务边界完成，等待下一项指令。
+
+## Flows — 四项 authoring 修复与 AI 交互升级（2026-11-14）
+
+- 当前正式Flows API **2.2.0**，在2.1.0上仅兼容增加assistant对话历史字段；同步聚合契约、Go/TS生成产物和上下文版本。用户本次只授权四项已审查问题及AI交互优化，未展开其他Jobs/执行中心建议，也未触碰冻结Topology、CMDB或未来业务。
+- 修复：①草稿“保存并运行”先Diff/保存，再确认新版本运行；另有明确“运行已保存rN”，展示草稿不参与的说明；②Namespace File按Blob读取/原始字节下载，二进制不进入文本编辑；③文件草稿按账号/项目/路径/Revision保存在浏览器会话，切换/刷新可恢复，保存/放弃仅清除对应草稿；④Shell Commands、Shell Script、Python Script使用正确字段/语言/引用包装器，不支持的类型明确走YAML，不写错commands。
+- 新React Copilot依据Kestra固定版本**原始Git源文**的Chat/Composer/ContextChip/ArtefactDraft设计，复用Keel控件与tokens：上下文选择（任务/整个Flow、已有执行）、四模式、快捷起点、连续对话、底部输入、停止、新对话、展开、Markdown/复制代码、建议卡、真实校验、Diff、应用及撤销。候选绑定发起时的原文和任务路径；只改草稿，不自动保存/运行。历史在当前账号/项目/Flow的浏览器会话中恢复，不新建服务端聊天产品或Agent。
+- 原Gateway接收生成类型的user/assistant历史、当前编辑源文和已授权实际执行/版本/日志。脚本候选用对应任务的校验副本提交Kestra native validation；前端应用仍保留原文AST。没有模型工具调用、凭据明文访问、新Provider配置或第二套执行引擎。
+- 可见证据`docs/qa/flows/authoring-fixes/`：测试Flow `keel_fix_0fe35327`，新版本r2执行 `6WAdM7sVVqOm2DsPZda3KN` 成功；二进制下载4096字节完全一致，文本草稿切换/刷新保持。真实AI两轮能引用上一轮标记，native校验、Diff、应用/撤销、面板重开历史通过；AI未自动保存/执行，浏览器无pageerror/失败请求/外链请求。1440及1920截图同目录。
+- 验证：6项AST/脚本类型/二进制测试、Flows/生成Client/httpapi定向Go测试、TypeScript/Vite构建、相关ESLint、正式OpenAPI和实际Go/TS再生成漂移检查通过。新增成熟Markdown文本渲染依赖记录在原TECH-STACK-DECISIONS，不引入竞争UI库。原SSH/多目标/全仓检查未重复执行；当前构建大分包提示和大型介质流式传输边界仍按原记录保留。
+- 原集成规范§16记录本次设计→交互→API映射，测试可用`tests/flows/authoring_fixes.cjs`配显式测试会话复跑；既有workbench browser脚本已适配新AI选择器。用户原有未提交改动保留，测试Flow/文件/历史保留，临时验收会话清理。

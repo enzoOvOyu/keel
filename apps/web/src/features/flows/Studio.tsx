@@ -1,5 +1,5 @@
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,7 +18,6 @@ import {
   Trash2,
   FileCode2,
   Layers,
-  ArrowLeft,
   RefreshCw,
 } from "lucide-react";
 import { api, unwrap, APIError } from "@keel/api-client/index";
@@ -62,6 +61,8 @@ import {
   addFlowTask,
   freshFlow,
   taskKey,
+  scriptField,
+  scriptLanguage,
   type YAMLPath,
   type FlowTask,
 } from "./document";
@@ -74,6 +75,9 @@ import {
 import { FileRevisionPicker, type SelectedFile } from "./Library";
 import { isSeq } from "yaml";
 import type { components } from "@keel/api-client/schema";
+const Copilot = lazy(() =>
+  import("./Copilot").then((m) => ({ default: m.Copilot })),
+);
 type Validation = components["schemas"]["WorkbenchValidation"];
 const knownTaskTypes = [
   "io.kestra.plugin.scripts.shell.Commands",
@@ -97,13 +101,15 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const [base, setBase] = useState<SourceDocument>();
   const [selected, setSelected] = useState(params.get("task") || "");
   const [mode, setMode] = useState(params.get("mode") || "script");
+  const [aiWide, setAiWide] = useState(false);
   const [right, setRight] = useState<"config" | "ai">(
     params.has("fix_execution_id") ? "ai" : "config",
   );
   const [validation, setValidation] = useState<Validation>();
   const [error, setError] = useState<unknown>();
   const [review, setReview] = useState(false);
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState(params.has("run_revision"));
+  const [runAfterSave, setRunAfterSave] = useState(false);
   const [history, setHistory] = useState(false);
   const [historical, setHistorical] = useState<SourceDocument>();
   const [conflict, setConflict] = useState<SourceDocument>();
@@ -167,7 +173,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       setMode(
         tasks.length > 1
           ? "canvas"
-          : tasks[0]?.type.includes("scripts.")
+          : scriptField(tasks[0]?.type)
             ? "script"
             : "canvas",
       );
@@ -192,17 +198,15 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const parsed = flowDocument(source);
   const task = parsed.tasks.find((v) => taskKey(v.path) === selected);
   const root = parsed.error ? {} : parsed.doc.toJS() || {};
-  const scriptProperty =
-    task?.type === "io.kestra.plugin.scripts.python.Script"
-      ? "script"
-      : "commands";
-  const script = task
-    ? scriptProperty === "commands"
-      ? Array.isArray(task.value.commands)
-        ? task.value.commands.join("\n")
-        : String(task.value.commands || "")
-      : String(task.value.script || "")
-    : "";
+  const scriptProperty = scriptField(task?.type);
+  const script =
+    task && scriptProperty
+      ? scriptProperty === "commands"
+        ? Array.isArray(task.value.commands)
+          ? task.value.commands.join("\n")
+          : String(task.value.commands || "")
+        : String(task.value.script || "")
+      : "";
   const change = (next: string) => {
     setSource(next);
     setValidation(undefined);
@@ -311,10 +315,17 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       setReview(false);
       toast.success(t("wb.savedToast") + " · r" + v.revision);
       if (creating)
-        navigate("/flows/studio/" + encodeURIComponent(v.flow_id), {
-          replace: true,
-        });
-      else void original.refetch();
+        navigate(
+          "/flows/studio/" +
+            encodeURIComponent(v.flow_id) +
+            (runAfterSave ? "?run_revision=" + v.revision : ""),
+          { replace: true },
+        );
+      else {
+        if (runAfterSave) setRunning(true);
+        void original.refetch();
+      }
+      setRunAfterSave(false);
     },
     onError: async (e) => {
       setReview(false);
@@ -450,7 +461,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
     patch(parent, seq);
   };
   const bindFile = (file: SelectedFile) => {
-    if (!task) return;
+    if (!task || !scriptProperty) return;
     try {
       const input = "script_" + task.id;
       let next = source;
@@ -486,7 +497,9 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         next = patchFlow(
           next,
           [...task.path, "script"],
-          `exec(open(${JSON.stringify(file.path.split("/").pop())}).read())`,
+          scriptLanguage(task.type) === "python"
+            ? `exec(open(${JSON.stringify(file.path.split("/").pop())}).read())`
+            : `${file.path.endsWith(".py") ? "python3" : "bash"} ${JSON.stringify(file.path.split("/").pop())}`,
         );
       change(next);
     } catch (e) {
@@ -535,16 +548,45 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             <History className="size-4" />
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!base?.revision || !can("autojobs.execution.launch")}
-          title={!base?.revision ? t("wb.saveFirst") : undefined}
-          onClick={() => setRunning(true)}
-        >
-          <Play className="size-4" />
-          {t("wb.run")}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={
+              !can("autojobs.execution.launch") ||
+              (!base?.revision && !editable) ||
+              save.isPending
+            }
+            onClick={() => {
+              if (dirty && editable) {
+                setRunAfterSave(true);
+                setReview(true);
+              } else setRunning(true);
+            }}
+          >
+            <Play className="size-4" />
+            {t(dirty && editable ? "wb.saveAndRun" : "wb.run")}
+          </Button>
+          {dirty && base?.revision && can("autojobs.execution.launch") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="size-9"
+                  aria-label={t("wb.runOptions")}
+                >
+                  <ChevronDown className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setRunning(true)}>
+                  {t("wb.runSaved", { revision: base.revision })}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         {editable && (
           <Button
             size="sm"
@@ -694,11 +736,12 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                   }}
                 />
               </>
-            ) : task?.type.includes("scripts.") ? (
+            ) : task && scriptProperty ? (
               <div className="flex h-full flex-col">
                 <div className="flex h-10 items-center justify-between border-b bg-muted/20 px-4 text-xs">
                   <span className="font-mono">
-                    {task.id}.{scriptProperty === "script" ? "py" : "sh"}
+                    {task.id}.
+                    {scriptLanguage(task.type) === "python" ? "py" : "sh"}
                   </span>
                   {editable && (
                     <Button
@@ -714,7 +757,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                 </div>
                 <div className="min-h-0 flex-1">
                   <CodeEditor
-                    language={scriptProperty === "script" ? "python" : "shell"}
+                    language={scriptLanguage(task.type)}
                     value={script}
                     options={{ readOnly: !editable }}
                     onChange={(v) =>
@@ -733,9 +776,9 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setMode(task ? "canvas" : "yaml")}
+                  onClick={() => setMode("yaml")}
                 >
-                  {t(task ? "wb.canvas" : "wb.yaml")}
+                  {t("wb.yaml")}
                 </Button>
               </div>
             )}
@@ -768,16 +811,30 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             ))}
           </div>
         </main>
-        <aside className="flex w-[300px] shrink-0 flex-col border-l max-xl:w-[260px] max-lg:hidden">
+        <aside
+          className={
+            "flex shrink-0 flex-col border-l max-lg:hidden " +
+            (right === "ai"
+              ? aiWide
+                ? "w-[520px] max-xl:w-[440px]"
+                : "w-[400px] max-xl:w-[340px]"
+              : "w-[300px] max-xl:w-[260px]")
+          }
+        >
           {right === "ai" ? (
-            <Copilot
-              source={source}
-              task={task}
-              editable={editable}
-              onApply={change}
-              onClose={() => setRight("config")}
-              aiConfigured={context.ai_configured}
-            />
+            <Suspense fallback={<Skeleton className="m-3 h-full min-h-40" />}>
+              <Copilot
+                source={source}
+                storageKey={draftKey + ":copilot"}
+                wide={aiWide}
+                onResize={() => setAiWide(!aiWide)}
+                task={task}
+                editable={editable}
+                onApply={change}
+                onClose={() => setRight("config")}
+                aiConfigured={context.ai_configured}
+              />
+            </Suspense>
           ) : (
             <>
               <div className="flex h-12 shrink-0 items-center justify-between border-b px-4 text-xs font-semibold">
@@ -976,12 +1033,17 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       <Dialog
         open={review}
         onOpenChange={(v) => {
-          if (!save.isPending) setReview(v);
+          if (!save.isPending) {
+            setReview(v);
+            if (!v) setRunAfterSave(false);
+          }
         }}
       >
         <DialogContent className="sm:max-w-6xl">
           <DialogHeader>
-            <DialogTitle>{t("wb.diff")}</DialogTitle>
+            <DialogTitle>
+              {t(runAfterSave ? "wb.saveAndRun" : "wb.diff")}
+            </DialogTitle>
             <DialogDescription>
               {t("wb.saveRevision")} · {String(root.id || "")}
             </DialogDescription>
@@ -997,7 +1059,10 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             <Button
               variant="outline"
               disabled={save.isPending}
-              onClick={() => setReview(false)}
+              onClick={() => {
+                setReview(false);
+                setRunAfterSave(false);
+              }}
             >
               {t("wb.cancel")}
             </Button>
@@ -1131,8 +1196,18 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       {running && base && (
         <RunDialog
           open={running}
-          onClose={() => setRunning(false)}
+          onClose={() => {
+            setRunning(false);
+            setParams(
+              (p) => {
+                p.delete("run_revision");
+                return p;
+              },
+              { replace: true },
+            );
+          }}
           source={base}
+          draftPending={dirty}
           context={context}
         />
       )}
@@ -1198,6 +1273,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         open={filePicker}
         onClose={() => setFilePicker(false)}
         onPick={bindFile}
+        scriptOnly
       />
     </>
   );
@@ -1455,167 +1531,5 @@ function RootFields({
         {t("wb.triggers")}
       </Button>
     </div>
-  );
-}
-function Copilot({
-  source,
-  task,
-  editable,
-  onApply,
-  onClose,
-  aiConfigured,
-}: {
-  source: string;
-  task?: FlowTask;
-  editable: boolean;
-  onApply: (source: string) => void;
-  onClose: () => void;
-  aiConfigured: boolean;
-}) {
-  const { t } = useTranslation();
-  const [params] = useSearchParams();
-  const [prompt, setPrompt] = useState("");
-  const [mode, setMode] = useState<"ask" | "edit" | "plan" | "fix">(
-    params.get("fix_execution_id") ? "fix" : "ask",
-  );
-  const [review, setReview] = useState(false);
-  const requestSource = useRef("");
-  const result = useMutation({
-    mutationFn: async () => {
-      requestSource.current = source;
-      return unwrap(
-        await api.POST("/flows/assistant", {
-          body: {
-            prompt,
-            source,
-            mode,
-            task_path: task ? JSON.stringify(task.path) : undefined,
-            execution_id: params.get("fix_execution_id") || undefined,
-            task_run_id: params.get("task_run_id") || undefined,
-          },
-        }),
-      );
-    },
-  });
-  const candidate = (() => {
-    if (!result.data) return "";
-    if (result.data.yaml) return result.data.yaml;
-    if (result.data.script && task) {
-      const key =
-        task.type === "io.kestra.plugin.scripts.python.Script"
-          ? "script"
-          : "commands";
-      return patchFlow(
-        source,
-        [...task.path, key],
-        key === "commands" ? [result.data.script] : result.data.script,
-      );
-    }
-    return "";
-  })();
-  return (
-    <>
-      <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
-        <span className="flex items-center gap-2 text-xs font-semibold">
-          <Sparkles className="size-4 text-primary" />
-          {t("wb.copilot")}
-        </span>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-7"
-          aria-label={t("wb.back")}
-          onClick={onClose}
-        >
-          <ArrowLeft className="size-3.5" />
-        </Button>
-      </div>
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
-          <SelectTrigger aria-label={t("wb.copilot")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {["ask", "edit", "plan", "fix"].map((v) => (
-              <SelectItem key={v} value={v} disabled={!editable && v !== "ask"}>
-                {t("wb." + v)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {task && <Badge variant="outline">{task.id}</Badge>}
-        {!aiConfigured && (
-          <p className="text-xs text-muted-foreground">
-            {t("wb.aiUnavailable")}
-          </p>
-        )}
-        <Textarea
-          aria-label={t("wb.prompt")}
-          placeholder={t("wb.prompt")}
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          className="min-h-32"
-        />
-        <Button
-          className="w-full"
-          variant="outline"
-          disabled={!prompt.trim() || result.isPending || !aiConfigured}
-          onClick={() => result.mutate()}
-        >
-          <Sparkles
-            className={"size-4 " + (result.isPending ? "animate-pulse" : "")}
-          />
-          {t("wb.send")}
-        </Button>
-        <ErrorNotice error={result.error} />
-        {result.data && (
-          <>
-            <p className="whitespace-pre-wrap text-sm leading-6">
-              {result.data.explanation}
-            </p>
-            {candidate && editable && (
-              <Button
-                className="w-full"
-                disabled={source !== requestSource.current}
-                onClick={() => setReview(true)}
-              >
-                {t("wb.preview")}
-              </Button>
-            )}
-          </>
-        )}
-      </div>
-      <Dialog
-        open={review}
-        onOpenChange={(v) => {
-          setReview(v);
-        }}
-      >
-        <DialogContent className="sm:max-w-6xl">
-          <DialogHeader>
-            <DialogTitle>{t("wb.candidate")}</DialogTitle>
-            <DialogDescription>{t("wb.aiApplied")}</DialogDescription>
-          </DialogHeader>
-          <div className="h-[55vh]">
-            <CodeDiff language="yaml" original={source} modified={candidate} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReview(false)}>
-              {t("wb.cancel")}
-            </Button>
-            <Button
-              disabled={source !== requestSource.current}
-              onClick={() => {
-                onApply(candidate);
-                setReview(false);
-                toast.success(t("wb.aiApplied"));
-              }}
-            >
-              {t("wb.apply")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

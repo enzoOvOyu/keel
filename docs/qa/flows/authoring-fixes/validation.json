@@ -1,0 +1,25 @@
+{
+  "api_version": "2.2.0",
+  "scope": "four reviewed authoring/file fixes and contextual Copilot",
+  "unit_tests": 6,
+  "go_packages": [
+    "flows",
+    "flowsclient",
+    "platform/httpapi"
+  ],
+  "go_tests": "passed",
+  "typescript": "passed",
+  "production_build": "passed",
+  "focused_eslint": "passed",
+  "generated_go_typescript_drift": "passed",
+  "non_flows_paths_unchanged": true,
+  "browser": "browser.json",
+  "script_fixed_file_binding": "native validation passed",
+  "database_migrations": [],
+  "temporary_acceptance_session": "removed",
+  "ui_reference": "original Kestra 49b62a2c820d37e98a1c7b63aa35fd83f960d4ec UI Copilot components",
+  "limits": [
+    "Browser-session drafts/conversations are not a server file repository or chat service",
+    "Existing large-media upload/streaming boundary and build chunk warnings remain"
+  ]
+}

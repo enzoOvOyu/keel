@@ -5388,6 +5388,12 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         FlowAssistantRequest: {
+            /** @description Prior turns from this project/Flow conversation; previous proposals remain candidates. / 当前项目和流程的既有对话，历史建议不视为已保存事实。 */
+            messages?: {
+                /** @enum {string} */
+                role: "user" | "assistant";
+                content: string;
+            }[];
             prompt: string;
             source: string;
             /**

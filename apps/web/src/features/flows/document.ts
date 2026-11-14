@@ -127,14 +127,22 @@ export function addFlowTask(
       },
       commands: ['echo "Hello from Keel"'],
     });
-  if (type === "io.kestra.plugin.scripts.python.Script")
+  if (
+    [
+      "io.kestra.plugin.scripts.python.Script",
+      "io.kestra.plugin.scripts.shell.Script",
+    ].includes(type)
+  )
     Object.assign(task, {
       containerImage: "keel-flows-ssh-anchor:stage1",
       taskRunner: {
         type: "io.kestra.plugin.scripts.runner.docker.Docker",
         pullPolicy: "NEVER",
       },
-      script: 'print("Hello from Keel")\n',
+      script:
+        type === "io.kestra.plugin.scripts.python.Script"
+          ? 'print("Hello from Keel")\n'
+          : 'echo "Hello from Keel"\n',
     });
   if (
     [
@@ -163,4 +171,17 @@ export function flowLabels(value: unknown): { key: string; value: string }[] {
       value: String(value),
     }));
   return [];
+}
+
+export function scriptField(type?: string): "commands" | "script" | undefined {
+  if (type === "io.kestra.plugin.scripts.shell.Commands") return "commands";
+  if (
+    type === "io.kestra.plugin.scripts.shell.Script" ||
+    type === "io.kestra.plugin.scripts.python.Script"
+  )
+    return "script";
+  return undefined;
+}
+export function scriptLanguage(type?: string): "shell" | "python" {
+  return type === "io.kestra.plugin.scripts.python.Script" ? "python" : "shell";
 }

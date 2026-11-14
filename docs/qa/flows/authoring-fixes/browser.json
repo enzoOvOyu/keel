@@ -1,0 +1,23 @@
+{
+  "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+  "flow_id": "keel_fix_0fe35327",
+  "executed_revision": 2,
+  "execution_url": "http://127.0.0.1:5174/projects/e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc/flows/runs/6WAdM7sVVqOm2DsPZda3KN?task_run_id=2fuobwnQ29ng1dJqxtyevX&task_id=shell",
+  "binary_sha256": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193",
+  "binary_byte_exact": true,
+  "file_draft_switching_and_reload": true,
+  "shell_script_field": "script",
+  "old_revision_explicit": true,
+  "save_then_run": true,
+  "ai_real_turns": 2,
+  "ai_history_received": true,
+  "ai_diff_apply_undo": true,
+  "ai_reopen_history": true,
+  "ai_auto_saved": false,
+  "ai_auto_executed": false,
+  "errors": [],
+  "failures": [],
+  "external": [],
+  "shell_script_fixed_file_binding": true,
+  "shell_script_binding_native_valid": true
+}

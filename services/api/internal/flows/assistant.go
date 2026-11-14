@@ -44,6 +44,16 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 	// The assistant drafts only. Native validation and explicit human save/execute remain authoritative.
 	schema := json.RawMessage(`{"type":"object","additionalProperties":false,"required":["explanation","yaml","script"],"properties":{"explanation":{"type":"string"},"yaml":{"type":"string"},"script":{"type":"string"}}}`)
 	domainContext := map[string]any{"request": in.Prompt, "mode": mode, "current_yaml": in.Source, "namespace": namespace(project), "kestra_version": "2.0.7", "task_path": in.TaskPath}
+	if in.Messages != nil {
+		for _, message := range *in.Messages {
+			if message.Role != "user" && message.Role != "assistant" {
+				return iam.Invalid
+			}
+		}
+		domainContext["conversation_history"] = in.Messages
+	}
+	var selected map[string]any
+	var document map[string]any
 	if in.TaskPath != nil {
 		var path []any
 		var flow map[string]any
@@ -65,6 +75,8 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 				}
 			}
 			if task, ok := node.(map[string]any); ok {
+				selected = task
+				document = flow
 				domainContext["selected_task"] = task
 				if pluginType, ok := task["type"].(string); ok {
 					if plugin, e := s.wbMeta(r.Context(), "/api/v1/plugins/"+url.PathEscape(pluginType)); e == nil {
@@ -82,7 +94,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 		if execution["namespace"] != namespace(project) {
 			return iam.Missing
 		}
-		domainContext["execution_state"] = execution["state"]
+		domainContext["execution"] = map[string]any{"execution_id": execution["id"], "flow_id": execution["flowId"], "flow_revision": execution["flowRevision"], "state": execution["state"]}
 		q := url.Values{"size": {"30"}, "filters[executionId][EQUALS]": {*in.ExecutionId}, "sort": {"timestamp:desc"}}
 		if in.TaskRunId != nil {
 			found := false
@@ -105,7 +117,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 	}
 	context, _ := json.Marshal(domainContext)
 	actor := iam.Current(r)
-	result, err := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: project, ActorID: actor.UserID, OperationID: uuid.New(), Task: "flows.authoring", Prompt: "You are the Keel Flow Studio Copilot, not an execution Agent. Obey mode: ask explains only (yaml and script empty); edit modifies the selected task script using script output whenever possible; plan proposes engineering steps and a valid Flow candidate; fix explains the authorized failing task/logs and proposes a script or Flow correction. Use only supplied installed plugin schemas and Kestra 2.0.7 capabilities. Preserve all unknown fields and expressions; keep namespace/id unchanged for existing flows. Never retrieve secrets, execute tools, access devices/URLs, save, or launch. Return explanation, yaml and script strings; use an empty string for unused outputs. No invented successful validation. Respond in the language of the user request.", PromptVersion: "flows-authoring.v1", SkillVersion: "flows-authoring.v1", SchemaVersion: "flows-authoring-output.v1", Schema: schema, Context: context})
+	result, err := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: project, ActorID: actor.UserID, OperationID: uuid.New(), Task: "flows.authoring", Prompt: "You are the Keel Flow Studio Copilot, not an execution Agent. Obey mode: ask explains only (yaml and script empty); edit modifies the selected task script using script output whenever possible; plan proposes engineering steps and a valid Flow candidate; fix explains the authorized failing task/logs and proposes a script or Flow correction. Use only supplied installed plugin schemas and Kestra 2.0.7 capabilities. Loop uses io.kestra.plugin.core.flow.Loop with item.value. Prior conversation proposals are not facts; current_yaml is the current editor state. Use script output only for the selected task; without a selected task return a full YAML candidate. Preserve all unknown fields and expressions; keep namespace/id unchanged for existing flows. Never retrieve secrets, execute tools, access devices/URLs, save, or launch. Return explanation, yaml and script strings; use an empty string for unused outputs. No invented successful validation. Respond in the language of the user request.", PromptVersion: "flows-authoring.v2", SkillVersion: "flows-authoring.v2", SchemaVersion: "flows-authoring-output.v1", Schema: schema, Context: context})
 	if err != nil {
 		message := fmt.Sprintf("Flows AI: %v", err)
 		if errors.Is(err, aigateway.ErrDisabled) || errors.Is(err, aigateway.ErrUnavailable) {
@@ -127,15 +139,34 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 		candidate.YAML = ""
 		candidate.Script = ""
 	}
-	if candidate.YAML != "" {
-		if err = validateNativeSources([]byte(candidate.YAML), namespace(project)); err != nil {
-			message := "Draft namespace must match this project"
-			if errors.Is(err, iam.Invalid) {
-				message = "Draft YAML is invalid; review and correct it in the editor"
+	validationSource := candidate.YAML
+	if validationSource == "" && candidate.Script != "" && selected != nil {
+		field := ""
+		switch selected["type"] {
+		case "io.kestra.plugin.scripts.shell.Commands":
+			field = "commands"
+		case "io.kestra.plugin.scripts.shell.Script", "io.kestra.plugin.scripts.python.Script":
+			field = "script"
+		}
+		if field != "" {
+			if field == "commands" {
+				selected[field] = []string{candidate.Script}
+			} else {
+				selected[field] = candidate.Script
 			}
-			validation = map[string]string{"constraints": message}
+			// 只校验副本；前端仍用原文 AST 局部应用，不用 Go 重排后的 YAML 覆盖草稿。
+			encoded, e := yaml.Marshal(document)
+			if e != nil {
+				return e
+			}
+			validationSource = string(encoded)
+		}
+	}
+	if validationSource != "" {
+		if err = validateNativeSources([]byte(validationSource), namespace(project)); err != nil {
+			validation = map[string]string{"constraints": "Draft YAML must be valid and belong to this project"}
 		} else {
-			data, _, e := s.Adapter.Do(r.Context(), "POST", "/api/v1/main/flows/validate", "application/x-yaml", []byte(candidate.YAML))
+			data, _, e := s.Adapter.Do(r.Context(), "POST", "/api/v1/main/flows/validate", "application/x-yaml", []byte(validationSource))
 			if e != nil {
 				return dependency(e)
 			}
@@ -145,6 +176,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 			valid = validFlowValidation(validation)
 		}
 	}
+
 	iam.JSON(w, 200, f.FlowAssistantResponse{Explanation: candidate.Explanation, Yaml: candidate.YAML, Valid: valid, Validation: validation, ProviderId: result.ProviderID, ModelId: result.ModelID, Mode: &mode, Script: &candidate.Script, TaskPath: in.TaskPath, SourceHash: ptrString(wbSourceHash(in.Source))})
 	return nil
 }

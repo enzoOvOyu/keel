@@ -91,7 +91,7 @@ func TestGeneratedWorkbenchClientLiveContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if runtime.JSON200 == nil || runtime.JSON200.ProjectId != project || runtime.JSON200.ApiVersion != "2.1.0" {
+	if runtime.JSON200 == nil || runtime.JSON200.ProjectId != project || runtime.JSON200.ApiVersion != "2.2.0" {
 		t.Fatal("workbench runtime contract mismatch")
 	}
 	limit := 1

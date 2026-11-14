@@ -80,8 +80,7 @@ async function source() {
     await page.locator(".monaco-editor .view-line").first().waitFor();
     const before = await source();
     await page.getByRole("button", { name: /AI 助手|AI Copilot/ }).click();
-    await page.getByRole("combobox", { name: /AI 助手|AI Copilot/ }).click();
-    await page.getByRole("option", { name: /^修改$|^Edit$/ }).click();
+    await page.getByRole("tab", { name: /^修改$|^Edit$/ }).click();
     await page
       .getByRole("textbox", { name: /描述你的需求|Describe your request/ })
       .fill(
@@ -89,14 +88,16 @@ async function source() {
       );
     await page.getByRole("button", { name: /^发送$|^Send$/ }).click();
     await page
-      .getByRole("button", { name: /^预览$|^Preview$/ })
+      .getByRole("button", { name: /^查看变更$|^View changes$/ })
       .waitFor({ timeout: 180000 });
     assert.equal(
       (await source()).revision,
       before.revision,
       "AI must not save",
     );
-    await page.getByRole("button", { name: /^预览$|^Preview$/ }).click();
+    await page
+      .getByRole("button", { name: /^查看变更$|^View changes$/ })
+      .click();
     await page.locator(".monaco-diff-editor").waitFor();
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.screenshot({

@@ -1,5 +1,8 @@
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSession } from "../auth/session";
+import { decodeFile, fileDraftKey, type FileDraft } from "./file-data";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -40,7 +43,8 @@ export type SelectedFile = {
   path: string;
   revision: number;
   file_ref: string;
-  content: string;
+  content: string | null;
+  blob: Blob;
   etag: string;
   sha256?: string;
   source?: string;
@@ -62,35 +66,90 @@ export async function readNamespaceFile(
   const result = await api.GET("/flows/workbench/namespace-files/content", {
     signal,
     params: { header: { "X-Project-ID": project }, query: { path, revision } },
-    parseAs: "text",
+    parseAs: "blob",
   });
   const content = unwrap(result);
   return {
     path,
     revision,
-    content: String(content),
+    content: await decodeFile(content, path),
+    blob: content,
     file_ref: result.response.headers.get("X-File-Ref") || "",
     etag: (result.response.headers.get("ETag") || "").replaceAll('"', ""),
     sha256: result.response.headers.get("X-File-SHA256") || undefined,
     source: result.response.headers.get("X-File-Origin") || undefined,
   };
 }
-function FileBrowser({
+function FileBrowser(props: {
+  onPick?: (file: SelectedFile) => void;
+  canEdit?: boolean;
+  scriptOnly?: boolean;
+}) {
+  const { session } = useSession();
+  const project = projectFromURL();
+  const storageKey = ["flows-file-drafts", session?.user.user_id, project].join(
+    ":",
+  );
+  return <NamespaceFiles key={storageKey} {...props} storageKey={storageKey} />;
+}
+function NamespaceFiles({
   onPick,
   canEdit = false,
+  scriptOnly = false,
+  storageKey,
 }: {
   onPick?: (file: SelectedFile) => void;
   canEdit?: boolean;
+  scriptOnly?: boolean;
+  storageKey: string;
 }) {
   const { t } = useTranslation();
   const project = projectFromURL()!;
-  const [directory, setDirectory] = useState("/");
+  const cache = useQueryClient();
+  const [drafts, setDrafts] = useState<Record<string, FileDraft>>(() => {
+    if (!canEdit) return {};
+    try {
+      return JSON.parse(sessionStorage.getItem(storageKey) || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const firstDraft = useRef(
+    Object.values(drafts).sort((a, b) => b.updatedAt - a.updatedAt)[0],
+  );
+  const [directory, setDirectory] = useState(
+    () => firstDraft.current?.path.split("/").slice(0, -1).join("/") || "/",
+  );
   const [cursor, setCursor] = useState<string>();
-  const [selected, setSelected] = useState<string>();
-  const [revision, setRevision] = useState<number>();
-  const [draft, setDraft] = useState<string>();
-  const [newFile, setNewFile] = useState(false);
-  const [name, setName] = useState("script.sh");
+  const [selected, setSelected] = useState<string | undefined>(
+    firstDraft.current?.revision ? firstDraft.current.path : undefined,
+  );
+  const [revision, setRevision] = useState<number | undefined>(
+    firstDraft.current?.revision || undefined,
+  );
+  const [newFile, setNewFile] = useState(firstDraft.current?.revision === 0);
+  const [name, setName] = useState(
+    firstDraft.current?.path.split("/").pop() || "script.sh",
+  );
+  const [storageError, setStorageError] = useState<unknown>();
+  useEffect(() => {
+    if (canEdit) {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(drafts));
+        setStorageError(undefined);
+      } catch (e) {
+        setStorageError(e);
+      }
+    }
+  }, [drafts, storageKey, canEdit]);
+  const openDraft = (d: FileDraft) => {
+    setDirectory(d.path.split("/").slice(0, -1).join("/") || "/");
+    setSelected(d.revision ? d.path : undefined);
+    setRevision(d.revision || undefined);
+    setNewFile(d.revision === 0);
+    setName(d.path.split("/").pop()!);
+    setCursor(undefined);
+  };
   const files = useQuery({
     queryKey: ["flows-wb", project, "files", directory, cursor],
     queryFn: async ({ signal }) =>
@@ -119,6 +178,31 @@ function FileBrowser({
     enabled: !!selected,
   });
   const current = revision ?? revisions.data?.items[0]?.revision;
+  const activePath = newFile
+    ? directory.replace(/\/$/, "") + "/" + name
+    : selected;
+  const activeKey = activePath
+    ? fileDraftKey(activePath, newFile ? 0 : current || 0)
+    : undefined;
+  const draft = activeKey ? drafts[activeKey]?.content : undefined;
+  const activePathRef = useRef(activePath);
+  activePathRef.current = activePath;
+  const setDraft = (content: string) => {
+    if (!activePath || !activeKey) return;
+    setDrafts((prev) => {
+      const next = { ...prev };
+      if (!newFile && content === file.data?.content) delete next[activeKey];
+      else
+        next[activeKey] = {
+          path: activePath,
+          revision: newFile ? 0 : current || 0,
+          etag: newFile ? null : (file.data?.etag ?? null),
+          content,
+          updatedAt: Date.now(),
+        };
+      return next;
+    });
+  };
   const file = useQuery({
     queryKey: ["flows-wb", project, "file-content", selected, current],
     queryFn: ({ signal }) =>
@@ -134,6 +218,7 @@ function FileBrowser({
       path: string;
       content: string;
       etag: string | null;
+      draftKey?: string;
     }) =>
       unwrap(
         await api.PUT("/flows/workbench/namespace-files", {
@@ -152,14 +237,24 @@ function FileBrowser({
           },
         }),
       ),
-    onSuccess: (v) => {
+    onSuccess: (v, variables) => {
       toast.success(t("wb.savedToast"));
-      setNewFile(false);
-      setSelected(v.path);
-      setRevision(v.revision || undefined);
-      setDraft(undefined);
-      void files.refetch();
-      void revisions.refetch();
+      setDrafts((prev) => {
+        const next = { ...prev };
+        if (variables.draftKey) delete next[variables.draftKey];
+        return next;
+      });
+      if (activePathRef.current === v.path) {
+        setNewFile(false);
+        setSelected(v.path);
+        setRevision(v.revision || undefined);
+      }
+      void cache.invalidateQueries({
+        queryKey: ["flows-wb", project, "files"],
+      });
+      void cache.invalidateQueries({
+        queryKey: ["flows-wb", project, "file-revisions", v.path],
+      });
     },
   });
   const upload = async (file: File) => {
@@ -188,6 +283,26 @@ function FileBrowser({
   };
   return (
     <div className="space-y-4">
+      {canEdit && Object.keys(drafts).length > 0 && (
+        <details className="rounded-lg border bg-primary/5 px-3 py-2 text-xs">
+          <summary className="cursor-pointer font-medium">
+            {t("wb.fileDrafts", { count: Object.keys(drafts).length })}
+          </summary>
+          <div className="mt-2 flex max-h-32 flex-wrap gap-2 overflow-y-auto">
+            {Object.entries(drafts).map(([key, d]) => (
+              <Button
+                size="sm"
+                variant="ghost"
+                key={key}
+                onClick={() => openDraft(d)}
+              >
+                {d.path.split("/").pop()} ·{" "}
+                {d.revision ? "r" + d.revision : t("wb.newFile")}
+              </Button>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
@@ -210,7 +325,7 @@ function FileBrowser({
               onClick={() => {
                 setNewFile(true);
                 setSelected(undefined);
-                setDraft("");
+                setRevision(undefined);
               }}
             >
               <Plus className="size-4" />
@@ -258,8 +373,10 @@ function FileBrowser({
                         setCursor(undefined);
                       } else {
                         setSelected(row.original.path);
-                        setRevision(undefined);
-                        setDraft(undefined);
+                        const stored = Object.values(drafts)
+                          .filter((d) => d.path === row.original.path)
+                          .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+                        setRevision(stored?.revision || undefined);
                         setNewFile(false);
                       }
                     }}
@@ -311,7 +428,20 @@ function FileBrowser({
                   <Input
                     aria-label={t("wb.filePath")}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (activeKey && drafts[activeKey])
+                        setDrafts((prev) => {
+                          const next = { ...prev };
+                          const d = next[activeKey];
+                          delete next[activeKey];
+                          const path =
+                            directory.replace(/\/$/, "") + "/" + value;
+                          next[fileDraftKey(path, 0)] = { ...d, path };
+                          return next;
+                        });
+                      setName(value);
+                    }}
                     className="max-w-xs"
                   />
                 ) : (
@@ -322,7 +452,6 @@ function FileBrowser({
                     value={String(current)}
                     onValueChange={(v) => {
                       setRevision(Number(v));
-                      setDraft(undefined);
                     }}
                   >
                     <SelectTrigger
@@ -342,19 +471,54 @@ function FileBrowser({
                 )}
               </div>
               <ErrorNotice
-                error={file.error || revisions.error || save.error}
+                error={
+                  file.error || revisions.error || save.error || storageError
+                }
               />
               <div className="h-80">
-                <CodeEditor
-                  language={
-                    (selected || name).endsWith(".py") ? "python" : "shell"
-                  }
-                  value={draft ?? file.data?.content ?? ""}
-                  path={`keel://${project}/files/${encodeURIComponent(selected || name)}?revision=${current || "new"}`}
-                  onChange={(v) => setDraft(v || "")}
-                  options={{ readOnly: !canEdit }}
-                />
+                {!newFile && file.isPending ? (
+                  <div className="p-4">
+                    <span className="text-sm text-muted-foreground">
+                      {t("wb.loadingFile")}
+                    </span>
+                  </div>
+                ) : file.data?.content === null ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                    <FileCode2 className="size-9 text-muted-foreground" />
+                    <p className="font-medium">{t("wb.binaryFile")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("wb.binaryPreview")}
+                    </p>
+                    <Badge variant="outline">
+                      {file.data.blob.size.toLocaleString()} B
+                    </Badge>
+                  </div>
+                ) : (
+                  <CodeEditor
+                    language={
+                      (selected || name).endsWith(".py") ? "python" : "shell"
+                    }
+                    value={draft ?? file.data?.content ?? ""}
+                    path={`keel://${project}/files/${encodeURIComponent(selected || name)}?revision=${current || "new"}`}
+                    onChange={(v) => setDraft(v || "")}
+                    options={{ readOnly: !canEdit || save.isPending }}
+                    onSave={() => {
+                      if (activeKey && drafts[activeKey])
+                        save.mutate({
+                          path: activePath!,
+                          content: draft!,
+                          etag: newFile ? null : (file.data?.etag ?? null),
+                          draftKey: activeKey,
+                        });
+                    }}
+                  />
+                )}
               </div>
+              {draft !== undefined && (
+                <div className="border-t bg-primary/5 px-3 py-2 text-xs text-primary">
+                  {t("wb.fileDraftSaved")}
+                </div>
+              )}
               {file.data?.sha256 && (
                 <div className="border-t px-3 py-2 text-xs text-muted-foreground">
                   <span title={file.data.sha256} className="font-mono">
@@ -371,9 +535,7 @@ function FileBrowser({
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      const url = URL.createObjectURL(
-                        new Blob([file.data.content]),
-                      );
+                      const url = URL.createObjectURL(file.data.blob);
                       const a = document.createElement("a");
                       a.href = url;
                       a.download = selected!.split("/").pop()!;
@@ -383,6 +545,23 @@ function FileBrowser({
                   >
                     <Download className="size-4" />
                     {t("wb.download")}
+                  </Button>
+                )}
+                {canEdit && draft !== undefined && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (activeKey)
+                        setDrafts((prev) => {
+                          const next = { ...prev };
+                          delete next[activeKey];
+                          return next;
+                        });
+                      if (newFile) setNewFile(false);
+                    }}
+                  >
+                    {t("wb.discardFileDraft")}
                   </Button>
                 )}
                 {canEdit && (draft !== undefined || newFile) && (
@@ -396,18 +575,21 @@ function FileBrowser({
                           : selected!,
                         content: draft ?? file.data?.content ?? "",
                         etag: newFile ? null : (file.data?.etag ?? null),
+                        draftKey: activeKey,
                       })
                     }
                   >
                     {t("wb.saveFile")}
                   </Button>
                 )}
-                {onPick && file.data && (
-                  <Button size="sm" onClick={() => onPick(file.data!)}>
-                    <Check className="size-4" />
-                    {t("wb.useFile")}
-                  </Button>
-                )}
+                {onPick &&
+                  file.data &&
+                  (!scriptOnly || file.data.content !== null) && (
+                    <Button size="sm" onClick={() => onPick(file.data!)}>
+                      <Check className="size-4" />
+                      {t("wb.useFile")}
+                    </Button>
+                  )}
               </div>
             </>
           ) : (
@@ -424,7 +606,9 @@ export function FileRevisionPicker({
   open,
   onClose,
   onPick,
+  scriptOnly = false,
 }: {
+  scriptOnly?: boolean;
   open: boolean;
   onClose: () => void;
   onPick: (file: SelectedFile) => void;
@@ -443,6 +627,7 @@ export function FileRevisionPicker({
           <DialogDescription>{t("wb.useFile")}</DialogDescription>
         </DialogHeader>
         <FileBrowser
+          scriptOnly={scriptOnly}
           onPick={(file) => {
             onPick(file);
             onClose();

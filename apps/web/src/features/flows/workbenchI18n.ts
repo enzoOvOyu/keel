@@ -1,5 +1,62 @@
 import i18n from "i18next";
 const en = {
+  aiCopyManual: "Select the code and press Ctrl/Cmd+C to copy.",
+  discardFileDraft: "Discard local draft",
+  saveAndRun: "Save & run",
+  runOptions: "Run options",
+  runSaved: "Run saved r{{revision}}",
+  runSavedNotice:
+    "This run uses saved r{{revision}}. Unsaved editor changes are not included.",
+  loadingFile: "Loading file…",
+  binaryFile: "Binary file",
+  binaryPreview:
+    "Preview is unavailable. Download preserves the original file bytes.",
+  fileDraftSaved: "Unsaved draft · restored when you return",
+  fileDrafts: "Unsaved drafts ({{count}})",
+  aiNewChat: "New conversation",
+  aiResize: "Expand / collapse Copilot",
+  aiClose: "Close Copilot",
+  aiCopy: "Copy code",
+  aiCopied: "Code copied",
+  aiFlowScope: "Whole Flow",
+  aiWelcome: "Build your next step",
+  aiWelcomeHint:
+    "Explain a task, improve a script or plan a Flow using the current editor context.",
+  aiExplainTask: "Explain the current task",
+  aiImproveTask: "Improve this script",
+  aiPlanTask: "Plan an engineering workflow",
+  aiFixTask: "Understand an execution failure",
+  aiExplainPrompt:
+    "Explain what this task does, its inputs, outputs and execution environment. Do not change any code.",
+  aiImprovePrompt:
+    "Review the current script and propose a concrete improvement while preserving its intended behavior. Explain the change.",
+  aiPlanPrompt:
+    "Help me plan an engineering workflow. Start by identifying the steps and required inputs from the current Flow, then propose a Flow draft.",
+  aiFixPrompt:
+    "Use the attached execution and logs to explain the failure and propose a targeted fix. Preserve unrelated task configuration.",
+  aiGenerating: "Generating a suggestion…",
+  aiStopped: "Request stopped. You can continue the conversation.",
+  aiReviewNeeded: "Review needed",
+  aiDraftApplied: "Applied to draft",
+  aiUndo: "Undo application",
+  aiProposalHint: "Review the code difference before applying to your editor.",
+  aiViewChanges: "View changes",
+  aiOutdated:
+    "The editor has changed since this suggestion. Ask again using the current draft to revise it.",
+  aiCodeOnly:
+    "This task uses an advanced structure. Review the proposed code in YAML mode.",
+  aiExecutionAttached: "Execution attached",
+  aiAttachExecution: "Add execution context",
+  aiRemoveExecution: "Remove execution context",
+  aiChooseExecution: "Choose a recent execution",
+  aiComposerHint:
+    "Describe a change, ask a question, or continue the conversation…",
+  aiStop: "Stop generation",
+  aiComposerNote:
+    "Flows model routing · Enter to send, Shift+Enter for a new line",
+  aiApplyHint:
+    "Applies to the editor draft only. Saving and running remain separate actions.",
+
   children: "Child executions",
   iteration: "Iteration / target",
   versionConflict: "Flow version changed",
@@ -153,6 +210,55 @@ const en = {
   retry: "Retry",
 };
 const zh: typeof en = {
+  aiCopyManual: "可选中代码后使用 Ctrl/Cmd+C 复制。",
+  discardFileDraft: "放弃本地草稿",
+  saveAndRun: "保存并运行",
+  runOptions: "选择运行版本",
+  runSaved: "运行已保存的 r{{revision}}",
+  runSavedNotice:
+    "本次运行已保存的 r{{revision}}，编辑器中的未保存修改不会参与执行。",
+  loadingFile: "正在读取文件…",
+  binaryFile: "二进制文件",
+  binaryPreview: "不提供文本预览，下载会保留原始文件字节。",
+  fileDraftSaved: "未保存草稿 · 返回时自动恢复",
+  fileDrafts: "未保存草稿（{{count}}）",
+  aiNewChat: "新建对话",
+  aiResize: "展开或收起 AI 面板",
+  aiClose: "关闭 AI 面板",
+  aiCopy: "复制代码",
+  aiCopied: "代码已复制",
+  aiFlowScope: "整个流程",
+  aiWelcome: "一起完成下一步",
+  aiWelcomeHint: "结合当前编辑内容，解释任务、改进脚本，或规划工程执行流程。",
+  aiExplainTask: "解释当前任务",
+  aiImproveTask: "改进这段脚本",
+  aiPlanTask: "规划工程流程",
+  aiFixTask: "分析执行失败",
+  aiExplainPrompt: "解释当前任务的作用、输入输出和执行环境，暂不修改代码。",
+  aiImprovePrompt:
+    "检查当前脚本，在保留原有意图的前提下提出具体改进，并说明修改原因。",
+  aiPlanPrompt:
+    "帮我规划一个工程流程，先根据当前 Flow 梳理步骤与必要输入，再提出流程草稿。",
+  aiFixPrompt:
+    "结合附加的执行记录和日志解释失败原因，并提出针对性修改，保留无关任务配置。",
+  aiGenerating: "正在生成建议…",
+  aiStopped: "请求已停止，可以继续对话。",
+  aiReviewNeeded: "待审阅",
+  aiDraftApplied: "已应用到草稿",
+  aiUndo: "撤销应用",
+  aiProposalHint: "先查看代码差异，再决定是否应用到编辑器。",
+  aiViewChanges: "查看变更",
+  aiOutdated: "编辑内容已发生变化，可基于当前草稿继续提问，让 AI 更新建议。",
+  aiCodeOnly: "该任务使用高级结构，请在 YAML 模式审阅建议代码。",
+  aiExecutionAttached: "已附加执行记录",
+  aiAttachExecution: "添加执行上下文",
+  aiRemoveExecution: "移除执行上下文",
+  aiChooseExecution: "选择最近执行",
+  aiComposerHint: "描述想修改的内容，或继续追问…",
+  aiStop: "停止生成",
+  aiComposerNote: "使用 Flows 模型路由 · Enter 发送，Shift+Enter 换行",
+  aiApplyHint: "仅应用到编辑器草稿，保存和运行需要单独确认。",
+
   children: "迭代 / 子流程执行",
   iteration: "迭代 / 目标",
   versionConflict: "流程版本已更新",
