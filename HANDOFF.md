@@ -1220,3 +1220,15 @@ Keel Job forms use generated API types and existing shadcn/Radix/React Hook Form
 - 当前任务已收窄为只整理后续开发接口。新增 `contracts/openapi/proposals/flows-workbench.yaml` 0.1.0-draft；45个新operation与原assistant引用。原集成规范§12记录页面/权限/原生接口映射、ID、分页、并发、控制/日志/SSE、文件输入、AI及上游实际分页边界。
 - **候选未实现、未接入生产root；正式仍为flows.yaml 1.1.0。** 不把静态契约/生成通过当作接口已交付。后续按用户统一指导批准并合并原flows.yaml，移除候选，不保留第二套正式契约。
 - 本轮不修改工作台、Adapter、数据库或运行数据，不停止Kestra；现有界面及Auto Jobs/AI保持。Go/TS生成在临时目录完成，不触碰正式客户端；只有SSE扩展引用产生的未使用组件提示。后续开发针对对应操作验证上游能力，不重跑全套业务。
+
+## Flows — V2.4 阶段一完成（2026-11-14，等待阶段二确认）
+
+- 最新任务权威：设计包根目录`KEEL-FLOWS-Kestra.md` V2.4，严格执行§1–§9及§11–§14；本轮只完成§10阶段一，不自行进入阶段二。原生UI仍运行，既有Auto Jobs保留，不开发Fabric/Provision调用端。Topology冻结不变。
+- 在运行Kestra OSS **2.0.7**镜像内读取正式`META-INF/swagger/kestra.yml`（亦由`/swagger/kestra.yml`公开提供），对照现有Adapter和已装Schema完成审核；不是依赖UI SDK/静态YAML解析。原集成规范新增§13，逐项使用任务书§4的六类状态，说明前端自建、Edition和实际缺项。原规范早期禁止自研UI的条款被此次明确授权替代，不再作为后续阻碍。
+- 唯一候选`contracts/openapi/proposals/flows-workbench.yaml` **0.2.0-draft**：46个新operation，加原assistant引用；补Flow Dependencies、独立NamespaceFileRevision，纠正插件Schema输入/输出及同级definitions→$defs、源文读取source=true、真实触发器/Backfill方法。逐operation登记运行版本公开operationId；非首期必需Backfill/KV/Metrics仅作候选，不实施。**候选handler未实现、未并入生产root，正式flows.yaml仍1.1.0**，不宣称阶段二API/页面已完成。
+- 现有Adapter新增`LaunchFlow`原生普通/FILE multipart输入，原Auto Jobs `Launch`直接复用，现有envelope/权限/业务Schema不变。没有另建Adapter、执行器、状态机、日志服务或Secret Manager。
+- 当前开发Kestra补Docker socket及原生VOLUME传文件；`infra/dev/kestra/ssh-anchor/`是无密钥Shell/Python/OpenSSH镜像和验收Flow，不是新常驻服务。`compose.ssh-test.yaml`仅是无宿主端口的临时测试目标。凭据从既有SecretStore经当前OSS的SECRET_*运行时机制注入，严格Host Key校验开启。
+- **真实SSH通过**：test-b300 Namespace，Execution `604XG3Wx4WqQQX4ZKkXuQy` / Revision 1 / TaskRun `2xgVWFLqJsvl1kRvAZw1Ii`；固定版本脚本、远端安全命令、stdout/stderr、目标JSON结果均经Kestra API读取成功。证据`docs/qa/flows/stage1/`，可重跑`scripts/check-flows-ssh-anchor.sh`。临时SecretStore记录/私钥、Kestra测试Secret环境值和测试目标已清理；Flow/脚本/执行历史留存，不触碰CMDB。
+- 验证：当前公开OpenAPI逐操作映射、插件实际Schema及引用核对、Flows Go模块测试、候选lint/bundle及Go/TS实际生成编译、脚本语法和定向diff检查通过。保留既有SSE StreamEvent扩展引用未使用提示。无前端修改，不做浏览器截图/全仓测试，不将编译当最终业务验收。
+- 明确缺项：当前没有完整版本化Media Library服务，只有Namespace Files和通用S3；已验证固定脚本文件路径，不能冒称大型介质目录/来源/授权下载已完成。原assistant尚无完整四模式/脚本Patch及TaskRun上下文，留阶段二增量接入原Gateway；OSS SECRET_*没有原生项目Secret ACL。Docker socket开发接入和单目标验收不等于生产隔离/批量SLO。详见原集成规范§13，不另造架构或凭据代理。
+- 停在阶段一。等待用户确认后按脚本优先开发Keel自有工作台；不会自动重做Adapter或开始未来业务。用户预存未提交文件保持原状。

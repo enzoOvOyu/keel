@@ -1,0 +1,16 @@
+# Non-production acceptance target only; no host port, no Keel Agent/service.
+services:
+  ssh-test-target:
+    image: keel-flows-ssh-test-target:stage1
+    build:
+      context: ./ssh-anchor
+      target: ssh-test-target
+    container_name: keel-flows-ssh-test-target
+    volumes:
+      - ../../../.keys/flows-ssh-acceptance/target:/run/ssh-fixture:ro
+    networks:
+      - keel-v2-dev-net
+networks:
+  keel-v2-dev-net:
+    external: true
+    name: keel-v2-dev-net

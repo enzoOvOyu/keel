@@ -1,0 +1,28 @@
+{
+  "execution_id": "604XG3Wx4WqQQX4ZKkXuQy",
+  "flow_id": "keel_stage1_ssh_20261114_051438",
+  "flow_revision": 1,
+  "namespace": "keel.p76cd3c7c96484418b437f04f466086e6",
+  "native_state": "SUCCESS",
+  "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+  "result": {
+    "schema_version": "1.0",
+    "targets": [
+      {
+        "target_id": "keel-flows-ssh-test-target",
+        "status": "success",
+        "exit_code": 0,
+        "stdout_file": "stdout.txt",
+        "stderr_file": "stderr.txt"
+      }
+    ]
+  },
+  "script_path": "/scripts/keel_stage1_ssh_20261114_051438.sh",
+  "script_revision": 1,
+  "script_sha256": "26171d73f31a954eac9e8350f493d0a1a8b1bf1a8a14fbbf114153d5f0c1c836",
+  "stderr": "",
+  "stdout": "KEEL_SSH_ACCEPTANCE_OK\nLinux\n",
+  "strict_host_key_checking": true,
+  "task_run_id": "2xgVWFLqJsvl1kRvAZw1Ii",
+  "verified_at": "2026-11-14T05:14:44.429866042Z"
+}

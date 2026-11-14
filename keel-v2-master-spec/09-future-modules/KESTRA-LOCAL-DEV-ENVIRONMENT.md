@@ -35,7 +35,7 @@ docker compose --env-file infra/dev/kestra/.env -f infra/dev/kestra/compose.yaml
 docker logs --tail 100 keel-v2-dev-kestra
 ```
 
-Do not run `down -v`; that would delete Kestra's persistent data. Never run the root development Compose `up` to manage Kestra; that may recreate unrelated services. This setup does not mount the Docker socket, so Docker-container task execution is not enabled. The container runs as root because the development named volume must be writable for plugin initialization; do not carry that setting into a production deployment.
+Do not run `down -v`; that would delete Kestra's persistent data. Never run the root development Compose `up` to manage Kestra; that may recreate unrelated services. V2.4 stage one now mounts the Docker socket for the existing Docker Task Runner, using its native VOLUME file handling. The container runs as root because the development named volume must be writable for plugin initialization; neither this identity nor the host socket setup constitutes production isolation acceptance.
 
 ## Keel integration notes
 
@@ -49,7 +49,7 @@ Enter through `/projects/:projectId/flows/jobs`, `/flows/executions` or `/flows/
 - The initial HTTP 307 redirect did not establish usable authentication. Integration found the original development password failed Kestra validation; it was rotated only in the ignored credential file, and real `POST /api/v1/login` returned 204. Kestra 2 uses its authenticated cookie session and CSRF; the Go adapter owns both.
 - Kestra initialized its own schema in database `kestra`.
 - Integration restarted the backend to load the adapter and recreated only Kestra for the corrected local credential. Existing service ports and other module data were preserved.
-- Both domain checks, fixed Flow revision, idempotent replay, native Flow creation/edit/execution, output validation, log paging, cancellation and project/RBAC isolation passed against the actual runtime. Evidence and desktop screenshots: `docs/qa/flows/`. No Docker task runner or production performance SLO is claimed.
+- Both domain checks, fixed Flow revision, idempotent replay, native Flow creation/edit/execution, output validation, log paging, cancellation and project/RBAC isolation passed against the actual runtime. Evidence and desktop screenshots: `docs/qa/flows/`. V2.4 stage one additionally verified actual Docker Runner → SSH execution; see below. No production performance SLO is claimed.
 - Startup logs include a jOOQ informational warning that PostgreSQL 17.6 is newer than the dialect's stated support matrix. Kestra nevertheless completed its migrations and became ready; monitor compatibility before upgrades.
 
 ## References
@@ -57,3 +57,11 @@ Enter through `/projects/:projectId/flows/jobs`, `/flows/executions` or `/flows/
 - `KESTRA-ADOPTION-AND-INTEGRATION.md` — authoritative product/integration boundary.
 - Official local Docker Compose guide: https://kestra.io/docs/installation/docker-compose
 - Official deployment architecture: https://kestra.io/docs/architecture/deployment-architecture
+
+## V2.4 stage-one Docker / SSH acceptance
+
+Run `scripts/check-flows-ssh-anchor.sh` from the repository root. It builds the pinned-base `ssh-anchor` toolchain, creates a non-production SSH target without publishing a port, bootstraps isolated credentials through the existing Keel SecretStore, and provides the key/Known Hosts through the supported OSS `SECRET_*` runtime mechanism. The existing Go Adapter validates/saves a Flow and launches a pinned Revision with a fixed-version Namespace File as its FILE input. OpenSSH enforces `StrictHostKeyChecking=yes`; Bash executes the remote read-only script, Python produces the device result, and Kestra owns TaskRun/log/output collection.
+
+Evidence: `docs/qa/flows/stage1/ssh-execution.json`. The script removes fixture credentials and target and recreates only Kestra without temporary secrets; the test Flow/file/execution remain for traceability. The fixture is not a Monitoring Agent, SSH Bridge or production credential configuration. Repeat runs require Docker, the current backend container and existing development configuration. Override `KEEL_FLOWS_SSH_PROJECT` only to select another existing non-archived test project; default is `test-b300`.
+
+Stage two remains unimplemented. The existing native workbench is still served; the new React workbench handlers are proposals. Full Media Library catalog/provenance/download integration is not present; current Namespace Files revisioned-script execution must not be described as a complete Media Library. See the original integration document §13 for the exact audit and boundaries.

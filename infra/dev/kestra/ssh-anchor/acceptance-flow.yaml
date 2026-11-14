@@ -1,0 +1,54 @@
+id: keel_stage1_ssh_acceptance
+namespace: replaced_by_project_namespace
+description: Non-production Docker Runner SSH acceptance; no device changes.
+inputs:
+  - id: script
+    type: FILE
+tasks:
+  - id: ssh_check
+    type: io.kestra.plugin.scripts.shell.Commands
+    containerImage: keel-flows-ssh-anchor:stage1
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      pullPolicy: NEVER
+      networkMode: keel-v2-dev-net
+      fileHandlingStrategy: VOLUME
+    env:
+      SSH_PRIVATE_KEY: "{{ secret('KEEL_SSH_PRIVATE_KEY') }}"
+      SSH_KNOWN_HOSTS: "{{ secret('KEEL_SSH_KNOWN_HOSTS') }}"
+    inputFiles:
+      engineering-check.sh: "{{ inputs.script }}"
+    outputFiles:
+      - result.json
+      - stdout.txt
+      - stderr.txt
+    commands:
+      - |
+        set -eu
+        umask 077
+        credential_dir=$(mktemp -d)
+        trap 'rm -rf "$credential_dir"' EXIT
+        printf '%s\n' "$SSH_PRIVATE_KEY" > "$credential_dir/id_ed25519"
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > "$credential_dir/known_hosts"
+        unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+        rc=0
+        ssh -i "$credential_dir/id_ed25519" \
+          -o IdentitiesOnly=yes -o BatchMode=yes \
+          -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="$credential_dir/known_hosts" \
+          -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10 \
+          keeltest@keel-flows-ssh-test-target bash -s \
+          < engineering-check.sh > stdout.txt 2> stderr.txt || rc=$?
+        export SSH_EXIT_CODE="$rc"
+        python3 - <<'PY'
+        import json, os, pathlib
+        code = int(os.environ['SSH_EXIT_CODE'])
+        result = {'schema_version': '1.0', 'targets': [{
+            'target_id': 'keel-flows-ssh-test-target',
+            'status': 'success' if code == 0 else 'failed',
+            'exit_code': code,
+            'stdout_file': 'stdout.txt', 'stderr_file': 'stderr.txt'
+        }]}
+        pathlib.Path('result.json').write_text(json.dumps(result))
+        PY
+        exit "$rc"

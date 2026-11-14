@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Keel Self-hosted Flows Workbench — Proposal
-  version: 0.1.0-draft
-  description: 待用户确认、尚未实现。独立验证的候选契约；不加入生产根契约。批准后合并原 flows.yaml，不保留平行规范。 / Proposed, unimplemented. Promote into
-    flows.yaml after approval; not a second production API.
+  version: 0.2.0-draft
+  description: V2.4 阶段一审核后的候选契约；未实现的操作不加入生产根契约。正式启用时合并原 flows.yaml。 / Stage-one reviewed proposal, not runtime endpoints.
+    Promote implemented operations into flows.yaml.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -53,6 +53,11 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listPlugins
+      - getConfiguration
   /flows/workbench/flows:
     get:
       operationId: listWorkbenchFlows
@@ -117,6 +122,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchFlows
     post:
       operationId: createWorkbenchFlow
       tags:
@@ -164,6 +173,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceWrite'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createFlow
   /flows/workbench/flows/{flow_id}:
     get:
       operationId: getWorkbenchFlow
@@ -212,6 +225,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
     put:
       operationId: updateWorkbenchFlow
       tags:
@@ -264,6 +281,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceWrite'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - updateFlow
     delete:
       operationId: deleteWorkbenchFlow
       tags:
@@ -301,6 +322,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - deleteFlow
   /flows/workbench/flows/{flow_id}/source:
     get:
       operationId: getWorkbenchFlowSource
@@ -310,7 +335,7 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: YAML/editor/revision diff
       x-permission: flows.read
-      x-kestra: GET /api/v1/main/flows/{namespace}/{id}?revision=N
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}?source=true&revision=N
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: flow_id
@@ -355,6 +380,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
   /flows/workbench/flows/{flow_id}/revisions:
     get:
       operationId: listWorkbenchFlowRevisions
@@ -397,6 +426,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listFlowRevisions
   /flows/workbench/validate:
     post:
       operationId: validateWorkbenchSource
@@ -438,6 +471,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceWrite'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - validateFlows
   /flows/workbench/graph:
     post:
       operationId: getWorkbenchDraftGraph
@@ -479,6 +516,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceWrite'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - generateFlowGraphFromSource
   /flows/workbench/imports:
     post:
       operationId: importWorkbenchFlows
@@ -522,6 +563,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ImportRequest'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - importFlows
   /flows/workbench/flows/{flow_id}/export:
     get:
       operationId: exportWorkbenchFlow
@@ -531,7 +576,7 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: export menu
       x-permission: flows.read
-      x-kestra: GET /api/v1/main/flows/{namespace}/{id} source; return YAML attachment
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}?source=true&revision=N
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: flow_id
@@ -568,6 +613,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
   /flows/workbench/plugins:
     get:
       operationId: listWorkbenchPlugins
@@ -616,6 +665,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listPlugins
   /flows/workbench/plugins/{plugin_type}:
     get:
       operationId: getWorkbenchPlugin
@@ -625,7 +678,8 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: No-code properties/Monaco completion
       x-permission: flows.read
-      x-kestra: GET /api/v1/plugins/{cls}; GET /api/v1/plugins/schemas/{type}
+      x-kestra: GET /api/v1/plugins/{cls} or /{cls}/versions/{version}; assemble schema.properties/schema.outputs
+        with sibling schema.definitions as $defs. /schemas/{type} accepts FLOW|TASK|TRIGGER, not a plugin class.
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: plugin_type
@@ -638,6 +692,8 @@ paths:
         required: false
         schema:
           type: string
+        description: Select an installed version only, verified against current metadata; not an arbitrary catalog
+          version. / 不把未安装插件规格当运行能力。
       - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
@@ -669,6 +725,11 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getPluginDocumentation
+      - getPluginDocumentationFromVersion
   /flows/workbench/blueprints:
     get:
       operationId: listWorkbenchBlueprints
@@ -712,6 +773,9 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids: []
   /flows/workbench/blueprints/{blueprint_id}:
     get:
       operationId: getWorkbenchBlueprint
@@ -760,6 +824,9 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids: []
   /flows/workbench/executions:
     get:
       operationId: listWorkbenchExecutions
@@ -820,6 +887,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchExecutions
     post:
       operationId: launchWorkbenchExecution
       tags:
@@ -862,6 +933,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExecutionLaunch'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createExecution
   /flows/workbench/launches/{request_id}:
     get:
       operationId: getWorkbenchLaunch
@@ -902,6 +977,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchExecutions
   /flows/workbench/executions/{execution_id}:
     get:
       operationId: getWorkbenchExecution
@@ -950,6 +1029,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecution
   /flows/workbench/executions/{execution_id}/source:
     get:
       operationId: getWorkbenchExecutionSource
@@ -998,6 +1081,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlowFromExecutionById
   /flows/workbench/executions/{execution_id}/graph:
     get:
       operationId: getWorkbenchExecutionGraph
@@ -1038,6 +1125,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecutionFlowGraph
   /flows/workbench/executions/{execution_id}/task-runs:
     get:
       operationId: listWorkbenchTaskRuns
@@ -1095,6 +1186,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecution
   /flows/workbench/executions/{execution_id}/actions:
     post:
       operationId: applyWorkbenchExecutionAction
@@ -1143,6 +1238,21 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExecutionAction'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - killExecution
+      - pauseExecution
+      - resumeExecution
+      - restartExecution
+      - replayExecution
+      - replayExecutionWithinputs
+      - forceRunExecution
+      - updateTaskRunState
+      - setLabelsOnTerminatedExecution
+      - deleteExecution
+      - resumeExecutionFromBreakpoint
+      - unqueueExecution
   /flows/workbench/executions/{execution_id}/logs:
     get:
       operationId: listWorkbenchLogs
@@ -1201,6 +1311,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchLogs
   /flows/workbench/executions/{execution_id}/logs/download:
     get:
       operationId: downloadWorkbenchLogs
@@ -1242,6 +1356,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - downloadLogsFromExecution
   /flows/workbench/executions/{execution_id}/outputs:
     get:
       operationId: listWorkbenchOutputs
@@ -1294,6 +1412,11 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecutionOutputs
+      - getTaskRunOutputs
   /flows/workbench/executions/{execution_id}/files:
     get:
       operationId: listWorkbenchExecutionFiles
@@ -1303,8 +1426,8 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: file tab/output inspector
       x-permission: flows.read
-      x-kestra: GET /api/v1/main/executions/{executionId}/file/metas for referenced files; no directory listing
-        assumed
+      x-kestra: Discover referenced URIs from getTaskOutputsInformation/getTaskRunOutputs, then GET /api/v1/main/executions/{executionId}/file/metas?path=...;
+        metadata is not directory enumeration
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: execution_id
@@ -1337,6 +1460,11 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileMetadatasFromExecution
+      - getTaskOutputsInformation
   /flows/workbench/executions/{execution_id}/file:
     get:
       operationId: downloadWorkbenchExecutionFile
@@ -1383,6 +1511,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - downloadFileFromExecution
   /flows/workbench/executions/{execution_id}/metrics:
     get:
       operationId: listWorkbenchExecutionMetrics
@@ -1435,6 +1567,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - searchByExecution
   /flows/workbench/executions/{execution_id}/events:
     get:
       operationId: followWorkbenchExecution
@@ -1478,6 +1614,11 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - followExecution
+      - followLogsFromExecution
   /flows/workbench/triggers:
     get:
       operationId: listWorkbenchTriggers
@@ -1525,6 +1666,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchTriggers
   /flows/workbench/flows/{flow_id}/triggers/{trigger_id}/actions:
     post:
       operationId: applyWorkbenchTriggerAction
@@ -1534,7 +1679,7 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: trigger toolbar
       x-permission: flows.manage
-      x-kestra: set-disabled/unlock/restart from pinned native SDK; body trigger identity server-owned
+      x-kestra: PUT /api/v1/main/triggers/set-disabled; POST /api/v1/main/triggers/{namespace}/{flowId}/{triggerId}/{unlock|restart}
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: flow_id
@@ -1579,6 +1724,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TriggerAction'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - disableTriggerById
+      - restartTrigger
+      - unlockTrigger
   /flows/workbench/backfills:
     post:
       operationId: createWorkbenchBackfill
@@ -1588,7 +1739,7 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: trigger backfill dialog
       x-permission: flows.manage
-      x-kestra: POST /api/v1/main/triggers/backfill/create
+      x-kestra: PUT /api/v1/main/triggers/backfill/create
       parameters:
       - $ref: '#/components/parameters/Project'
       - $ref: '#/components/parameters/CSRF'
@@ -1622,6 +1773,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BackfillWrite'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - createBackfill
   /flows/workbench/flows/{flow_id}/triggers/{trigger_id}/backfill:
     get:
       operationId: getWorkbenchBackfill
@@ -1667,6 +1822,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - deleteTrigger
   /flows/workbench/flows/{flow_id}/triggers/{trigger_id}/backfill/actions:
     post:
       operationId: applyWorkbenchBackfillAction
@@ -1676,7 +1835,7 @@ paths:
       x-status: proposed-not-implemented
       x-consumer: trigger backfill toolbar
       x-permission: flows.manage
-      x-kestra: POST /api/v1/main/triggers/backfill/{pause|unpause|delete}
+      x-kestra: PUT /api/v1/main/triggers/backfill/{pause|unpause}; POST /api/v1/main/triggers/backfill/delete
       parameters:
       - $ref: '#/components/parameters/Project'
       - name: flow_id
@@ -1720,6 +1879,12 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BackfillAction'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - deleteBackfill
+      - pauseBackfill
+      - unpauseBackfill
   /flows/workbench/namespace-files:
     get:
       operationId: listWorkbenchNamespaceFiles
@@ -1762,6 +1927,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listNamespaceDirectoryFiles
     put:
       operationId: putWorkbenchNamespaceFile
       tags:
@@ -1804,6 +1973,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/FileWrite'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createNamespaceFile
+      - createNamespaceDirectory
   /flows/workbench/namespace-files/content:
     get:
       operationId: getWorkbenchNamespaceFile
@@ -1858,6 +2032,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileContent
     delete:
       operationId: deleteWorkbenchNamespaceFile
       tags:
@@ -1895,6 +2073,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - deleteFileDirectory
   /flows/workbench/namespace-files/revisions:
     get:
       operationId: listWorkbenchNamespaceFileRevisions
@@ -1920,7 +2102,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RevisionPage'
+                $ref: '#/components/schemas/NamespaceFileRevisionPage'
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -1937,6 +2119,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileRevisions
   /flows/workbench/kv:
     get:
       operationId: listWorkbenchKV
@@ -1975,6 +2161,10 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - listAllKeys
   /flows/workbench/kv/{key}:
     get:
       operationId: getWorkbenchKV
@@ -2023,6 +2213,10 @@ paths:
           $ref: '#/components/responses/Error'
         '304':
           description: 未修改 / Not modified
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - getKeyValue
     put:
       operationId: putWorkbenchKV
       tags:
@@ -2074,6 +2268,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/KVWrite'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - setKeyValue
     delete:
       operationId: deleteWorkbenchKV
       tags:
@@ -2111,8 +2309,56 @@ paths:
           $ref: '#/components/responses/Error'
         '504':
           $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: not-required-in-v2.4-first-release
+      x-upstream-operation-ids:
+      - deleteKeyValue
   /flows/assistant:
     $ref: ../flows.yaml#/paths/~1flows~1assistant
+  /flows/workbench/flows/{flow_id}/dependencies:
+    get:
+      operationId: getWorkbenchFlowDependencies
+      tags:
+      - FlowsWorkbench
+      summary: 流程依赖 / Flow dependencies
+      x-status: proposed-not-implemented
+      x-consumer: Flow Library revision/dependency panel
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}/dependencies?destinationOnly=false&expandAll=false
+      parameters:
+      - $ref: '#/components/parameters/Project'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowDependencies'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+        '504':
+          $ref: '#/components/responses/Error'
+      x-implementation-stage: 2
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlowDependencies
 components:
   securitySchemes:
     sessionCookie:
@@ -2323,6 +2569,7 @@ components:
           minLength: 1
         change_note:
           type: string
+          description: Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。
       required:
       - source
     Diagnostic:
@@ -2530,7 +2777,11 @@ components:
         type:
           type: string
         version:
-          type: string
+          type:
+          - string
+          - 'null'
+          description: Installed manifest version; null for bundled core without a separate plugin version. Never
+            substitute engine version. / 核心内置插件未声明独立版本则为null。
         kind:
           type: string
         title:
@@ -2556,17 +2807,25 @@ components:
         schema:
           type: object
           additionalProperties: true
-          description: Installed plugin JSON Schema, preserved losslessly; not a Keel task DSL.
+          description: 'Installed plugin input schema: schema.properties with sibling schema.definitions attached
+            as $defs; preserve $dynamic/$required, unknown extensions and expressions. Never drop definitions or
+            treat plugin class as SchemaType. / 必须保留并解析定义引用。'
         documentation_markdown:
           type: string
         icon_svg:
           anyOf:
           - type: string
           - type: 'null'
+        output_schema:
+          type: object
+          additionalProperties: true
+          description: Installed schema.outputs with the same $defs; an empty object when the plugin declares no
+            outputs. / 与输入共用实际definitions的输出Schema。
       required:
       - plugin
       - schema
       - documentation_markdown
+      - output_schema
     BlueprintSummary:
       type: object
       additionalProperties: false
@@ -3042,8 +3301,6 @@ components:
       type: object
       additionalProperties: false
       properties:
-        backfill_id:
-          type: string
         flow_id:
           type: string
         trigger_id:
@@ -3062,12 +3319,13 @@ components:
             format: date-time
           - type: 'null'
       required:
-      - backfill_id
       - flow_id
       - trigger_id
       - start_at
       - end_at
       - paused
+      description: Kestra Backfill has no independent ID. Identify it by authorized project/Flow/trigger, and retain
+        native state. / 不创建第二套补跑记录。
     NamespaceFile:
       type: object
       additionalProperties: false
@@ -3099,6 +3357,17 @@ components:
           type:
           - integer
           - 'null'
+        sha256:
+          type:
+          - string
+          - 'null'
+          pattern: ^[a-f0-9]{64}$
+          description: Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。
+        source:
+          type:
+          - string
+          - 'null'
+          description: Actual recorded import origin if available, never inferred. / 来源未记录则为null。
       required:
       - path
       - directory
@@ -3555,3 +3824,85 @@ components:
           type: string
           description: Same-project namespace file revision reference minted by server; browser cannot pass arbitrary
             storage URIs.
+    NamespaceFileRevision:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+      description: Native NamespaceFileRevision contains revision only; no Flow hash or timestamp is fabricated.
+        / 不复用 FlowRevision。
+    NamespaceFileRevisionPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamespaceFileRevision'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        has_more:
+          type: boolean
+    FlowDependencyNode:
+      type: object
+      additionalProperties: false
+      required:
+      - node_id
+      - flow_id
+      - namespace
+      properties:
+        node_id:
+          type: string
+        flow_id:
+          type: string
+        namespace:
+          type: string
+    FlowDependencyEdge:
+      type: object
+      additionalProperties: false
+      required:
+      - source_id
+      - target_id
+      - relation
+      properties:
+        source_id:
+          type: string
+        target_id:
+          type: string
+        relation:
+          type: string
+    FlowDependencies:
+      type: object
+      additionalProperties: false
+      required:
+      - nodes
+      - edges
+      - revision_bound
+      - partial
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowDependencyNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowDependencyEdge'
+        revision_bound:
+          type: boolean
+          const: false
+          description: Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision
+            Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+        partial:
+          type: boolean
+          description: True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。
+x-upstream-openapi-sha256: ec9dd46d737cfda2f3454b6aa38293071eb442d39f5915c236afb7bba777ac66

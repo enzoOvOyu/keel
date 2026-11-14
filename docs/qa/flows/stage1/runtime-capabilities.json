@@ -1,0 +1,52 @@
+{
+  "kestra_version": "2.0.7",
+  "edition": "OSS",
+  "plugins": [
+    {
+      "type": "io.kestra.plugin.scripts.shell.Commands",
+      "version": "1.18.0",
+      "kind": "tasks",
+      "installed": true,
+      "schema_sha256": "a1651f35af9a88e63321df1b30e9339b9b18b9a49f68c7c365279cc06d81f261",
+      "sibling_definitions": 12,
+      "definition_refs": 12,
+      "missing_local_definitions": []
+    },
+    {
+      "type": "io.kestra.plugin.scripts.python.Script",
+      "version": "1.18.0",
+      "kind": "tasks",
+      "installed": true,
+      "schema_sha256": "48bf52a3cffd3a6801a2a7efec5df27ff0650f9dae7c9639eacd1fad9fe028d1",
+      "sibling_definitions": 12
+    },
+    {
+      "type": "io.kestra.plugin.fs.ssh.Command",
+      "version": "2.13.2",
+      "kind": "tasks",
+      "installed": true,
+      "schema_sha256": "c3cb53734fe37173cea95662c12a3d5ea144074c5aeaac7c40fde07d19483cfe",
+      "sibling_definitions": 4,
+      "definition_refs": 4,
+      "missing_local_definitions": []
+    },
+    {
+      "type": "io.kestra.plugin.scripts.runner.docker.Docker",
+      "version": null,
+      "kind": "taskRunners",
+      "installed": true,
+      "schema_sha256": "6017bf5f5b788830083c0307dd6312df37208fe83124413758bf1efa1205996e",
+      "sibling_definitions": 4,
+      "definition_refs": 4,
+      "missing_local_definitions": []
+    }
+  ],
+  "runner_connection": "unix:///var/run/docker.sock",
+  "runner_file_handling": "VOLUME",
+  "anchor_image": "keel-flows-ssh-anchor:stage1",
+  "credential_source": "Keel existing SecretStore → OSS SECRET_* → task env → ephemeral private key file",
+  "host_key_checking": "StrictHostKeyChecking=yes; fixture target key registered before execution",
+  "full_media_library": "not_implemented; namespace versioned file execution verified",
+  "monitoring_agent": "not_in_scope",
+  "new_execution_service": false
+}

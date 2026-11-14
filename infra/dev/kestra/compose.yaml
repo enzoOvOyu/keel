@@ -14,6 +14,9 @@ services:
       com.keel.environment: "development"
       com.keel.managed-by: "docker-compose"
     environment:
+      # OSS secret() reads base64 SECRET_* values; supplied by the deployment, never Flow YAML.
+      SECRET_KEEL_SSH_PRIVATE_KEY: ${SECRET_KEEL_SSH_PRIVATE_KEY:-}
+      SECRET_KEEL_SSH_KNOWN_HOSTS: ${SECRET_KEEL_SSH_KNOWN_HOSTS:-}
       KESTRA_CONFIGURATION: |
         datasources:
           postgres:
@@ -48,6 +51,8 @@ services:
     volumes:
       - kestra-storage:/app/storage
       - kestra-tmp:/tmp/kestra-wd
+      # Docker Task Runner uses its native VOLUME file handling; no custom executor.
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - keel-v2-dev-net
 

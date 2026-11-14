@@ -12,6 +12,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -122,12 +123,40 @@ func (a *Adapter) JSON(ctx context.Context, method, path string, v any, out any)
 	return nil
 }
 func (a *Adapter) Launch(ctx context.Context, ns, flow string, revision int, id string, envelope any) (nativeExecution, error) {
+	b, err := json.Marshal(envelope)
+	if err != nil {
+		return nativeExecution{}, err
+	}
+	return a.LaunchFlow(ctx, ns, flow, revision, []string{"keel_execution_id:" + id}, map[string]string{"keel_request": string(b)}, nil)
+}
+
+// LaunchFlow reuses Kestra's public multipart API for ordinary Flow inputs and FILE inputs.
+// Callers authorize the project, resolve file revisions and persist dispatch identity before calling.
+func (a *Adapter) LaunchFlow(ctx context.Context, ns, flow string, revision int, labels []string, inputs map[string]string, files map[string][]byte) (nativeExecution, error) {
+	if revision < 1 {
+		return nativeExecution{}, fmt.Errorf("a saved Flow revision is required")
+	}
 	var buf bytes.Buffer
 	form := multipart.NewWriter(&buf)
-	b, _ := json.Marshal(envelope)
-	_ = form.WriteField("keel_request", string(b))
-	_ = form.Close()
-	path := fmt.Sprintf("/api/v1/main/executions/%s/%s?revision=%d&labels=%s", url.PathEscape(ns), url.PathEscape(flow), revision, url.QueryEscape("keel_execution_id:"+id))
+	for key, value := range inputs {
+		if err := form.WriteField(key, value); err != nil {
+			return nativeExecution{}, err
+		}
+	}
+	for key, value := range files {
+		part, err := form.CreateFormFile(key, key)
+		if err != nil {
+			return nativeExecution{}, err
+		}
+		if _, err = part.Write(value); err != nil {
+			return nativeExecution{}, err
+		}
+	}
+	if err := form.Close(); err != nil {
+		return nativeExecution{}, err
+	}
+	query := url.Values{"revision": {strconv.Itoa(revision)}, "labels": labels}
+	path := fmt.Sprintf("/api/v1/main/executions/%s/%s?%s", url.PathEscape(ns), url.PathEscape(flow), query.Encode())
 	b, _, e := a.Do(ctx, "POST", path, form.FormDataContentType(), buf.Bytes())
 	var out nativeExecution
 	if e == nil {

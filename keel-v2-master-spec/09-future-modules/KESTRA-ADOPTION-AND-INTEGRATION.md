@@ -286,3 +286,59 @@ Native source Me/action checks are adapted from the current Keel project permiss
 | 当前生产行为 | React内仍挂载源码定制Vue | 本轮不切换、不删除；等待用户指导界面和功能优先级 |
 
 本轮只验证候选契约：lint、bundle、Go/TypeScript实际生成与编译。SSE的 StreamEvent 通过扩展引用，常规生成器会给“未使用组件”提示；流解析需显式使用同一Schema类型，不另造事件DTO。未执行业务运行、数据库修改、前端截图或生产客户端替换。验证脚本：`scripts/check-flows-workbench-proposal.sh`。
+
+## 13. V2.4 阶段一审核与接入补齐（2026-11-14）
+
+本轮按设计包根目录 `KEEL-FLOWS-Kestra.md` §1–§14 执行阶段一。该任务书明确授权 Keel 自有工作台，取代本文件§1/§9/§10中“不自建编辑器/工作台”的旧限制；Kestra执行权威、现有Adapter、项目/RBAC、Auto Jobs边界保持。§11–§12是历史实现及候选形成记录，不代表V2.4阶段二已经完成。
+
+### 13.1 审核依据与实际版本
+
+- 已完整读取任务书、候选OpenAPI及其本地外部引用（原`flows.yaml`中的`/flows/assistant`和`FlowError`及所引用Schema）、现有Adapter/原生转接/AI/离线资源服务、实际Compose及SecretStore。
+- **实际部署：Kestra OSS 2.0.7，commit `49b62a2`**。正式对照的是运行镜像`/app/kestra`内`META-INF/swagger/kestra.yml`，同一文件也可经已认证的`/swagger/kestra.yml`读取；不是UI SDK或最新版网站字段。
+- 该公开OpenAPI共194个path；SHA256及候选46个operation的原生method/path/operationId逐项映射见`docs/qa/flows/stage1/upstream-api-audit.json`。运行`python3 scripts/check-flows-upstream-contract.py`可重现核对；不需要导出凭据。
+- 当前插件目录和具体插件Schema实际读取成功：Shell Commands **1.18.0**、Python Script **1.18.0**、SSH Command（plugin-fs）**2.13.2**；Docker Runner为当前core内置，没有独立manifest版本，不能编造其版本号。
+- 候选升级为 **0.2.0-draft**，仍未加入生产root；正式HTTP仍为`flows.yaml` **1.1.0**。`x-upstream-operation-ids`说明原生能力依据；`x-status=proposed-not-implemented`说明新Keel handler未实现，两者不能混淆。
+
+### 13.2 能力差异与最小处理
+
+以下分类严格使用任务书§4；“已有”不代表新的具名Keel工作台handler已上线。
+
+| 工作台能力 / 任务条款 | 分类 | 实际依据、差异与处理 |
+|---|---|---|
+| 项目、认证、Namespace、权限、审计；§9/§11 | 已有可直接使用 | 原`Service.scope`、项目路由适配器、`Adapter.authenticate/Do/JSON`、原native授权；复用，不另建权限/会话体系。`configs`也在本版公开OpenAPI中。 |
+| Flow CRUD / YAML；§4/§5 | 已有但字段/语义不足 | 公开`searchFlows/getFlow/createFlow/updateFlow/deleteFlow`及现有代理可用；候选具名handler尚未实现。源文读取明确`source=true&revision=N`；摘要不能捆绑全源文/执行历史。Keel ETag检查不是Kestra原子CAS，未来切换需收敛native写入口。 |
+| Flow Validation；§4/§5.4 | 已有但字段/语义不足 | 公开`validateFlows/validateTask/validateTrigger`；当前AI已调用Flow校验。Go未来标准化诊断；上游不给出的行列必须为空，不能伪造位置。 |
+| Revision；§5.5 | 已有但字段/语义不足 | 公开`listFlowRevisions/getFlow?revision=N&source=true`。Revision列表原生返回全数组且携带source；Keel cursor不意味着引擎已分页，不做逐版本补查。恢复历史通过读取旧源文再保存成新Revision，不另建版本状态机。 |
+| 插件目录 / Version / Schema / Docs；§4/§5.3/§5.4 | 已有但字段/语义不足 | `listPlugins/getPluginDocumentation/getPluginDocumentationFromVersion`。具体插件详情的`schema.properties`/`schema.outputs`必须连同同级`schema.definitions`组装为输入/输出Schema的`$defs`，否则Task Runner等引用悬空；`schemas/{type}`的type是FLOW/TASK/TRIGGER等枚举，**不是插件类名**。候选映射已纠正，core无独立版本允许null。 |
+| Script Editor / Canvas / Inspector；§5 | Kestra 没有可依赖的公开 API，Keel 需自建前端交互 | Monaco、YAML AST局部Patch、Diff、撤销重做、选择/焦点属于Keel前端。公开`generateFlowGraphFromSource/getExecutionFlowGraph`只提供图投影，不提供可直接替换编辑器的前端API，更不是YAML往返保证。保留未知字段、表达式；不支持的结构Code-only，不能重建整个YAML。阶段一不开发页面。 |
+| Flow Dependencies；§3.1/§4 | Kestra 有公开 API、候选契约未覆盖 | 已增量补`getWorkbenchFlowDependencies`候选，映射`getFlowDependencies`。**原生不接revision参数**，仅当前定义依赖，`revision_bound=false`；固定Revision中的Subflow引用读取对应YAML。跨Namespace节点/边按授权同时裁剪并标partial，不用任务DAG替代Flow依赖。 |
+| Execution / TaskRun / Attempt / Timeline；§6 | 已有但字段/语义不足 | 公开`searchExecutions/getExecution/getFlowFromExecutionById/getExecutionFlowGraph`。TaskRun列表在单个Execution内嵌，未发现独立原生分页；按选定Execution读取和复用，不对每个列表行补查。保留原生状态，不构造第二套状态机。 |
+| Logs / 增量；§6 | 已有但字段/语义不足 | 公开`searchLogs/followLogsFromExecution/followExecution`；现有Auto Jobs日志已服务端分页。新工作台可适配分页/原生follow；不建日志库或后台转发服务，不承诺持久SSE游标。 |
+| Inputs / Outputs / 文件 / 目标结果；§2.4/§6 | 已有但字段/语义不足 | 原生`createExecution` multipart、`getExecutionOutputs/getTaskRunOutputs/getTaskOutputsInformation/downloadFileFromExecution`。现有Launch只接受`keel_request`，本轮新增**同一Adapter的LaunchFlow**支持普通和FILE输入，原Auto Jobs委托给它，协议不变。设备结果仅取真实TaskRun或脚本结构化输出，本轮已实际取回目标状态、Exit Code、stdout/stderr文件。file/metas需明确path，不是目录枚举。 |
+| Namespace脚本及固定版本；§5.3/§8 | 已有但字段/语义不足 | 现有native Namespace Files及公开`getFileRevisions/getFileContent?revision=N/createNamespaceFile`。候选原来错误复用FlowRevision，已改专用NamespaceFileRevision，仅保留原生revision；不编造hash/创建时间。选定版本后读取字节计算SHA256，不对目录逐项读内容。真实执行已使用revision=1的脚本。 |
+| Flow Library / 本地模板；§3.1 | 已有可直接使用 | `resources.go`和本地固定源模板目录复用；不接插件市场/远程公告，不新增Script Repository。新的React模板选择器是阶段二工作。 |
+| 完整Media Library；§8 | 已有但字段/语义不足 | 当前只有Namespace Files原生文件能力和通用S3存储，**没有已实现的独立版本化Media Library服务、资源目录或授权下载接口**。不能把字段预留说成介质库已存在。本轮验证脚本作为固定版本文件进入Runner；大型OS/驱动/Agent包的目录、来源及授权交付适配仍是§8后续缺口。先复用原文件/存储能力；不得另建文件系统或虚构已有介质API。该缺项不阻塞内联/Namespace文件脚本工作台。 |
+| AI Ask / Edit / Plan / Fix；§7 | 已有但字段/语义不足 | 现有`/flows/assistant`、`flows.authoring`和Gateway可复用，当前仅prompt/source→explanation/yaml/validation。四模式、脚本Diff/局部Patch、授权TaskRun日志/Plugin Schema上下文需阶段二增量补原接口，不能声称已完成四模式，也不预建会话系统/Agent框架；模型不直接保存或运行。 |
+| Runner / 简单SSH；§1/§2 | 已有但字段/语义不足 | Docker Runner和SSH插件Schema均实际存在，但原Compose无Docker socket且没有锚点镜像。本轮补socket、固定基镜像的Shell/Python/SSH工具链、原生VOLUME文件传递。**SSH插件strictHostKeyChecking默认no**，不能照默认使用；批量主路径用锚点OpenSSH的yes，本轮没有另写SSH执行器。 |
+| Edition范围；§1.3/§5.4/§11 | 当前版本/Edition 限制 | 当前OSS可用Docker/Process与已装SSH；不承诺其他Runner/Worker Group/EE RBAC、EE Secret Manager。插件Schema包含EE-only资产血缘等字段不代表本版能用。OSS`secret()`读取Worker部署的base64 `SECRET_*`，不是项目级Secret ACL；保留Keel项目授权，生产不能把全局注入说成原生按项目隔离。 |
+| Backfill / 通用KV / Metrics / 通用SaaS管理；§3.2/§11 | 本期不需要 | 保留既有实现；候选非首期必需operation已标`not-required-in-v2.4-first-release`，不为凑接口数实现。顺手纠正真实公开方法：set-disabled=PUT；backfill create/pause/unpause=PUT，delete=POST；移除原生不存在的backfill_id，不另造补跑身份。基本Trigger声明仍属Flow YAML。 |
+| Fabric / Provision / Monitoring Agent；§1/§3.2/§9/§11 | 本期不需要 | 现有Auto Jobs不删除、不扩展业务；不开发调用端、Agent协议、Worker心跳、执行桥或结果回传。 |
+
+### 13.3 真实SSH执行验收与运行方式
+
+- 复用当前Kestra Worker + Docker Task Runner。镜像`keel-flows-ssh-anchor:stage1`只包含Python、Bash和OpenSSH Client；测试目标镜像为单独build target，仅用于非生产验收，没有对外发布SSH端口。
+- 平台凭据复用`SecretStore.Bootstrap/Get`，独立fixture owner，不覆盖现有任何凭据。读取后按当前OSS支持机制注入Kestra `SECRET_KEEL_SSH_PRIVATE_KEY/KNOWN_HOSTS`；Flow只存`secret()`引用，Runner创建临时0600私钥文件并开启`StrictHostKeyChecking=yes`。不把私钥作为inputFiles/outputFiles、YAML、镜像或浏览器参数。
+- Known Hosts来自本次创建的测试目标Host公钥，不通过关闭校验/盲目信任扫描结果绕过验证。用户已有目标互信、生产凭据和多项目Secret隔离不能由本次fixture自动代办。
+- 源码：`infra/dev/kestra/ssh-anchor/{Dockerfile,acceptance-flow.yaml}`；验收：`scripts/check-flows-ssh-anchor.sh` + `internal/flows/ssh_anchor_integration_test.go`。运行一次会创建隔离测试目标/密钥和一个带明确stage1命名的测试Flow，不改CMDB事实。
+- 在`test-b300`项目对应Namespace执行：**`604XG3Wx4WqQQX4ZKkXuQy`，Flow Revision 1，TaskRun `2xgVWFLqJsvl1kRvAZw1Ii`，SUCCESS，目标Exit Code 0**。实际stdout为`KEEL_SSH_ACCEPTANCE_OK`及`Linux`，stderr为空；设备结果JSON从TaskRun Output文件经原生下载API读取，而不是把Flow成功直接当设备成功。完整非敏感证据：`docs/qa/flows/stage1/ssh-execution.json`。
+- 验收结束已删除fixture SecretStore记录、停止并移除测试目标、清除Kestra临时Secret环境值；原测试Flow/脚本/Execution保留追溯，但不留下可用测试私钥。Docker Runner接入、镜像和可重跑脚本保留。只重建Kestra本容器，不删除卷，不重建其他服务。
+- Socket是当前开发环境原生Docker Runner接入，**不代表生产隔离验收**；当前单目标命令及Python结果生成已执行，不冒称Ansible、任意语言或批量规模已验证。
+
+### 13.4 阶段一交付界线 / §11–§14约束核对
+
+阶段一已完成候选差异审核、最小接入补齐和真实安全SSH路径。**没有开发阶段二页面，没有将46个候选操作冒称为HTTP实现，也没有宣布最终§12整体验收通过。** 新工作台具名handler、脚本/Canvas往返、四种AI交互及完整介质能力，按阶段二的实际消费者逐项实施；其前端/API整体闭环留到阶段三。
+
+- §11：未新增Agent、SSH Bridge、Worker、状态机、日志回传、Secret Manager、Script Repository、队列或无消费者业务API；真正必要的私钥保护、Host Key、项目授权和不确定下发不盲重试保留。
+- §12：本轮仅完成其中阶段一可做的Runner/SSH/固定脚本/TaskRun/Logs/Outputs真实验收。Script Editor、Execution Center、AI用户Diff确认、浏览器验收尚未开发，不用Mock/编译替代。
+- §13：当前主工程、同一工作区，未创建Worktree，未修改冻结Topology/CMDB及用户既有改动；只测影响的Flows代码和契约。完成后停在阶段一，等待用户确认。
+- §14：核对官方Docker/Script Runner、SSH插件、REST API和OSS Secrets文档；字段以本地2.0.7公开OpenAPI及已装插件Schema为准，不照搬最新版字段。
