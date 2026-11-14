@@ -73,3 +73,12 @@ The current project routes are `/projects/:projectId/flows/studio`, `/flows/stud
 Run `scripts/build-flows-resources.sh` before packaging the frontend. It builds the pinned official template catalog only, without the legacy Vue build. Configure `KEEL_FLOWS_RESOURCES` to the packaged directory in deployments; the development backend defaults to `../../apps/web/public/flows-resources` from services/api. Keep existing Kestra configuration/credentials server-side. Apply goose migrations through 00052: dispatch receipts and Namespace File provenance references. These tables do not store an alternative execution state or file bytes.
 
 Small scripts/tool files reuse native versioned Namespace Files. A Flow's FILE inputs and `keel.script.<inputId>` labels pin signed, project-bound file revisions; the existing Adapter supplies the resolved bytes at launch. Large OS/firmware media streaming via S3 is not implemented by this stage and must not be represented as a completed Media Library.
+
+### V2.4 stage-three checks
+
+- `scripts/check-flows-generated.sh`: scoped formal-contract/bundle/Go/TypeScript drift and compilation checks.
+- With a dedicated authorized test project and session, `tests/flows/kestra_e2e.py` validates the two existing Auto Jobs diagnostic schemas. It now uses formal source/save operations rather than retired native definition writes.
+- Set `KEEL_FLOWS_WORKBENCH_ACCEPTANCE=1` with the environment documented by `tests/flows/workbench_e2e.py` and run `scripts/check-flows-ssh-anchor.sh` for the actual Keel editor/SSH/UI path. `batch` runs the native Loop two-host check after the workbench evidence exists. Both modes clean temporary SSH/SecretStore fixtures on exit.
+- Current runtime 2.0.7 uses `core.flow.Loop` / `item.value`, and creates child executions per iteration. Execution Center pages them using the formal `parent_execution_id` search (Flows 2.1.0) and follows stable child/TaskRun IDs. This is not another Keel execution engine.
+
+Workbench acceptance environment: `KEEL_BASE_URL`, optional `KEEL_WEB_URL`, `KEEL_PROJECT_ID`, `KEEL_SESSION_TOKEN`, `KEEL_CSRF_TOKEN`; the read-only comparison uses `KEEL_VIEWER_TOKEN` / `KEEL_VIEWER_CSRF` with project.read + flows.read on that same project, and `KEEL_FOREIGN_PROJECT_ID` denotes a project the viewer cannot access. Supply temporary test sessions; never persist their values in Git or evidence. The owner requires the existing Flows author/launch/control permissions and a configured Flows AI Provider for the browser authoring test.

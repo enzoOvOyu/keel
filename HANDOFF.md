@@ -1248,3 +1248,17 @@ Keel Job forms use generated API types and existing shadcn/Radix/React Hook Form
 - 真实证据：`docs/qa/flows/stage2/api.json`记录r1/r2、409、历史原文、compound graph及幂等；`ui-edit-run.json`记录React页面Diff保存并执行`5CEaELou4OxOJfQ8IaIJWk`，新脚本marker出现在真实日志；`fixed-file-run.json`记录固定文件r1由正式launch解析执行成功`52zSHhHElSRECkhxQDp7PG`；`ai.json`记录真实Provider候选→Diff→草稿，无自动保存/执行。浏览器1440×900/1920×1080截图在同目录，catalog/studio/canvas/library/execution/target-results/AI Diff；全入口检查无pageerror、HTTP失败或非本地请求。收口发现并修复Diff卸载model生命周期异常，后续AI Diff关闭无错误。
 - 本阶段到此停止，等待用户确认阶段三；本地5174已切换新React页面，8082使用新后端，Kestra8099仍为执行引擎。用户已有未提交规范/数据/其他模块文件保留，不纳入本次提交。
 - 最终diff核查：28个正式workbench路径；生成聚合契约中所有非Flows路径与HEAD语义一致，原有Schema只修改FlowAssistantRequest/Response。高级Execution操作仍留draft，正式Action只公布当前执行中心使用的kill/pause/resume/restart/replay，确定4xx保留真实错误，不伪报已接收。
+
+## Flows — V2.4 阶段三完成／当前自研工作台基线（2026-11-14）
+
+**当前正式契约：`contracts/openapi/flows.yaml` 2.1.0；运行引擎：Kestra OSS 2.0.7。** 本节与原集成规范§15是最新Flows入口，覆盖旧“等待阶段二/三”、Vue入口和候选契约未交付的历史状态。当前已实现的正式API通过自研React前端使用；候选中未进入首期的高级操作仍是draft，不能据此重启或扩张任务。
+
+- 严格执行任务书§1–9、§10阶段三、§11–14：真实Keel Script Editor/AI Diff确认→校验→保存r3→正式Run→既有Adapter→Docker Task Runner SSH锚点→真实目标→原生Execution/TaskRun/logs/outputs→Keel逐目标结果；未新建Agent、SSH Bridge、Worker、调度器、Secret Manager、脚本仓库或第二套执行状态机。Fabric/Provision业务端未提前开发；Topology冻结不动。
+- 本轮修复三处真实问题：①Execution原文接口原先读了Kestra不含YAML的结构响应，现按该执行的Flow ID＋固定Revision读取原文，不读latest；②终态变化触发TaskRun/日志/输出/文件最终读取，避免停止轮询后仍缓存running/空结果；③当前实际循环插件是`core.flow.Loop`、上下文`item.value`，纠正Studio/AST旧ForEach快捷项，并接通原生Loop子执行。
+- 当前Loop按目标产生原生子Execution。正式现有执行列表新增`parent_execution_id`过滤；Summary增补parent/parent TaskRun及iteration value/index，兼容升级2.1.0并同步生成Go/TS。后端先授权父执行，原生Search使用parentId＋kind IN NORMAL,LOOP，服务端计数/分页；UI只在真实Loop/Subflow图上按需加载分页子执行，按真实目标值下钻及返回父执行，普通脚本不增加子查询。没有全项目扫描/浏览器拼全量。
+- 验收项目：`flows-final-21f39798`，ID`e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc`。单目标固定版本Execution `4PqfUx9dcwNO3F1Tt0eFOU`；AI人工确认后r3执行`7FtksTF1RB4e02AltgQqf0`，重放`1rb7368LEX3ZHQxHT6IYzX`，同键返回原回执；固定脚本r1在文件r2存在时仍被正确执行。真实双目标Loop父Execution `6L5t7tzHF7CXCG5189DJzQ`；两个独立目标各自子Execution/TaskRun/结果文件，均SSH退出0、StrictHostKeyChecking=yes，不伪造多目标结果。
+- 实际验收：正式响应Schema校验（主链32项、双目标16项）；两项生成Go Client真实HTTP测试；Go定向测试、YAML AST4项、TypeScript/Vite生产构建、受影响ESLint、正式合约lint与Go/TS实际再生成漂移检查通过。12项剩余draft上游operation与镜像内正式Swagger核对；无无关sqlc/CMDB再生成。聚合契约中非Flows路径语义与阶段二一致。构建仍有Monaco/ELK大分包及Library静态/动态引用警告，不虚报已消除或已达生产性能SLO。
+- 浏览器1440×900／1920×1080实测：新Sidebar/项目路由、AI草稿与显式保存执行、重放、多TaskRun实例选择、URL刷新恢复、只读账号无保存且禁止启动；父执行分页→真实目标子执行→结果/固定版本源文。API还验证了跨项目/文件访问拒绝、只读写入拒绝、CSRF、游标范围、幂等、409版本冲突，以及两套Auto Jobs独立Schema/结果映射；引擎SUCCESS不等于业务验收。
+- 证据及截图：`docs/qa/flows/stage3/`，以`validation.json`、`workbench-api.json`、`auto-jobs.json`、`browser.json`、`batch.json`、`batch-browser.json`及同目录真实截图为准。原集成规范§15记录设计条款→真实消费者/证据映射。可复跑脚本`check-flows-generated.sh`只检查本模块及实际聚合客户端；SSH脚本支持workbench/batch两种独立验收。旧Auto Jobs验收已切到正式Flow保存API，不能再依赖退休的native定义写入口。
+- 清理：临时SSH目标容器、私钥/runtime.env、SecretStore fixture和运行时Secret注入已清理；临时验收session及只读IAM fixture清理；保留验收项目、Flow、文件Revision和执行历史以便用户查看。用户原有未提交规范/数据/其他模块改动保持原样，不纳入本阶段提交。
+- 已知边界仍明确：大型OS/固件Media Library流式传输尚未实现，当前固定版本脚本/工具文件可用；OSS Secret ACL、开发Docker socket生产隔离、生产规模SLO不因本次通过而变成已完成。没有为这些边界新建框架或虚构“全能力”。当前任务边界完成，等待下一项指令。

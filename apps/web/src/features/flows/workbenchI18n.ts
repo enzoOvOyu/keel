@@ -1,5 +1,7 @@
 import i18n from "i18next";
 const en = {
+  children: "Child executions",
+  iteration: "Iteration / target",
   versionConflict: "Flow version changed",
   serverVersion: "Server version",
   localDraft: "Local draft",
@@ -151,6 +153,8 @@ const en = {
   retry: "Retry",
 };
 const zh: typeof en = {
+  children: "迭代 / 子流程执行",
+  iteration: "迭代 / 目标",
   versionConflict: "流程版本已更新",
   serverVersion: "服务端版本",
   localDraft: "本地草稿",

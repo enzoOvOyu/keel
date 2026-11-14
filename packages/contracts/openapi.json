@@ -27592,6 +27592,14 @@
         "x-kestra": "GET /api/v1/main/executions/search",
         "parameters": [
           {
+            "name": "parent_execution_id",
+            "in": "query",
+            "description": "Page direct native Loop/Subflow child executions of this authorized parent. / 分页读取已授权父执行的原生循环或子流程执行。",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/WorkbenchProject"
           },
           {
@@ -27904,7 +27912,7 @@
         "summary": "执行固定源文 / Executed source",
         "x-consumer": "execution Code tab",
         "x-permission": "flows.read",
-        "x-kestra": "GET /api/v1/main/executions/{executionId}/flow",
+        "x-kestra": "GET /api/v1/main/executions/{executionId}; GET /api/v1/main/flows/{namespace}/{id}?revision={flowRevision}&source=true",
         "parameters": [
           {
             "$ref": "#/components/parameters/WorkbenchProject"
@@ -27970,7 +27978,8 @@
         },
         "x-product-scope": "v2.4-workbench",
         "x-upstream-operation-ids": [
-          "getFlowFromExecutionById"
+          "getExecution",
+          "getFlow"
         ]
       }
     },
@@ -55631,6 +55640,30 @@
         "properties": {
           "execution_id": {
             "type": "string"
+          },
+          "parent_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_task_run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iteration_value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iteration_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "flow_id": {
             "type": "string"

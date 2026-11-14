@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the workbench proposal to the OpenAPI embedded in the deployed Kestra image.
+"""Compare current workbench and draft operations to the OpenAPI embedded in the deployed Kestra image.
 No credentials, UI SDK or private UI endpoint is used. Requires Docker and PyYAML.
 """
 import hashlib
@@ -27,30 +27,28 @@ operations = {
     if isinstance(op, dict) and 'operationId' in op
 }
 rows = []
-for path, methods in proposal['paths'].items():
-    for method, op in methods.items():
-        if not isinstance(op, dict) or 'operationId' not in op:
-            continue
-        native = op['x-upstream-operation-ids']
-        if not native and op['operationId'] not in ['listWorkbenchBlueprints', 'getWorkbenchBlueprint']:
-            raise SystemExit(f"No public operation mapping: {op['operationId']}")
-        category = '已有但字段/语义不足'
-        if op['x-product-scope'] == 'not-required-in-v2.4-first-release':
-            category = '本期不需要'
-        elif not native:
-            category = '已有可直接使用'
-        rows.append({
-            'operation_id': op['operationId'], 'method': method.upper(), 'path': path,
-            'consumer': op['x-consumer'], 'classification': category,
-            'keel_handler': 'not_implemented',
-            'upstream_operations': [dict(operation_id=n, **operations[n]) for n in native],
-        })
+formal = yaml.safe_load((ROOT / 'contracts/openapi/flows.yaml').read_text())
+for contract, status in [(formal, 'implemented'), (proposal, 'not_implemented')]:
+    for path, methods in contract['paths'].items():
+        for method, op in methods.items():
+            if not isinstance(op, dict) or 'x-upstream-operation-ids' not in op:
+                continue
+            native = op['x-upstream-operation-ids']
+            if not native and op['operationId'] not in ['listWorkbenchBlueprints', 'getWorkbenchBlueprint']:
+                raise SystemExit(f"No public operation mapping: {op['operationId']}")
+            rows.append({
+                'operation_id': op['operationId'], 'method': method.upper(), 'path': path,
+                'consumer': op['x-consumer'], 'keel_handler': status,
+                'upstream_operations': [dict(operation_id=n, **operations[n]) for n in native],
+            })
+
 result = {
     'kestra_version': upstream['info']['version'], 'edition': 'OSS',
     'source': 'deployed /app/kestra!META-INF/swagger/kestra.yml; also served at /swagger/kestra.yml',
-    'openapi_sha256': digest, 'operation_count': len(rows), 'operations': rows,
+    'openapi_sha256': digest, 'operation_count': len(rows), 'implemented_count': sum(r['keel_handler']=='implemented' for r in rows),
+    'remaining_draft_count': sum(r['keel_handler']=='not_implemented' for r in rows), 'operations': rows,
 }
-output = ROOT / 'docs/qa/flows/stage1/upstream-api-audit.json'
+output = ROOT / 'docs/qa/flows/stage3/upstream-api-audit.json'
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
-print(f"{len(rows)} candidate operations checked against deployed Kestra {upstream['info']['version']}; no proposed HTTP handler is claimed implemented.")
+print(f"{len(rows)} formal/draft operations checked against deployed Kestra {upstream['info']['version']}; formal handlers and remaining drafts are distinguished.")

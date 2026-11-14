@@ -140,11 +140,11 @@ export function addFlowTask(
     [
       "io.kestra.plugin.core.flow.Sequential",
       "io.kestra.plugin.core.flow.Parallel",
-      "io.kestra.plugin.core.flow.ForEach",
+      "io.kestra.plugin.core.flow.Loop",
     ].includes(type)
   )
     task.tasks = [];
-  if (type === "io.kestra.plugin.core.flow.ForEach")
+  if (type === "io.kestra.plugin.core.flow.Loop")
     task.values = '["first", "second"]';
   if (type === "io.kestra.plugin.core.flow.If")
     Object.assign(task, { condition: "{{ true }}", then: [] });

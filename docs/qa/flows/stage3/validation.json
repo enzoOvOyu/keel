@@ -1,0 +1,33 @@
+{
+  "formal_version": "2.1.0",
+  "runtime_version": "2.0.7",
+  "contracts": {
+    "contracts/openapi/flows.yaml": "273d4c501a1c87c8b521110f00b9e079e16df351712bbcada4b5f1076ce3e2ee",
+    "packages/contracts/flows.json": "b5d4bfa87d4cad99137afdde8e3843509c04ecbd89498e7df596a57eeea5d02a",
+    "packages/api-client/src/schema.d.ts": "ec10896ffdefe1721e34cae073fa18ac9f8b178df5e81c3fd4d3b1e549d3bcd4",
+    "services/api/internal/flowsclient/generated.go": "b954817fb848d3a47f562d9d692b8752fe747bf1a7228eda448c8ed282d95db4"
+  },
+  "generated_client_drift": "passed",
+  "generated_go_live_tests": [
+    "TestGeneratedClientLiveContract",
+    "TestGeneratedWorkbenchClientLiveContract"
+  ],
+  "upstream_remaining_draft_operations_verified": 12,
+  "typescript_and_vite_build": "passed",
+  "focused_eslint": "passed",
+  "ast_roundtrip_tests": 4,
+  "non_flows_paths_unchanged": true,
+  "limits": [
+    "Large OS/firmware S3 streaming is not implemented",
+    "Two isolated SSH targets are acceptance evidence, not production scale SLO",
+    "Fabric/Provision business consumers remain future modules"
+  ],
+  "evidence": [
+    "auto-jobs.json",
+    "workbench-api.json",
+    "browser.json",
+    "batch.json",
+    "batch-browser.json"
+  ],
+  "upstream_formal_operations_verified": 34
+}

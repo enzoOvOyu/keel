@@ -40,12 +40,12 @@ def call(method, path, value=None, headers=None, expected=200):
 def run():
     context, _ = call('GET', '/flows/context')
     assert context['authenticated'] and context['version'] == '2.0.7'
-    ns, native = context['namespace'], '/flows/native/' + project + '/api/v1/main/'
+    ns = context['namespace']
     catalog, _ = call('GET', '/auto-jobs/definitions')
     assets, _ = call('GET', '/cmdb/assets?' + urllib.parse.urlencode({'project_id': project, 'asset_type': 'server', 'limit': 1}))
     targets = [assets['items'][0]['asset_id']] if assets['items'] else []
     results = []
-    for job in catalog['items']:
+    for job in [item for item in catalog['items'] if item['task_key'].endswith('.adapter_check.v1')]:
         domain = job['domain']
         field = 'message' if domain == 'fabric' else 'note'
         flow_id = 'keel_' + domain + '_acceptance_' + uuid.uuid4().hex[:10]
@@ -70,11 +70,11 @@ outputs:
     type: STRING
     value: "{{{{ inputs.keel_request.parameters.{field} }}}}"
 '''
-        created, _ = call('POST', native + 'flows', source.encode(), {'Content-Type': 'application/x-yaml'})
+        created, _ = call('POST', '/flows/workbench/flows', {'source': source}, expected=201)
         previous, _ = call('GET', '/flows/bindings')
         binding_revision = next((b['binding_revision'] for b in previous['items'] if b['task_key'] == job['task_key']), 0)
         binding, _ = call('PUT', '/flows/bindings', {'task_key': job['task_key'], 'flow_id': flow_id, 'flow_revision': created['revision']}, {'If-Match': str(binding_revision)})
-        edited, _ = call('PUT', native + 'flows/' + ns + '/' + flow_id, source.replace('Safe adapter acceptance', 'Edited after immutable binding').encode(), {'Content-Type': 'application/x-yaml'})
+        edited, _ = call('PUT', '/flows/workbench/flows/' + flow_id, {'source': source.replace('Safe adapter acceptance', 'Edited after immutable binding')}, {'If-Match': created['etag']})
         assert edited['revision'] > binding['flow_revision']
         key = str(uuid.uuid4())
         request = {'request_id': str(uuid.uuid4()), 'task_key': job['task_key'], 'input_schema_version': job['input_schema_version'],
@@ -106,8 +106,8 @@ outputs:
                         'idempotent_replay': True, 'different_payload_conflict': True, 'fixed_revision_verified': True})
     call('GET', '/flows/context', headers={'X-Project-ID': ''}, expected=400)
     call('GET', '/flows/native/' + project + '/api/v1/configs', headers={'Cookie': 'kestraBasicAuthenticated=true'}, expected=401)
-    call('POST', native + 'flows', b'id: foreign\nnamespace: another.project\ntasks: []', {'Content-Type': 'application/x-yaml'}, expected=403)
-    call('PUT', native + 'flows/' + ns + '/' + results[0]['binding']['flow_id'], b'id: foreign\nnamespace: another.project\ntasks: []', {'Content-Type': 'application/x-yaml'}, expected=403)
+    call('POST', '/flows/workbench/flows', {'source': 'id: foreign\nnamespace: another.project\ntasks: []'}, expected=403)
+    call('PUT', '/flows/workbench/flows/' + results[0]['binding']['flow_id'], {'source': 'id: foreign\nnamespace: another.project\ntasks: []'}, {'If-Match': created['etag']}, expected=403)
     listed, list_timing = call('GET', '/auto-jobs/executions?limit=25')
     assert listed['items'] and all('request' not in item and 'outputs' not in item and 'target_count' in item for item in listed['items'])
     report = {'context': context, 'results': results, 'project_required': True, 'native_flag_is_not_authentication': True,

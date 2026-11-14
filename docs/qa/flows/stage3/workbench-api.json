@@ -1,0 +1,285 @@
+{
+  "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+  "validated_responses": 32,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/flows/workbench/context",
+      "status": 200,
+      "elapsed_ms": 58.56,
+      "bytes": 371
+    },
+    {
+      "method": "PUT",
+      "path": "/flows/workbench/namespace-files",
+      "status": 200,
+      "elapsed_ms": 648.8,
+      "bytes": 458
+    },
+    {
+      "method": "PUT",
+      "path": "/flows/workbench/namespace-files",
+      "status": 200,
+      "elapsed_ms": 125.57,
+      "bytes": 458
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/namespace-files/content",
+      "status": 200,
+      "elapsed_ms": 56.8,
+      "bytes": 53
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/validate",
+      "status": 200,
+      "elapsed_ms": 404.49,
+      "bytes": 113
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/flows",
+      "status": 201,
+      "elapsed_ms": 224.99,
+      "bytes": 2641
+    },
+    {
+      "method": "PUT",
+      "path": "/flows/workbench/flows/keel_stage3_ssh_54da12ca0c",
+      "status": 200,
+      "elapsed_ms": 149.79,
+      "bytes": 2644
+    },
+    {
+      "method": "PUT",
+      "path": "/flows/workbench/flows/keel_stage3_ssh_54da12ca0c",
+      "status": 409,
+      "elapsed_ms": 72.36,
+      "bytes": 150
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/executions",
+      "status": 202,
+      "elapsed_ms": 1578.53,
+      "bytes": 124
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/executions",
+      "status": 202,
+      "elapsed_ms": 21.76,
+      "bytes": 124
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 200,
+      "elapsed_ms": 95.64,
+      "bytes": 1243
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 200,
+      "elapsed_ms": 41.54,
+      "bytes": 1243
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 200,
+      "elapsed_ms": 46.64,
+      "bytes": 1243
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 200,
+      "elapsed_ms": 43.68,
+      "bytes": 1269
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/task-runs",
+      "status": 200,
+      "elapsed_ms": 11.09,
+      "bytes": 508
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/source",
+      "status": 200,
+      "elapsed_ms": 25.16,
+      "bytes": 2641
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/graph",
+      "status": 200,
+      "elapsed_ms": 84.54,
+      "bytes": 2283
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/logs",
+      "status": 200,
+      "elapsed_ms": 1069.51,
+      "bytes": 335
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/logs",
+      "status": 200,
+      "elapsed_ms": 44.87,
+      "bytes": 398
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/logs",
+      "status": 400,
+      "elapsed_ms": 20.23,
+      "bytes": 131
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/outputs",
+      "status": 200,
+      "elapsed_ms": 125.66,
+      "bytes": 1163
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/files",
+      "status": 200,
+      "elapsed_ms": 33.28,
+      "bytes": 1340
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/file",
+      "status": 200,
+      "elapsed_ms": 23.8,
+      "bytes": 178
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/file",
+      "status": 200,
+      "elapsed_ms": 14.56,
+      "bytes": 0
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/file",
+      "status": 200,
+      "elapsed_ms": 17.23,
+      "bytes": 31
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/flows",
+      "status": 200,
+      "elapsed_ms": 713.28,
+      "bytes": 493
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 200,
+      "elapsed_ms": 24.94,
+      "bytes": 1269
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/flows",
+      "status": 403,
+      "elapsed_ms": 16.21,
+      "bytes": 139
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/executions",
+      "status": 403,
+      "elapsed_ms": 18.81,
+      "bytes": 139
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/actions",
+      "status": 403,
+      "elapsed_ms": 17.0,
+      "bytes": 139
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/context",
+      "status": 403,
+      "elapsed_ms": 13.43,
+      "bytes": 139
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU",
+      "status": 404,
+      "elapsed_ms": 31.1,
+      "bytes": 133
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/4PqfUx9dcwNO3F1Tt0eFOU/file",
+      "status": 404,
+      "elapsed_ms": 43.03,
+      "bytes": 133
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/context",
+      "status": 400,
+      "elapsed_ms": 20.31,
+      "bytes": 132
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/context",
+      "status": 401,
+      "elapsed_ms": 11.51,
+      "bytes": 128
+    },
+    {
+      "method": "POST",
+      "path": "/flows/workbench/flows",
+      "status": 403,
+      "elapsed_ms": 16.67,
+      "bytes": 139
+    }
+  ],
+  "flow_id": "keel_stage3_ssh_54da12ca0c",
+  "execution_id": "4PqfUx9dcwNO3F1Tt0eFOU",
+  "task_run_id": "5CWJxN9ZWB6KbvWSPWIjqw",
+  "flow_revision": 1,
+  "newer_flow_revision": 2,
+  "native_state": "SUCCESS",
+  "script_path": "/scripts/keel_stage3_ssh_54da12ca0c.sh",
+  "script_revision": 1,
+  "script_sha256": "be320d10d603df300490791c87a6be61ae0594b22e95d716d8c7cc24d1473b1a",
+  "strict_host_key_checking": true,
+  "fixed_script_and_flow_revision": true,
+  "idempotent": true,
+  "readonly_permissions": true,
+  "project_isolation": true,
+  "result": {
+    "schema_version": "1.0",
+    "targets": [
+      {
+        "target_id": "keel-flows-ssh-test-target",
+        "status": "success",
+        "exit_code": 0,
+        "stdout_file": "stdout.txt",
+        "stderr_file": "stderr.txt"
+      }
+    ]
+  },
+  "stdout": "KEEL_FLOWS_STAGE3_SSH_OK\nLinux\n"
+}

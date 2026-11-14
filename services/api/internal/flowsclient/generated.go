@@ -729,20 +729,24 @@ type WorkbenchExecutionPage struct {
 
 // WorkbenchExecutionSummary defines model for WorkbenchExecutionSummary.
 type WorkbenchExecutionSummary struct {
-	Capabilities    []WorkbenchActionCapability     `json:"capabilities"`
-	DurationMs      *float32                        `json:"duration_ms"`
-	EndedAt         *time.Time                      `json:"ended_at"`
-	Etag            string                          `json:"etag"`
-	ExecutionId     string                          `json:"execution_id"`
-	FlowId          string                          `json:"flow_id"`
-	FlowRevision    int                             `json:"flow_revision"`
-	KeelExecutionId *openapi_types.UUID             `json:"keel_execution_id"`
-	Labels          []WorkbenchLabel                `json:"labels"`
-	Namespace       string                          `json:"namespace"`
-	NativeState     string                          `json:"native_state"`
-	ObservedAt      time.Time                       `json:"observed_at"`
-	Origin          WorkbenchExecutionSummaryOrigin `json:"origin"`
-	StartedAt       *time.Time                      `json:"started_at"`
+	Capabilities      []WorkbenchActionCapability     `json:"capabilities"`
+	DurationMs        *float32                        `json:"duration_ms"`
+	EndedAt           *time.Time                      `json:"ended_at"`
+	Etag              string                          `json:"etag"`
+	ExecutionId       string                          `json:"execution_id"`
+	FlowId            string                          `json:"flow_id"`
+	FlowRevision      int                             `json:"flow_revision"`
+	IterationIndex    *int                            `json:"iteration_index,omitempty"`
+	IterationValue    *string                         `json:"iteration_value,omitempty"`
+	KeelExecutionId   *openapi_types.UUID             `json:"keel_execution_id"`
+	Labels            []WorkbenchLabel                `json:"labels"`
+	Namespace         string                          `json:"namespace"`
+	NativeState       string                          `json:"native_state"`
+	ObservedAt        time.Time                       `json:"observed_at"`
+	Origin            WorkbenchExecutionSummaryOrigin `json:"origin"`
+	ParentExecutionId *string                         `json:"parent_execution_id,omitempty"`
+	ParentTaskRunId   *string                         `json:"parent_task_run_id,omitempty"`
+	StartedAt         *time.Time                      `json:"started_at"`
 }
 
 // WorkbenchExecutionSummaryOrigin defines model for WorkbenchExecutionSummary.Origin.
@@ -1216,14 +1220,16 @@ type GetFlowWorkbenchContextParams struct {
 
 // ListWorkbenchExecutionsParams defines parameters for ListWorkbenchExecutions.
 type ListWorkbenchExecutionsParams struct {
-	Cursor        *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit         *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
-	Q             *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
-	FlowId        *string          `form:"flow_id,omitempty" json:"flow_id,omitempty"`
-	NativeState   *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
-	StartedAfter  *time.Time       `form:"started_after,omitempty" json:"started_after,omitempty"`
-	StartedBefore *time.Time       `form:"started_before,omitempty" json:"started_before,omitempty"`
-	XProjectID    WorkbenchProject `json:"X-Project-ID"`
+	// ParentExecutionId Page direct native Loop/Subflow child executions of this authorized parent. / 分页读取已授权父执行的原生循环或子流程执行。
+	ParentExecutionId *string          `form:"parent_execution_id,omitempty" json:"parent_execution_id,omitempty"`
+	Cursor            *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit             *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q                 *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	FlowId            *string          `form:"flow_id,omitempty" json:"flow_id,omitempty"`
+	NativeState       *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
+	StartedAfter      *time.Time       `form:"started_after,omitempty" json:"started_after,omitempty"`
+	StartedBefore     *time.Time       `form:"started_before,omitempty" json:"started_before,omitempty"`
+	XProjectID        WorkbenchProject `json:"X-Project-ID"`
 }
 
 // LaunchWorkbenchExecutionParams defines parameters for LaunchWorkbenchExecution.
@@ -4048,6 +4054,18 @@ func NewListWorkbenchExecutionsRequest(server string, params *ListWorkbenchExecu
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.ParentExecutionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "parent_execution_id", *params.ParentExecutionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.Cursor != nil {
 

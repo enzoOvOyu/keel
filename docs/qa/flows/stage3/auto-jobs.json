@@ -1,0 +1,183 @@
+{
+  "context": {
+    "authenticated": true,
+    "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+    "namespace_verified": false,
+    "native_base": "/api/v1/flows/native/e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc/",
+    "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+    "version": "2.0.7"
+  },
+  "results": [
+    {
+      "execution": {
+        "binding_revision": 1,
+        "business_status": "not_evaluated",
+        "created_at": "2026-11-14T09:19:29.427297Z",
+        "deployment_id": null,
+        "ended_at": "2026-11-14T09:19:30.243363Z",
+        "error": null,
+        "flow_id": "keel_fabric_acceptance_c26860d72e",
+        "flow_revision": 1,
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "keel_execution_id": "c85c41e6-1f38-42f2-a878-516a28027960",
+        "kestra_execution_id": "258JEvxLBt8XOsH5buHyqd",
+        "last_synced_at": "2026-11-14T09:19:30.661439Z",
+        "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+        "native_state": "SUCCESS",
+        "outputs": {
+          "domain": "fabric",
+          "message": "Keel real-runtime acceptance"
+        },
+        "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+        "request": {
+          "dry_run": true,
+          "input_schema_version": "fabric.adapter-check.input.v1",
+          "parameters": {
+            "message": "Keel real-runtime acceptance"
+          },
+          "request_id": "0bd42e3a-8e8e-43d5-9941-860cbacdb017",
+          "target_assets": [],
+          "task_key": "fabric.adapter_check.v1"
+        },
+        "result_valid": true,
+        "started_at": "2026-11-14T09:19:29.57319Z",
+        "status": "success",
+        "task_key": "fabric.adapter_check.v1"
+      },
+      "binding": {
+        "flow_id": "keel_fabric_acceptance_c26860d72e",
+        "task_key": "fabric.adapter_check.v1",
+        "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+        "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+        "updated_at": "2026-11-14T09:19:29.365992+00:00",
+        "flow_revision": 1,
+        "binding_revision": 1
+      },
+      "native_latest_revision": 2,
+      "submission": {
+        "elapsed_ms": 666.8,
+        "bytes": 930,
+        "status": 200
+      },
+      "logs_first_page": {
+        "has_more": true,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel fabric envelope received",
+            "task_id": "received",
+            "task_run_id": "669Z1OVealdyYZf82LiTrw",
+            "timestamp": "2026-11-14T09:19:29.814918Z"
+          }
+        ],
+        "next_cursor": "Yzg1YzQxZTYtMWYzOC00MmYyLWE4NzgtNTE2YTI4MDI3OTYwOjE6MQ"
+      },
+      "logs_second_page": {
+        "has_more": false,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel fabric adapter checked - no device changes",
+            "task_id": "checked",
+            "task_run_id": "5W79u5lM12jjTzo4B0M9xh",
+            "timestamp": "2026-11-14T09:19:30.207102Z"
+          }
+        ],
+        "next_cursor": null
+      },
+      "idempotent_replay": true,
+      "different_payload_conflict": true,
+      "fixed_revision_verified": true
+    },
+    {
+      "execution": {
+        "binding_revision": 1,
+        "business_status": "not_evaluated",
+        "created_at": "2026-11-14T09:19:30.796697Z",
+        "deployment_id": null,
+        "ended_at": "2026-11-14T09:19:30.970832Z",
+        "error": null,
+        "flow_id": "keel_provision_acceptance_bebf7ac9a8",
+        "flow_revision": 1,
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "keel_execution_id": "82a13fdb-9655-48e9-a6dc-fd2dbe89093a",
+        "kestra_execution_id": "2K8vtKNaUISaXbQBK3JONW",
+        "last_synced_at": "2026-11-14T09:19:31.416255Z",
+        "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+        "native_state": "SUCCESS",
+        "outputs": {
+          "domain": "provision",
+          "note": "Keel real-runtime acceptance"
+        },
+        "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+        "request": {
+          "dry_run": true,
+          "input_schema_version": "provision.adapter-check.input.v1",
+          "parameters": {
+            "note": "Keel real-runtime acceptance"
+          },
+          "request_id": "54aa7a00-ce31-499c-9d7c-0d48c6e4ec61",
+          "target_assets": [],
+          "task_key": "provision.adapter_check.v1"
+        },
+        "result_valid": true,
+        "started_at": "2026-11-14T09:19:30.823667Z",
+        "status": "success",
+        "task_key": "provision.adapter_check.v1"
+      },
+      "binding": {
+        "flow_id": "keel_provision_acceptance_bebf7ac9a8",
+        "task_key": "provision.adapter_check.v1",
+        "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+        "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+        "updated_at": "2026-11-14T09:19:30.753006+00:00",
+        "flow_revision": 1,
+        "binding_revision": 1
+      },
+      "native_latest_revision": 2,
+      "submission": {
+        "elapsed_ms": 76.47,
+        "bytes": 940,
+        "status": 200
+      },
+      "logs_first_page": {
+        "has_more": true,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel provision envelope received",
+            "task_id": "received",
+            "task_run_id": "4S8B5svB6tMlMdMw9RbPcu",
+            "timestamp": "2026-11-14T09:19:30.856027Z"
+          }
+        ],
+        "next_cursor": "ODJhMTNmZGItOTY1NS00OGU5LWE2ZGMtZmQyZGJlODkwOTNhOjE6MQ"
+      },
+      "logs_second_page": {
+        "has_more": false,
+        "items": [
+          {
+            "level": "INFO",
+            "message": "Keel provision adapter checked - no device changes",
+            "task_id": "checked",
+            "task_run_id": "1sl4maik7JtmB4eLELHGX7",
+            "timestamp": "2026-11-14T09:19:30.910895Z"
+          }
+        ],
+        "next_cursor": null
+      },
+      "idempotent_replay": true,
+      "different_payload_conflict": true,
+      "fixed_revision_verified": true
+    }
+  ],
+  "project_required": true,
+  "native_flag_is_not_authentication": true,
+  "foreign_namespace_writes_rejected": true,
+  "foreign_targets_rejected": true,
+  "thin_execution_list": {
+    "elapsed_ms": 3.76,
+    "bytes": 1517,
+    "status": 200
+  }
+}

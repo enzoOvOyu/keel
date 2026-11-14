@@ -45,7 +45,7 @@ func wbExecutionSummary(v wbObject) wbObject {
 	current := wbString(state["current"])
 	active := current == "CREATED" || current == "QUEUED" || current == "RUNNING" || current == "RETRYING" || current == "PAUSED" || current == "KILLING"
 	caps := []any{wbCapability("kill", active), wbCapability("pause", current == "RUNNING"), wbCapability("resume", current == "PAUSED"), wbCapability("restart", current == "FAILED" || current == "KILLED"), wbCapability("replay", !active)}
-	return wbObject{"execution_id": v["id"], "namespace": v["namespace"], "flow_id": v["flowId"], "flow_revision": v["flowRevision"], "native_state": current, "started_at": state["startDate"], "ended_at": state["endDate"], "duration_ms": duration, "labels": labels, "capabilities": caps, "keel_execution_id": business, "origin": origin, "etag": hash(v), "observed_at": time.Now().UTC()}
+	return wbObject{"execution_id": v["id"], "namespace": v["namespace"], "flow_id": v["flowId"], "flow_revision": v["flowRevision"], "native_state": current, "started_at": state["startDate"], "ended_at": state["endDate"], "duration_ms": duration, "labels": labels, "capabilities": caps, "keel_execution_id": business, "origin": origin, "parent_execution_id": v["parentId"], "parent_task_run_id": wbMap(v["loopRun"])["taskRunId"], "iteration_value": wbMap(v["loopRun"])["value"], "iteration_index": wbMap(v["loopRun"])["index"], "etag": hash(v), "observed_at": time.Now().UTC()}
 }
 func stateMap(v string) string { return state(v) }
 func (s *Service) wbScopedExecution(r *http.Request) (uuid.UUID, wbObject, error) {
@@ -72,6 +72,18 @@ func (s *Service) wbExecutions(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	q := url.Values{"page": {strconv.Itoa(offset/limit + 1)}, "size": {strconv.Itoa(limit)}, "sort": {"state.startDate:desc"}, "filters[namespace][EQUALS]": {namespace(p)}}
+	if parent := r.URL.Query().Get("parent_execution_id"); parent != "" {
+		authorized, err := s.wbExecutionSnapshot(r, p, parent)
+		if err != nil {
+			return err
+		}
+		if authorized["namespace"] != namespace(p) {
+			return iam.Missing
+		}
+		q.Set("filters[parentId][EQUALS]", parent)
+		// 当前 Kestra 默认只查 NORMAL；循环迭代是原生 LOOP 执行，必须显式纳入。
+		q.Set("filters[kind][IN]", "NORMAL,LOOP")
+	}
 	for in, out := range map[string]string{"flow_id": "flowId", "native_state": "state", "q": "q"} {
 		if v := r.URL.Query().Get(in); v != "" {
 			q.Set("filters["+out+"][EQUALS]", v)
@@ -119,11 +131,12 @@ func (s *Service) wbExecution(w http.ResponseWriter, r *http.Request) error {
 	return wbTyped[f.WorkbenchExecutionDetail](w, 200, wbObject{"summary": wbExecutionSummary(v), "inputs": inputs, "parent_execution_id": v["parentId"], "original_execution_id": v["originalId"], "task_run_count": len(wbArray(v["taskRunList"]))})
 }
 func (s *Service) wbExecutionSource(w http.ResponseWriter, r *http.Request) error {
-	_, v, e := s.wbScopedExecution(r)
+	p, v, e := s.wbScopedExecution(r)
 	if e != nil {
 		return e
 	}
-	source, e := s.wbGet(r.Context(), "/api/v1/main/executions/"+wbPath(wbString(v["id"]))+"/flow")
+	// Kestra 的 execution/flow 只返回结构；原文必须按执行记录的固定 Revision 读取。
+	source, e := s.wbFlowRaw(r, p, wbString(v["flowId"]), strconv.Itoa(wbInt(v["flowRevision"])))
 	if e != nil {
 		return e
 	}

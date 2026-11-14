@@ -299,9 +299,18 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
         : false,
     refetchIntervalInBackground: false,
   });
-  const active = !!query.data && isActiveState(query.data.summary.native_state);
+  const nativeState = query.data?.summary.native_state;
+  const active = !!nativeState && isActiveState(nativeState);
   const tasks = useQuery({
-    queryKey: ["flows-wb", project, "task-runs", id, taskId, taskCursor],
+    queryKey: [
+      "flows-wb",
+      project,
+      "task-runs",
+      id,
+      taskId,
+      taskCursor,
+      nativeState,
+    ],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/flows/workbench/executions/{execution_id}/task-runs", {
@@ -338,7 +347,16 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     refetchOnWindowFocus: false,
   });
   const logs = useQuery({
-    queryKey: ["flows-wb", project, "logs", id, selected, level, cursor],
+    queryKey: [
+      "flows-wb",
+      project,
+      "logs",
+      id,
+      selected,
+      level,
+      cursor,
+      nativeState,
+    ],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/flows/workbench/executions/{execution_id}/logs", {
@@ -355,7 +373,15 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     refetchIntervalInBackground: false,
   });
   const outputs = useQuery({
-    queryKey: ["flows-wb", project, "outputs", id, selected, cursor],
+    queryKey: [
+      "flows-wb",
+      project,
+      "outputs",
+      id,
+      selected,
+      cursor,
+      nativeState,
+    ],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/flows/workbench/executions/{execution_id}/outputs", {
@@ -384,7 +410,15 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     enabled: !!query.data && (tab === "source" || tab === "inputs"),
   });
   const files = useQuery({
-    queryKey: ["flows-wb", project, "output-files", id, selected, cursor],
+    queryKey: [
+      "flows-wb",
+      project,
+      "output-files",
+      id,
+      selected,
+      cursor,
+      nativeState,
+    ],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/flows/workbench/executions/{execution_id}/files", {
@@ -516,7 +550,11 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     <>
       <WBHeader
         title={summary?.flow_id || t("wb.execution")}
-        back="/flows/runs"
+        back={
+          query.data?.parent_execution_id
+            ? "/flows/runs/" + query.data.parent_execution_id
+            : "/flows/runs"
+        }
       >
         {summary && (
           <>
@@ -562,6 +600,21 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
             <span>{(summary.duration_ms / 1000).toFixed(2)}s</span>
           )}
       </div>
+      <ChildExecutions
+        parent={id}
+        state={nativeState}
+        enabled={
+          !!graph.data?.nodes.some((node) => {
+            const type = (
+              node.native_attributes as { task?: { type?: string } }
+            )?.task?.type;
+            return (
+              type === "io.kestra.plugin.core.flow.Loop" ||
+              type === "io.kestra.plugin.core.flow.Subflow"
+            );
+          })
+        }
+      />
       <div className="flex h-[calc(100dvh-275px)] min-h-[650px] overflow-hidden rounded-xl border bg-surface">
         <aside className="flex w-64 shrink-0 flex-col border-r bg-muted/10">
           <div className="flex h-12 items-center justify-between border-b px-3 text-xs font-semibold">
@@ -1018,5 +1071,94 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ChildExecutions({
+  parent,
+  state,
+  enabled,
+}: {
+  parent: string;
+  state?: string;
+  enabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const project = projectFromURL()!;
+  const [cursor, setCursor] = useState<string>();
+  const query = useQuery({
+    queryKey: ["flows-wb", project, "child-executions", parent, state, cursor],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/flows/workbench/executions", {
+          signal,
+          params: {
+            header: { "X-Project-ID": project },
+            query: { parent_execution_id: parent, limit: 10, cursor },
+          },
+        }),
+      ),
+    enabled,
+    refetchInterval: state && isActiveState(state) ? 3000 : false,
+    refetchIntervalInBackground: false,
+  });
+  if (!enabled) return null;
+  return (
+    <details open className="mb-4 rounded-xl border bg-surface">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+        {t("wb.children")}
+      </summary>
+      <div className="border-t p-3">
+        <Collection
+          query={query}
+          columns={[
+            {
+              accessorKey: "iteration_value",
+              header: t("wb.iteration"),
+              cell: ({ row }) => (
+                <Link
+                  className="font-medium text-primary hover:underline"
+                  to={"/flows/runs/" + row.original.execution_id}
+                >
+                  {row.original.iteration_value ?? row.original.execution_id}
+                </Link>
+              ),
+            },
+            {
+              accessorKey: "native_state",
+              header: t("wb.state"),
+              cell: ({ row }) => (
+                <NativeState value={row.original.native_state} />
+              ),
+            },
+            {
+              accessorKey: "started_at",
+              header: t("wb.started"),
+              cell: ({ row }) => <DateValue value={row.original.started_at} />,
+            },
+          ]}
+        />
+        <div className="mt-2 flex justify-end gap-2">
+          {cursor && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCursor(undefined)}
+            >
+              {t("wb.back")}
+            </Button>
+          )}
+          {query.data?.has_more && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCursor(query.data?.next_cursor ?? undefined)}
+            >
+              {t("wb.next")}
+            </Button>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }

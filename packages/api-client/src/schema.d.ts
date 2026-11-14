@@ -11176,6 +11176,10 @@ export interface components {
         };
         WorkbenchExecutionSummary: {
             execution_id: string;
+            parent_execution_id?: string | null;
+            parent_task_run_id?: string | null;
+            iteration_value?: string | null;
+            iteration_index?: number | null;
             flow_id: string;
             namespace: string;
             flow_revision: number;
@@ -23376,6 +23380,8 @@ export interface operations {
     listWorkbenchExecutions: {
         parameters: {
             query?: {
+                /** @description Page direct native Loop/Subflow child executions of this authorized parent. / 分页读取已授权父执行的原生循环或子流程执行。 */
+                parent_execution_id?: string;
                 cursor?: components["parameters"]["WorkbenchCursor"];
                 limit?: components["parameters"]["WorkbenchLimit"];
                 q?: components["parameters"]["WorkbenchQuery"];

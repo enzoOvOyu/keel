@@ -81,7 +81,7 @@ const knownTaskTypes = [
   "io.kestra.plugin.core.flow.Sequential",
   "io.kestra.plugin.core.flow.Parallel",
   "io.kestra.plugin.core.flow.If",
-  "io.kestra.plugin.core.flow.ForEach",
+  "io.kestra.plugin.core.flow.Loop",
   "io.kestra.plugin.core.flow.Subflow",
   "io.kestra.plugin.core.log.Log",
 ];

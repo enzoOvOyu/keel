@@ -1,0 +1,47 @@
+{
+  "project_id": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+  "flow_id": "keel_stage3_batch_0d57899bdf",
+  "revision": 1,
+  "execution_id": "6L5t7tzHF7CXCG5189DJzQ",
+  "native_state": "SUCCESS",
+  "runner": "Kestra Loop + Docker Task Runner + OpenSSH",
+  "strict_host_key_checking": true,
+  "results": [
+    {
+      "execution_id": "13qAkU6dsX0U6ibSoCZnjR",
+      "task_run_id": "7LCxmR8fP7fPf0hhMyP6nK",
+      "value": "keel-flows-ssh-test-target-2",
+      "result": {
+        "schema_version": "1.0",
+        "targets": [
+          {
+            "target_id": "keel-flows-ssh-test-target-2",
+            "status": "success",
+            "exit_code": 0,
+            "stdout_file": "stdout.txt",
+            "stderr_file": "stderr.txt"
+          }
+        ]
+      }
+    },
+    {
+      "execution_id": "6tJkIf2o7pw2hup1v0LRKO",
+      "task_run_id": "6g2SbNCKMvKZTdluu8XBQW",
+      "value": "keel-flows-ssh-test-target",
+      "result": {
+        "schema_version": "1.0",
+        "targets": [
+          {
+            "target_id": "keel-flows-ssh-test-target",
+            "status": "success",
+            "exit_code": 0,
+            "stdout_file": "stdout.txt",
+            "stderr_file": "stderr.txt"
+          }
+        ]
+      }
+    }
+  ],
+  "validated_responses": 16,
+  "cursor_verified": true
+}

@@ -10,6 +10,14 @@ services:
       - ../../../.keys/flows-ssh-acceptance/target:/run/ssh-fixture:ro
     networks:
       - keel-v2-dev-net
+  ssh-test-target-2:
+    image: keel-flows-ssh-test-target:stage1
+    container_name: keel-flows-ssh-test-target-2
+    volumes:
+      - ../../../.keys/flows-ssh-acceptance/target-2:/run/ssh-fixture:ro
+    networks:
+      - keel-v2-dev-net
+
 networks:
   keel-v2-dev-net:
     external: true
