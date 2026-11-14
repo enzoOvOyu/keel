@@ -1,5 +1,15 @@
 # Keel 当前交接
 
+## 交互式工程开局任务书可行性核对 — 2026-11-14
+
+**本次仅评估与任务书澄清，未开始开发。** 实际任务书位于仓库根目录`Keel-Kickoff-Interactive-Engineering-Taskbook.md`，设计包内未找到同名文件。原件v1.6.1 §0保存冻结字段映射、算法/交互修正和依赖；产品仍为三个用户阶段、六个实现片段。
+
+- 现有项目互斥、型号/模板/Revision、Planning Topology可复用；交互式内部上传资源文件不能走source_import模式。必须适配`scope`、文件绑定的Review/Commit及可信证据；不删除互斥、不假造文件/证据。
+- Runner白名单/提取Schema与Gateway的ImportJob绑定尚不支持interactive_engineering_plan；Reference/Pattern结构化规则尚未实现。这些是本任务必需开发，不是新Agent/模板管理产品。
+- 只读查询确认当前激活官方Pack为32源；已有尺寸、不同功率口径、线缆长度等资料，不能据此声称完整PSU/Feed与兼容矩阵已经具备。缺项按设备组/计算项降级，任务不改型号库。
+- Release当前仅契约：Kickoff未注册发布/读取路由，TopologyRelease未装配。若最终宣称Review/Commit/Release闭环须补现有契约实现；固定Revision准备态消费可继续。
+- 未修改API/生成客户端/数据库/前端/Skill；未调用模型、运行性能测试或写入工程数据。待用户后续开发指令，不自动进入实现。
+
 ## Kickoff 开局方式入口与项目互斥 — 2026-11-14
 
 **当前基线：一个项目只能确认一种开局模式，持久保存且不可切换。** 用户明确修订上一版入口语义；本节取代`ecef3d2`中“仅导航/可自由切换”的记录。不是浏览器状态，也不是部署/导入任务的initial/incremental选择。
