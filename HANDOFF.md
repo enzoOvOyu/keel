@@ -1232,3 +1232,19 @@ Keel Job forms use generated API types and existing shadcn/Radix/React Hook Form
 - 验证：当前公开OpenAPI逐操作映射、插件实际Schema及引用核对、Flows Go模块测试、候选lint/bundle及Go/TS实际生成编译、脚本语法和定向diff检查通过。保留既有SSE StreamEvent扩展引用未使用提示。无前端修改，不做浏览器截图/全仓测试，不将编译当最终业务验收。
 - 明确缺项：当前没有完整版本化Media Library服务，只有Namespace Files和通用S3；已验证固定脚本文件路径，不能冒称大型介质目录/来源/授权下载已完成。原assistant尚无完整四模式/脚本Patch及TaskRun上下文，留阶段二增量接入原Gateway；OSS SECRET_*没有原生项目Secret ACL。Docker socket开发接入和单目标验收不等于生产隔离/批量SLO。详见原集成规范§13，不另造架构或凭据代理。
 - 停在阶段一。等待用户确认后按脚本优先开发Keel自有工作台；不会自动重做Adapter或开始未来业务。用户预存未提交文件保持原状。
+
+## Flows — V2.4 阶段二：自研 React 工作台（2026-11-14）
+
+- 用户已授权阶段二；当前权威仍为`KEEL-FLOWS-Kestra.md`§1–9、§10阶段二及§11–14。本节取代此前Vue源码定制的**前端入口**，不重新实现已有Adapter/Auto Jobs，不启动Fabric/Provision业务。Topology冻结保持。
+- 新入口：项目内`/flows/studio[/flowId]`、`/flows/runs[/executionId]`、`/flows/library`；既有Jobs/业务Execution保留。旧原生工作台入口跳转新Studio，删除React NativeWorkbench挂载和旧CSS，历史Vue定制源保留审计；浏览器不再加载其UI。旧native proxy的Flow定义写入关闭，防止绕过新版保存冲突检查；原有正式Auto Jobs不受影响。
+- Script-first Studio：本地Monaco、Shell/Python、真实插件Schema Inspector、任务/子任务组合和顺序调整、ELK compound Canvas、YAML高级模式、原文AST局部Patch、草稿按账号/项目/Flow隔离。校验、显式Diff保存、Revision历史/还原到草稿、并发冲突对照均使用真实Kestra。Canvas不是第二份定义或执行状态。
+- 执行中心：真实native状态、TaskRun/attempt、图/时间线、日志分页和筛选、输入/输出/实际文件、逐目标result.json；选择图节点保留真实TaskRun ID。单Execution三秒有界snapshot+singleflight复用，仍先授权，不全项目轮询。确定失败和不确定dispatch区分，同幂等键不重复下发。
+- 文件库复用Kestra Namespace Files；固定版本+SHA256+来源引用，FILE input/`keel.script.<inputId>`绑定已签发的项目内引用，启动时由既有Adapter取固定版本文件。00051仅dispatch receipt，00052仅native文件来源元数据；没有新文件系统/状态机/脚本仓库。
+- AI Ask/Edit/Plan/Fix在原Gateway上接入任务Schema/授权Execution日志上下文；返回候选Diff，人工应用至草稿，仍需单独保存和执行。无模型密钥/SSH密钥进入浏览器，无自动执行。
+- 正式契约`contracts/openapi/flows.yaml`2.0.0，同步聚合OpenAPI、Go与TS生成代码；draft proposal引用已实施操作，未来无消费者操作仍留draft，不假装交付。构建离线模板只运行`scripts/build-flows-resources.sh`，输出`apps/web/public/flows-resources`（ignored）；生产配置`KEEL_FLOWS_RESOURCES`，不再需要Vue UI构建。
+- 设计/接口/组件映射、代码边界和限制集中到原集成规范§14及原本地开发规范新增节。新增Monaco/yaml/ELK版本与原因记入原TECH-STACK-DECISIONS，不另造架构规范。
+- **明确边界**：大型OS/固件S3介质流式上传/授权下载尚未完成；现有小脚本/工具文件可用，JSON/base64请求64MiB上限，不能冒称完整大型Media Library。未知插件复杂结构回YAML；生产Docker/OSS Secret ACL/规模SLO沿阶段一限制。阶段三最终SSH重跑、完整权限/整体验收需用户确认后进入。
+- 验证实录：定向Go包`flows/flowsclient/httpapi`通过；4项YAML AST往返/未知字段保护测试通过；新Flows文件ESLint、TypeScript及Vite生产构建通过（Monaco/ELK分包体积及Library静态引用警告保留，不宣称消除所有构建提示）。正式Flows和draft lint无错误，既有示例/operation提示未当新业务缺陷；实际重新生成Go/TS并比对修正了2个Namespace File响应header漂移。
+- 真实证据：`docs/qa/flows/stage2/api.json`记录r1/r2、409、历史原文、compound graph及幂等；`ui-edit-run.json`记录React页面Diff保存并执行`5CEaELou4OxOJfQ8IaIJWk`，新脚本marker出现在真实日志；`fixed-file-run.json`记录固定文件r1由正式launch解析执行成功`52zSHhHElSRECkhxQDp7PG`；`ai.json`记录真实Provider候选→Diff→草稿，无自动保存/执行。浏览器1440×900/1920×1080截图在同目录，catalog/studio/canvas/library/execution/target-results/AI Diff；全入口检查无pageerror、HTTP失败或非本地请求。收口发现并修复Diff卸载model生命周期异常，后续AI Diff关闭无错误。
+- 本阶段到此停止，等待用户确认阶段三；本地5174已切换新React页面，8082使用新后端，Kestra8099仍为执行引擎。用户已有未提交规范/数据/其他模块文件保留，不纳入本次提交。
+- 最终diff核查：28个正式workbench路径；生成聚合契约中所有非Flows路径与HEAD语义一致，原有Schema只修改FlowAssistantRequest/Response。高级Execution操作仍留draft，正式Action只公布当前执行中心使用的kill/pause/resume/restart/replay，确定4xx保留真实错误，不伪报已接收。

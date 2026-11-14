@@ -4901,6 +4901,488 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/workbench/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工作台上下文 / Workbench context */
+        get: operations["getFlowWorkbenchContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 流程目录 / List flows */
+        get: operations["listWorkbenchFlows"];
+        put?: never;
+        /** 创建流程 / Create flow */
+        post: operations["createWorkbenchFlow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows/{flow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 流程摘要 / Flow summary */
+        get: operations["getWorkbenchFlow"];
+        /** 保存流程 / Save flow */
+        put: operations["updateWorkbenchFlow"];
+        post?: never;
+        /** 删除流程 / Delete flow */
+        delete: operations["deleteWorkbenchFlow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows/{flow_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 版本源文 / Flow source */
+        get: operations["getWorkbenchFlowSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows/{flow_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 版本历史 / Revisions */
+        get: operations["listWorkbenchFlowRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 校验源文 / Validate source */
+        post: operations["validateWorkbenchSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 草稿任务图 / Draft graph */
+        post: operations["getWorkbenchDraftGraph"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows/{flow_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出流程 / Export flow */
+        get: operations["exportWorkbenchFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已安装插件 / Installed plugins */
+        get: operations["listWorkbenchPlugins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/plugins/{plugin_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 插件规格和本地文档 / Plugin schema and local docs */
+        get: operations["getWorkbenchPlugin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/blueprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 本地模板 / Local blueprints */
+        get: operations["listWorkbenchBlueprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/blueprints/{blueprint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 模板源文 / Blueprint source */
+        get: operations["getWorkbenchBlueprint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 执行记录 / Execution history */
+        get: operations["listWorkbenchExecutions"];
+        put?: never;
+        /** 运行指定版本 / Launch pinned revision */
+        post: operations["launchWorkbenchExecution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/launches/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取提交回执 / Read dispatch receipt */
+        get: operations["getWorkbenchLaunch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 执行详情 / Execution detail */
+        get: operations["getWorkbenchExecution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 执行固定源文 / Executed source */
+        get: operations["getWorkbenchExecutionSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 运行任务图 / Execution graph */
+        get: operations["getWorkbenchExecutionGraph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/task-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 任务实例 / Task runs */
+        get: operations["listWorkbenchTaskRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 控制执行 / Execution action */
+        post: operations["applyWorkbenchExecutionAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 执行日志 / Logs */
+        get: operations["listWorkbenchLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/logs/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载日志 / Download logs */
+        get: operations["downloadWorkbenchLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/outputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 输出节点 / Output entries */
+        get: operations["listWorkbenchOutputs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 输出文件 / Output files */
+        get: operations["listWorkbenchExecutionFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/executions/{execution_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载文件 / Download file */
+        get: operations["downloadWorkbenchExecutionFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/namespace-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 脚本文件目录 / Namespace files */
+        get: operations["listWorkbenchNamespaceFiles"];
+        /** 保存脚本或目录 / Save script or directory */
+        put: operations["putWorkbenchNamespaceFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/namespace-files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取脚本文件 / Read file */
+        get: operations["getWorkbenchNamespaceFile"];
+        put?: never;
+        post?: never;
+        /** 删除文件 / Delete file */
+        delete: operations["deleteWorkbenchNamespaceFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/namespace-files/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 文件版本 / File revisions */
+        get: operations["listWorkbenchNamespaceFileRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/flows/{flow_id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 流程依赖 / Flow dependencies */
+        get: operations["getWorkbenchFlowDependencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4908,6 +5390,14 @@ export interface components {
         FlowAssistantRequest: {
             prompt: string;
             source: string;
+            /**
+             * @default ask
+             * @enum {string}
+             */
+            mode: "ask" | "edit" | "plan" | "fix";
+            task_path?: string;
+            execution_id?: string;
+            task_run_id?: string;
         };
         FlowAssistantResponse: {
             explanation: string;
@@ -4918,6 +5408,10 @@ export interface components {
             provider_id: string;
             /** Format: uuid */
             model_id: string;
+            mode?: string;
+            script?: string | null;
+            task_path?: string | null;
+            source_hash?: string;
         };
         FlowError: {
             code: string;
@@ -10515,6 +11009,365 @@ export interface components {
             expected_revision: number;
             mapping_revision_ids: string[];
         };
+        WorkbenchActionCapability: {
+            name: string;
+            available: boolean;
+            reason_code?: string | null;
+            message?: string | null;
+        };
+        WorkbenchWorkbenchContext: {
+            /** Format: uuid */
+            project_id: string;
+            namespace: string;
+            runtime_version: string;
+            api_version: string;
+            permissions: string[];
+            capabilities: components["schemas"]["WorkbenchActionCapability"][];
+            catalog_revision: string;
+            ai_configured: boolean;
+        };
+        WorkbenchLabel: {
+            key: string;
+            value: string;
+        };
+        WorkbenchFlowSummary: {
+            flow_id: string;
+            namespace: string;
+            revision: number;
+            description: string | null;
+            disabled: boolean;
+            labels: components["schemas"]["WorkbenchLabel"][];
+            updated_at: string | null;
+            etag: string;
+            capabilities: components["schemas"]["WorkbenchActionCapability"][];
+        };
+        WorkbenchFlowPage: {
+            items: components["schemas"]["WorkbenchFlowSummary"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchSourceWrite: {
+            source: string;
+            /** @description Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。 */
+            change_note?: string;
+        };
+        WorkbenchSourceDocument: {
+            flow_id: string;
+            namespace: string;
+            /** @description null only for execution-time source not assigned a saved revision; never invent a revision. */
+            revision: number | null;
+            source: string;
+            source_hash: string;
+            etag: string;
+        };
+        WorkbenchFlowRevision: {
+            revision: number;
+            source_hash: string;
+            created_at?: string | null;
+        };
+        WorkbenchRevisionPage: {
+            items: components["schemas"]["WorkbenchFlowRevision"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchDiagnostic: {
+            /** @enum {string} */
+            severity: "error" | "warning" | "info";
+            message: string;
+            code?: string | null;
+            source_path?: string | null;
+            line?: number | null;
+            column?: number | null;
+            end_line?: number | null;
+            end_column?: number | null;
+        };
+        WorkbenchValidation: {
+            valid: boolean;
+            source_hash: string;
+            diagnostics: components["schemas"]["WorkbenchDiagnostic"][];
+        };
+        WorkbenchGraphNode: {
+            node_id: string;
+            task_id?: string | null;
+            source_path?: string | null;
+            parent_id?: string | null;
+            type: string;
+            label: string;
+            branch?: string | null;
+            task_run_ids: string[];
+            native_attributes: {
+                [key: string]: unknown;
+            };
+        };
+        WorkbenchGraphEdge: {
+            edge_id: string;
+            source_id: string;
+            target_id: string;
+            relation: string;
+            label?: string | null;
+            /** @description Preserves Kestra Relation metadata; no layout-created dependency. */
+            native_relation: {
+                [key: string]: unknown;
+            };
+        };
+        WorkbenchGraphCluster: {
+            cluster_id: string;
+            parent_ids: string[];
+            node_ids: string[];
+            start_id?: string | null;
+            end_id?: string | null;
+            /** @description Native container task ID / 原生容器任务名称 */
+            label?: string | null;
+            /** @description Native relation type / 原生关系类型 */
+            type?: string | null;
+        };
+        WorkbenchGraph: {
+            source_hash: string;
+            flow_revision: number | null;
+            nodes: components["schemas"]["WorkbenchGraphNode"][];
+            edges: components["schemas"]["WorkbenchGraphEdge"][];
+            clusters: components["schemas"]["WorkbenchGraphCluster"][];
+            complete: boolean;
+            diagnostics: components["schemas"]["WorkbenchDiagnostic"][];
+        };
+        WorkbenchPluginSummary: {
+            type: string;
+            /** @description Installed manifest version; null for bundled core without a separate plugin version. Never substitute engine version. / 核心内置插件未声明独立版本则为null。 */
+            version: string | null;
+            kind: string;
+            title: string;
+            description?: string | null;
+            installed: boolean;
+        };
+        WorkbenchPluginPage: {
+            items: components["schemas"]["WorkbenchPluginSummary"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchPluginDetail: {
+            plugin: components["schemas"]["WorkbenchPluginSummary"];
+            /** @description Installed plugin input schema: schema.properties with sibling schema.definitions attached as $defs; preserve $dynamic/$required, unknown extensions and expressions. Never drop definitions or treat plugin class as SchemaType. / 必须保留并解析定义引用。 */
+            schema: {
+                [key: string]: unknown;
+            };
+            documentation_markdown: string;
+            icon_svg?: string | null;
+            /** @description Installed schema.outputs with the same $defs; an empty object when the plugin declares no outputs. / 与输入共用实际definitions的输出Schema。 */
+            output_schema: {
+                [key: string]: unknown;
+            };
+        };
+        WorkbenchBlueprintSummary: {
+            blueprint_id: string;
+            title: string;
+            description: string;
+            tags: string[];
+            catalog_revision: string;
+        };
+        WorkbenchBlueprintPage: {
+            items: components["schemas"]["WorkbenchBlueprintSummary"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchBlueprintDetail: {
+            summary: components["schemas"]["WorkbenchBlueprintSummary"];
+            source: string;
+            attribution: string;
+        };
+        WorkbenchExecutionSummary: {
+            execution_id: string;
+            flow_id: string;
+            namespace: string;
+            flow_revision: number;
+            native_state: string;
+            started_at: string | null;
+            ended_at: string | null;
+            duration_ms: number | null;
+            labels: components["schemas"]["WorkbenchLabel"][];
+            capabilities: components["schemas"]["WorkbenchActionCapability"][];
+            keel_execution_id: string | null;
+            /** @enum {string} */
+            origin: "manual" | "schedule" | "trigger" | "auto_job" | "other";
+            etag: string;
+            /** Format: date-time */
+            observed_at: string;
+        };
+        WorkbenchExecutionPage: {
+            items: components["schemas"]["WorkbenchExecutionSummary"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchInputFileRef: {
+            input_id: string;
+            /** @description Same-project namespace file revision reference minted by server; browser cannot pass arbitrary storage URIs. */
+            file_ref: string;
+        };
+        /** @description See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned. */
+        WorkbenchExecutionLaunch: {
+            flow_id: string;
+            flow_revision: number;
+            inputs: {
+                [key: string]: unknown;
+            };
+            labels?: components["schemas"]["WorkbenchLabel"][];
+            schedule_at?: string | null;
+            input_files?: components["schemas"]["WorkbenchInputFileRef"][];
+        };
+        WorkbenchLaunchReceipt: {
+            request_id: string;
+            /** @enum {string} */
+            dispatch_state: "accepted" | "dispatched" | "unknown" | "failed";
+            execution_id?: string | null;
+            message?: string | null;
+        };
+        WorkbenchExecutionDetail: {
+            summary: components["schemas"]["WorkbenchExecutionSummary"];
+            inputs: {
+                [key: string]: unknown;
+            };
+            parent_execution_id?: string | null;
+            original_execution_id?: string | null;
+            flow_source?: components["schemas"]["WorkbenchSourceDocument"];
+            task_run_count: number;
+        };
+        WorkbenchTaskAttempt: {
+            attempt: number;
+            native_state: string;
+            started_at?: string | null;
+            ended_at?: string | null;
+        };
+        WorkbenchStateTransition: {
+            state: string;
+            /** Format: date-time */
+            at: string;
+        };
+        WorkbenchTaskRun: {
+            task_run_id: string;
+            task_id: string;
+            parent_task_run_id?: string | null;
+            value?: string | null;
+            iteration?: number | null;
+            native_state: string;
+            attempts: components["schemas"]["WorkbenchTaskAttempt"][];
+            histories: components["schemas"]["WorkbenchStateTransition"][];
+        };
+        WorkbenchTaskRunPage: {
+            items: components["schemas"]["WorkbenchTaskRun"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @description Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。 */
+        WorkbenchExecutionAction: {
+            /** @enum {string} */
+            action: "kill" | "pause" | "resume" | "restart" | "replay";
+            flow_revision?: number;
+            task_run_id?: string;
+        };
+        WorkbenchActionReceipt: {
+            action: string;
+            request_id: string;
+            execution_id: string;
+            result_execution_id?: string | null;
+            message?: string | null;
+            /** @enum {string} */
+            dispatch_state: "accepted" | "dispatched" | "unknown" | "failed";
+        };
+        WorkbenchLogEntry: {
+            /** Format: date-time */
+            timestamp: string;
+            level: string;
+            message: string;
+            task_id?: string | null;
+            task_run_id?: string | null;
+            attempt?: number | null;
+            thread?: string | null;
+        };
+        WorkbenchLogPage: {
+            items: components["schemas"]["WorkbenchLogEntry"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchOutputEntry: {
+            path: string;
+            value?: unknown;
+            task_run_id?: string | null;
+            value_type: string;
+            truncated: boolean;
+            file_ref?: string | null;
+        };
+        WorkbenchOutputPage: {
+            items: components["schemas"]["WorkbenchOutputEntry"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchFileInfo: {
+            file_ref: string;
+            name: string;
+            size_bytes?: number | null;
+            media_type?: string | null;
+        };
+        WorkbenchFilePage: {
+            items: components["schemas"]["WorkbenchFileInfo"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchNamespaceFile: {
+            path: string;
+            directory: boolean;
+            size_bytes?: number | null;
+            updated_at?: string | null;
+            etag?: string | null;
+            /** @description Server-issued same-project path+revision reference for FILE inputs; absent for directories. */
+            file_ref?: string | null;
+            revision?: number | null;
+            /** @description Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。 */
+            sha256?: string | null;
+            /** @description Actual recorded import origin if available, never inferred. / 来源未记录则为null。 */
+            source?: string | null;
+        };
+        WorkbenchNamespaceFilePage: {
+            items: components["schemas"]["WorkbenchNamespaceFile"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        /** @description See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 */
+        WorkbenchFileWrite: {
+            path: string;
+            content_base64?: string;
+            directory: boolean;
+            /** @description null=create only; string=replace exact current version. / null 仅创建，否则匹配当前版本。 */
+            expected_etag: string | null;
+        };
+        /** @description Native NamespaceFileRevision contains revision only; no Flow hash or timestamp is fabricated. / 不复用 FlowRevision。 */
+        WorkbenchNamespaceFileRevision: {
+            revision: number;
+        };
+        WorkbenchNamespaceFileRevisionPage: {
+            items: components["schemas"]["WorkbenchNamespaceFileRevision"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        WorkbenchFlowDependencyNode: {
+            node_id: string;
+            flow_id: string;
+            namespace: string;
+        };
+        WorkbenchFlowDependencyEdge: {
+            source_id: string;
+            target_id: string;
+            relation: string;
+        };
+        WorkbenchFlowDependencies: {
+            nodes: components["schemas"]["WorkbenchFlowDependencyNode"][];
+            edges: components["schemas"]["WorkbenchFlowDependencyEdge"][];
+            /**
+             * @description Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+             * @constant
+             */
+            revision_bound: false;
+            /** @description True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。 */
+            partial: boolean;
+        };
     };
     responses: {
         /** @description Invalid request */
@@ -10598,6 +11451,15 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
+        /** @description 错误 / Error; code, message, request_id and structured details. */
+        WorkbenchError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["FlowError"];
+            };
+        };
     };
     parameters: {
         Cursor: string;
@@ -10609,6 +11471,14 @@ export interface components {
         CSRF: string;
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
         IfMatch: string;
+        WorkbenchProject: string;
+        WorkbenchCursor: string;
+        WorkbenchLimit: number;
+        WorkbenchQuery: string;
+        WorkbenchCSRF: string;
+        WorkbenchIdempotency: string;
+        WorkbenchIfNoneMatch: string;
+        WorkbenchIfMatch: string;
     };
     requestBodies: never;
     headers: never;
@@ -21941,6 +22811,1259 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    getFlowWorkbenchContext: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchWorkbenchContext"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchFlows: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                q?: components["parameters"]["WorkbenchQuery"];
+                disabled?: boolean;
+                label?: string;
+                sort?: "flow_id" | "updated_at";
+                order?: "asc" | "desc";
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchFlowPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    createWorkbenchFlow: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": components["parameters"]["WorkbenchIdempotency"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchSourceWrite"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchSourceDocument"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchFlow: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchFlowSummary"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    updateWorkbenchFlow: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "If-Match": components["parameters"]["WorkbenchIfMatch"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchSourceWrite"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchSourceDocument"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    deleteWorkbenchFlow: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "If-Match": components["parameters"]["WorkbenchIfMatch"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchFlowSource: {
+        parameters: {
+            query?: {
+                revision?: number;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchSourceDocument"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchFlowRevisions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchRevisionPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    validateWorkbenchSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchSourceWrite"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchValidation"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchDraftGraph: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchSourceWrite"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchGraph"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    exportWorkbenchFlow: {
+        parameters: {
+            query?: {
+                revision?: number;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchPlugins: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                q?: components["parameters"]["WorkbenchQuery"];
+                kind?: "task" | "trigger" | "input" | "task_runner";
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchPluginPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchPlugin: {
+        parameters: {
+            query?: {
+                /** @description Select an installed version only, verified against current metadata; not an arbitrary catalog version. / 不把未安装插件规格当运行能力。 */
+                version?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                plugin_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchPluginDetail"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchBlueprints: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                q?: components["parameters"]["WorkbenchQuery"];
+                tag?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchBlueprintPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchBlueprint: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                blueprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchBlueprintDetail"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchExecutions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                q?: components["parameters"]["WorkbenchQuery"];
+                flow_id?: string;
+                native_state?: string;
+                started_after?: string;
+                started_before?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchExecutionPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    launchWorkbenchExecution: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": components["parameters"]["WorkbenchIdempotency"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchExecutionLaunch"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchLaunchReceipt"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchLaunch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchLaunchReceipt"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchExecution: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchExecutionDetail"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchExecutionSource: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchSourceDocument"];
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchExecutionGraph: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchGraph"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchTaskRuns: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                task_id?: string;
+                parent_task_run_id?: string;
+                native_state?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchTaskRunPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    applyWorkbenchExecutionAction: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": components["parameters"]["WorkbenchIdempotency"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchExecutionAction"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchActionReceipt"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchLogs: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                task_run_id?: string;
+                level?: string;
+                after?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchLogPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    downloadWorkbenchLogs: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchOutputs: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                task_run_id?: string;
+                path?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchOutputPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchExecutionFiles: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                /** @description Exact task run; omitted reads only declared Flow output files. / 精确任务实例，省略时仅流程声明输出。 */
+                task_run_id?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchFilePage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    downloadWorkbenchExecutionFile: {
+        parameters: {
+            query: {
+                file_ref: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchNamespaceFiles: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                path?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchNamespaceFilePage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    putWorkbenchNamespaceFile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": components["parameters"]["WorkbenchIdempotency"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchFileWrite"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchNamespaceFile"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchNamespaceFile: {
+        parameters: {
+            query: {
+                path: string;
+                revision: number;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "If-None-Match"?: components["parameters"]["WorkbenchIfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    /** @description Opaque resource version / 资源版本 */
+                    ETag?: string;
+                    /** @description Same-project fixed namespace file revision reference / 当前项目固定文件版本引用 */
+                    "X-File-Ref"?: string;
+                    /** @description Actual selected revision SHA256 / 当前固定版本内容校验和 */
+                    "X-File-SHA256"?: string;
+                    /** @description Recorded upload origin if available / 已登记来源，无记录时省略 */
+                    "X-File-Origin"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description 未修改 / Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    deleteWorkbenchNamespaceFile: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "If-Match": components["parameters"]["WorkbenchIfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    listWorkbenchNamespaceFileRevisions: {
+        parameters: {
+            query: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                path: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchNamespaceFileRevisionPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
+        };
+    };
+    getWorkbenchFlowDependencies: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchFlowDependencies"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+            504: components["responses"]["WorkbenchError"];
         };
     };
 }

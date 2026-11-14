@@ -65,7 +65,7 @@ import {
   Field,
   useList,
 } from "../admin/common";
-import { NativeWorkbench } from "./NativeWorkbench";
+import { KeelWorkbench } from "./Workbench";
 
 type Job = components["schemas"]["AutoJobDefinition"];
 type ExecutionSummary = components["schemas"]["KeelExecutionSummary"];
@@ -92,6 +92,13 @@ function ExecutionStatus({ value }: { value: string }) {
   );
 }
 export function FlowsWorkspace() {
+  const { pathname } = useLocation();
+  if (pathname === "/flows") return <Navigate to="/flows/studio" replace />;
+  if (/^\/flows\/(studio|runs|library|workbench)(\/|$)/.test(pathname))
+    return <KeelWorkbench />;
+  return <LegacyJobsWorkspace />;
+}
+function LegacyJobsWorkspace() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const context = useEngineering();
@@ -109,7 +116,6 @@ export function FlowsWorkspace() {
   if (context.error) return <ErrorNotice error={context.error} />;
   if (!can("flows.read")) return <p role="alert">{t("flows.denied")}</p>;
   if (pathname === "/flows") return <Navigate to="/flows/jobs" replace />;
-  const native = pathname.startsWith("/flows/workbench");
   const detail = pathname.match(/^\/flows\/executions\/([^/]+)$/)?.[1];
   return (
     <div className="mx-auto max-w-[1800px]">
@@ -121,13 +127,11 @@ export function FlowsWorkspace() {
           <div>
             <h1 className="text-xl font-semibold">
               {t(
-                native
-                  ? "flows.workbench"
-                  : detail
-                    ? "flows.detail"
-                    : pathname.includes("/executions")
-                      ? "flows.executions"
-                      : "flows.jobs",
+                detail
+                  ? "flows.detail"
+                  : pathname.includes("/executions")
+                    ? "flows.executions"
+                    : "flows.jobs",
               )}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -142,27 +146,18 @@ export function FlowsWorkspace() {
               {t("flows.connected")}
             </Badge>
           )}
-          {!native && (
+          {
             <Button variant="outline" size="sm" asChild>
-              <Link to="/flows/workbench/main/flows">
+              <Link to="/flows/studio">
                 <ArrowUpRight className="size-4" />
                 {t("flows.workbench")}
               </Link>
             </Button>
-          )}
+          }
         </div>
       </div>
       <ErrorNotice error={runtime.error} retry={() => void runtime.refetch()} />
-      {native ? (
-        runtime.data ? (
-          <NativeWorkbench
-            context={runtime.data}
-            permissions={context.data?.permissions || []}
-          />
-        ) : (
-          <Skeleton className="h-[600px]" />
-        )
-      ) : detail ? (
+      {detail ? (
         <ExecutionDetail id={detail} context={runtime.data} can={can} />
       ) : pathname.includes("/executions") ? (
         <ExecutionList />

@@ -58,3 +58,7 @@
 ### Rack 3D implementation pin (2026-11-13)
 
 The already-selected optional Three.js engine is pinned to `three@0.187.0` with matching TypeScript types. RackRoom loads lazily and uses native Three.js/OrbitControls with change-driven rendering and disposal. No additional React 3D abstraction or competing renderer is required for the current schematic room. Layout coordinates remain presentation-only; measured room geometry is a separate canonical input gap.
+
+## 2026-11-14 — Flows V2.4 self-owned workbench
+
+The user-approved `KEEL-FLOWS-Kestra.md` replaces the embedded Vue workbench with Keel React pages. Activate Monaco Editor `0.56.0` with `@monaco-editor/react` `4.7.0` (MIT), loaded locally with its Worker; no CDN loader. Use `yaml` `2.9.0` (ISC) for source-preserving AST patches and ELK.js `0.11.0` (EPL-2.0) for compound task layout in the existing React Flow renderer. Versions are pinned in package-lock.json. YAML remains the engine definition; graph positions are presentation only. This does not authorize another component library, execution engine or script store.

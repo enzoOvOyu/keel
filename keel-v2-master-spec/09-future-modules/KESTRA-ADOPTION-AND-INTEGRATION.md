@@ -342,3 +342,35 @@ Native source Me/action checks are adapted from the current Keel project permiss
 - §12：本轮仅完成其中阶段一可做的Runner/SSH/固定脚本/TaskRun/Logs/Outputs真实验收。Script Editor、Execution Center、AI用户Diff确认、浏览器验收尚未开发，不用Mock/编译替代。
 - §13：当前主工程、同一工作区，未创建Worktree，未修改冻结Topology/CMDB及用户既有改动；只测影响的Flows代码和契约。完成后停在阶段一，等待用户确认。
 - §14：核对官方Docker/Script Runner、SSH插件、REST API和OSS Secrets文档；字段以本地2.0.7公开OpenAPI及已装插件Schema为准，不照搬最新版字段。
+
+## 14. V2.4 stage two — Keel-owned React workbench (2026-11-14)
+
+This section supersedes the source-customized Vue **frontend** baseline in earlier sections. Task authority is `KEEL-FLOWS-Kestra.md` §§1–9, §10 stage two and §§11–14. Existing Go Adapter, IAM/project context, AI Gateway, SecretStore and Auto Jobs are reused. Kestra remains the definition and execution authority. No Fabric/Provision consumer business, worker, agent, SSH bridge, scheduler, secret store or script repository was introduced.
+
+### 14.1 Design → implementation → consumer mapping
+
+| Taskbook | Keel page/interaction | Formal API / data |
+|---|---|---|
+| §5.1–5.3 script-first | Studio task outline → local Monaco Shell/Python editor → plugin configuration; local draft and keyboard editor behavior | source/revisions, installed plugins and plugin schema, native Namespace Files |
+| §5.4 Canvas / AST | React Flow compound task graph with ELK; select task, add child, reorder sequence; complex task YAML remains available | native graph projection; YAML AST patches preserve unrelated fields/expressions; positions never become execution dependencies |
+| §5.5 lifecycle | native validate, explicit Monaco Diff, save Revision, historical Diff/restore-to-draft, explicit server conflict comparison | flow/source/validate/revisions/dependencies; If-Match bound to namespace/id/revision; create same content is idempotent |
+| §6 execution | native-state list, graph/timeline, exact TaskRun selection, attempt/level logs, inputs/outputs/files, per-target result.json | native execution/taskRuns/logs/output queries; explicit selected-task file inventory; opaque signed file references |
+| §7 Copilot | expandable Ask/Edit/Plan/Fix, selected-task schema and authorized execution/log context, Diff, explicit apply-to-draft | existing `/flows/assistant` + `flows.authoring` Gateway; candidate only; no Secret resolution, automatic save or run |
+| §8 fixed files | project Namespace File directory/version preview/upload/edit/download; select fixed script and bind FILE input | native file bytes/revisions; SHA256/source metadata in 00052 references only; `keel.script.<inputId>` native labels pin signed references |
+| §9 API / §§11–14 controls | all new pages use generated Keel client, shared project routing/RBAC/UI, server-held Kestra credentials | formal Flows OpenAPI 2.0.0; proposal now references implemented paths, retains future operations as draft |
+
+New routes are `/projects/:projectId/flows/studio[/<flowId>]`, `/flows/runs[/<executionId>]`, `/flows/library` under that project. Existing Jobs/business-execution pages remain. Old workbench links redirect to the new routes. The Vue host source remains historical, but its React mount and CSS have been removed. Definition mutation through the legacy native proxy is explicitly rejected after cutover; validation/read compatibility and Auto Jobs remain. Rebuild the pinned **resource-only** catalog with `scripts/build-flows-resources.sh`.
+
+### 14.2 Query and runtime boundaries
+
+Lists use bounded native pagination; opaque cursors bind project, operation, filters and window. They do **not** promise a transactional snapshot of a mutating engine search. Installed plugin metadata is cached separately from project data. Related requests for one authorized Execution share a three-second, size-bounded native snapshot with singleflight; permission checks still precede lookup. Logs/task pages are requested independently. Active UI queries refresh locally; no entire-project polling or full graph preload.
+
+Dispatch receipts in migration 00051 record request identity and whether the engine launch/action result is known. They do not maintain an alternative execution lifecycle. Same-key retries reuse the receipt; ambiguous network outcomes are not blindly re-dispatched. Actual execution/TaskRun state is always read from Kestra. Flow success is not engineering acceptance success. Native graph IDs, cluster parents and TaskRun IDs are retained; selected parallel instances are not collapsed into a fabricated task identity.
+
+### 14.3 Actual evidence and remaining boundary
+
+Evidence is retained in `docs/qa/flows/stage2/`. Real API proof Flow `keel_studio_083132` was created/edited, rejects stale Revision writes, preserves exact old source and executes via the installed Docker runner. Compound graph projection returned seven nodes and one native cluster. Same-key launch returns the same engine execution. Fixed Namespace File revision, checksum/source, and native TaskRun artifacts were read successfully. Browser proof covers the catalog, script editor, Canvas, file library, real execution/logs and the stage-one SSH per-target result in the **new** React pages. The browser edit → Diff → save → execution path ran marker `KEEL_REACT_UI_SAVED_EXECUTED`; AI returned a proposal that was reviewed as Diff and applied to an unsaved draft. See evidence JSON for exact execution IDs and screenshot dimensions.
+
+Stage-one SSH execution is reused as runtime-result evidence; stage two does not re-create its temporary keys/target. Focused Go/AST tests, contract/client drift checks, TypeScript/lint/build and actual browser checks are recorded in HANDOFF. This is not the stage-three complete permission/production scale matrix.
+
+Explicit remaining limits: existing small-script/tool Namespace Files are usable; no independent Media Library exists, and large OS/firmware S3 streaming/authorized download is not delivered here. File upload is currently bounded JSON/base64 (64 MiB request), not a large-media pipeline. Unsupported plugin structures stay in YAML mode; this is not an IDE/toolchain for every language or a complete Kestra visual designer. Docker socket development exposure, OSS Secret ACL limits and production-scale SLO remain the previously recorded boundaries. No claim of stage-three completion is made.

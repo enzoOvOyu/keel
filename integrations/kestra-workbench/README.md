@@ -1,3 +1,11 @@
+# Historical source-customized workbench
+
+**Superseded by the Flows V2.4 React workbench (2026-11-14).** The current application does not mount this Vue host or load its generated UI bundle. Its source and upstream license remain for audit/history. Do not rebuild it to deploy the current workbench.
+
+The current template catalog is built independently with `scripts/build-flows-resources.sh` into ignored `apps/web/public/flows-resources/`; package these resources alongside the frontend and configure backend `KEEL_FLOWS_RESOURCES` to that directory. This resource build archives pinned official templates and never builds or mounts the old Vue UI.
+
+The remainder documents the superseded implementation:
+
 # Keel source-customized Kestra workbench
 
 Upstream is pinned in `upstream.json` (Apache 2.0; LICENSE retained). Keel changes are reviewable source transformations in `apply.py`, host entry and Vue component sources in `src/`, and build configuration in `vite.config.mjs`. No runtime modification of compressed upstream assets. No second workflow engine or editor.

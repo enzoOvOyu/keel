@@ -53,6 +53,9 @@ func (s *Service) native(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
+	if write && !metadata && strings.HasPrefix(path, "/api/v1/main/flows") {
+		return &iam.Failure{Status: 409, Code: "FLOW_STUDIO_REQUIRED", Message: "Use Keel Flow Studio and the version-checked workbench API to change Flow definitions"}
+	}
 	p, e := s.scope(r, permission, write && !metadata)
 	if e != nil {
 		return e

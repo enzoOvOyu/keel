@@ -65,3 +65,11 @@ Run `scripts/check-flows-ssh-anchor.sh` from the repository root. It builds the 
 Evidence: `docs/qa/flows/stage1/ssh-execution.json`. The script removes fixture credentials and target and recreates only Kestra without temporary secrets; the test Flow/file/execution remain for traceability. The fixture is not a Monitoring Agent, SSH Bridge or production credential configuration. Repeat runs require Docker, the current backend container and existing development configuration. Override `KEEL_FLOWS_SSH_PROJECT` only to select another existing non-archived test project; default is `test-b300`.
 
 Stage two remains unimplemented. The existing native workbench is still served; the new React workbench handlers are proposals. Full Media Library catalog/provenance/download integration is not present; current Namespace Files revisioned-script execution must not be described as a complete Media Library. See the original integration document §13 for the exact audit and boundaries.
+
+## 2026-11-14 — V2.4 React workbench development
+
+The current project routes are `/projects/:projectId/flows/studio`, `/flows/studio/:flowId`, `/flows/runs`, `/flows/runs/:executionId`, and `/flows/library` (all under the same project prefix). Existing Auto Jobs and business-execution routes remain supported. The former Vue host is no longer mounted. Node modules provide Monaco, its Worker and ELK locally; there is no browser CDN dependency.
+
+Run `scripts/build-flows-resources.sh` before packaging the frontend. It builds the pinned official template catalog only, without the legacy Vue build. Configure `KEEL_FLOWS_RESOURCES` to the packaged directory in deployments; the development backend defaults to `../../apps/web/public/flows-resources` from services/api. Keep existing Kestra configuration/credentials server-side. Apply goose migrations through 00052: dispatch receipts and Namespace File provenance references. These tables do not store an alternative execution state or file bytes.
+
+Small scripts/tool files reuse native versioned Namespace Files. A Flow's FILE inputs and `keel.script.<inputId>` labels pin signed, project-bound file revisions; the existing Adapter supplies the resolved bytes at launch. Large OS/firmware media streaming via S3 is not implemented by this stage and must not be represented as a completed Media Library.

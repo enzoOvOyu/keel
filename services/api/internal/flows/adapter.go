@@ -93,7 +93,7 @@ func (a *Adapter) Do(ctx context.Context, method, path, contentType string, body
 	defer resp.Body.Close()
 	b, e := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
-		return b, resp.StatusCode, fmt.Errorf("Kestra HTTP %d: %s", resp.StatusCode, safeProblem(b))
+		return b, resp.StatusCode, &RuntimeError{StatusCode: resp.StatusCode, Message: safeProblem(b)}
 	}
 	return b, resp.StatusCode, e
 }
@@ -200,4 +200,13 @@ func state(v string) string {
 
 func terminalState(status string) bool {
 	return status == "success" || status == "failed" || status == "cancelled" || status == "warning"
+}
+
+type RuntimeError struct {
+	StatusCode int
+	Message    string
+}
+
+func (e *RuntimeError) Error() string {
+	return fmt.Sprintf("Kestra HTTP %d: %s", e.StatusCode, e.Message)
 }

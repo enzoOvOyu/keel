@@ -22,7 +22,7 @@ func resourceRoot() string {
 	if value := os.Getenv("KEEL_FLOWS_RESOURCES"); value != "" {
 		return value
 	}
-	return "../../apps/web/public/flows-workbench/offline"
+	return "../../apps/web/public/flows-resources"
 }
 func (s *Service) offlineBlueprints(w http.ResponseWriter, r *http.Request, path, ns string) error {
 	offlineCatalog.Do(func() {

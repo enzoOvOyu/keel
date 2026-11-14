@@ -21,3 +21,5 @@ playwright-report/
 /apps/web/public/flows-workbench/
 
 /integrations/kestra-workbench/__pycache__/
+
+/apps/web/public/flows-resources/

@@ -53,6 +53,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
 	s.registerNative(m)
+	s.registerWorkbench(m)
 }
 func (s *Service) listDefinitions(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "flows.read", false); e != nil {

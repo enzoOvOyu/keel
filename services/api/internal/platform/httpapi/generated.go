@@ -3652,6 +3652,30 @@ func (e EngineeringProjectStatus) Valid() bool {
 	}
 }
 
+// Defines values for FlowAssistantRequestMode.
+const (
+	Ask  FlowAssistantRequestMode = "ask"
+	Edit FlowAssistantRequestMode = "edit"
+	Fix  FlowAssistantRequestMode = "fix"
+	Plan FlowAssistantRequestMode = "plan"
+)
+
+// Valid indicates whether the value is a known member of the FlowAssistantRequestMode enum.
+func (e FlowAssistantRequestMode) Valid() bool {
+	switch e {
+	case Ask:
+		return true
+	case Edit:
+		return true
+	case Fix:
+		return true
+	case Plan:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	Ok HealthStatus = "ok"
@@ -5896,6 +5920,144 @@ func (e TopologyTraceReason) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchActionReceiptDispatchState.
+const (
+	WorkbenchActionReceiptDispatchStateAccepted   WorkbenchActionReceiptDispatchState = "accepted"
+	WorkbenchActionReceiptDispatchStateDispatched WorkbenchActionReceiptDispatchState = "dispatched"
+	WorkbenchActionReceiptDispatchStateFailed     WorkbenchActionReceiptDispatchState = "failed"
+	WorkbenchActionReceiptDispatchStateUnknown    WorkbenchActionReceiptDispatchState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchActionReceiptDispatchState enum.
+func (e WorkbenchActionReceiptDispatchState) Valid() bool {
+	switch e {
+	case WorkbenchActionReceiptDispatchStateAccepted:
+		return true
+	case WorkbenchActionReceiptDispatchStateDispatched:
+		return true
+	case WorkbenchActionReceiptDispatchStateFailed:
+		return true
+	case WorkbenchActionReceiptDispatchStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchDiagnosticSeverity.
+const (
+	WorkbenchDiagnosticSeverityError   WorkbenchDiagnosticSeverity = "error"
+	WorkbenchDiagnosticSeverityInfo    WorkbenchDiagnosticSeverity = "info"
+	WorkbenchDiagnosticSeverityWarning WorkbenchDiagnosticSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchDiagnosticSeverity enum.
+func (e WorkbenchDiagnosticSeverity) Valid() bool {
+	switch e {
+	case WorkbenchDiagnosticSeverityError:
+		return true
+	case WorkbenchDiagnosticSeverityInfo:
+		return true
+	case WorkbenchDiagnosticSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchExecutionActionAction.
+const (
+	Kill    WorkbenchExecutionActionAction = "kill"
+	Pause   WorkbenchExecutionActionAction = "pause"
+	Replay  WorkbenchExecutionActionAction = "replay"
+	Restart WorkbenchExecutionActionAction = "restart"
+	Resume  WorkbenchExecutionActionAction = "resume"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionActionAction enum.
+func (e WorkbenchExecutionActionAction) Valid() bool {
+	switch e {
+	case Kill:
+		return true
+	case Pause:
+		return true
+	case Replay:
+		return true
+	case Restart:
+		return true
+	case Resume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchExecutionSummaryOrigin.
+const (
+	WorkbenchExecutionSummaryOriginAutoJob  WorkbenchExecutionSummaryOrigin = "auto_job"
+	WorkbenchExecutionSummaryOriginManual   WorkbenchExecutionSummaryOrigin = "manual"
+	WorkbenchExecutionSummaryOriginOther    WorkbenchExecutionSummaryOrigin = "other"
+	WorkbenchExecutionSummaryOriginSchedule WorkbenchExecutionSummaryOrigin = "schedule"
+	WorkbenchExecutionSummaryOriginTrigger  WorkbenchExecutionSummaryOrigin = "trigger"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionSummaryOrigin enum.
+func (e WorkbenchExecutionSummaryOrigin) Valid() bool {
+	switch e {
+	case WorkbenchExecutionSummaryOriginAutoJob:
+		return true
+	case WorkbenchExecutionSummaryOriginManual:
+		return true
+	case WorkbenchExecutionSummaryOriginOther:
+		return true
+	case WorkbenchExecutionSummaryOriginSchedule:
+		return true
+	case WorkbenchExecutionSummaryOriginTrigger:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchFlowDependenciesRevisionBound.
+const (
+	False WorkbenchFlowDependenciesRevisionBound = false
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchFlowDependenciesRevisionBound enum.
+func (e WorkbenchFlowDependenciesRevisionBound) Valid() bool {
+	switch e {
+	case False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchLaunchReceiptDispatchState.
+const (
+	WorkbenchLaunchReceiptDispatchStateAccepted   WorkbenchLaunchReceiptDispatchState = "accepted"
+	WorkbenchLaunchReceiptDispatchStateDispatched WorkbenchLaunchReceiptDispatchState = "dispatched"
+	WorkbenchLaunchReceiptDispatchStateFailed     WorkbenchLaunchReceiptDispatchState = "failed"
+	WorkbenchLaunchReceiptDispatchStateUnknown    WorkbenchLaunchReceiptDispatchState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchLaunchReceiptDispatchState enum.
+func (e WorkbenchLaunchReceiptDispatchState) Valid() bool {
+	switch e {
+	case WorkbenchLaunchReceiptDispatchStateAccepted:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateDispatched:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateFailed:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConsumerReceiptConsumerModule.
 const (
 	ConsumerReceiptConsumerModuleFabric    ConsumerReceiptConsumerModule = "fabric"
@@ -6228,22 +6390,22 @@ func (e ListKeelExecutionLogsParamsDomain) Valid() bool {
 
 // Defines values for CmdbListAssetsParamsSort.
 const (
-	CreatedAt      CmdbListAssetsParamsSort = "created_at"
-	DisplayName    CmdbListAssetsParamsSort = "display_name"
-	LifecycleState CmdbListAssetsParamsSort = "lifecycle_state"
-	UpdatedAt      CmdbListAssetsParamsSort = "updated_at"
+	CmdbListAssetsParamsSortCreatedAt      CmdbListAssetsParamsSort = "created_at"
+	CmdbListAssetsParamsSortDisplayName    CmdbListAssetsParamsSort = "display_name"
+	CmdbListAssetsParamsSortLifecycleState CmdbListAssetsParamsSort = "lifecycle_state"
+	CmdbListAssetsParamsSortUpdatedAt      CmdbListAssetsParamsSort = "updated_at"
 )
 
 // Valid indicates whether the value is a known member of the CmdbListAssetsParamsSort enum.
 func (e CmdbListAssetsParamsSort) Valid() bool {
 	switch e {
-	case CreatedAt:
+	case CmdbListAssetsParamsSortCreatedAt:
 		return true
-	case DisplayName:
+	case CmdbListAssetsParamsSortDisplayName:
 		return true
-	case LifecycleState:
+	case CmdbListAssetsParamsSortLifecycleState:
 		return true
-	case UpdatedAt:
+	case CmdbListAssetsParamsSortUpdatedAt:
 		return true
 	default:
 		return false
@@ -6252,16 +6414,16 @@ func (e CmdbListAssetsParamsSort) Valid() bool {
 
 // Defines values for CmdbListAssetsParamsOrder.
 const (
-	Asc  CmdbListAssetsParamsOrder = "asc"
-	Desc CmdbListAssetsParamsOrder = "desc"
+	CmdbListAssetsParamsOrderAsc  CmdbListAssetsParamsOrder = "asc"
+	CmdbListAssetsParamsOrderDesc CmdbListAssetsParamsOrder = "desc"
 )
 
 // Valid indicates whether the value is a known member of the CmdbListAssetsParamsOrder enum.
 func (e CmdbListAssetsParamsOrder) Valid() bool {
 	switch e {
-	case Asc:
+	case CmdbListAssetsParamsOrderAsc:
 		return true
-	case Desc:
+	case CmdbListAssetsParamsOrderDesc:
 		return true
 	default:
 		return false
@@ -6646,6 +6808,66 @@ func (e ListFlowBindingsParamsDomain) Valid() bool {
 	case ListFlowBindingsParamsDomainFabric:
 		return true
 	case ListFlowBindingsParamsDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWorkbenchFlowsParamsSort.
+const (
+	ListWorkbenchFlowsParamsSortFlowId    ListWorkbenchFlowsParamsSort = "flow_id"
+	ListWorkbenchFlowsParamsSortUpdatedAt ListWorkbenchFlowsParamsSort = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchFlowsParamsSort enum.
+func (e ListWorkbenchFlowsParamsSort) Valid() bool {
+	switch e {
+	case ListWorkbenchFlowsParamsSortFlowId:
+		return true
+	case ListWorkbenchFlowsParamsSortUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWorkbenchFlowsParamsOrder.
+const (
+	ListWorkbenchFlowsParamsOrderAsc  ListWorkbenchFlowsParamsOrder = "asc"
+	ListWorkbenchFlowsParamsOrderDesc ListWorkbenchFlowsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchFlowsParamsOrder enum.
+func (e ListWorkbenchFlowsParamsOrder) Valid() bool {
+	switch e {
+	case ListWorkbenchFlowsParamsOrderAsc:
+		return true
+	case ListWorkbenchFlowsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWorkbenchPluginsParamsKind.
+const (
+	ListWorkbenchPluginsParamsKindInput      ListWorkbenchPluginsParamsKind = "input"
+	ListWorkbenchPluginsParamsKindTask       ListWorkbenchPluginsParamsKind = "task"
+	ListWorkbenchPluginsParamsKindTaskRunner ListWorkbenchPluginsParamsKind = "task_runner"
+	ListWorkbenchPluginsParamsKindTrigger    ListWorkbenchPluginsParamsKind = "trigger"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchPluginsParamsKind enum.
+func (e ListWorkbenchPluginsParamsKind) Valid() bool {
+	switch e {
+	case ListWorkbenchPluginsParamsKindInput:
+		return true
+	case ListWorkbenchPluginsParamsKindTask:
+		return true
+	case ListWorkbenchPluginsParamsKindTaskRunner:
+		return true
+	case ListWorkbenchPluginsParamsKindTrigger:
 		return true
 	default:
 		return false
@@ -11249,15 +11471,26 @@ type Error struct {
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
-	Prompt string `json:"prompt"`
-	Source string `json:"source"`
+	ExecutionId *string                   `json:"execution_id,omitempty"`
+	Mode        *FlowAssistantRequestMode `json:"mode,omitempty"`
+	Prompt      string                    `json:"prompt"`
+	Source      string                    `json:"source"`
+	TaskPath    *string                   `json:"task_path,omitempty"`
+	TaskRunId   *string                   `json:"task_run_id,omitempty"`
 }
+
+// FlowAssistantRequestMode defines model for FlowAssistantRequest.Mode.
+type FlowAssistantRequestMode string
 
 // FlowAssistantResponse defines model for FlowAssistantResponse.
 type FlowAssistantResponse struct {
 	Explanation string             `json:"explanation"`
+	Mode        *string            `json:"mode,omitempty"`
 	ModelId     openapi_types.UUID `json:"model_id"`
 	ProviderId  openapi_types.UUID `json:"provider_id"`
+	Script      *string            `json:"script,omitempty"`
+	SourceHash  *string            `json:"source_hash,omitempty"`
+	TaskPath    *string            `json:"task_path,omitempty"`
 	Valid       bool               `json:"valid"`
 	Validation  interface{}        `json:"validation"`
 	Yaml        string             `json:"yaml"`
@@ -13574,6 +13807,462 @@ type UserWrite struct {
 	Email       openapi_types.Email `json:"email"`
 }
 
+// WorkbenchActionCapability defines model for WorkbenchActionCapability.
+type WorkbenchActionCapability struct {
+	Available  bool    `json:"available"`
+	Message    *string `json:"message,omitempty"`
+	Name       string  `json:"name"`
+	ReasonCode *string `json:"reason_code,omitempty"`
+}
+
+// WorkbenchActionReceipt defines model for WorkbenchActionReceipt.
+type WorkbenchActionReceipt struct {
+	Action            string                              `json:"action"`
+	DispatchState     WorkbenchActionReceiptDispatchState `json:"dispatch_state"`
+	ExecutionId       string                              `json:"execution_id"`
+	Message           *string                             `json:"message,omitempty"`
+	RequestId         string                              `json:"request_id"`
+	ResultExecutionId *string                             `json:"result_execution_id,omitempty"`
+}
+
+// WorkbenchActionReceiptDispatchState defines model for WorkbenchActionReceipt.DispatchState.
+type WorkbenchActionReceiptDispatchState string
+
+// WorkbenchBlueprintDetail defines model for WorkbenchBlueprintDetail.
+type WorkbenchBlueprintDetail struct {
+	Attribution string                    `json:"attribution"`
+	Source      string                    `json:"source"`
+	Summary     WorkbenchBlueprintSummary `json:"summary"`
+}
+
+// WorkbenchBlueprintPage defines model for WorkbenchBlueprintPage.
+type WorkbenchBlueprintPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []WorkbenchBlueprintSummary `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
+// WorkbenchBlueprintSummary defines model for WorkbenchBlueprintSummary.
+type WorkbenchBlueprintSummary struct {
+	BlueprintId     string   `json:"blueprint_id"`
+	CatalogRevision string   `json:"catalog_revision"`
+	Description     string   `json:"description"`
+	Tags            []string `json:"tags"`
+	Title           string   `json:"title"`
+}
+
+// WorkbenchDiagnostic defines model for WorkbenchDiagnostic.
+type WorkbenchDiagnostic struct {
+	Code       *string                     `json:"code,omitempty"`
+	Column     *int                        `json:"column,omitempty"`
+	EndColumn  *int                        `json:"end_column,omitempty"`
+	EndLine    *int                        `json:"end_line,omitempty"`
+	Line       *int                        `json:"line,omitempty"`
+	Message    string                      `json:"message"`
+	Severity   WorkbenchDiagnosticSeverity `json:"severity"`
+	SourcePath *string                     `json:"source_path,omitempty"`
+}
+
+// WorkbenchDiagnosticSeverity defines model for WorkbenchDiagnostic.Severity.
+type WorkbenchDiagnosticSeverity string
+
+// WorkbenchExecutionAction Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。
+type WorkbenchExecutionAction struct {
+	Action       WorkbenchExecutionActionAction `json:"action"`
+	FlowRevision *int                           `json:"flow_revision,omitempty"`
+	TaskRunId    *string                        `json:"task_run_id,omitempty"`
+}
+
+// WorkbenchExecutionActionAction defines model for WorkbenchExecutionAction.Action.
+type WorkbenchExecutionActionAction string
+
+// WorkbenchExecutionDetail defines model for WorkbenchExecutionDetail.
+type WorkbenchExecutionDetail struct {
+	FlowSource          *WorkbenchSourceDocument  `json:"flow_source,omitempty"`
+	Inputs              map[string]interface{}    `json:"inputs"`
+	OriginalExecutionId *string                   `json:"original_execution_id,omitempty"`
+	ParentExecutionId   *string                   `json:"parent_execution_id,omitempty"`
+	Summary             WorkbenchExecutionSummary `json:"summary"`
+	TaskRunCount        int                       `json:"task_run_count"`
+}
+
+// WorkbenchExecutionLaunch See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned.
+type WorkbenchExecutionLaunch struct {
+	FlowId       string                   `json:"flow_id"`
+	FlowRevision int                      `json:"flow_revision"`
+	InputFiles   *[]WorkbenchInputFileRef `json:"input_files,omitempty"`
+	Inputs       map[string]interface{}   `json:"inputs"`
+	Labels       *[]WorkbenchLabel        `json:"labels,omitempty"`
+	ScheduleAt   *time.Time               `json:"schedule_at,omitempty"`
+}
+
+// WorkbenchExecutionPage defines model for WorkbenchExecutionPage.
+type WorkbenchExecutionPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []WorkbenchExecutionSummary `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
+// WorkbenchExecutionSummary defines model for WorkbenchExecutionSummary.
+type WorkbenchExecutionSummary struct {
+	Capabilities    []WorkbenchActionCapability     `json:"capabilities"`
+	DurationMs      *float32                        `json:"duration_ms"`
+	EndedAt         *time.Time                      `json:"ended_at"`
+	Etag            string                          `json:"etag"`
+	ExecutionId     string                          `json:"execution_id"`
+	FlowId          string                          `json:"flow_id"`
+	FlowRevision    int                             `json:"flow_revision"`
+	KeelExecutionId *openapi_types.UUID             `json:"keel_execution_id"`
+	Labels          []WorkbenchLabel                `json:"labels"`
+	Namespace       string                          `json:"namespace"`
+	NativeState     string                          `json:"native_state"`
+	ObservedAt      time.Time                       `json:"observed_at"`
+	Origin          WorkbenchExecutionSummaryOrigin `json:"origin"`
+	StartedAt       *time.Time                      `json:"started_at"`
+}
+
+// WorkbenchExecutionSummaryOrigin defines model for WorkbenchExecutionSummary.Origin.
+type WorkbenchExecutionSummaryOrigin string
+
+// WorkbenchFileInfo defines model for WorkbenchFileInfo.
+type WorkbenchFileInfo struct {
+	FileRef   string  `json:"file_ref"`
+	MediaType *string `json:"media_type,omitempty"`
+	Name      string  `json:"name"`
+	SizeBytes *int64  `json:"size_bytes,omitempty"`
+}
+
+// WorkbenchFilePage defines model for WorkbenchFilePage.
+type WorkbenchFilePage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []WorkbenchFileInfo `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// WorkbenchFileWrite See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。
+type WorkbenchFileWrite struct {
+	ContentBase64 *string `json:"content_base64,omitempty"`
+	Directory     bool    `json:"directory"`
+
+	// ExpectedEtag null=create only; string=replace exact current version. / null 仅创建，否则匹配当前版本。
+	ExpectedEtag *string `json:"expected_etag"`
+	Path         string  `json:"path"`
+}
+
+// WorkbenchFlowDependencies defines model for WorkbenchFlowDependencies.
+type WorkbenchFlowDependencies struct {
+	Edges []WorkbenchFlowDependencyEdge `json:"edges"`
+	Nodes []WorkbenchFlowDependencyNode `json:"nodes"`
+
+	// Partial True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。
+	Partial bool `json:"partial"`
+
+	// RevisionBound Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+	RevisionBound WorkbenchFlowDependenciesRevisionBound `json:"revision_bound"`
+}
+
+// WorkbenchFlowDependenciesRevisionBound Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+type WorkbenchFlowDependenciesRevisionBound bool
+
+// WorkbenchFlowDependencyEdge defines model for WorkbenchFlowDependencyEdge.
+type WorkbenchFlowDependencyEdge struct {
+	Relation string `json:"relation"`
+	SourceId string `json:"source_id"`
+	TargetId string `json:"target_id"`
+}
+
+// WorkbenchFlowDependencyNode defines model for WorkbenchFlowDependencyNode.
+type WorkbenchFlowDependencyNode struct {
+	FlowId    string `json:"flow_id"`
+	Namespace string `json:"namespace"`
+	NodeId    string `json:"node_id"`
+}
+
+// WorkbenchFlowPage defines model for WorkbenchFlowPage.
+type WorkbenchFlowPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []WorkbenchFlowSummary `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
+// WorkbenchFlowRevision defines model for WorkbenchFlowRevision.
+type WorkbenchFlowRevision struct {
+	CreatedAt  *time.Time `json:"created_at,omitempty"`
+	Revision   int        `json:"revision"`
+	SourceHash string     `json:"source_hash"`
+}
+
+// WorkbenchFlowSummary defines model for WorkbenchFlowSummary.
+type WorkbenchFlowSummary struct {
+	Capabilities []WorkbenchActionCapability `json:"capabilities"`
+	Description  *string                     `json:"description"`
+	Disabled     bool                        `json:"disabled"`
+	Etag         string                      `json:"etag"`
+	FlowId       string                      `json:"flow_id"`
+	Labels       []WorkbenchLabel            `json:"labels"`
+	Namespace    string                      `json:"namespace"`
+	Revision     int                         `json:"revision"`
+	UpdatedAt    *time.Time                  `json:"updated_at"`
+}
+
+// WorkbenchGraph defines model for WorkbenchGraph.
+type WorkbenchGraph struct {
+	Clusters     []WorkbenchGraphCluster `json:"clusters"`
+	Complete     bool                    `json:"complete"`
+	Diagnostics  []WorkbenchDiagnostic   `json:"diagnostics"`
+	Edges        []WorkbenchGraphEdge    `json:"edges"`
+	FlowRevision *int                    `json:"flow_revision"`
+	Nodes        []WorkbenchGraphNode    `json:"nodes"`
+	SourceHash   string                  `json:"source_hash"`
+}
+
+// WorkbenchGraphCluster defines model for WorkbenchGraphCluster.
+type WorkbenchGraphCluster struct {
+	ClusterId string  `json:"cluster_id"`
+	EndId     *string `json:"end_id,omitempty"`
+
+	// Label Native container task ID / 原生容器任务名称
+	Label     *string  `json:"label,omitempty"`
+	NodeIds   []string `json:"node_ids"`
+	ParentIds []string `json:"parent_ids"`
+	StartId   *string  `json:"start_id,omitempty"`
+
+	// Type Native relation type / 原生关系类型
+	Type *string `json:"type,omitempty"`
+}
+
+// WorkbenchGraphEdge defines model for WorkbenchGraphEdge.
+type WorkbenchGraphEdge struct {
+	EdgeId string  `json:"edge_id"`
+	Label  *string `json:"label,omitempty"`
+
+	// NativeRelation Preserves Kestra Relation metadata; no layout-created dependency.
+	NativeRelation map[string]interface{} `json:"native_relation"`
+	Relation       string                 `json:"relation"`
+	SourceId       string                 `json:"source_id"`
+	TargetId       string                 `json:"target_id"`
+}
+
+// WorkbenchGraphNode defines model for WorkbenchGraphNode.
+type WorkbenchGraphNode struct {
+	Branch           *string                `json:"branch,omitempty"`
+	Label            string                 `json:"label"`
+	NativeAttributes map[string]interface{} `json:"native_attributes"`
+	NodeId           string                 `json:"node_id"`
+	ParentId         *string                `json:"parent_id,omitempty"`
+	SourcePath       *string                `json:"source_path,omitempty"`
+	TaskId           *string                `json:"task_id,omitempty"`
+	TaskRunIds       []string               `json:"task_run_ids"`
+	Type             string                 `json:"type"`
+}
+
+// WorkbenchInputFileRef defines model for WorkbenchInputFileRef.
+type WorkbenchInputFileRef struct {
+	// FileRef Same-project namespace file revision reference minted by server; browser cannot pass arbitrary storage URIs.
+	FileRef string `json:"file_ref"`
+	InputId string `json:"input_id"`
+}
+
+// WorkbenchLabel defines model for WorkbenchLabel.
+type WorkbenchLabel struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+// WorkbenchLaunchReceipt defines model for WorkbenchLaunchReceipt.
+type WorkbenchLaunchReceipt struct {
+	DispatchState WorkbenchLaunchReceiptDispatchState `json:"dispatch_state"`
+	ExecutionId   *string                             `json:"execution_id,omitempty"`
+	Message       *string                             `json:"message,omitempty"`
+	RequestId     string                              `json:"request_id"`
+}
+
+// WorkbenchLaunchReceiptDispatchState defines model for WorkbenchLaunchReceipt.DispatchState.
+type WorkbenchLaunchReceiptDispatchState string
+
+// WorkbenchLogEntry defines model for WorkbenchLogEntry.
+type WorkbenchLogEntry struct {
+	Attempt   *int      `json:"attempt,omitempty"`
+	Level     string    `json:"level"`
+	Message   string    `json:"message"`
+	TaskId    *string   `json:"task_id,omitempty"`
+	TaskRunId *string   `json:"task_run_id,omitempty"`
+	Thread    *string   `json:"thread,omitempty"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+// WorkbenchLogPage defines model for WorkbenchLogPage.
+type WorkbenchLogPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []WorkbenchLogEntry `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// WorkbenchNamespaceFile defines model for WorkbenchNamespaceFile.
+type WorkbenchNamespaceFile struct {
+	Directory bool    `json:"directory"`
+	Etag      *string `json:"etag,omitempty"`
+
+	// FileRef Server-issued same-project path+revision reference for FILE inputs; absent for directories.
+	FileRef  *string `json:"file_ref,omitempty"`
+	Path     string  `json:"path"`
+	Revision *int    `json:"revision,omitempty"`
+
+	// Sha256 Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。
+	Sha256    *string `json:"sha256,omitempty"`
+	SizeBytes *int64  `json:"size_bytes,omitempty"`
+
+	// Source Actual recorded import origin if available, never inferred. / 来源未记录则为null。
+	Source    *string    `json:"source,omitempty"`
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// WorkbenchNamespaceFilePage defines model for WorkbenchNamespaceFilePage.
+type WorkbenchNamespaceFilePage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []WorkbenchNamespaceFile `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// WorkbenchNamespaceFileRevision Native NamespaceFileRevision contains revision only; no Flow hash or timestamp is fabricated. / 不复用 FlowRevision。
+type WorkbenchNamespaceFileRevision struct {
+	Revision int `json:"revision"`
+}
+
+// WorkbenchNamespaceFileRevisionPage defines model for WorkbenchNamespaceFileRevisionPage.
+type WorkbenchNamespaceFileRevisionPage struct {
+	HasMore    bool                             `json:"has_more"`
+	Items      []WorkbenchNamespaceFileRevision `json:"items"`
+	NextCursor *string                          `json:"next_cursor"`
+}
+
+// WorkbenchOutputEntry defines model for WorkbenchOutputEntry.
+type WorkbenchOutputEntry struct {
+	FileRef   *string     `json:"file_ref,omitempty"`
+	Path      string      `json:"path"`
+	TaskRunId *string     `json:"task_run_id,omitempty"`
+	Truncated bool        `json:"truncated"`
+	Value     interface{} `json:"value,omitempty"`
+	ValueType string      `json:"value_type"`
+}
+
+// WorkbenchOutputPage defines model for WorkbenchOutputPage.
+type WorkbenchOutputPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []WorkbenchOutputEntry `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
+// WorkbenchPluginDetail defines model for WorkbenchPluginDetail.
+type WorkbenchPluginDetail struct {
+	DocumentationMarkdown string  `json:"documentation_markdown"`
+	IconSvg               *string `json:"icon_svg,omitempty"`
+
+	// OutputSchema Installed schema.outputs with the same $defs; an empty object when the plugin declares no outputs. / 与输入共用实际definitions的输出Schema。
+	OutputSchema map[string]interface{} `json:"output_schema"`
+	Plugin       WorkbenchPluginSummary `json:"plugin"`
+
+	// Schema Installed plugin input schema: schema.properties with sibling schema.definitions attached as $defs; preserve $dynamic/$required, unknown extensions and expressions. Never drop definitions or treat plugin class as SchemaType. / 必须保留并解析定义引用。
+	Schema map[string]interface{} `json:"schema"`
+}
+
+// WorkbenchPluginPage defines model for WorkbenchPluginPage.
+type WorkbenchPluginPage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []WorkbenchPluginSummary `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// WorkbenchPluginSummary defines model for WorkbenchPluginSummary.
+type WorkbenchPluginSummary struct {
+	Description *string `json:"description,omitempty"`
+	Installed   bool    `json:"installed"`
+	Kind        string  `json:"kind"`
+	Title       string  `json:"title"`
+	Type        string  `json:"type"`
+
+	// Version Installed manifest version; null for bundled core without a separate plugin version. Never substitute engine version. / 核心内置插件未声明独立版本则为null。
+	Version *string `json:"version"`
+}
+
+// WorkbenchRevisionPage defines model for WorkbenchRevisionPage.
+type WorkbenchRevisionPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []WorkbenchFlowRevision `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// WorkbenchSourceDocument defines model for WorkbenchSourceDocument.
+type WorkbenchSourceDocument struct {
+	Etag      string `json:"etag"`
+	FlowId    string `json:"flow_id"`
+	Namespace string `json:"namespace"`
+
+	// Revision null only for execution-time source not assigned a saved revision; never invent a revision.
+	Revision   *int   `json:"revision"`
+	Source     string `json:"source"`
+	SourceHash string `json:"source_hash"`
+}
+
+// WorkbenchSourceWrite defines model for WorkbenchSourceWrite.
+type WorkbenchSourceWrite struct {
+	// ChangeNote Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。
+	ChangeNote *string `json:"change_note,omitempty"`
+	Source     string  `json:"source"`
+}
+
+// WorkbenchStateTransition defines model for WorkbenchStateTransition.
+type WorkbenchStateTransition struct {
+	At    time.Time `json:"at"`
+	State string    `json:"state"`
+}
+
+// WorkbenchTaskAttempt defines model for WorkbenchTaskAttempt.
+type WorkbenchTaskAttempt struct {
+	Attempt     int        `json:"attempt"`
+	EndedAt     *time.Time `json:"ended_at,omitempty"`
+	NativeState string     `json:"native_state"`
+	StartedAt   *time.Time `json:"started_at,omitempty"`
+}
+
+// WorkbenchTaskRun defines model for WorkbenchTaskRun.
+type WorkbenchTaskRun struct {
+	Attempts        []WorkbenchTaskAttempt     `json:"attempts"`
+	Histories       []WorkbenchStateTransition `json:"histories"`
+	Iteration       *int                       `json:"iteration,omitempty"`
+	NativeState     string                     `json:"native_state"`
+	ParentTaskRunId *string                    `json:"parent_task_run_id,omitempty"`
+	TaskId          string                     `json:"task_id"`
+	TaskRunId       string                     `json:"task_run_id"`
+	Value           *string                    `json:"value,omitempty"`
+}
+
+// WorkbenchTaskRunPage defines model for WorkbenchTaskRunPage.
+type WorkbenchTaskRunPage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []WorkbenchTaskRun `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// WorkbenchValidation defines model for WorkbenchValidation.
+type WorkbenchValidation struct {
+	Diagnostics []WorkbenchDiagnostic `json:"diagnostics"`
+	SourceHash  string                `json:"source_hash"`
+	Valid       bool                  `json:"valid"`
+}
+
+// WorkbenchWorkbenchContext defines model for WorkbenchWorkbenchContext.
+type WorkbenchWorkbenchContext struct {
+	AiConfigured    bool                        `json:"ai_configured"`
+	ApiVersion      string                      `json:"api_version"`
+	Capabilities    []WorkbenchActionCapability `json:"capabilities"`
+	CatalogRevision string                      `json:"catalog_revision"`
+	Namespace       string                      `json:"namespace"`
+	Permissions     []string                    `json:"permissions"`
+	ProjectId       openapi_types.UUID          `json:"project_id"`
+	RuntimeVersion  string                      `json:"runtime_version"`
+}
+
 // ConsumerReceipt defines model for consumer_receipt.
 type ConsumerReceipt struct {
 	ConsumedAt        time.Time                        `json:"consumed_at"`
@@ -13771,6 +14460,30 @@ type IfMatch = string
 // Limit defines model for Limit.
 type Limit = int
 
+// WorkbenchCSRF defines model for WorkbenchCSRF.
+type WorkbenchCSRF = string
+
+// WorkbenchCursor defines model for WorkbenchCursor.
+type WorkbenchCursor = string
+
+// WorkbenchIdempotency defines model for WorkbenchIdempotency.
+type WorkbenchIdempotency = string
+
+// WorkbenchIfMatch defines model for WorkbenchIfMatch.
+type WorkbenchIfMatch = string
+
+// WorkbenchIfNoneMatch defines model for WorkbenchIfNoneMatch.
+type WorkbenchIfNoneMatch = string
+
+// WorkbenchLimit defines model for WorkbenchLimit.
+type WorkbenchLimit = int
+
+// WorkbenchProject defines model for WorkbenchProject.
+type WorkbenchProject = openapi_types.UUID
+
+// WorkbenchQuery defines model for WorkbenchQuery.
+type WorkbenchQuery = string
+
 // XRequestId defines model for XRequestId.
 type XRequestId = string
 
@@ -13797,6 +14510,9 @@ type Error422 = CmdbErrorEnvelope
 
 // Error500 defines model for Error500.
 type Error500 = CmdbErrorEnvelope
+
+// WorkbenchError defines model for WorkbenchError.
+type WorkbenchError = FlowError
 
 // KickoffListKnowledgePacksParams defines parameters for KickoffListKnowledgePacks.
 type KickoffListKnowledgePacksParams struct {
@@ -15229,6 +15945,265 @@ type NativeFlowsPutJSONBody = interface{}
 // NativeFlowsPutMultipartBody defines parameters for NativeFlowsPut.
 type NativeFlowsPutMultipartBody = interface{}
 
+// ListWorkbenchBlueprintsParams defines parameters for ListWorkbenchBlueprints.
+type ListWorkbenchBlueprintsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	Tag        *string          `form:"tag,omitempty" json:"tag,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchBlueprintParams defines parameters for GetWorkbenchBlueprint.
+type GetWorkbenchBlueprintParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// GetFlowWorkbenchContextParams defines parameters for GetFlowWorkbenchContext.
+type GetFlowWorkbenchContextParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchExecutionsParams defines parameters for ListWorkbenchExecutions.
+type ListWorkbenchExecutionsParams struct {
+	Cursor        *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit         *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q             *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	FlowId        *string          `form:"flow_id,omitempty" json:"flow_id,omitempty"`
+	NativeState   *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
+	StartedAfter  *time.Time       `form:"started_after,omitempty" json:"started_after,omitempty"`
+	StartedBefore *time.Time       `form:"started_before,omitempty" json:"started_before,omitempty"`
+	XProjectID    WorkbenchProject `json:"X-Project-ID"`
+}
+
+// LaunchWorkbenchExecutionParams defines parameters for LaunchWorkbenchExecution.
+type LaunchWorkbenchExecutionParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// GetWorkbenchExecutionParams defines parameters for GetWorkbenchExecution.
+type GetWorkbenchExecutionParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ApplyWorkbenchExecutionActionParams defines parameters for ApplyWorkbenchExecutionAction.
+type ApplyWorkbenchExecutionActionParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DownloadWorkbenchExecutionFileParams defines parameters for DownloadWorkbenchExecutionFile.
+type DownloadWorkbenchExecutionFileParams struct {
+	FileRef    string           `form:"file_ref" json:"file_ref"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchExecutionFilesParams defines parameters for ListWorkbenchExecutionFiles.
+type ListWorkbenchExecutionFilesParams struct {
+	Cursor *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// TaskRunId Exact task run; omitted reads only declared Flow output files. / 精确任务实例，省略时仅流程声明输出。
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchExecutionGraphParams defines parameters for GetWorkbenchExecutionGraph.
+type GetWorkbenchExecutionGraphParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchLogsParams defines parameters for ListWorkbenchLogs.
+type ListWorkbenchLogsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level      *string          `form:"level,omitempty" json:"level,omitempty"`
+	After      *time.Time       `form:"after,omitempty" json:"after,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// DownloadWorkbenchLogsParams defines parameters for DownloadWorkbenchLogs.
+type DownloadWorkbenchLogsParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchOutputsParams defines parameters for ListWorkbenchOutputs.
+type ListWorkbenchOutputsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Path       *string          `form:"path,omitempty" json:"path,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchExecutionSourceParams defines parameters for GetWorkbenchExecutionSource.
+type GetWorkbenchExecutionSourceParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ListWorkbenchTaskRunsParams defines parameters for ListWorkbenchTaskRuns.
+type ListWorkbenchTaskRunsParams struct {
+	Cursor          *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit           *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskId          *string          `form:"task_id,omitempty" json:"task_id,omitempty"`
+	ParentTaskRunId *string          `form:"parent_task_run_id,omitempty" json:"parent_task_run_id,omitempty"`
+	NativeState     *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
+	XProjectID      WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowsParams defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParams struct {
+	Cursor     *WorkbenchCursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit                `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery                `form:"q,omitempty" json:"q,omitempty"`
+	Disabled   *bool                          `form:"disabled,omitempty" json:"disabled,omitempty"`
+	Label      *string                        `form:"label,omitempty" json:"label,omitempty"`
+	Sort       *ListWorkbenchFlowsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	Order      *ListWorkbenchFlowsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+	XProjectID WorkbenchProject               `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowsParamsSort defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParamsSort string
+
+// ListWorkbenchFlowsParamsOrder defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParamsOrder string
+
+// CreateWorkbenchFlowParams defines parameters for CreateWorkbenchFlow.
+type CreateWorkbenchFlowParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DeleteWorkbenchFlowParams defines parameters for DeleteWorkbenchFlow.
+type DeleteWorkbenchFlowParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchFlowParams defines parameters for GetWorkbenchFlow.
+type GetWorkbenchFlowParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// UpdateWorkbenchFlowParams defines parameters for UpdateWorkbenchFlow.
+type UpdateWorkbenchFlowParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchFlowDependenciesParams defines parameters for GetWorkbenchFlowDependencies.
+type GetWorkbenchFlowDependenciesParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ExportWorkbenchFlowParams defines parameters for ExportWorkbenchFlow.
+type ExportWorkbenchFlowParams struct {
+	Revision   *int             `form:"revision,omitempty" json:"revision,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowRevisionsParams defines parameters for ListWorkbenchFlowRevisions.
+type ListWorkbenchFlowRevisionsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchFlowSourceParams defines parameters for GetWorkbenchFlowSource.
+type GetWorkbenchFlowSourceParams struct {
+	Revision    *int                  `form:"revision,omitempty" json:"revision,omitempty"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// GetWorkbenchDraftGraphParams defines parameters for GetWorkbenchDraftGraph.
+type GetWorkbenchDraftGraphParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+}
+
+// GetWorkbenchLaunchParams defines parameters for GetWorkbenchLaunch.
+type GetWorkbenchLaunchParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchNamespaceFilesParams defines parameters for ListWorkbenchNamespaceFiles.
+type ListWorkbenchNamespaceFilesParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Path       *string          `form:"path,omitempty" json:"path,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// PutWorkbenchNamespaceFileParams defines parameters for PutWorkbenchNamespaceFile.
+type PutWorkbenchNamespaceFileParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DeleteWorkbenchNamespaceFileParams defines parameters for DeleteWorkbenchNamespaceFile.
+type DeleteWorkbenchNamespaceFileParams struct {
+	Path       string           `form:"path" json:"path"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchNamespaceFileParams defines parameters for GetWorkbenchNamespaceFile.
+type GetWorkbenchNamespaceFileParams struct {
+	Path        string                `form:"path" json:"path"`
+	Revision    int                   `form:"revision" json:"revision"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ListWorkbenchNamespaceFileRevisionsParams defines parameters for ListWorkbenchNamespaceFileRevisions.
+type ListWorkbenchNamespaceFileRevisionsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Path       string           `form:"path" json:"path"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchPluginsParams defines parameters for ListWorkbenchPlugins.
+type ListWorkbenchPluginsParams struct {
+	Cursor     *WorkbenchCursor                `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery                 `form:"q,omitempty" json:"q,omitempty"`
+	Kind       *ListWorkbenchPluginsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	XProjectID WorkbenchProject                `json:"X-Project-ID"`
+}
+
+// ListWorkbenchPluginsParamsKind defines parameters for ListWorkbenchPlugins.
+type ListWorkbenchPluginsParamsKind string
+
+// GetWorkbenchPluginParams defines parameters for GetWorkbenchPlugin.
+type GetWorkbenchPluginParams struct {
+	// Version Select an installed version only, verified against current metadata; not an arbitrary catalog version. / 不把未安装插件规格当运行能力。
+	Version     *string               `form:"version,omitempty" json:"version,omitempty"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ValidateWorkbenchSourceParams defines parameters for ValidateWorkbenchSource.
+type ValidateWorkbenchSourceParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+}
+
 // CmdbListAddressDomainsParams defines parameters for CmdbListAddressDomains.
 type CmdbListAddressDomainsParams struct {
 	Cursor    *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -16503,6 +17478,27 @@ type NativeFlowsPutJSONRequestBody = NativeFlowsPutJSONBody
 
 // NativeFlowsPutMultipartRequestBody defines body for NativeFlowsPut for multipart/form-data ContentType.
 type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
+
+// LaunchWorkbenchExecutionJSONRequestBody defines body for LaunchWorkbenchExecution for application/json ContentType.
+type LaunchWorkbenchExecutionJSONRequestBody = WorkbenchExecutionLaunch
+
+// ApplyWorkbenchExecutionActionJSONRequestBody defines body for ApplyWorkbenchExecutionAction for application/json ContentType.
+type ApplyWorkbenchExecutionActionJSONRequestBody = WorkbenchExecutionAction
+
+// CreateWorkbenchFlowJSONRequestBody defines body for CreateWorkbenchFlow for application/json ContentType.
+type CreateWorkbenchFlowJSONRequestBody = WorkbenchSourceWrite
+
+// UpdateWorkbenchFlowJSONRequestBody defines body for UpdateWorkbenchFlow for application/json ContentType.
+type UpdateWorkbenchFlowJSONRequestBody = WorkbenchSourceWrite
+
+// GetWorkbenchDraftGraphJSONRequestBody defines body for GetWorkbenchDraftGraph for application/json ContentType.
+type GetWorkbenchDraftGraphJSONRequestBody = WorkbenchSourceWrite
+
+// PutWorkbenchNamespaceFileJSONRequestBody defines body for PutWorkbenchNamespaceFile for application/json ContentType.
+type PutWorkbenchNamespaceFileJSONRequestBody = WorkbenchFileWrite
+
+// ValidateWorkbenchSourceJSONRequestBody defines body for ValidateWorkbenchSource for application/json ContentType.
+type ValidateWorkbenchSourceJSONRequestBody = WorkbenchSourceWrite
 
 // CmdbCreateAddressDomainJSONRequestBody defines body for CmdbCreateAddressDomain for application/json ContentType.
 type CmdbCreateAddressDomainJSONRequestBody = CmdbAddressDomainCreate
@@ -19459,6 +20455,108 @@ type ServerInterface interface {
 	// NativeFlowsPut Kestra 原生工作台代理 / Authorized native Kestra workbench
 	// (PUT /flows/native/{project_id}/{native_path})
 	NativeFlowsPut(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, nativePath string)
+	// ListWorkbenchBlueprints 本地模板 / Local blueprints
+	// (GET /flows/workbench/blueprints)
+	ListWorkbenchBlueprints(w http.ResponseWriter, r *http.Request, params ListWorkbenchBlueprintsParams)
+	// GetWorkbenchBlueprint 模板源文 / Blueprint source
+	// (GET /flows/workbench/blueprints/{blueprint_id})
+	GetWorkbenchBlueprint(w http.ResponseWriter, r *http.Request, blueprintId string, params GetWorkbenchBlueprintParams)
+	// GetFlowWorkbenchContext 工作台上下文 / Workbench context
+	// (GET /flows/workbench/context)
+	GetFlowWorkbenchContext(w http.ResponseWriter, r *http.Request, params GetFlowWorkbenchContextParams)
+	// ListWorkbenchExecutions 执行记录 / Execution history
+	// (GET /flows/workbench/executions)
+	ListWorkbenchExecutions(w http.ResponseWriter, r *http.Request, params ListWorkbenchExecutionsParams)
+	// LaunchWorkbenchExecution 运行指定版本 / Launch pinned revision
+	// (POST /flows/workbench/executions)
+	LaunchWorkbenchExecution(w http.ResponseWriter, r *http.Request, params LaunchWorkbenchExecutionParams)
+	// GetWorkbenchExecution 执行详情 / Execution detail
+	// (GET /flows/workbench/executions/{execution_id})
+	GetWorkbenchExecution(w http.ResponseWriter, r *http.Request, executionId string, params GetWorkbenchExecutionParams)
+	// ApplyWorkbenchExecutionAction 控制执行 / Execution action
+	// (POST /flows/workbench/executions/{execution_id}/actions)
+	ApplyWorkbenchExecutionAction(w http.ResponseWriter, r *http.Request, executionId string, params ApplyWorkbenchExecutionActionParams)
+	// DownloadWorkbenchExecutionFile 下载文件 / Download file
+	// (GET /flows/workbench/executions/{execution_id}/file)
+	DownloadWorkbenchExecutionFile(w http.ResponseWriter, r *http.Request, executionId string, params DownloadWorkbenchExecutionFileParams)
+	// ListWorkbenchExecutionFiles 输出文件 / Output files
+	// (GET /flows/workbench/executions/{execution_id}/files)
+	ListWorkbenchExecutionFiles(w http.ResponseWriter, r *http.Request, executionId string, params ListWorkbenchExecutionFilesParams)
+	// GetWorkbenchExecutionGraph 运行任务图 / Execution graph
+	// (GET /flows/workbench/executions/{execution_id}/graph)
+	GetWorkbenchExecutionGraph(w http.ResponseWriter, r *http.Request, executionId string, params GetWorkbenchExecutionGraphParams)
+	// ListWorkbenchLogs 执行日志 / Logs
+	// (GET /flows/workbench/executions/{execution_id}/logs)
+	ListWorkbenchLogs(w http.ResponseWriter, r *http.Request, executionId string, params ListWorkbenchLogsParams)
+	// DownloadWorkbenchLogs 下载日志 / Download logs
+	// (GET /flows/workbench/executions/{execution_id}/logs/download)
+	DownloadWorkbenchLogs(w http.ResponseWriter, r *http.Request, executionId string, params DownloadWorkbenchLogsParams)
+	// ListWorkbenchOutputs 输出节点 / Output entries
+	// (GET /flows/workbench/executions/{execution_id}/outputs)
+	ListWorkbenchOutputs(w http.ResponseWriter, r *http.Request, executionId string, params ListWorkbenchOutputsParams)
+	// GetWorkbenchExecutionSource 执行固定源文 / Executed source
+	// (GET /flows/workbench/executions/{execution_id}/source)
+	GetWorkbenchExecutionSource(w http.ResponseWriter, r *http.Request, executionId string, params GetWorkbenchExecutionSourceParams)
+	// ListWorkbenchTaskRuns 任务实例 / Task runs
+	// (GET /flows/workbench/executions/{execution_id}/task-runs)
+	ListWorkbenchTaskRuns(w http.ResponseWriter, r *http.Request, executionId string, params ListWorkbenchTaskRunsParams)
+	// ListWorkbenchFlows 流程目录 / List flows
+	// (GET /flows/workbench/flows)
+	ListWorkbenchFlows(w http.ResponseWriter, r *http.Request, params ListWorkbenchFlowsParams)
+	// CreateWorkbenchFlow 创建流程 / Create flow
+	// (POST /flows/workbench/flows)
+	CreateWorkbenchFlow(w http.ResponseWriter, r *http.Request, params CreateWorkbenchFlowParams)
+	// DeleteWorkbenchFlow 删除流程 / Delete flow
+	// (DELETE /flows/workbench/flows/{flow_id})
+	DeleteWorkbenchFlow(w http.ResponseWriter, r *http.Request, flowId string, params DeleteWorkbenchFlowParams)
+	// GetWorkbenchFlow 流程摘要 / Flow summary
+	// (GET /flows/workbench/flows/{flow_id})
+	GetWorkbenchFlow(w http.ResponseWriter, r *http.Request, flowId string, params GetWorkbenchFlowParams)
+	// UpdateWorkbenchFlow 保存流程 / Save flow
+	// (PUT /flows/workbench/flows/{flow_id})
+	UpdateWorkbenchFlow(w http.ResponseWriter, r *http.Request, flowId string, params UpdateWorkbenchFlowParams)
+	// GetWorkbenchFlowDependencies 流程依赖 / Flow dependencies
+	// (GET /flows/workbench/flows/{flow_id}/dependencies)
+	GetWorkbenchFlowDependencies(w http.ResponseWriter, r *http.Request, flowId string, params GetWorkbenchFlowDependenciesParams)
+	// ExportWorkbenchFlow 导出流程 / Export flow
+	// (GET /flows/workbench/flows/{flow_id}/export)
+	ExportWorkbenchFlow(w http.ResponseWriter, r *http.Request, flowId string, params ExportWorkbenchFlowParams)
+	// ListWorkbenchFlowRevisions 版本历史 / Revisions
+	// (GET /flows/workbench/flows/{flow_id}/revisions)
+	ListWorkbenchFlowRevisions(w http.ResponseWriter, r *http.Request, flowId string, params ListWorkbenchFlowRevisionsParams)
+	// GetWorkbenchFlowSource 版本源文 / Flow source
+	// (GET /flows/workbench/flows/{flow_id}/source)
+	GetWorkbenchFlowSource(w http.ResponseWriter, r *http.Request, flowId string, params GetWorkbenchFlowSourceParams)
+	// GetWorkbenchDraftGraph 草稿任务图 / Draft graph
+	// (POST /flows/workbench/graph)
+	GetWorkbenchDraftGraph(w http.ResponseWriter, r *http.Request, params GetWorkbenchDraftGraphParams)
+	// GetWorkbenchLaunch 读取提交回执 / Read dispatch receipt
+	// (GET /flows/workbench/launches/{request_id})
+	GetWorkbenchLaunch(w http.ResponseWriter, r *http.Request, requestId string, params GetWorkbenchLaunchParams)
+	// ListWorkbenchNamespaceFiles 脚本文件目录 / Namespace files
+	// (GET /flows/workbench/namespace-files)
+	ListWorkbenchNamespaceFiles(w http.ResponseWriter, r *http.Request, params ListWorkbenchNamespaceFilesParams)
+	// PutWorkbenchNamespaceFile 保存脚本或目录 / Save script or directory
+	// (PUT /flows/workbench/namespace-files)
+	PutWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request, params PutWorkbenchNamespaceFileParams)
+	// DeleteWorkbenchNamespaceFile 删除文件 / Delete file
+	// (DELETE /flows/workbench/namespace-files/content)
+	DeleteWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request, params DeleteWorkbenchNamespaceFileParams)
+	// GetWorkbenchNamespaceFile 读取脚本文件 / Read file
+	// (GET /flows/workbench/namespace-files/content)
+	GetWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request, params GetWorkbenchNamespaceFileParams)
+	// ListWorkbenchNamespaceFileRevisions 文件版本 / File revisions
+	// (GET /flows/workbench/namespace-files/revisions)
+	ListWorkbenchNamespaceFileRevisions(w http.ResponseWriter, r *http.Request, params ListWorkbenchNamespaceFileRevisionsParams)
+	// ListWorkbenchPlugins 已安装插件 / Installed plugins
+	// (GET /flows/workbench/plugins)
+	ListWorkbenchPlugins(w http.ResponseWriter, r *http.Request, params ListWorkbenchPluginsParams)
+	// GetWorkbenchPlugin 插件规格和本地文档 / Plugin schema and local docs
+	// (GET /flows/workbench/plugins/{plugin_type})
+	GetWorkbenchPlugin(w http.ResponseWriter, r *http.Request, pluginType string, params GetWorkbenchPluginParams)
+	// ValidateWorkbenchSource 校验源文 / Validate source
+	// (POST /flows/workbench/validate)
+	ValidateWorkbenchSource(w http.ResponseWriter, r *http.Request, params ValidateWorkbenchSourceParams)
 	// GetHealth 存活检查 / Liveness
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -33294,6 +34392,2919 @@ func (siw *ServerInterfaceWrapper) NativeFlowsPut(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListWorkbenchBlueprints operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchBlueprints(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchBlueprintsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchBlueprints(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchBlueprint operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchBlueprint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "blueprint_id" -------------
+	var blueprintId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "blueprint_id", r.PathValue("blueprint_id"), &blueprintId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "blueprint_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchBlueprintParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchBlueprint(w, r, blueprintId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFlowWorkbenchContext operation middleware
+func (siw *ServerInterfaceWrapper) GetFlowWorkbenchContext(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFlowWorkbenchContextParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFlowWorkbenchContext(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchExecutions operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchExecutions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchExecutionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "flow_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "flow_id", r.URL.Query(), &params.FlowId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "flow_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "native_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "native_state", r.URL.Query(), &params.NativeState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "native_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "started_after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "started_after", r.URL.Query(), &params.StartedAfter, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "started_after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "started_after", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "started_before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "started_before", r.URL.Query(), &params.StartedBefore, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "started_before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "started_before", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchExecutions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LaunchWorkbenchExecution operation middleware
+func (siw *ServerInterfaceWrapper) LaunchWorkbenchExecution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LaunchWorkbenchExecutionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey WorkbenchIdempotency
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LaunchWorkbenchExecution(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchExecution operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchExecution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchExecutionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchExecution(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyWorkbenchExecutionAction operation middleware
+func (siw *ServerInterfaceWrapper) ApplyWorkbenchExecutionAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyWorkbenchExecutionActionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey WorkbenchIdempotency
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyWorkbenchExecutionAction(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadWorkbenchExecutionFile operation middleware
+func (siw *ServerInterfaceWrapper) DownloadWorkbenchExecutionFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DownloadWorkbenchExecutionFileParams
+
+	// ------------- Required query parameter "file_ref" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "file_ref", r.URL.Query(), &params.FileRef, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "file_ref"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "file_ref", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadWorkbenchExecutionFile(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchExecutionFiles operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchExecutionFiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchExecutionFilesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_run_id", r.URL.Query(), &params.TaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_run_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchExecutionFiles(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchExecutionGraph operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchExecutionGraph(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchExecutionGraphParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchExecutionGraph(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchLogs operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchLogsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_run_id", r.URL.Query(), &params.TaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_run_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "after", r.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "after", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchLogs(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadWorkbenchLogs operation middleware
+func (siw *ServerInterfaceWrapper) DownloadWorkbenchLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DownloadWorkbenchLogsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadWorkbenchLogs(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchOutputs operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchOutputs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchOutputsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_run_id", r.URL.Query(), &params.TaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_run_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchOutputs(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchExecutionSource operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchExecutionSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchExecutionSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchExecutionSource(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchTaskRuns operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchTaskRuns(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchTaskRunsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "task_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_id", r.URL.Query(), &params.TaskId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "parent_task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "parent_task_run_id", r.URL.Query(), &params.ParentTaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "parent_task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "parent_task_run_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "native_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "native_state", r.URL.Query(), &params.NativeState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "native_state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "native_state", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchTaskRuns(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchFlows operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchFlows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchFlowsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "disabled" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "disabled", r.URL.Query(), &params.Disabled, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "disabled"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "disabled", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "label" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "label", r.URL.Query(), &params.Label, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "label"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "label", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchFlows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWorkbenchFlow operation middleware
+func (siw *ServerInterfaceWrapper) CreateWorkbenchFlow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateWorkbenchFlowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey WorkbenchIdempotency
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWorkbenchFlow(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteWorkbenchFlow operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWorkbenchFlow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteWorkbenchFlowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch WorkbenchIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteWorkbenchFlow(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchFlow operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchFlow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchFlowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchFlow(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWorkbenchFlow operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWorkbenchFlow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateWorkbenchFlowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch WorkbenchIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWorkbenchFlow(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchFlowDependencies operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchFlowDependencies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchFlowDependenciesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchFlowDependencies(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportWorkbenchFlow operation middleware
+func (siw *ServerInterfaceWrapper) ExportWorkbenchFlow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportWorkbenchFlowParams
+
+	// ------------- Optional query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "revision", r.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportWorkbenchFlow(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchFlowRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchFlowRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchFlowRevisionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchFlowRevisions(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchFlowSource operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchFlowSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "flow_id" -------------
+	var flowId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "flow_id", r.PathValue("flow_id"), &flowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "flow_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchFlowSourceParams
+
+	// ------------- Optional query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "revision", r.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchFlowSource(w, r, flowId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchDraftGraph operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchDraftGraph(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchDraftGraphParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchDraftGraph(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchLaunch operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchLaunch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "request_id" -------------
+	var requestId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "request_id", r.PathValue("request_id"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "request_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchLaunchParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchLaunch(w, r, requestId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchNamespaceFiles operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchNamespaceFiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchNamespaceFilesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchNamespaceFiles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutWorkbenchNamespaceFile operation middleware
+func (siw *ServerInterfaceWrapper) PutWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutWorkbenchNamespaceFileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey WorkbenchIdempotency
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutWorkbenchNamespaceFile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteWorkbenchNamespaceFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteWorkbenchNamespaceFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch WorkbenchIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteWorkbenchNamespaceFile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchNamespaceFile operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchNamespaceFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchNamespaceFileParams
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "revision", r.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchNamespaceFile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchNamespaceFileRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchNamespaceFileRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchNamespaceFileRevisionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchNamespaceFileRevisions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWorkbenchPlugins operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchPlugins(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchPluginsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchPlugins(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWorkbenchPlugin operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchPlugin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "plugin_type" -------------
+	var pluginType string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "plugin_type", r.PathValue("plugin_type"), &pluginType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plugin_type", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchPluginParams
+
+	// ------------- Optional query parameter "version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "version", r.URL.Query(), &params.Version, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch WorkbenchIfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchPlugin(w, r, pluginType, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateWorkbenchSource operation middleware
+func (siw *ServerInterfaceWrapper) ValidateWorkbenchSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ValidateWorkbenchSourceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateWorkbenchSource(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -42060,6 +46071,40 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPost)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/native/{project_id}/{native_path}", wrapper.NativeFlowsPut)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints", wrapper.ListWorkbenchBlueprints)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints/{blueprint_id}", wrapper.GetWorkbenchBlueprint)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/context", wrapper.GetFlowWorkbenchContext)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions", wrapper.ListWorkbenchExecutions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/executions", wrapper.LaunchWorkbenchExecution)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}", wrapper.GetWorkbenchExecution)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/actions", wrapper.ApplyWorkbenchExecutionAction)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/file", wrapper.DownloadWorkbenchExecutionFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/files", wrapper.ListWorkbenchExecutionFiles)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/graph", wrapper.GetWorkbenchExecutionGraph)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/logs", wrapper.ListWorkbenchLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/logs/download", wrapper.DownloadWorkbenchLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/outputs", wrapper.ListWorkbenchOutputs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/source", wrapper.GetWorkbenchExecutionSource)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/task-runs", wrapper.ListWorkbenchTaskRuns)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows", wrapper.ListWorkbenchFlows)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/flows", wrapper.CreateWorkbenchFlow)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}", wrapper.DeleteWorkbenchFlow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}", wrapper.GetWorkbenchFlow)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}", wrapper.UpdateWorkbenchFlow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}/dependencies", wrapper.GetWorkbenchFlowDependencies)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}/export", wrapper.ExportWorkbenchFlow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}/revisions", wrapper.ListWorkbenchFlowRevisions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/flows/{flow_id}/source", wrapper.GetWorkbenchFlowSource)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/graph", wrapper.GetWorkbenchDraftGraph)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/launches/{request_id}", wrapper.GetWorkbenchLaunch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/namespace-files", wrapper.ListWorkbenchNamespaceFiles)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/workbench/namespace-files", wrapper.PutWorkbenchNamespaceFile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/flows/workbench/namespace-files/content", wrapper.DeleteWorkbenchNamespaceFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/namespace-files/content", wrapper.GetWorkbenchNamespaceFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/namespace-files/revisions", wrapper.ListWorkbenchNamespaceFileRevisions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/plugins", wrapper.ListWorkbenchPlugins)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/plugins/{plugin_type}", wrapper.GetWorkbenchPlugin)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/validate", wrapper.ValidateWorkbenchSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbListAddressDomains)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbCreateAddressDomain)

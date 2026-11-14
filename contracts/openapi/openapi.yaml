@@ -528,6 +528,62 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1sections
   /kickoff/imports/{importId}/mapping:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1mapping
+  /flows/workbench/context:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1context
+  /flows/workbench/flows:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows
+  /flows/workbench/flows/{flow_id}:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}
+  /flows/workbench/flows/{flow_id}/source:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}~1source
+  /flows/workbench/flows/{flow_id}/revisions:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}~1revisions
+  /flows/workbench/validate:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1validate
+  /flows/workbench/graph:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1graph
+  /flows/workbench/flows/{flow_id}/export:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}~1export
+  /flows/workbench/plugins:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1plugins
+  /flows/workbench/plugins/{plugin_type}:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1plugins~1{plugin_type}
+  /flows/workbench/blueprints:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1blueprints
+  /flows/workbench/blueprints/{blueprint_id}:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1blueprints~1{blueprint_id}
+  /flows/workbench/executions:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions
+  /flows/workbench/launches/{request_id}:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1launches~1{request_id}
+  /flows/workbench/executions/{execution_id}:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}
+  /flows/workbench/executions/{execution_id}/source:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1source
+  /flows/workbench/executions/{execution_id}/graph:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1graph
+  /flows/workbench/executions/{execution_id}/task-runs:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1task-runs
+  /flows/workbench/executions/{execution_id}/actions:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1actions
+  /flows/workbench/executions/{execution_id}/logs:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1logs
+  /flows/workbench/executions/{execution_id}/logs/download:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1logs~1download
+  /flows/workbench/executions/{execution_id}/outputs:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1outputs
+  /flows/workbench/executions/{execution_id}/files:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1files
+  /flows/workbench/executions/{execution_id}/file:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1file
+  /flows/workbench/namespace-files:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1namespace-files
+  /flows/workbench/namespace-files/content:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1namespace-files~1content
+  /flows/workbench/namespace-files/revisions:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1namespace-files~1revisions
+  /flows/workbench/flows/{flow_id}/dependencies:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}~1dependencies
 components:
   securitySchemes:
     sessionCookie:

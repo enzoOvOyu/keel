@@ -36,6 +36,30 @@ func (e AutoJobDefinitionDomain) Valid() bool {
 	}
 }
 
+// Defines values for FlowAssistantRequestMode.
+const (
+	Ask  FlowAssistantRequestMode = "ask"
+	Edit FlowAssistantRequestMode = "edit"
+	Fix  FlowAssistantRequestMode = "fix"
+	Plan FlowAssistantRequestMode = "plan"
+)
+
+// Valid indicates whether the value is a known member of the FlowAssistantRequestMode enum.
+func (e FlowAssistantRequestMode) Valid() bool {
+	switch e {
+	case Ask:
+		return true
+	case Edit:
+		return true
+	case Fix:
+		return true
+	case Plan:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KeelExecutionBusinessStatus.
 const (
 	KeelExecutionBusinessStatusNotEvaluated KeelExecutionBusinessStatus = "not_evaluated"
@@ -138,6 +162,144 @@ func (e KeelExecutionSummaryStatus) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchActionReceiptDispatchState.
+const (
+	WorkbenchActionReceiptDispatchStateAccepted   WorkbenchActionReceiptDispatchState = "accepted"
+	WorkbenchActionReceiptDispatchStateDispatched WorkbenchActionReceiptDispatchState = "dispatched"
+	WorkbenchActionReceiptDispatchStateFailed     WorkbenchActionReceiptDispatchState = "failed"
+	WorkbenchActionReceiptDispatchStateUnknown    WorkbenchActionReceiptDispatchState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchActionReceiptDispatchState enum.
+func (e WorkbenchActionReceiptDispatchState) Valid() bool {
+	switch e {
+	case WorkbenchActionReceiptDispatchStateAccepted:
+		return true
+	case WorkbenchActionReceiptDispatchStateDispatched:
+		return true
+	case WorkbenchActionReceiptDispatchStateFailed:
+		return true
+	case WorkbenchActionReceiptDispatchStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchDiagnosticSeverity.
+const (
+	WorkbenchDiagnosticSeverityError   WorkbenchDiagnosticSeverity = "error"
+	WorkbenchDiagnosticSeverityInfo    WorkbenchDiagnosticSeverity = "info"
+	WorkbenchDiagnosticSeverityWarning WorkbenchDiagnosticSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchDiagnosticSeverity enum.
+func (e WorkbenchDiagnosticSeverity) Valid() bool {
+	switch e {
+	case WorkbenchDiagnosticSeverityError:
+		return true
+	case WorkbenchDiagnosticSeverityInfo:
+		return true
+	case WorkbenchDiagnosticSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchExecutionActionAction.
+const (
+	Kill    WorkbenchExecutionActionAction = "kill"
+	Pause   WorkbenchExecutionActionAction = "pause"
+	Replay  WorkbenchExecutionActionAction = "replay"
+	Restart WorkbenchExecutionActionAction = "restart"
+	Resume  WorkbenchExecutionActionAction = "resume"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionActionAction enum.
+func (e WorkbenchExecutionActionAction) Valid() bool {
+	switch e {
+	case Kill:
+		return true
+	case Pause:
+		return true
+	case Replay:
+		return true
+	case Restart:
+		return true
+	case Resume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchExecutionSummaryOrigin.
+const (
+	WorkbenchExecutionSummaryOriginAutoJob  WorkbenchExecutionSummaryOrigin = "auto_job"
+	WorkbenchExecutionSummaryOriginManual   WorkbenchExecutionSummaryOrigin = "manual"
+	WorkbenchExecutionSummaryOriginOther    WorkbenchExecutionSummaryOrigin = "other"
+	WorkbenchExecutionSummaryOriginSchedule WorkbenchExecutionSummaryOrigin = "schedule"
+	WorkbenchExecutionSummaryOriginTrigger  WorkbenchExecutionSummaryOrigin = "trigger"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionSummaryOrigin enum.
+func (e WorkbenchExecutionSummaryOrigin) Valid() bool {
+	switch e {
+	case WorkbenchExecutionSummaryOriginAutoJob:
+		return true
+	case WorkbenchExecutionSummaryOriginManual:
+		return true
+	case WorkbenchExecutionSummaryOriginOther:
+		return true
+	case WorkbenchExecutionSummaryOriginSchedule:
+		return true
+	case WorkbenchExecutionSummaryOriginTrigger:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchFlowDependenciesRevisionBound.
+const (
+	False WorkbenchFlowDependenciesRevisionBound = false
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchFlowDependenciesRevisionBound enum.
+func (e WorkbenchFlowDependenciesRevisionBound) Valid() bool {
+	switch e {
+	case False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchLaunchReceiptDispatchState.
+const (
+	WorkbenchLaunchReceiptDispatchStateAccepted   WorkbenchLaunchReceiptDispatchState = "accepted"
+	WorkbenchLaunchReceiptDispatchStateDispatched WorkbenchLaunchReceiptDispatchState = "dispatched"
+	WorkbenchLaunchReceiptDispatchStateFailed     WorkbenchLaunchReceiptDispatchState = "failed"
+	WorkbenchLaunchReceiptDispatchStateUnknown    WorkbenchLaunchReceiptDispatchState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchLaunchReceiptDispatchState enum.
+func (e WorkbenchLaunchReceiptDispatchState) Valid() bool {
+	switch e {
+	case WorkbenchLaunchReceiptDispatchStateAccepted:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateDispatched:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateFailed:
+		return true
+	case WorkbenchLaunchReceiptDispatchStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAutoJobDefinitionsParamsDomain.
 const (
 	ListAutoJobDefinitionsParamsDomainFabric    ListAutoJobDefinitionsParamsDomain = "fabric"
@@ -210,6 +372,66 @@ func (e ListFlowBindingsParamsDomain) Valid() bool {
 	}
 }
 
+// Defines values for ListWorkbenchFlowsParamsSort.
+const (
+	FlowId    ListWorkbenchFlowsParamsSort = "flow_id"
+	UpdatedAt ListWorkbenchFlowsParamsSort = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchFlowsParamsSort enum.
+func (e ListWorkbenchFlowsParamsSort) Valid() bool {
+	switch e {
+	case FlowId:
+		return true
+	case UpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWorkbenchFlowsParamsOrder.
+const (
+	Asc  ListWorkbenchFlowsParamsOrder = "asc"
+	Desc ListWorkbenchFlowsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchFlowsParamsOrder enum.
+func (e ListWorkbenchFlowsParamsOrder) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWorkbenchPluginsParamsKind.
+const (
+	ListWorkbenchPluginsParamsKindInput      ListWorkbenchPluginsParamsKind = "input"
+	ListWorkbenchPluginsParamsKindTask       ListWorkbenchPluginsParamsKind = "task"
+	ListWorkbenchPluginsParamsKindTaskRunner ListWorkbenchPluginsParamsKind = "task_runner"
+	ListWorkbenchPluginsParamsKindTrigger    ListWorkbenchPluginsParamsKind = "trigger"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchPluginsParamsKind enum.
+func (e ListWorkbenchPluginsParamsKind) Valid() bool {
+	switch e {
+	case ListWorkbenchPluginsParamsKindInput:
+		return true
+	case ListWorkbenchPluginsParamsKindTask:
+		return true
+	case ListWorkbenchPluginsParamsKindTaskRunner:
+		return true
+	case ListWorkbenchPluginsParamsKindTrigger:
+		return true
+	default:
+		return false
+	}
+}
+
 // AutoJobDefinition defines model for AutoJobDefinition.
 type AutoJobDefinition struct {
 	Capabilities        FlowCapabilities        `json:"capabilities"`
@@ -249,15 +471,26 @@ type AutoJobPage struct {
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
-	Prompt string `json:"prompt"`
-	Source string `json:"source"`
+	ExecutionId *string                   `json:"execution_id,omitempty"`
+	Mode        *FlowAssistantRequestMode `json:"mode,omitempty"`
+	Prompt      string                    `json:"prompt"`
+	Source      string                    `json:"source"`
+	TaskPath    *string                   `json:"task_path,omitempty"`
+	TaskRunId   *string                   `json:"task_run_id,omitempty"`
 }
+
+// FlowAssistantRequestMode defines model for FlowAssistantRequest.Mode.
+type FlowAssistantRequestMode string
 
 // FlowAssistantResponse defines model for FlowAssistantResponse.
 type FlowAssistantResponse struct {
 	Explanation string             `json:"explanation"`
+	Mode        *string            `json:"mode,omitempty"`
 	ModelId     openapi_types.UUID `json:"model_id"`
 	ProviderId  openapi_types.UUID `json:"provider_id"`
+	Script      *string            `json:"script,omitempty"`
+	SourceHash  *string            `json:"source_hash,omitempty"`
+	TaskPath    *string            `json:"task_path,omitempty"`
 	Valid       bool               `json:"valid"`
 	Validation  interface{}        `json:"validation"`
 	Yaml        string             `json:"yaml"`
@@ -398,6 +631,489 @@ type KeelExecutionSummaryBusinessStatus string
 // KeelExecutionSummaryStatus defines model for KeelExecutionSummary.Status.
 type KeelExecutionSummaryStatus string
 
+// WorkbenchActionCapability defines model for WorkbenchActionCapability.
+type WorkbenchActionCapability struct {
+	Available  bool    `json:"available"`
+	Message    *string `json:"message,omitempty"`
+	Name       string  `json:"name"`
+	ReasonCode *string `json:"reason_code,omitempty"`
+}
+
+// WorkbenchActionReceipt defines model for WorkbenchActionReceipt.
+type WorkbenchActionReceipt struct {
+	Action            string                              `json:"action"`
+	DispatchState     WorkbenchActionReceiptDispatchState `json:"dispatch_state"`
+	ExecutionId       string                              `json:"execution_id"`
+	Message           *string                             `json:"message,omitempty"`
+	RequestId         string                              `json:"request_id"`
+	ResultExecutionId *string                             `json:"result_execution_id,omitempty"`
+}
+
+// WorkbenchActionReceiptDispatchState defines model for WorkbenchActionReceipt.DispatchState.
+type WorkbenchActionReceiptDispatchState string
+
+// WorkbenchBlueprintDetail defines model for WorkbenchBlueprintDetail.
+type WorkbenchBlueprintDetail struct {
+	Attribution string                    `json:"attribution"`
+	Source      string                    `json:"source"`
+	Summary     WorkbenchBlueprintSummary `json:"summary"`
+}
+
+// WorkbenchBlueprintPage defines model for WorkbenchBlueprintPage.
+type WorkbenchBlueprintPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []WorkbenchBlueprintSummary `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
+// WorkbenchBlueprintSummary defines model for WorkbenchBlueprintSummary.
+type WorkbenchBlueprintSummary struct {
+	BlueprintId     string   `json:"blueprint_id"`
+	CatalogRevision string   `json:"catalog_revision"`
+	Description     string   `json:"description"`
+	Tags            []string `json:"tags"`
+	Title           string   `json:"title"`
+}
+
+// WorkbenchDiagnostic defines model for WorkbenchDiagnostic.
+type WorkbenchDiagnostic struct {
+	Code       *string                     `json:"code,omitempty"`
+	Column     *int                        `json:"column,omitempty"`
+	EndColumn  *int                        `json:"end_column,omitempty"`
+	EndLine    *int                        `json:"end_line,omitempty"`
+	Line       *int                        `json:"line,omitempty"`
+	Message    string                      `json:"message"`
+	Severity   WorkbenchDiagnosticSeverity `json:"severity"`
+	SourcePath *string                     `json:"source_path,omitempty"`
+}
+
+// WorkbenchDiagnosticSeverity defines model for WorkbenchDiagnostic.Severity.
+type WorkbenchDiagnosticSeverity string
+
+// WorkbenchExecutionAction Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。
+type WorkbenchExecutionAction struct {
+	Action       WorkbenchExecutionActionAction `json:"action"`
+	FlowRevision *int                           `json:"flow_revision,omitempty"`
+	TaskRunId    *string                        `json:"task_run_id,omitempty"`
+}
+
+// WorkbenchExecutionActionAction defines model for WorkbenchExecutionAction.Action.
+type WorkbenchExecutionActionAction string
+
+// WorkbenchExecutionDetail defines model for WorkbenchExecutionDetail.
+type WorkbenchExecutionDetail struct {
+	FlowSource          *WorkbenchSourceDocument  `json:"flow_source,omitempty"`
+	Inputs              map[string]interface{}    `json:"inputs"`
+	OriginalExecutionId *string                   `json:"original_execution_id,omitempty"`
+	ParentExecutionId   *string                   `json:"parent_execution_id,omitempty"`
+	Summary             WorkbenchExecutionSummary `json:"summary"`
+	TaskRunCount        int                       `json:"task_run_count"`
+}
+
+// WorkbenchExecutionLaunch See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned.
+type WorkbenchExecutionLaunch struct {
+	FlowId       string                   `json:"flow_id"`
+	FlowRevision int                      `json:"flow_revision"`
+	InputFiles   *[]WorkbenchInputFileRef `json:"input_files,omitempty"`
+	Inputs       map[string]interface{}   `json:"inputs"`
+	Labels       *[]WorkbenchLabel        `json:"labels,omitempty"`
+	ScheduleAt   *time.Time               `json:"schedule_at,omitempty"`
+}
+
+// WorkbenchExecutionPage defines model for WorkbenchExecutionPage.
+type WorkbenchExecutionPage struct {
+	HasMore    bool                        `json:"has_more"`
+	Items      []WorkbenchExecutionSummary `json:"items"`
+	NextCursor *string                     `json:"next_cursor"`
+}
+
+// WorkbenchExecutionSummary defines model for WorkbenchExecutionSummary.
+type WorkbenchExecutionSummary struct {
+	Capabilities    []WorkbenchActionCapability     `json:"capabilities"`
+	DurationMs      *float32                        `json:"duration_ms"`
+	EndedAt         *time.Time                      `json:"ended_at"`
+	Etag            string                          `json:"etag"`
+	ExecutionId     string                          `json:"execution_id"`
+	FlowId          string                          `json:"flow_id"`
+	FlowRevision    int                             `json:"flow_revision"`
+	KeelExecutionId *openapi_types.UUID             `json:"keel_execution_id"`
+	Labels          []WorkbenchLabel                `json:"labels"`
+	Namespace       string                          `json:"namespace"`
+	NativeState     string                          `json:"native_state"`
+	ObservedAt      time.Time                       `json:"observed_at"`
+	Origin          WorkbenchExecutionSummaryOrigin `json:"origin"`
+	StartedAt       *time.Time                      `json:"started_at"`
+}
+
+// WorkbenchExecutionSummaryOrigin defines model for WorkbenchExecutionSummary.Origin.
+type WorkbenchExecutionSummaryOrigin string
+
+// WorkbenchFileInfo defines model for WorkbenchFileInfo.
+type WorkbenchFileInfo struct {
+	FileRef   string  `json:"file_ref"`
+	MediaType *string `json:"media_type,omitempty"`
+	Name      string  `json:"name"`
+	SizeBytes *int64  `json:"size_bytes,omitempty"`
+}
+
+// WorkbenchFilePage defines model for WorkbenchFilePage.
+type WorkbenchFilePage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []WorkbenchFileInfo `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// WorkbenchFileWrite See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。
+type WorkbenchFileWrite struct {
+	ContentBase64 *string `json:"content_base64,omitempty"`
+	Directory     bool    `json:"directory"`
+
+	// ExpectedEtag null=create only; string=replace exact current version. / null 仅创建，否则匹配当前版本。
+	ExpectedEtag *string `json:"expected_etag"`
+	Path         string  `json:"path"`
+}
+
+// WorkbenchFlowDependencies defines model for WorkbenchFlowDependencies.
+type WorkbenchFlowDependencies struct {
+	Edges []WorkbenchFlowDependencyEdge `json:"edges"`
+	Nodes []WorkbenchFlowDependencyNode `json:"nodes"`
+
+	// Partial True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。
+	Partial bool `json:"partial"`
+
+	// RevisionBound Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+	RevisionBound WorkbenchFlowDependenciesRevisionBound `json:"revision_bound"`
+}
+
+// WorkbenchFlowDependenciesRevisionBound Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+type WorkbenchFlowDependenciesRevisionBound bool
+
+// WorkbenchFlowDependencyEdge defines model for WorkbenchFlowDependencyEdge.
+type WorkbenchFlowDependencyEdge struct {
+	Relation string `json:"relation"`
+	SourceId string `json:"source_id"`
+	TargetId string `json:"target_id"`
+}
+
+// WorkbenchFlowDependencyNode defines model for WorkbenchFlowDependencyNode.
+type WorkbenchFlowDependencyNode struct {
+	FlowId    string `json:"flow_id"`
+	Namespace string `json:"namespace"`
+	NodeId    string `json:"node_id"`
+}
+
+// WorkbenchFlowPage defines model for WorkbenchFlowPage.
+type WorkbenchFlowPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []WorkbenchFlowSummary `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
+// WorkbenchFlowRevision defines model for WorkbenchFlowRevision.
+type WorkbenchFlowRevision struct {
+	CreatedAt  *time.Time `json:"created_at,omitempty"`
+	Revision   int        `json:"revision"`
+	SourceHash string     `json:"source_hash"`
+}
+
+// WorkbenchFlowSummary defines model for WorkbenchFlowSummary.
+type WorkbenchFlowSummary struct {
+	Capabilities []WorkbenchActionCapability `json:"capabilities"`
+	Description  *string                     `json:"description"`
+	Disabled     bool                        `json:"disabled"`
+	Etag         string                      `json:"etag"`
+	FlowId       string                      `json:"flow_id"`
+	Labels       []WorkbenchLabel            `json:"labels"`
+	Namespace    string                      `json:"namespace"`
+	Revision     int                         `json:"revision"`
+	UpdatedAt    *time.Time                  `json:"updated_at"`
+}
+
+// WorkbenchGraph defines model for WorkbenchGraph.
+type WorkbenchGraph struct {
+	Clusters     []WorkbenchGraphCluster `json:"clusters"`
+	Complete     bool                    `json:"complete"`
+	Diagnostics  []WorkbenchDiagnostic   `json:"diagnostics"`
+	Edges        []WorkbenchGraphEdge    `json:"edges"`
+	FlowRevision *int                    `json:"flow_revision"`
+	Nodes        []WorkbenchGraphNode    `json:"nodes"`
+	SourceHash   string                  `json:"source_hash"`
+}
+
+// WorkbenchGraphCluster defines model for WorkbenchGraphCluster.
+type WorkbenchGraphCluster struct {
+	ClusterId string  `json:"cluster_id"`
+	EndId     *string `json:"end_id,omitempty"`
+
+	// Label Native container task ID / 原生容器任务名称
+	Label     *string  `json:"label,omitempty"`
+	NodeIds   []string `json:"node_ids"`
+	ParentIds []string `json:"parent_ids"`
+	StartId   *string  `json:"start_id,omitempty"`
+
+	// Type Native relation type / 原生关系类型
+	Type *string `json:"type,omitempty"`
+}
+
+// WorkbenchGraphEdge defines model for WorkbenchGraphEdge.
+type WorkbenchGraphEdge struct {
+	EdgeId string  `json:"edge_id"`
+	Label  *string `json:"label,omitempty"`
+
+	// NativeRelation Preserves Kestra Relation metadata; no layout-created dependency.
+	NativeRelation map[string]interface{} `json:"native_relation"`
+	Relation       string                 `json:"relation"`
+	SourceId       string                 `json:"source_id"`
+	TargetId       string                 `json:"target_id"`
+}
+
+// WorkbenchGraphNode defines model for WorkbenchGraphNode.
+type WorkbenchGraphNode struct {
+	Branch           *string                `json:"branch,omitempty"`
+	Label            string                 `json:"label"`
+	NativeAttributes map[string]interface{} `json:"native_attributes"`
+	NodeId           string                 `json:"node_id"`
+	ParentId         *string                `json:"parent_id,omitempty"`
+	SourcePath       *string                `json:"source_path,omitempty"`
+	TaskId           *string                `json:"task_id,omitempty"`
+	TaskRunIds       []string               `json:"task_run_ids"`
+	Type             string                 `json:"type"`
+}
+
+// WorkbenchInputFileRef defines model for WorkbenchInputFileRef.
+type WorkbenchInputFileRef struct {
+	// FileRef Same-project namespace file revision reference minted by server; browser cannot pass arbitrary storage URIs.
+	FileRef string `json:"file_ref"`
+	InputId string `json:"input_id"`
+}
+
+// WorkbenchLabel defines model for WorkbenchLabel.
+type WorkbenchLabel struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+// WorkbenchLaunchReceipt defines model for WorkbenchLaunchReceipt.
+type WorkbenchLaunchReceipt struct {
+	DispatchState WorkbenchLaunchReceiptDispatchState `json:"dispatch_state"`
+	ExecutionId   *string                             `json:"execution_id,omitempty"`
+	Message       *string                             `json:"message,omitempty"`
+	RequestId     string                              `json:"request_id"`
+}
+
+// WorkbenchLaunchReceiptDispatchState defines model for WorkbenchLaunchReceipt.DispatchState.
+type WorkbenchLaunchReceiptDispatchState string
+
+// WorkbenchLogEntry defines model for WorkbenchLogEntry.
+type WorkbenchLogEntry struct {
+	Attempt   *int      `json:"attempt,omitempty"`
+	Level     string    `json:"level"`
+	Message   string    `json:"message"`
+	TaskId    *string   `json:"task_id,omitempty"`
+	TaskRunId *string   `json:"task_run_id,omitempty"`
+	Thread    *string   `json:"thread,omitempty"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+// WorkbenchLogPage defines model for WorkbenchLogPage.
+type WorkbenchLogPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []WorkbenchLogEntry `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// WorkbenchNamespaceFile defines model for WorkbenchNamespaceFile.
+type WorkbenchNamespaceFile struct {
+	Directory bool    `json:"directory"`
+	Etag      *string `json:"etag,omitempty"`
+
+	// FileRef Server-issued same-project path+revision reference for FILE inputs; absent for directories.
+	FileRef  *string `json:"file_ref,omitempty"`
+	Path     string  `json:"path"`
+	Revision *int    `json:"revision,omitempty"`
+
+	// Sha256 Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。
+	Sha256    *string `json:"sha256,omitempty"`
+	SizeBytes *int64  `json:"size_bytes,omitempty"`
+
+	// Source Actual recorded import origin if available, never inferred. / 来源未记录则为null。
+	Source    *string    `json:"source,omitempty"`
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// WorkbenchNamespaceFilePage defines model for WorkbenchNamespaceFilePage.
+type WorkbenchNamespaceFilePage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []WorkbenchNamespaceFile `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// WorkbenchNamespaceFileRevision Native NamespaceFileRevision contains revision only; no Flow hash or timestamp is fabricated. / 不复用 FlowRevision。
+type WorkbenchNamespaceFileRevision struct {
+	Revision int `json:"revision"`
+}
+
+// WorkbenchNamespaceFileRevisionPage defines model for WorkbenchNamespaceFileRevisionPage.
+type WorkbenchNamespaceFileRevisionPage struct {
+	HasMore    bool                             `json:"has_more"`
+	Items      []WorkbenchNamespaceFileRevision `json:"items"`
+	NextCursor *string                          `json:"next_cursor"`
+}
+
+// WorkbenchOutputEntry defines model for WorkbenchOutputEntry.
+type WorkbenchOutputEntry struct {
+	FileRef   *string     `json:"file_ref,omitempty"`
+	Path      string      `json:"path"`
+	TaskRunId *string     `json:"task_run_id,omitempty"`
+	Truncated bool        `json:"truncated"`
+	Value     interface{} `json:"value,omitempty"`
+	ValueType string      `json:"value_type"`
+}
+
+// WorkbenchOutputPage defines model for WorkbenchOutputPage.
+type WorkbenchOutputPage struct {
+	HasMore    bool                   `json:"has_more"`
+	Items      []WorkbenchOutputEntry `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+}
+
+// WorkbenchPluginDetail defines model for WorkbenchPluginDetail.
+type WorkbenchPluginDetail struct {
+	DocumentationMarkdown string  `json:"documentation_markdown"`
+	IconSvg               *string `json:"icon_svg,omitempty"`
+
+	// OutputSchema Installed schema.outputs with the same $defs; an empty object when the plugin declares no outputs. / 与输入共用实际definitions的输出Schema。
+	OutputSchema map[string]interface{} `json:"output_schema"`
+	Plugin       WorkbenchPluginSummary `json:"plugin"`
+
+	// Schema Installed plugin input schema: schema.properties with sibling schema.definitions attached as $defs; preserve $dynamic/$required, unknown extensions and expressions. Never drop definitions or treat plugin class as SchemaType. / 必须保留并解析定义引用。
+	Schema map[string]interface{} `json:"schema"`
+}
+
+// WorkbenchPluginPage defines model for WorkbenchPluginPage.
+type WorkbenchPluginPage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []WorkbenchPluginSummary `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// WorkbenchPluginSummary defines model for WorkbenchPluginSummary.
+type WorkbenchPluginSummary struct {
+	Description *string `json:"description,omitempty"`
+	Installed   bool    `json:"installed"`
+	Kind        string  `json:"kind"`
+	Title       string  `json:"title"`
+	Type        string  `json:"type"`
+
+	// Version Installed manifest version; null for bundled core without a separate plugin version. Never substitute engine version. / 核心内置插件未声明独立版本则为null。
+	Version *string `json:"version"`
+}
+
+// WorkbenchRevisionPage defines model for WorkbenchRevisionPage.
+type WorkbenchRevisionPage struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []WorkbenchFlowRevision `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// WorkbenchSourceDocument defines model for WorkbenchSourceDocument.
+type WorkbenchSourceDocument struct {
+	Etag      string `json:"etag"`
+	FlowId    string `json:"flow_id"`
+	Namespace string `json:"namespace"`
+
+	// Revision null only for execution-time source not assigned a saved revision; never invent a revision.
+	Revision   *int   `json:"revision"`
+	Source     string `json:"source"`
+	SourceHash string `json:"source_hash"`
+}
+
+// WorkbenchSourceWrite defines model for WorkbenchSourceWrite.
+type WorkbenchSourceWrite struct {
+	// ChangeNote Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。
+	ChangeNote *string `json:"change_note,omitempty"`
+	Source     string  `json:"source"`
+}
+
+// WorkbenchStateTransition defines model for WorkbenchStateTransition.
+type WorkbenchStateTransition struct {
+	At    time.Time `json:"at"`
+	State string    `json:"state"`
+}
+
+// WorkbenchTaskAttempt defines model for WorkbenchTaskAttempt.
+type WorkbenchTaskAttempt struct {
+	Attempt     int        `json:"attempt"`
+	EndedAt     *time.Time `json:"ended_at,omitempty"`
+	NativeState string     `json:"native_state"`
+	StartedAt   *time.Time `json:"started_at,omitempty"`
+}
+
+// WorkbenchTaskRun defines model for WorkbenchTaskRun.
+type WorkbenchTaskRun struct {
+	Attempts        []WorkbenchTaskAttempt     `json:"attempts"`
+	Histories       []WorkbenchStateTransition `json:"histories"`
+	Iteration       *int                       `json:"iteration,omitempty"`
+	NativeState     string                     `json:"native_state"`
+	ParentTaskRunId *string                    `json:"parent_task_run_id,omitempty"`
+	TaskId          string                     `json:"task_id"`
+	TaskRunId       string                     `json:"task_run_id"`
+	Value           *string                    `json:"value,omitempty"`
+}
+
+// WorkbenchTaskRunPage defines model for WorkbenchTaskRunPage.
+type WorkbenchTaskRunPage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []WorkbenchTaskRun `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// WorkbenchValidation defines model for WorkbenchValidation.
+type WorkbenchValidation struct {
+	Diagnostics []WorkbenchDiagnostic `json:"diagnostics"`
+	SourceHash  string                `json:"source_hash"`
+	Valid       bool                  `json:"valid"`
+}
+
+// WorkbenchWorkbenchContext defines model for WorkbenchWorkbenchContext.
+type WorkbenchWorkbenchContext struct {
+	AiConfigured    bool                        `json:"ai_configured"`
+	ApiVersion      string                      `json:"api_version"`
+	Capabilities    []WorkbenchActionCapability `json:"capabilities"`
+	CatalogRevision string                      `json:"catalog_revision"`
+	Namespace       string                      `json:"namespace"`
+	Permissions     []string                    `json:"permissions"`
+	ProjectId       openapi_types.UUID          `json:"project_id"`
+	RuntimeVersion  string                      `json:"runtime_version"`
+}
+
+// WorkbenchCSRF defines model for WorkbenchCSRF.
+type WorkbenchCSRF = string
+
+// WorkbenchCursor defines model for WorkbenchCursor.
+type WorkbenchCursor = string
+
+// WorkbenchIdempotency defines model for WorkbenchIdempotency.
+type WorkbenchIdempotency = string
+
+// WorkbenchIfMatch defines model for WorkbenchIfMatch.
+type WorkbenchIfMatch = string
+
+// WorkbenchIfNoneMatch defines model for WorkbenchIfNoneMatch.
+type WorkbenchIfNoneMatch = string
+
+// WorkbenchLimit defines model for WorkbenchLimit.
+type WorkbenchLimit = int
+
+// WorkbenchProject defines model for WorkbenchProject.
+type WorkbenchProject = openapi_types.UUID
+
+// WorkbenchQuery defines model for WorkbenchQuery.
+type WorkbenchQuery = string
+
+// WorkbenchError defines model for WorkbenchError.
+type WorkbenchError = FlowError
+
 // ListAutoJobDefinitionsParams defines parameters for ListAutoJobDefinitions.
 type ListAutoJobDefinitionsParams struct {
 	Cursor *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -478,6 +1194,265 @@ type NativeFlowsPutJSONBody = interface{}
 // NativeFlowsPutMultipartBody defines parameters for NativeFlowsPut.
 type NativeFlowsPutMultipartBody = interface{}
 
+// ListWorkbenchBlueprintsParams defines parameters for ListWorkbenchBlueprints.
+type ListWorkbenchBlueprintsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	Tag        *string          `form:"tag,omitempty" json:"tag,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchBlueprintParams defines parameters for GetWorkbenchBlueprint.
+type GetWorkbenchBlueprintParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// GetFlowWorkbenchContextParams defines parameters for GetFlowWorkbenchContext.
+type GetFlowWorkbenchContextParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchExecutionsParams defines parameters for ListWorkbenchExecutions.
+type ListWorkbenchExecutionsParams struct {
+	Cursor        *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit         *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q             *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	FlowId        *string          `form:"flow_id,omitempty" json:"flow_id,omitempty"`
+	NativeState   *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
+	StartedAfter  *time.Time       `form:"started_after,omitempty" json:"started_after,omitempty"`
+	StartedBefore *time.Time       `form:"started_before,omitempty" json:"started_before,omitempty"`
+	XProjectID    WorkbenchProject `json:"X-Project-ID"`
+}
+
+// LaunchWorkbenchExecutionParams defines parameters for LaunchWorkbenchExecution.
+type LaunchWorkbenchExecutionParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// GetWorkbenchExecutionParams defines parameters for GetWorkbenchExecution.
+type GetWorkbenchExecutionParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ApplyWorkbenchExecutionActionParams defines parameters for ApplyWorkbenchExecutionAction.
+type ApplyWorkbenchExecutionActionParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DownloadWorkbenchExecutionFileParams defines parameters for DownloadWorkbenchExecutionFile.
+type DownloadWorkbenchExecutionFileParams struct {
+	FileRef    string           `form:"file_ref" json:"file_ref"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchExecutionFilesParams defines parameters for ListWorkbenchExecutionFiles.
+type ListWorkbenchExecutionFilesParams struct {
+	Cursor *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// TaskRunId Exact task run; omitted reads only declared Flow output files. / 精确任务实例，省略时仅流程声明输出。
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchExecutionGraphParams defines parameters for GetWorkbenchExecutionGraph.
+type GetWorkbenchExecutionGraphParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchLogsParams defines parameters for ListWorkbenchLogs.
+type ListWorkbenchLogsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level      *string          `form:"level,omitempty" json:"level,omitempty"`
+	After      *time.Time       `form:"after,omitempty" json:"after,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// DownloadWorkbenchLogsParams defines parameters for DownloadWorkbenchLogs.
+type DownloadWorkbenchLogsParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchOutputsParams defines parameters for ListWorkbenchOutputs.
+type ListWorkbenchOutputsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Path       *string          `form:"path,omitempty" json:"path,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchExecutionSourceParams defines parameters for GetWorkbenchExecutionSource.
+type GetWorkbenchExecutionSourceParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ListWorkbenchTaskRunsParams defines parameters for ListWorkbenchTaskRuns.
+type ListWorkbenchTaskRunsParams struct {
+	Cursor          *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit           *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskId          *string          `form:"task_id,omitempty" json:"task_id,omitempty"`
+	ParentTaskRunId *string          `form:"parent_task_run_id,omitempty" json:"parent_task_run_id,omitempty"`
+	NativeState     *string          `form:"native_state,omitempty" json:"native_state,omitempty"`
+	XProjectID      WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowsParams defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParams struct {
+	Cursor     *WorkbenchCursor               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit                `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery                `form:"q,omitempty" json:"q,omitempty"`
+	Disabled   *bool                          `form:"disabled,omitempty" json:"disabled,omitempty"`
+	Label      *string                        `form:"label,omitempty" json:"label,omitempty"`
+	Sort       *ListWorkbenchFlowsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	Order      *ListWorkbenchFlowsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+	XProjectID WorkbenchProject               `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowsParamsSort defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParamsSort string
+
+// ListWorkbenchFlowsParamsOrder defines parameters for ListWorkbenchFlows.
+type ListWorkbenchFlowsParamsOrder string
+
+// CreateWorkbenchFlowParams defines parameters for CreateWorkbenchFlow.
+type CreateWorkbenchFlowParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DeleteWorkbenchFlowParams defines parameters for DeleteWorkbenchFlow.
+type DeleteWorkbenchFlowParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchFlowParams defines parameters for GetWorkbenchFlow.
+type GetWorkbenchFlowParams struct {
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// UpdateWorkbenchFlowParams defines parameters for UpdateWorkbenchFlow.
+type UpdateWorkbenchFlowParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchFlowDependenciesParams defines parameters for GetWorkbenchFlowDependencies.
+type GetWorkbenchFlowDependenciesParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ExportWorkbenchFlowParams defines parameters for ExportWorkbenchFlow.
+type ExportWorkbenchFlowParams struct {
+	Revision   *int             `form:"revision,omitempty" json:"revision,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchFlowRevisionsParams defines parameters for ListWorkbenchFlowRevisions.
+type ListWorkbenchFlowRevisionsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetWorkbenchFlowSourceParams defines parameters for GetWorkbenchFlowSource.
+type GetWorkbenchFlowSourceParams struct {
+	Revision    *int                  `form:"revision,omitempty" json:"revision,omitempty"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// GetWorkbenchDraftGraphParams defines parameters for GetWorkbenchDraftGraph.
+type GetWorkbenchDraftGraphParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+}
+
+// GetWorkbenchLaunchParams defines parameters for GetWorkbenchLaunch.
+type GetWorkbenchLaunchParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchNamespaceFilesParams defines parameters for ListWorkbenchNamespaceFiles.
+type ListWorkbenchNamespaceFilesParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Path       *string          `form:"path,omitempty" json:"path,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// PutWorkbenchNamespaceFileParams defines parameters for PutWorkbenchNamespaceFile.
+type PutWorkbenchNamespaceFileParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// DeleteWorkbenchNamespaceFileParams defines parameters for DeleteWorkbenchNamespaceFile.
+type DeleteWorkbenchNamespaceFileParams struct {
+	Path       string           `form:"path" json:"path"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IfMatch    WorkbenchIfMatch `json:"If-Match"`
+}
+
+// GetWorkbenchNamespaceFileParams defines parameters for GetWorkbenchNamespaceFile.
+type GetWorkbenchNamespaceFileParams struct {
+	Path        string                `form:"path" json:"path"`
+	Revision    int                   `form:"revision" json:"revision"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ListWorkbenchNamespaceFileRevisionsParams defines parameters for ListWorkbenchNamespaceFileRevisions.
+type ListWorkbenchNamespaceFileRevisionsParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Path       string           `form:"path" json:"path"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchPluginsParams defines parameters for ListWorkbenchPlugins.
+type ListWorkbenchPluginsParams struct {
+	Cursor     *WorkbenchCursor                `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit                 `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery                 `form:"q,omitempty" json:"q,omitempty"`
+	Kind       *ListWorkbenchPluginsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	XProjectID WorkbenchProject                `json:"X-Project-ID"`
+}
+
+// ListWorkbenchPluginsParamsKind defines parameters for ListWorkbenchPlugins.
+type ListWorkbenchPluginsParamsKind string
+
+// GetWorkbenchPluginParams defines parameters for GetWorkbenchPlugin.
+type GetWorkbenchPluginParams struct {
+	// Version Select an installed version only, verified against current metadata; not an arbitrary catalog version. / 不把未安装插件规格当运行能力。
+	Version     *string               `form:"version,omitempty" json:"version,omitempty"`
+	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
+	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// ValidateWorkbenchSourceParams defines parameters for ValidateWorkbenchSource.
+type ValidateWorkbenchSourceParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+}
+
 // LaunchAutoJobJSONRequestBody defines body for LaunchAutoJob for application/json ContentType.
 type LaunchAutoJobJSONRequestBody = AutoJobLaunch
 
@@ -510,6 +1485,27 @@ type NativeFlowsPutJSONRequestBody = NativeFlowsPutJSONBody
 
 // NativeFlowsPutMultipartRequestBody defines body for NativeFlowsPut for multipart/form-data ContentType.
 type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
+
+// LaunchWorkbenchExecutionJSONRequestBody defines body for LaunchWorkbenchExecution for application/json ContentType.
+type LaunchWorkbenchExecutionJSONRequestBody = WorkbenchExecutionLaunch
+
+// ApplyWorkbenchExecutionActionJSONRequestBody defines body for ApplyWorkbenchExecutionAction for application/json ContentType.
+type ApplyWorkbenchExecutionActionJSONRequestBody = WorkbenchExecutionAction
+
+// CreateWorkbenchFlowJSONRequestBody defines body for CreateWorkbenchFlow for application/json ContentType.
+type CreateWorkbenchFlowJSONRequestBody = WorkbenchSourceWrite
+
+// UpdateWorkbenchFlowJSONRequestBody defines body for UpdateWorkbenchFlow for application/json ContentType.
+type UpdateWorkbenchFlowJSONRequestBody = WorkbenchSourceWrite
+
+// GetWorkbenchDraftGraphJSONRequestBody defines body for GetWorkbenchDraftGraph for application/json ContentType.
+type GetWorkbenchDraftGraphJSONRequestBody = WorkbenchSourceWrite
+
+// PutWorkbenchNamespaceFileJSONRequestBody defines body for PutWorkbenchNamespaceFile for application/json ContentType.
+type PutWorkbenchNamespaceFileJSONRequestBody = WorkbenchFileWrite
+
+// ValidateWorkbenchSourceJSONRequestBody defines body for ValidateWorkbenchSource for application/json ContentType.
+type ValidateWorkbenchSourceJSONRequestBody = WorkbenchSourceWrite
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -740,6 +1736,239 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 	NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchBlueprints 本地模板 / Local blueprints
+	//
+	// Corresponds with GET /flows/workbench/blueprints (the `ListWorkbenchBlueprints` operationId).
+	ListWorkbenchBlueprints(ctx context.Context, params *ListWorkbenchBlueprintsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchBlueprint 模板源文 / Blueprint source
+	//
+	// Corresponds with GET /flows/workbench/blueprints/{blueprint_id} (the `GetWorkbenchBlueprint` operationId).
+	GetWorkbenchBlueprint(ctx context.Context, blueprintId string, params *GetWorkbenchBlueprintParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFlowWorkbenchContext 工作台上下文 / Workbench context
+	//
+	// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
+	GetFlowWorkbenchContext(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchExecutions 执行记录 / Execution history
+	//
+	// Corresponds with GET /flows/workbench/executions (the `ListWorkbenchExecutions` operationId).
+	ListWorkbenchExecutions(ctx context.Context, params *ListWorkbenchExecutionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// LaunchWorkbenchExecutionWithBody 运行指定版本 / Launch pinned revision
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+	LaunchWorkbenchExecutionWithBody(ctx context.Context, params *LaunchWorkbenchExecutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// LaunchWorkbenchExecution 运行指定版本 / Launch pinned revision
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+	LaunchWorkbenchExecution(ctx context.Context, params *LaunchWorkbenchExecutionParams, body LaunchWorkbenchExecutionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchExecution 执行详情 / Execution detail
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id} (the `GetWorkbenchExecution` operationId).
+	GetWorkbenchExecution(ctx context.Context, executionId string, params *GetWorkbenchExecutionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApplyWorkbenchExecutionActionWithBody 控制执行 / Execution action
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+	ApplyWorkbenchExecutionActionWithBody(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApplyWorkbenchExecutionAction 控制执行 / Execution action
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+	ApplyWorkbenchExecutionAction(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadWorkbenchExecutionFile 下载文件 / Download file
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/file (the `DownloadWorkbenchExecutionFile` operationId).
+	DownloadWorkbenchExecutionFile(ctx context.Context, executionId string, params *DownloadWorkbenchExecutionFileParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchExecutionFiles 输出文件 / Output files
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/files (the `ListWorkbenchExecutionFiles` operationId).
+	ListWorkbenchExecutionFiles(ctx context.Context, executionId string, params *ListWorkbenchExecutionFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchExecutionGraph 运行任务图 / Execution graph
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/graph (the `GetWorkbenchExecutionGraph` operationId).
+	GetWorkbenchExecutionGraph(ctx context.Context, executionId string, params *GetWorkbenchExecutionGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchLogs 执行日志 / Logs
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs (the `ListWorkbenchLogs` operationId).
+	ListWorkbenchLogs(ctx context.Context, executionId string, params *ListWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DownloadWorkbenchLogs 下载日志 / Download logs
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
+	DownloadWorkbenchLogs(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchOutputs 输出节点 / Output entries
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/outputs (the `ListWorkbenchOutputs` operationId).
+	ListWorkbenchOutputs(ctx context.Context, executionId string, params *ListWorkbenchOutputsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchExecutionSource 执行固定源文 / Executed source
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/source (the `GetWorkbenchExecutionSource` operationId).
+	GetWorkbenchExecutionSource(ctx context.Context, executionId string, params *GetWorkbenchExecutionSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchTaskRuns 任务实例 / Task runs
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/task-runs (the `ListWorkbenchTaskRuns` operationId).
+	ListWorkbenchTaskRuns(ctx context.Context, executionId string, params *ListWorkbenchTaskRunsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchFlows 流程目录 / List flows
+	//
+	// Corresponds with GET /flows/workbench/flows (the `ListWorkbenchFlows` operationId).
+	ListWorkbenchFlows(ctx context.Context, params *ListWorkbenchFlowsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkbenchFlowWithBody 创建流程 / Create flow
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+	CreateWorkbenchFlowWithBody(ctx context.Context, params *CreateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkbenchFlow 创建流程 / Create flow
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+	CreateWorkbenchFlow(ctx context.Context, params *CreateWorkbenchFlowParams, body CreateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteWorkbenchFlow 删除流程 / Delete flow
+	//
+	// Corresponds with DELETE /flows/workbench/flows/{flow_id} (the `DeleteWorkbenchFlow` operationId).
+	DeleteWorkbenchFlow(ctx context.Context, flowId string, params *DeleteWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchFlow 流程摘要 / Flow summary
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id} (the `GetWorkbenchFlow` operationId).
+	GetWorkbenchFlow(ctx context.Context, flowId string, params *GetWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateWorkbenchFlowWithBody 保存流程 / Save flow
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+	UpdateWorkbenchFlowWithBody(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateWorkbenchFlow 保存流程 / Save flow
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+	UpdateWorkbenchFlow(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, body UpdateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchFlowDependencies 流程依赖 / Flow dependencies
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/dependencies (the `GetWorkbenchFlowDependencies` operationId).
+	GetWorkbenchFlowDependencies(ctx context.Context, flowId string, params *GetWorkbenchFlowDependenciesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportWorkbenchFlow 导出流程 / Export flow
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/export (the `ExportWorkbenchFlow` operationId).
+	ExportWorkbenchFlow(ctx context.Context, flowId string, params *ExportWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchFlowRevisions 版本历史 / Revisions
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/revisions (the `ListWorkbenchFlowRevisions` operationId).
+	ListWorkbenchFlowRevisions(ctx context.Context, flowId string, params *ListWorkbenchFlowRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchFlowSource 版本源文 / Flow source
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/source (the `GetWorkbenchFlowSource` operationId).
+	GetWorkbenchFlowSource(ctx context.Context, flowId string, params *GetWorkbenchFlowSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchDraftGraphWithBody 草稿任务图 / Draft graph
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+	GetWorkbenchDraftGraphWithBody(ctx context.Context, params *GetWorkbenchDraftGraphParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchDraftGraph 草稿任务图 / Draft graph
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+	GetWorkbenchDraftGraph(ctx context.Context, params *GetWorkbenchDraftGraphParams, body GetWorkbenchDraftGraphJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchLaunch 读取提交回执 / Read dispatch receipt
+	//
+	// Corresponds with GET /flows/workbench/launches/{request_id} (the `GetWorkbenchLaunch` operationId).
+	GetWorkbenchLaunch(ctx context.Context, requestId string, params *GetWorkbenchLaunchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchNamespaceFiles 脚本文件目录 / Namespace files
+	//
+	// Corresponds with GET /flows/workbench/namespace-files (the `ListWorkbenchNamespaceFiles` operationId).
+	ListWorkbenchNamespaceFiles(ctx context.Context, params *ListWorkbenchNamespaceFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutWorkbenchNamespaceFileWithBody 保存脚本或目录 / Save script or directory
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+	PutWorkbenchNamespaceFileWithBody(ctx context.Context, params *PutWorkbenchNamespaceFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutWorkbenchNamespaceFile 保存脚本或目录 / Save script or directory
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+	PutWorkbenchNamespaceFile(ctx context.Context, params *PutWorkbenchNamespaceFileParams, body PutWorkbenchNamespaceFileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteWorkbenchNamespaceFile 删除文件 / Delete file
+	//
+	// Corresponds with DELETE /flows/workbench/namespace-files/content (the `DeleteWorkbenchNamespaceFile` operationId).
+	DeleteWorkbenchNamespaceFile(ctx context.Context, params *DeleteWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchNamespaceFile 读取脚本文件 / Read file
+	//
+	// Corresponds with GET /flows/workbench/namespace-files/content (the `GetWorkbenchNamespaceFile` operationId).
+	GetWorkbenchNamespaceFile(ctx context.Context, params *GetWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchNamespaceFileRevisions 文件版本 / File revisions
+	//
+	// Corresponds with GET /flows/workbench/namespace-files/revisions (the `ListWorkbenchNamespaceFileRevisions` operationId).
+	ListWorkbenchNamespaceFileRevisions(ctx context.Context, params *ListWorkbenchNamespaceFileRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkbenchPlugins 已安装插件 / Installed plugins
+	//
+	// Corresponds with GET /flows/workbench/plugins (the `ListWorkbenchPlugins` operationId).
+	ListWorkbenchPlugins(ctx context.Context, params *ListWorkbenchPluginsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchPlugin 插件规格和本地文档 / Plugin schema and local docs
+	//
+	// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
+	GetWorkbenchPlugin(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ValidateWorkbenchSourceWithBody 校验源文 / Validate source
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+	ValidateWorkbenchSourceWithBody(ctx context.Context, params *ValidateWorkbenchSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ValidateWorkbenchSource 校验源文 / Validate source
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+	ValidateWorkbenchSource(ctx context.Context, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ListAutoJobDefinitions listAutoJobDefinitions / 项目工作流
@@ -1108,6 +2337,649 @@ func (c *Client) NativeFlowsPutWithBody(ctx context.Context, projectId openapi_t
 // Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 func (c *Client) NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewNativeFlowsPutRequest(c.Server, projectId, nativePath, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchBlueprints 本地模板 / Local blueprints
+//
+// Corresponds with GET /flows/workbench/blueprints (the `ListWorkbenchBlueprints` operationId).
+func (c *Client) ListWorkbenchBlueprints(ctx context.Context, params *ListWorkbenchBlueprintsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchBlueprintsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchBlueprint 模板源文 / Blueprint source
+//
+// Corresponds with GET /flows/workbench/blueprints/{blueprint_id} (the `GetWorkbenchBlueprint` operationId).
+func (c *Client) GetWorkbenchBlueprint(ctx context.Context, blueprintId string, params *GetWorkbenchBlueprintParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchBlueprintRequest(c.Server, blueprintId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFlowWorkbenchContext 工作台上下文 / Workbench context
+//
+// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
+func (c *Client) GetFlowWorkbenchContext(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFlowWorkbenchContextRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchExecutions 执行记录 / Execution history
+//
+// Corresponds with GET /flows/workbench/executions (the `ListWorkbenchExecutions` operationId).
+func (c *Client) ListWorkbenchExecutions(ctx context.Context, params *ListWorkbenchExecutionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchExecutionsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// LaunchWorkbenchExecutionWithBody 运行指定版本 / Launch pinned revision
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+func (c *Client) LaunchWorkbenchExecutionWithBody(ctx context.Context, params *LaunchWorkbenchExecutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLaunchWorkbenchExecutionRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// LaunchWorkbenchExecution 运行指定版本 / Launch pinned revision
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+func (c *Client) LaunchWorkbenchExecution(ctx context.Context, params *LaunchWorkbenchExecutionParams, body LaunchWorkbenchExecutionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLaunchWorkbenchExecutionRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchExecution 执行详情 / Execution detail
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id} (the `GetWorkbenchExecution` operationId).
+func (c *Client) GetWorkbenchExecution(ctx context.Context, executionId string, params *GetWorkbenchExecutionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchExecutionRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ApplyWorkbenchExecutionActionWithBody 控制执行 / Execution action
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+func (c *Client) ApplyWorkbenchExecutionActionWithBody(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApplyWorkbenchExecutionActionRequestWithBody(c.Server, executionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ApplyWorkbenchExecutionAction 控制执行 / Execution action
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+func (c *Client) ApplyWorkbenchExecutionAction(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApplyWorkbenchExecutionActionRequest(c.Server, executionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadWorkbenchExecutionFile 下载文件 / Download file
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/file (the `DownloadWorkbenchExecutionFile` operationId).
+func (c *Client) DownloadWorkbenchExecutionFile(ctx context.Context, executionId string, params *DownloadWorkbenchExecutionFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadWorkbenchExecutionFileRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchExecutionFiles 输出文件 / Output files
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/files (the `ListWorkbenchExecutionFiles` operationId).
+func (c *Client) ListWorkbenchExecutionFiles(ctx context.Context, executionId string, params *ListWorkbenchExecutionFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchExecutionFilesRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchExecutionGraph 运行任务图 / Execution graph
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/graph (the `GetWorkbenchExecutionGraph` operationId).
+func (c *Client) GetWorkbenchExecutionGraph(ctx context.Context, executionId string, params *GetWorkbenchExecutionGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchExecutionGraphRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchLogs 执行日志 / Logs
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs (the `ListWorkbenchLogs` operationId).
+func (c *Client) ListWorkbenchLogs(ctx context.Context, executionId string, params *ListWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchLogsRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadWorkbenchLogs 下载日志 / Download logs
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
+func (c *Client) DownloadWorkbenchLogs(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadWorkbenchLogsRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchOutputs 输出节点 / Output entries
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/outputs (the `ListWorkbenchOutputs` operationId).
+func (c *Client) ListWorkbenchOutputs(ctx context.Context, executionId string, params *ListWorkbenchOutputsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchOutputsRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchExecutionSource 执行固定源文 / Executed source
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/source (the `GetWorkbenchExecutionSource` operationId).
+func (c *Client) GetWorkbenchExecutionSource(ctx context.Context, executionId string, params *GetWorkbenchExecutionSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchExecutionSourceRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchTaskRuns 任务实例 / Task runs
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/task-runs (the `ListWorkbenchTaskRuns` operationId).
+func (c *Client) ListWorkbenchTaskRuns(ctx context.Context, executionId string, params *ListWorkbenchTaskRunsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchTaskRunsRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchFlows 流程目录 / List flows
+//
+// Corresponds with GET /flows/workbench/flows (the `ListWorkbenchFlows` operationId).
+func (c *Client) ListWorkbenchFlows(ctx context.Context, params *ListWorkbenchFlowsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchFlowsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateWorkbenchFlowWithBody 创建流程 / Create flow
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+func (c *Client) CreateWorkbenchFlowWithBody(ctx context.Context, params *CreateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkbenchFlowRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateWorkbenchFlow 创建流程 / Create flow
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+func (c *Client) CreateWorkbenchFlow(ctx context.Context, params *CreateWorkbenchFlowParams, body CreateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkbenchFlowRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteWorkbenchFlow 删除流程 / Delete flow
+//
+// Corresponds with DELETE /flows/workbench/flows/{flow_id} (the `DeleteWorkbenchFlow` operationId).
+func (c *Client) DeleteWorkbenchFlow(ctx context.Context, flowId string, params *DeleteWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteWorkbenchFlowRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchFlow 流程摘要 / Flow summary
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id} (the `GetWorkbenchFlow` operationId).
+func (c *Client) GetWorkbenchFlow(ctx context.Context, flowId string, params *GetWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchFlowRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateWorkbenchFlowWithBody 保存流程 / Save flow
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+func (c *Client) UpdateWorkbenchFlowWithBody(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateWorkbenchFlowRequestWithBody(c.Server, flowId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateWorkbenchFlow 保存流程 / Save flow
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+func (c *Client) UpdateWorkbenchFlow(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, body UpdateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateWorkbenchFlowRequest(c.Server, flowId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchFlowDependencies 流程依赖 / Flow dependencies
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/dependencies (the `GetWorkbenchFlowDependencies` operationId).
+func (c *Client) GetWorkbenchFlowDependencies(ctx context.Context, flowId string, params *GetWorkbenchFlowDependenciesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchFlowDependenciesRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportWorkbenchFlow 导出流程 / Export flow
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/export (the `ExportWorkbenchFlow` operationId).
+func (c *Client) ExportWorkbenchFlow(ctx context.Context, flowId string, params *ExportWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportWorkbenchFlowRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchFlowRevisions 版本历史 / Revisions
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/revisions (the `ListWorkbenchFlowRevisions` operationId).
+func (c *Client) ListWorkbenchFlowRevisions(ctx context.Context, flowId string, params *ListWorkbenchFlowRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchFlowRevisionsRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchFlowSource 版本源文 / Flow source
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/source (the `GetWorkbenchFlowSource` operationId).
+func (c *Client) GetWorkbenchFlowSource(ctx context.Context, flowId string, params *GetWorkbenchFlowSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchFlowSourceRequest(c.Server, flowId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchDraftGraphWithBody 草稿任务图 / Draft graph
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+func (c *Client) GetWorkbenchDraftGraphWithBody(ctx context.Context, params *GetWorkbenchDraftGraphParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchDraftGraphRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchDraftGraph 草稿任务图 / Draft graph
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+func (c *Client) GetWorkbenchDraftGraph(ctx context.Context, params *GetWorkbenchDraftGraphParams, body GetWorkbenchDraftGraphJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchDraftGraphRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchLaunch 读取提交回执 / Read dispatch receipt
+//
+// Corresponds with GET /flows/workbench/launches/{request_id} (the `GetWorkbenchLaunch` operationId).
+func (c *Client) GetWorkbenchLaunch(ctx context.Context, requestId string, params *GetWorkbenchLaunchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchLaunchRequest(c.Server, requestId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchNamespaceFiles 脚本文件目录 / Namespace files
+//
+// Corresponds with GET /flows/workbench/namespace-files (the `ListWorkbenchNamespaceFiles` operationId).
+func (c *Client) ListWorkbenchNamespaceFiles(ctx context.Context, params *ListWorkbenchNamespaceFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchNamespaceFilesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutWorkbenchNamespaceFileWithBody 保存脚本或目录 / Save script or directory
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+func (c *Client) PutWorkbenchNamespaceFileWithBody(ctx context.Context, params *PutWorkbenchNamespaceFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutWorkbenchNamespaceFileRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutWorkbenchNamespaceFile 保存脚本或目录 / Save script or directory
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+func (c *Client) PutWorkbenchNamespaceFile(ctx context.Context, params *PutWorkbenchNamespaceFileParams, body PutWorkbenchNamespaceFileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutWorkbenchNamespaceFileRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteWorkbenchNamespaceFile 删除文件 / Delete file
+//
+// Corresponds with DELETE /flows/workbench/namespace-files/content (the `DeleteWorkbenchNamespaceFile` operationId).
+func (c *Client) DeleteWorkbenchNamespaceFile(ctx context.Context, params *DeleteWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteWorkbenchNamespaceFileRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchNamespaceFile 读取脚本文件 / Read file
+//
+// Corresponds with GET /flows/workbench/namespace-files/content (the `GetWorkbenchNamespaceFile` operationId).
+func (c *Client) GetWorkbenchNamespaceFile(ctx context.Context, params *GetWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchNamespaceFileRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchNamespaceFileRevisions 文件版本 / File revisions
+//
+// Corresponds with GET /flows/workbench/namespace-files/revisions (the `ListWorkbenchNamespaceFileRevisions` operationId).
+func (c *Client) ListWorkbenchNamespaceFileRevisions(ctx context.Context, params *ListWorkbenchNamespaceFileRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchNamespaceFileRevisionsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchPlugins 已安装插件 / Installed plugins
+//
+// Corresponds with GET /flows/workbench/plugins (the `ListWorkbenchPlugins` operationId).
+func (c *Client) ListWorkbenchPlugins(ctx context.Context, params *ListWorkbenchPluginsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchPluginsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchPlugin 插件规格和本地文档 / Plugin schema and local docs
+//
+// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
+func (c *Client) GetWorkbenchPlugin(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchPluginRequest(c.Server, pluginType, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ValidateWorkbenchSourceWithBody 校验源文 / Validate source
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+func (c *Client) ValidateWorkbenchSourceWithBody(ctx context.Context, params *ValidateWorkbenchSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewValidateWorkbenchSourceRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ValidateWorkbenchSource 校验源文 / Validate source
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+func (c *Client) ValidateWorkbenchSource(ctx context.Context, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewValidateWorkbenchSourceRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1948,6 +3820,2701 @@ func NewNativeFlowsPutRequestWithBody(server string, projectId openapi_types.UUI
 	return req, nil
 }
 
+// NewListWorkbenchBlueprintsRequest constructs an http.Request for the ListWorkbenchBlueprints method
+func NewListWorkbenchBlueprintsRequest(server string, params *ListWorkbenchBlueprintsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/blueprints")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Tag != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tag", *params.Tag, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchBlueprintRequest constructs an http.Request for the GetWorkbenchBlueprint method
+func NewGetWorkbenchBlueprintRequest(server string, blueprintId string, params *GetWorkbenchBlueprintParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "blueprint_id", blueprintId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/blueprints/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetFlowWorkbenchContextRequest constructs an http.Request for the GetFlowWorkbenchContext method
+func NewGetFlowWorkbenchContextRequest(server string, params *GetFlowWorkbenchContextParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/context")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchExecutionsRequest constructs an http.Request for the ListWorkbenchExecutions method
+func NewListWorkbenchExecutionsRequest(server string, params *ListWorkbenchExecutionsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FlowId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "flow_id", *params.FlowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NativeState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "native_state", *params.NativeState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.StartedAfter != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "started_after", *params.StartedAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.StartedBefore != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "started_before", *params.StartedBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewLaunchWorkbenchExecutionRequest calls the generic LaunchWorkbenchExecution builder with application/json body
+func NewLaunchWorkbenchExecutionRequest(server string, params *LaunchWorkbenchExecutionParams, body LaunchWorkbenchExecutionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewLaunchWorkbenchExecutionRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewLaunchWorkbenchExecutionRequestWithBody constructs an http.Request for the LaunchWorkbenchExecution method, with any body, and a specified content type
+func NewLaunchWorkbenchExecutionRequestWithBody(server string, params *LaunchWorkbenchExecutionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchExecutionRequest constructs an http.Request for the GetWorkbenchExecution method
+func NewGetWorkbenchExecutionRequest(server string, executionId string, params *GetWorkbenchExecutionParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewApplyWorkbenchExecutionActionRequest calls the generic ApplyWorkbenchExecutionAction builder with application/json body
+func NewApplyWorkbenchExecutionActionRequest(server string, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApplyWorkbenchExecutionActionRequestWithBody(server, executionId, params, "application/json", bodyReader)
+}
+
+// NewApplyWorkbenchExecutionActionRequestWithBody constructs an http.Request for the ApplyWorkbenchExecutionAction method, with any body, and a specified content type
+func NewApplyWorkbenchExecutionActionRequestWithBody(server string, executionId string, params *ApplyWorkbenchExecutionActionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/actions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewDownloadWorkbenchExecutionFileRequest constructs an http.Request for the DownloadWorkbenchExecutionFile method
+func NewDownloadWorkbenchExecutionFileRequest(server string, executionId string, params *DownloadWorkbenchExecutionFileParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/file", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "file_ref", params.FileRef, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchExecutionFilesRequest constructs an http.Request for the ListWorkbenchExecutionFiles method
+func NewListWorkbenchExecutionFilesRequest(server string, executionId string, params *ListWorkbenchExecutionFilesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/files", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_run_id", *params.TaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchExecutionGraphRequest constructs an http.Request for the GetWorkbenchExecutionGraph method
+func NewGetWorkbenchExecutionGraphRequest(server string, executionId string, params *GetWorkbenchExecutionGraphParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/graph", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchLogsRequest constructs an http.Request for the ListWorkbenchLogs method
+func NewListWorkbenchLogsRequest(server string, executionId string, params *ListWorkbenchLogsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/logs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_run_id", *params.TaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Level != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "level", *params.Level, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewDownloadWorkbenchLogsRequest constructs an http.Request for the DownloadWorkbenchLogs method
+func NewDownloadWorkbenchLogsRequest(server string, executionId string, params *DownloadWorkbenchLogsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/logs/download", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchOutputsRequest constructs an http.Request for the ListWorkbenchOutputs method
+func NewListWorkbenchOutputsRequest(server string, executionId string, params *ListWorkbenchOutputsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/outputs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_run_id", *params.TaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Path != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", *params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchExecutionSourceRequest constructs an http.Request for the GetWorkbenchExecutionSource method
+func NewGetWorkbenchExecutionSourceRequest(server string, executionId string, params *GetWorkbenchExecutionSourceParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/source", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchTaskRunsRequest constructs an http.Request for the ListWorkbenchTaskRuns method
+func NewListWorkbenchTaskRunsRequest(server string, executionId string, params *ListWorkbenchTaskRunsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/task-runs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TaskId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_id", *params.TaskId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ParentTaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "parent_task_run_id", *params.ParentTaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NativeState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "native_state", *params.NativeState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchFlowsRequest constructs an http.Request for the ListWorkbenchFlows method
+func NewListWorkbenchFlowsRequest(server string, params *ListWorkbenchFlowsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Disabled != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "disabled", *params.Disabled, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Label != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "label", *params.Label, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Order != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCreateWorkbenchFlowRequest calls the generic CreateWorkbenchFlow builder with application/json body
+func NewCreateWorkbenchFlowRequest(server string, params *CreateWorkbenchFlowParams, body CreateWorkbenchFlowJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateWorkbenchFlowRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateWorkbenchFlowRequestWithBody constructs an http.Request for the CreateWorkbenchFlow method, with any body, and a specified content type
+func NewCreateWorkbenchFlowRequestWithBody(server string, params *CreateWorkbenchFlowParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteWorkbenchFlowRequest constructs an http.Request for the DeleteWorkbenchFlow method
+func NewDeleteWorkbenchFlowRequest(server string, flowId string, params *DeleteWorkbenchFlowParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchFlowRequest constructs an http.Request for the GetWorkbenchFlow method
+func NewGetWorkbenchFlowRequest(server string, flowId string, params *GetWorkbenchFlowParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewUpdateWorkbenchFlowRequest calls the generic UpdateWorkbenchFlow builder with application/json body
+func NewUpdateWorkbenchFlowRequest(server string, flowId string, params *UpdateWorkbenchFlowParams, body UpdateWorkbenchFlowJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateWorkbenchFlowRequestWithBody(server, flowId, params, "application/json", bodyReader)
+}
+
+// NewUpdateWorkbenchFlowRequestWithBody constructs an http.Request for the UpdateWorkbenchFlow method, with any body, and a specified content type
+func NewUpdateWorkbenchFlowRequestWithBody(server string, flowId string, params *UpdateWorkbenchFlowParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchFlowDependenciesRequest constructs an http.Request for the GetWorkbenchFlowDependencies method
+func NewGetWorkbenchFlowDependenciesRequest(server string, flowId string, params *GetWorkbenchFlowDependenciesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s/dependencies", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewExportWorkbenchFlowRequest constructs an http.Request for the ExportWorkbenchFlow method
+func NewExportWorkbenchFlowRequest(server string, flowId string, params *ExportWorkbenchFlowParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s/export", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Revision != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "revision", *params.Revision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchFlowRevisionsRequest constructs an http.Request for the ListWorkbenchFlowRevisions method
+func NewListWorkbenchFlowRevisionsRequest(server string, flowId string, params *ListWorkbenchFlowRevisionsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s/revisions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchFlowSourceRequest constructs an http.Request for the GetWorkbenchFlowSource method
+func NewGetWorkbenchFlowSourceRequest(server string, flowId string, params *GetWorkbenchFlowSourceParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "flow_id", flowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/flows/%s/source", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Revision != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "revision", *params.Revision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchDraftGraphRequest calls the generic GetWorkbenchDraftGraph builder with application/json body
+func NewGetWorkbenchDraftGraphRequest(server string, params *GetWorkbenchDraftGraphParams, body GetWorkbenchDraftGraphJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetWorkbenchDraftGraphRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewGetWorkbenchDraftGraphRequestWithBody constructs an http.Request for the GetWorkbenchDraftGraph method, with any body, and a specified content type
+func NewGetWorkbenchDraftGraphRequestWithBody(server string, params *GetWorkbenchDraftGraphParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/graph")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchLaunchRequest constructs an http.Request for the GetWorkbenchLaunch method
+func NewGetWorkbenchLaunchRequest(server string, requestId string, params *GetWorkbenchLaunchParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "request_id", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/launches/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchNamespaceFilesRequest constructs an http.Request for the ListWorkbenchNamespaceFiles method
+func NewListWorkbenchNamespaceFilesRequest(server string, params *ListWorkbenchNamespaceFilesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/namespace-files")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Path != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", *params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPutWorkbenchNamespaceFileRequest calls the generic PutWorkbenchNamespaceFile builder with application/json body
+func NewPutWorkbenchNamespaceFileRequest(server string, params *PutWorkbenchNamespaceFileParams, body PutWorkbenchNamespaceFileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutWorkbenchNamespaceFileRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPutWorkbenchNamespaceFileRequestWithBody constructs an http.Request for the PutWorkbenchNamespaceFile method, with any body, and a specified content type
+func NewPutWorkbenchNamespaceFileRequestWithBody(server string, params *PutWorkbenchNamespaceFileParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/namespace-files")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteWorkbenchNamespaceFileRequest constructs an http.Request for the DeleteWorkbenchNamespaceFile method
+func NewDeleteWorkbenchNamespaceFileRequest(server string, params *DeleteWorkbenchNamespaceFileParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/namespace-files/content")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchNamespaceFileRequest constructs an http.Request for the GetWorkbenchNamespaceFile method
+func NewGetWorkbenchNamespaceFileRequest(server string, params *GetWorkbenchNamespaceFileParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/namespace-files/content")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "revision", params.Revision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchNamespaceFileRevisionsRequest constructs an http.Request for the ListWorkbenchNamespaceFileRevisions method
+func NewListWorkbenchNamespaceFileRevisionsRequest(server string, params *ListWorkbenchNamespaceFileRevisionsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/namespace-files/revisions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "path", params.Path, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchPluginsRequest constructs an http.Request for the ListWorkbenchPlugins method
+func NewListWorkbenchPluginsRequest(server string, params *ListWorkbenchPluginsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/plugins")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchPluginRequest constructs an http.Request for the GetWorkbenchPlugin method
+func NewGetWorkbenchPluginRequest(server string, pluginType string, params *GetWorkbenchPluginParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "plugin_type", pluginType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/plugins/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Version != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "version", *params.Version, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		if params.IfNoneMatch != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewValidateWorkbenchSourceRequest calls the generic ValidateWorkbenchSource builder with application/json body
+func NewValidateWorkbenchSourceRequest(server string, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewValidateWorkbenchSourceRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewValidateWorkbenchSourceRequestWithBody constructs an http.Request for the ValidateWorkbenchSource method, with any body, and a specified content type
+func NewValidateWorkbenchSourceRequestWithBody(server string, params *ValidateWorkbenchSourceParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/validate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -2163,6 +6730,293 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 	NativeFlowsPutWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error)
+
+	// ListWorkbenchBlueprintsWithResponse 本地模板 / Local blueprints
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/blueprints (the `ListWorkbenchBlueprints` operationId).
+	ListWorkbenchBlueprintsWithResponse(ctx context.Context, params *ListWorkbenchBlueprintsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchBlueprintsResponse, error)
+
+	// GetWorkbenchBlueprintWithResponse 模板源文 / Blueprint source
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/blueprints/{blueprint_id} (the `GetWorkbenchBlueprint` operationId).
+	GetWorkbenchBlueprintWithResponse(ctx context.Context, blueprintId string, params *GetWorkbenchBlueprintParams, reqEditors ...RequestEditorFn) (*GetWorkbenchBlueprintResponse, error)
+
+	// GetFlowWorkbenchContextWithResponse 工作台上下文 / Workbench context
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
+	GetFlowWorkbenchContextWithResponse(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*GetFlowWorkbenchContextResponse, error)
+
+	// ListWorkbenchExecutionsWithResponse 执行记录 / Execution history
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions (the `ListWorkbenchExecutions` operationId).
+	ListWorkbenchExecutionsWithResponse(ctx context.Context, params *ListWorkbenchExecutionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionsResponse, error)
+
+	// LaunchWorkbenchExecutionWithBodyWithResponse 运行指定版本 / Launch pinned revision
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+	LaunchWorkbenchExecutionWithBodyWithResponse(ctx context.Context, params *LaunchWorkbenchExecutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LaunchWorkbenchExecutionResponse, error)
+
+	// LaunchWorkbenchExecutionWithResponse 运行指定版本 / Launch pinned revision
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+	LaunchWorkbenchExecutionWithResponse(ctx context.Context, params *LaunchWorkbenchExecutionParams, body LaunchWorkbenchExecutionJSONRequestBody, reqEditors ...RequestEditorFn) (*LaunchWorkbenchExecutionResponse, error)
+
+	// GetWorkbenchExecutionWithResponse 执行详情 / Execution detail
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id} (the `GetWorkbenchExecution` operationId).
+	GetWorkbenchExecutionWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionResponse, error)
+
+	// ApplyWorkbenchExecutionActionWithBodyWithResponse 控制执行 / Execution action
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+	ApplyWorkbenchExecutionActionWithBodyWithResponse(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplyWorkbenchExecutionActionResponse, error)
+
+	// ApplyWorkbenchExecutionActionWithResponse 控制执行 / Execution action
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+	ApplyWorkbenchExecutionActionWithResponse(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplyWorkbenchExecutionActionResponse, error)
+
+	// DownloadWorkbenchExecutionFileWithResponse 下载文件 / Download file
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/file (the `DownloadWorkbenchExecutionFile` operationId).
+	DownloadWorkbenchExecutionFileWithResponse(ctx context.Context, executionId string, params *DownloadWorkbenchExecutionFileParams, reqEditors ...RequestEditorFn) (*DownloadWorkbenchExecutionFileResponse, error)
+
+	// ListWorkbenchExecutionFilesWithResponse 输出文件 / Output files
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/files (the `ListWorkbenchExecutionFiles` operationId).
+	ListWorkbenchExecutionFilesWithResponse(ctx context.Context, executionId string, params *ListWorkbenchExecutionFilesParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionFilesResponse, error)
+
+	// GetWorkbenchExecutionGraphWithResponse 运行任务图 / Execution graph
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/graph (the `GetWorkbenchExecutionGraph` operationId).
+	GetWorkbenchExecutionGraphWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionGraphParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionGraphResponse, error)
+
+	// ListWorkbenchLogsWithResponse 执行日志 / Logs
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs (the `ListWorkbenchLogs` operationId).
+	ListWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchLogsResponse, error)
+
+	// DownloadWorkbenchLogsWithResponse 下载日志 / Download logs
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
+	DownloadWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*DownloadWorkbenchLogsResponse, error)
+
+	// ListWorkbenchOutputsWithResponse 输出节点 / Output entries
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/outputs (the `ListWorkbenchOutputs` operationId).
+	ListWorkbenchOutputsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchOutputsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchOutputsResponse, error)
+
+	// GetWorkbenchExecutionSourceWithResponse 执行固定源文 / Executed source
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/source (the `GetWorkbenchExecutionSource` operationId).
+	GetWorkbenchExecutionSourceWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionSourceParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionSourceResponse, error)
+
+	// ListWorkbenchTaskRunsWithResponse 任务实例 / Task runs
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/task-runs (the `ListWorkbenchTaskRuns` operationId).
+	ListWorkbenchTaskRunsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchTaskRunsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchTaskRunsResponse, error)
+
+	// ListWorkbenchFlowsWithResponse 流程目录 / List flows
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows (the `ListWorkbenchFlows` operationId).
+	ListWorkbenchFlowsWithResponse(ctx context.Context, params *ListWorkbenchFlowsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchFlowsResponse, error)
+
+	// CreateWorkbenchFlowWithBodyWithResponse 创建流程 / Create flow
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+	CreateWorkbenchFlowWithBodyWithResponse(ctx context.Context, params *CreateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkbenchFlowResponse, error)
+
+	// CreateWorkbenchFlowWithResponse 创建流程 / Create flow
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+	CreateWorkbenchFlowWithResponse(ctx context.Context, params *CreateWorkbenchFlowParams, body CreateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkbenchFlowResponse, error)
+
+	// DeleteWorkbenchFlowWithResponse 删除流程 / Delete flow
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /flows/workbench/flows/{flow_id} (the `DeleteWorkbenchFlow` operationId).
+	DeleteWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *DeleteWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*DeleteWorkbenchFlowResponse, error)
+
+	// GetWorkbenchFlowWithResponse 流程摘要 / Flow summary
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id} (the `GetWorkbenchFlow` operationId).
+	GetWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowResponse, error)
+
+	// UpdateWorkbenchFlowWithBodyWithResponse 保存流程 / Save flow
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+	UpdateWorkbenchFlowWithBodyWithResponse(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWorkbenchFlowResponse, error)
+
+	// UpdateWorkbenchFlowWithResponse 保存流程 / Save flow
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+	UpdateWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, body UpdateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWorkbenchFlowResponse, error)
+
+	// GetWorkbenchFlowDependenciesWithResponse 流程依赖 / Flow dependencies
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/dependencies (the `GetWorkbenchFlowDependencies` operationId).
+	GetWorkbenchFlowDependenciesWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowDependenciesParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowDependenciesResponse, error)
+
+	// ExportWorkbenchFlowWithResponse 导出流程 / Export flow
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/export (the `ExportWorkbenchFlow` operationId).
+	ExportWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *ExportWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*ExportWorkbenchFlowResponse, error)
+
+	// ListWorkbenchFlowRevisionsWithResponse 版本历史 / Revisions
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/revisions (the `ListWorkbenchFlowRevisions` operationId).
+	ListWorkbenchFlowRevisionsWithResponse(ctx context.Context, flowId string, params *ListWorkbenchFlowRevisionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchFlowRevisionsResponse, error)
+
+	// GetWorkbenchFlowSourceWithResponse 版本源文 / Flow source
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/flows/{flow_id}/source (the `GetWorkbenchFlowSource` operationId).
+	GetWorkbenchFlowSourceWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowSourceParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowSourceResponse, error)
+
+	// GetWorkbenchDraftGraphWithBodyWithResponse 草稿任务图 / Draft graph
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+	GetWorkbenchDraftGraphWithBodyWithResponse(ctx context.Context, params *GetWorkbenchDraftGraphParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetWorkbenchDraftGraphResponse, error)
+
+	// GetWorkbenchDraftGraphWithResponse 草稿任务图 / Draft graph
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+	GetWorkbenchDraftGraphWithResponse(ctx context.Context, params *GetWorkbenchDraftGraphParams, body GetWorkbenchDraftGraphJSONRequestBody, reqEditors ...RequestEditorFn) (*GetWorkbenchDraftGraphResponse, error)
+
+	// GetWorkbenchLaunchWithResponse 读取提交回执 / Read dispatch receipt
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/launches/{request_id} (the `GetWorkbenchLaunch` operationId).
+	GetWorkbenchLaunchWithResponse(ctx context.Context, requestId string, params *GetWorkbenchLaunchParams, reqEditors ...RequestEditorFn) (*GetWorkbenchLaunchResponse, error)
+
+	// ListWorkbenchNamespaceFilesWithResponse 脚本文件目录 / Namespace files
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/namespace-files (the `ListWorkbenchNamespaceFiles` operationId).
+	ListWorkbenchNamespaceFilesWithResponse(ctx context.Context, params *ListWorkbenchNamespaceFilesParams, reqEditors ...RequestEditorFn) (*ListWorkbenchNamespaceFilesResponse, error)
+
+	// PutWorkbenchNamespaceFileWithBodyWithResponse 保存脚本或目录 / Save script or directory
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+	PutWorkbenchNamespaceFileWithBodyWithResponse(ctx context.Context, params *PutWorkbenchNamespaceFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutWorkbenchNamespaceFileResponse, error)
+
+	// PutWorkbenchNamespaceFileWithResponse 保存脚本或目录 / Save script or directory
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+	PutWorkbenchNamespaceFileWithResponse(ctx context.Context, params *PutWorkbenchNamespaceFileParams, body PutWorkbenchNamespaceFileJSONRequestBody, reqEditors ...RequestEditorFn) (*PutWorkbenchNamespaceFileResponse, error)
+
+	// DeleteWorkbenchNamespaceFileWithResponse 删除文件 / Delete file
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /flows/workbench/namespace-files/content (the `DeleteWorkbenchNamespaceFile` operationId).
+	DeleteWorkbenchNamespaceFileWithResponse(ctx context.Context, params *DeleteWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*DeleteWorkbenchNamespaceFileResponse, error)
+
+	// GetWorkbenchNamespaceFileWithResponse 读取脚本文件 / Read file
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/namespace-files/content (the `GetWorkbenchNamespaceFile` operationId).
+	GetWorkbenchNamespaceFileWithResponse(ctx context.Context, params *GetWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*GetWorkbenchNamespaceFileResponse, error)
+
+	// ListWorkbenchNamespaceFileRevisionsWithResponse 文件版本 / File revisions
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/namespace-files/revisions (the `ListWorkbenchNamespaceFileRevisions` operationId).
+	ListWorkbenchNamespaceFileRevisionsWithResponse(ctx context.Context, params *ListWorkbenchNamespaceFileRevisionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchNamespaceFileRevisionsResponse, error)
+
+	// ListWorkbenchPluginsWithResponse 已安装插件 / Installed plugins
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/plugins (the `ListWorkbenchPlugins` operationId).
+	ListWorkbenchPluginsWithResponse(ctx context.Context, params *ListWorkbenchPluginsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchPluginsResponse, error)
+
+	// GetWorkbenchPluginWithResponse 插件规格和本地文档 / Plugin schema and local docs
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
+	GetWorkbenchPluginWithResponse(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*GetWorkbenchPluginResponse, error)
+
+	// ValidateWorkbenchSourceWithBodyWithResponse 校验源文 / Validate source
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+	ValidateWorkbenchSourceWithBodyWithResponse(ctx context.Context, params *ValidateWorkbenchSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ValidateWorkbenchSourceResponse, error)
+
+	// ValidateWorkbenchSourceWithResponse 校验源文 / Validate source
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+	ValidateWorkbenchSourceWithResponse(ctx context.Context, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*ValidateWorkbenchSourceResponse, error)
 }
 
 type ListAutoJobDefinitionsResponse struct {
@@ -3319,6 +8173,3328 @@ func (r NativeFlowsPutResponse) ContentType() string {
 	return ""
 }
 
+type ListWorkbenchBlueprintsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchBlueprintPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON200() *WorkbenchBlueprintPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchBlueprintsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchBlueprintsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchBlueprintsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchBlueprintsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchBlueprintsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchBlueprintResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchBlueprint
+type GetWorkbenchBlueprintResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchBlueprintResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchBlueprintDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchBlueprintResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON200() *WorkbenchBlueprintDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchBlueprintResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchBlueprintResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchBlueprintResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchBlueprintResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchBlueprintResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFlowWorkbenchContextResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchWorkbenchContext
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON200() *WorkbenchWorkbenchContext {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetFlowWorkbenchContextResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFlowWorkbenchContextResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFlowWorkbenchContextResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFlowWorkbenchContextResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFlowWorkbenchContextResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchExecutionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchExecutionPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON200() *WorkbenchExecutionPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchExecutionsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchExecutionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchExecutionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchExecutionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchExecutionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type LaunchWorkbenchExecutionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *WorkbenchLaunchReceipt
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON202() *WorkbenchLaunchReceipt {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r LaunchWorkbenchExecutionResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r LaunchWorkbenchExecutionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r LaunchWorkbenchExecutionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LaunchWorkbenchExecutionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r LaunchWorkbenchExecutionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchExecutionResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchExecution
+type GetWorkbenchExecutionResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchExecutionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchExecutionDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchExecutionResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON200() *WorkbenchExecutionDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchExecutionResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchExecutionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchExecutionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchExecutionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchExecutionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ApplyWorkbenchExecutionActionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *WorkbenchActionReceipt
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON202() *WorkbenchActionReceipt {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ApplyWorkbenchExecutionActionResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ApplyWorkbenchExecutionActionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ApplyWorkbenchExecutionActionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApplyWorkbenchExecutionActionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ApplyWorkbenchExecutionActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadWorkbenchExecutionFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r DownloadWorkbenchExecutionFileResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadWorkbenchExecutionFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadWorkbenchExecutionFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadWorkbenchExecutionFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadWorkbenchExecutionFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchExecutionFilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchFilePage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON200() *WorkbenchFilePage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchExecutionFilesResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchExecutionFilesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchExecutionFilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchExecutionFilesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchExecutionFilesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkbenchExecutionGraphResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchGraph
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON200() *WorkbenchGraph {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchExecutionGraphResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchExecutionGraphResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchExecutionGraphResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchExecutionGraphResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchExecutionGraphResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchLogPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON200() *WorkbenchLogPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchLogsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadWorkbenchLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r DownloadWorkbenchLogsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadWorkbenchLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadWorkbenchLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadWorkbenchLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadWorkbenchLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchOutputsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchOutputPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON200() *WorkbenchOutputPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchOutputsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchOutputsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchOutputsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchOutputsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchOutputsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchExecutionSourceResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchExecutionSource
+type GetWorkbenchExecutionSourceResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchExecutionSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchSourceDocument
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchExecutionSourceResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON200() *WorkbenchSourceDocument {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchExecutionSourceResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchExecutionSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchExecutionSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchExecutionSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchExecutionSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchTaskRunsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchTaskRunPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON200() *WorkbenchTaskRunPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchTaskRunsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchTaskRunsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchTaskRunsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchTaskRunsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchTaskRunsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchFlowsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchFlowPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON200() *WorkbenchFlowPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchFlowsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchFlowsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchFlowsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchFlowsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchFlowsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateWorkbenchFlowResponse201Headers the declared response headers of an HTTP 201 response for CreateWorkbenchFlow
+type CreateWorkbenchFlowResponse201Headers struct {
+	ETag *string
+}
+
+type CreateWorkbenchFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *WorkbenchSourceDocument
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateWorkbenchFlowResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON201() *WorkbenchSourceDocument {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r CreateWorkbenchFlowResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateWorkbenchFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateWorkbenchFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateWorkbenchFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateWorkbenchFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteWorkbenchFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r DeleteWorkbenchFlowResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteWorkbenchFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteWorkbenchFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteWorkbenchFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteWorkbenchFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchFlowResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchFlow
+type GetWorkbenchFlowResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchFlowSummary
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchFlowResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON200() *WorkbenchFlowSummary {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchFlowResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// UpdateWorkbenchFlowResponse200Headers the declared response headers of an HTTP 200 response for UpdateWorkbenchFlow
+type UpdateWorkbenchFlowResponse200Headers struct {
+	ETag *string
+}
+
+type UpdateWorkbenchFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchSourceDocument
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *UpdateWorkbenchFlowResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON200() *WorkbenchSourceDocument {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r UpdateWorkbenchFlowResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateWorkbenchFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateWorkbenchFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateWorkbenchFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateWorkbenchFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkbenchFlowDependenciesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchFlowDependencies
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON200() *WorkbenchFlowDependencies {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchFlowDependenciesResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchFlowDependenciesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchFlowDependenciesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchFlowDependenciesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchFlowDependenciesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportWorkbenchFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ExportWorkbenchFlowResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportWorkbenchFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportWorkbenchFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportWorkbenchFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportWorkbenchFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchFlowRevisionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchRevisionPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON200() *WorkbenchRevisionPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchFlowRevisionsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchFlowRevisionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchFlowRevisionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchFlowRevisionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchFlowRevisionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchFlowSourceResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchFlowSource
+type GetWorkbenchFlowSourceResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchFlowSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchSourceDocument
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchFlowSourceResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON200() *WorkbenchSourceDocument {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchFlowSourceResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchFlowSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchFlowSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchFlowSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchFlowSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkbenchDraftGraphResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchGraph
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON200() *WorkbenchGraph {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchDraftGraphResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchDraftGraphResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchDraftGraphResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchDraftGraphResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchDraftGraphResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkbenchLaunchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchLaunchReceipt
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON200() *WorkbenchLaunchReceipt {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchLaunchResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchLaunchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchLaunchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchLaunchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchLaunchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchNamespaceFilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchNamespaceFilePage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON200() *WorkbenchNamespaceFilePage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchNamespaceFilesResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchNamespaceFilesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchNamespaceFilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchNamespaceFilesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchNamespaceFilesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PutWorkbenchNamespaceFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchNamespaceFile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON200() *WorkbenchNamespaceFile {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r PutWorkbenchNamespaceFileResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r PutWorkbenchNamespaceFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutWorkbenchNamespaceFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutWorkbenchNamespaceFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutWorkbenchNamespaceFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteWorkbenchNamespaceFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r DeleteWorkbenchNamespaceFileResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteWorkbenchNamespaceFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteWorkbenchNamespaceFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteWorkbenchNamespaceFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteWorkbenchNamespaceFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchNamespaceFileResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchNamespaceFile
+type GetWorkbenchNamespaceFileResponse200Headers struct {
+	ETag        *string
+	XFileOrigin *string
+	XFileRef    *string
+	XFileSHA256 *string
+}
+
+type GetWorkbenchNamespaceFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchNamespaceFileResponse200Headers
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchNamespaceFileResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchNamespaceFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchNamespaceFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchNamespaceFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchNamespaceFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchNamespaceFileRevisionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchNamespaceFileRevisionPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON200() *WorkbenchNamespaceFileRevisionPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchNamespaceFileRevisionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchNamespaceFileRevisionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchNamespaceFileRevisionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchNamespaceFileRevisionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchPluginsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchPluginPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON200() *WorkbenchPluginPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListWorkbenchPluginsResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchPluginsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchPluginsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchPluginsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchPluginsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetWorkbenchPluginResponse200Headers the declared response headers of an HTTP 200 response for GetWorkbenchPlugin
+type GetWorkbenchPluginResponse200Headers struct {
+	ETag *string
+}
+
+type GetWorkbenchPluginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchPluginDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetWorkbenchPluginResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON200() *WorkbenchPluginDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetWorkbenchPluginResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchPluginResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchPluginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchPluginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchPluginResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ValidateWorkbenchSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchValidation
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON200() *WorkbenchValidation {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ValidateWorkbenchSourceResponse) GetJSON504() *WorkbenchError {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r ValidateWorkbenchSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ValidateWorkbenchSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ValidateWorkbenchSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ValidateWorkbenchSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListAutoJobDefinitionsWithResponse listAutoJobDefinitions / 项目工作流
 //
 // Returns a wrapper object for the known response body format(s).
@@ -3621,6 +11797,539 @@ func (c *ClientWithResponses) NativeFlowsPutWithResponse(ctx context.Context, pr
 		return nil, err
 	}
 	return ParseNativeFlowsPutResponse(rsp)
+}
+
+// ListWorkbenchBlueprintsWithResponse 本地模板 / Local blueprints
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/blueprints (the `ListWorkbenchBlueprints` operationId).
+func (c *ClientWithResponses) ListWorkbenchBlueprintsWithResponse(ctx context.Context, params *ListWorkbenchBlueprintsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchBlueprintsResponse, error) {
+	rsp, err := c.ListWorkbenchBlueprints(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchBlueprintsResponse(rsp)
+}
+
+// GetWorkbenchBlueprintWithResponse 模板源文 / Blueprint source
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/blueprints/{blueprint_id} (the `GetWorkbenchBlueprint` operationId).
+func (c *ClientWithResponses) GetWorkbenchBlueprintWithResponse(ctx context.Context, blueprintId string, params *GetWorkbenchBlueprintParams, reqEditors ...RequestEditorFn) (*GetWorkbenchBlueprintResponse, error) {
+	rsp, err := c.GetWorkbenchBlueprint(ctx, blueprintId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchBlueprintResponse(rsp)
+}
+
+// GetFlowWorkbenchContextWithResponse 工作台上下文 / Workbench context
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
+func (c *ClientWithResponses) GetFlowWorkbenchContextWithResponse(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*GetFlowWorkbenchContextResponse, error) {
+	rsp, err := c.GetFlowWorkbenchContext(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFlowWorkbenchContextResponse(rsp)
+}
+
+// ListWorkbenchExecutionsWithResponse 执行记录 / Execution history
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions (the `ListWorkbenchExecutions` operationId).
+func (c *ClientWithResponses) ListWorkbenchExecutionsWithResponse(ctx context.Context, params *ListWorkbenchExecutionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionsResponse, error) {
+	rsp, err := c.ListWorkbenchExecutions(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchExecutionsResponse(rsp)
+}
+
+// LaunchWorkbenchExecutionWithBodyWithResponse 运行指定版本 / Launch pinned revision
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+func (c *ClientWithResponses) LaunchWorkbenchExecutionWithBodyWithResponse(ctx context.Context, params *LaunchWorkbenchExecutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LaunchWorkbenchExecutionResponse, error) {
+	rsp, err := c.LaunchWorkbenchExecutionWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLaunchWorkbenchExecutionResponse(rsp)
+}
+
+// LaunchWorkbenchExecutionWithResponse 运行指定版本 / Launch pinned revision
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/executions (the `LaunchWorkbenchExecution` operationId).
+func (c *ClientWithResponses) LaunchWorkbenchExecutionWithResponse(ctx context.Context, params *LaunchWorkbenchExecutionParams, body LaunchWorkbenchExecutionJSONRequestBody, reqEditors ...RequestEditorFn) (*LaunchWorkbenchExecutionResponse, error) {
+	rsp, err := c.LaunchWorkbenchExecution(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLaunchWorkbenchExecutionResponse(rsp)
+}
+
+// GetWorkbenchExecutionWithResponse 执行详情 / Execution detail
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id} (the `GetWorkbenchExecution` operationId).
+func (c *ClientWithResponses) GetWorkbenchExecutionWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionResponse, error) {
+	rsp, err := c.GetWorkbenchExecution(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchExecutionResponse(rsp)
+}
+
+// ApplyWorkbenchExecutionActionWithBodyWithResponse 控制执行 / Execution action
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+func (c *ClientWithResponses) ApplyWorkbenchExecutionActionWithBodyWithResponse(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplyWorkbenchExecutionActionResponse, error) {
+	rsp, err := c.ApplyWorkbenchExecutionActionWithBody(ctx, executionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApplyWorkbenchExecutionActionResponse(rsp)
+}
+
+// ApplyWorkbenchExecutionActionWithResponse 控制执行 / Execution action
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
+func (c *ClientWithResponses) ApplyWorkbenchExecutionActionWithResponse(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplyWorkbenchExecutionActionResponse, error) {
+	rsp, err := c.ApplyWorkbenchExecutionAction(ctx, executionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApplyWorkbenchExecutionActionResponse(rsp)
+}
+
+// DownloadWorkbenchExecutionFileWithResponse 下载文件 / Download file
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/file (the `DownloadWorkbenchExecutionFile` operationId).
+func (c *ClientWithResponses) DownloadWorkbenchExecutionFileWithResponse(ctx context.Context, executionId string, params *DownloadWorkbenchExecutionFileParams, reqEditors ...RequestEditorFn) (*DownloadWorkbenchExecutionFileResponse, error) {
+	rsp, err := c.DownloadWorkbenchExecutionFile(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadWorkbenchExecutionFileResponse(rsp)
+}
+
+// ListWorkbenchExecutionFilesWithResponse 输出文件 / Output files
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/files (the `ListWorkbenchExecutionFiles` operationId).
+func (c *ClientWithResponses) ListWorkbenchExecutionFilesWithResponse(ctx context.Context, executionId string, params *ListWorkbenchExecutionFilesParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionFilesResponse, error) {
+	rsp, err := c.ListWorkbenchExecutionFiles(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchExecutionFilesResponse(rsp)
+}
+
+// GetWorkbenchExecutionGraphWithResponse 运行任务图 / Execution graph
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/graph (the `GetWorkbenchExecutionGraph` operationId).
+func (c *ClientWithResponses) GetWorkbenchExecutionGraphWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionGraphParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionGraphResponse, error) {
+	rsp, err := c.GetWorkbenchExecutionGraph(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchExecutionGraphResponse(rsp)
+}
+
+// ListWorkbenchLogsWithResponse 执行日志 / Logs
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs (the `ListWorkbenchLogs` operationId).
+func (c *ClientWithResponses) ListWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchLogsResponse, error) {
+	rsp, err := c.ListWorkbenchLogs(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchLogsResponse(rsp)
+}
+
+// DownloadWorkbenchLogsWithResponse 下载日志 / Download logs
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
+func (c *ClientWithResponses) DownloadWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*DownloadWorkbenchLogsResponse, error) {
+	rsp, err := c.DownloadWorkbenchLogs(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadWorkbenchLogsResponse(rsp)
+}
+
+// ListWorkbenchOutputsWithResponse 输出节点 / Output entries
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/outputs (the `ListWorkbenchOutputs` operationId).
+func (c *ClientWithResponses) ListWorkbenchOutputsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchOutputsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchOutputsResponse, error) {
+	rsp, err := c.ListWorkbenchOutputs(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchOutputsResponse(rsp)
+}
+
+// GetWorkbenchExecutionSourceWithResponse 执行固定源文 / Executed source
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/source (the `GetWorkbenchExecutionSource` operationId).
+func (c *ClientWithResponses) GetWorkbenchExecutionSourceWithResponse(ctx context.Context, executionId string, params *GetWorkbenchExecutionSourceParams, reqEditors ...RequestEditorFn) (*GetWorkbenchExecutionSourceResponse, error) {
+	rsp, err := c.GetWorkbenchExecutionSource(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchExecutionSourceResponse(rsp)
+}
+
+// ListWorkbenchTaskRunsWithResponse 任务实例 / Task runs
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/task-runs (the `ListWorkbenchTaskRuns` operationId).
+func (c *ClientWithResponses) ListWorkbenchTaskRunsWithResponse(ctx context.Context, executionId string, params *ListWorkbenchTaskRunsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchTaskRunsResponse, error) {
+	rsp, err := c.ListWorkbenchTaskRuns(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchTaskRunsResponse(rsp)
+}
+
+// ListWorkbenchFlowsWithResponse 流程目录 / List flows
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows (the `ListWorkbenchFlows` operationId).
+func (c *ClientWithResponses) ListWorkbenchFlowsWithResponse(ctx context.Context, params *ListWorkbenchFlowsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchFlowsResponse, error) {
+	rsp, err := c.ListWorkbenchFlows(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchFlowsResponse(rsp)
+}
+
+// CreateWorkbenchFlowWithBodyWithResponse 创建流程 / Create flow
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+func (c *ClientWithResponses) CreateWorkbenchFlowWithBodyWithResponse(ctx context.Context, params *CreateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkbenchFlowResponse, error) {
+	rsp, err := c.CreateWorkbenchFlowWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkbenchFlowResponse(rsp)
+}
+
+// CreateWorkbenchFlowWithResponse 创建流程 / Create flow
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/flows (the `CreateWorkbenchFlow` operationId).
+func (c *ClientWithResponses) CreateWorkbenchFlowWithResponse(ctx context.Context, params *CreateWorkbenchFlowParams, body CreateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkbenchFlowResponse, error) {
+	rsp, err := c.CreateWorkbenchFlow(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkbenchFlowResponse(rsp)
+}
+
+// DeleteWorkbenchFlowWithResponse 删除流程 / Delete flow
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /flows/workbench/flows/{flow_id} (the `DeleteWorkbenchFlow` operationId).
+func (c *ClientWithResponses) DeleteWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *DeleteWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*DeleteWorkbenchFlowResponse, error) {
+	rsp, err := c.DeleteWorkbenchFlow(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteWorkbenchFlowResponse(rsp)
+}
+
+// GetWorkbenchFlowWithResponse 流程摘要 / Flow summary
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id} (the `GetWorkbenchFlow` operationId).
+func (c *ClientWithResponses) GetWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowResponse, error) {
+	rsp, err := c.GetWorkbenchFlow(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchFlowResponse(rsp)
+}
+
+// UpdateWorkbenchFlowWithBodyWithResponse 保存流程 / Save flow
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+func (c *ClientWithResponses) UpdateWorkbenchFlowWithBodyWithResponse(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWorkbenchFlowResponse, error) {
+	rsp, err := c.UpdateWorkbenchFlowWithBody(ctx, flowId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateWorkbenchFlowResponse(rsp)
+}
+
+// UpdateWorkbenchFlowWithResponse 保存流程 / Save flow
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/workbench/flows/{flow_id} (the `UpdateWorkbenchFlow` operationId).
+func (c *ClientWithResponses) UpdateWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *UpdateWorkbenchFlowParams, body UpdateWorkbenchFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWorkbenchFlowResponse, error) {
+	rsp, err := c.UpdateWorkbenchFlow(ctx, flowId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateWorkbenchFlowResponse(rsp)
+}
+
+// GetWorkbenchFlowDependenciesWithResponse 流程依赖 / Flow dependencies
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/dependencies (the `GetWorkbenchFlowDependencies` operationId).
+func (c *ClientWithResponses) GetWorkbenchFlowDependenciesWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowDependenciesParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowDependenciesResponse, error) {
+	rsp, err := c.GetWorkbenchFlowDependencies(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchFlowDependenciesResponse(rsp)
+}
+
+// ExportWorkbenchFlowWithResponse 导出流程 / Export flow
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/export (the `ExportWorkbenchFlow` operationId).
+func (c *ClientWithResponses) ExportWorkbenchFlowWithResponse(ctx context.Context, flowId string, params *ExportWorkbenchFlowParams, reqEditors ...RequestEditorFn) (*ExportWorkbenchFlowResponse, error) {
+	rsp, err := c.ExportWorkbenchFlow(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportWorkbenchFlowResponse(rsp)
+}
+
+// ListWorkbenchFlowRevisionsWithResponse 版本历史 / Revisions
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/revisions (the `ListWorkbenchFlowRevisions` operationId).
+func (c *ClientWithResponses) ListWorkbenchFlowRevisionsWithResponse(ctx context.Context, flowId string, params *ListWorkbenchFlowRevisionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchFlowRevisionsResponse, error) {
+	rsp, err := c.ListWorkbenchFlowRevisions(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchFlowRevisionsResponse(rsp)
+}
+
+// GetWorkbenchFlowSourceWithResponse 版本源文 / Flow source
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/flows/{flow_id}/source (the `GetWorkbenchFlowSource` operationId).
+func (c *ClientWithResponses) GetWorkbenchFlowSourceWithResponse(ctx context.Context, flowId string, params *GetWorkbenchFlowSourceParams, reqEditors ...RequestEditorFn) (*GetWorkbenchFlowSourceResponse, error) {
+	rsp, err := c.GetWorkbenchFlowSource(ctx, flowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchFlowSourceResponse(rsp)
+}
+
+// GetWorkbenchDraftGraphWithBodyWithResponse 草稿任务图 / Draft graph
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+func (c *ClientWithResponses) GetWorkbenchDraftGraphWithBodyWithResponse(ctx context.Context, params *GetWorkbenchDraftGraphParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetWorkbenchDraftGraphResponse, error) {
+	rsp, err := c.GetWorkbenchDraftGraphWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchDraftGraphResponse(rsp)
+}
+
+// GetWorkbenchDraftGraphWithResponse 草稿任务图 / Draft graph
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/graph (the `GetWorkbenchDraftGraph` operationId).
+func (c *ClientWithResponses) GetWorkbenchDraftGraphWithResponse(ctx context.Context, params *GetWorkbenchDraftGraphParams, body GetWorkbenchDraftGraphJSONRequestBody, reqEditors ...RequestEditorFn) (*GetWorkbenchDraftGraphResponse, error) {
+	rsp, err := c.GetWorkbenchDraftGraph(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchDraftGraphResponse(rsp)
+}
+
+// GetWorkbenchLaunchWithResponse 读取提交回执 / Read dispatch receipt
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/launches/{request_id} (the `GetWorkbenchLaunch` operationId).
+func (c *ClientWithResponses) GetWorkbenchLaunchWithResponse(ctx context.Context, requestId string, params *GetWorkbenchLaunchParams, reqEditors ...RequestEditorFn) (*GetWorkbenchLaunchResponse, error) {
+	rsp, err := c.GetWorkbenchLaunch(ctx, requestId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchLaunchResponse(rsp)
+}
+
+// ListWorkbenchNamespaceFilesWithResponse 脚本文件目录 / Namespace files
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/namespace-files (the `ListWorkbenchNamespaceFiles` operationId).
+func (c *ClientWithResponses) ListWorkbenchNamespaceFilesWithResponse(ctx context.Context, params *ListWorkbenchNamespaceFilesParams, reqEditors ...RequestEditorFn) (*ListWorkbenchNamespaceFilesResponse, error) {
+	rsp, err := c.ListWorkbenchNamespaceFiles(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchNamespaceFilesResponse(rsp)
+}
+
+// PutWorkbenchNamespaceFileWithBodyWithResponse 保存脚本或目录 / Save script or directory
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+func (c *ClientWithResponses) PutWorkbenchNamespaceFileWithBodyWithResponse(ctx context.Context, params *PutWorkbenchNamespaceFileParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutWorkbenchNamespaceFileResponse, error) {
+	rsp, err := c.PutWorkbenchNamespaceFileWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutWorkbenchNamespaceFileResponse(rsp)
+}
+
+// PutWorkbenchNamespaceFileWithResponse 保存脚本或目录 / Save script or directory
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /flows/workbench/namespace-files (the `PutWorkbenchNamespaceFile` operationId).
+func (c *ClientWithResponses) PutWorkbenchNamespaceFileWithResponse(ctx context.Context, params *PutWorkbenchNamespaceFileParams, body PutWorkbenchNamespaceFileJSONRequestBody, reqEditors ...RequestEditorFn) (*PutWorkbenchNamespaceFileResponse, error) {
+	rsp, err := c.PutWorkbenchNamespaceFile(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutWorkbenchNamespaceFileResponse(rsp)
+}
+
+// DeleteWorkbenchNamespaceFileWithResponse 删除文件 / Delete file
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /flows/workbench/namespace-files/content (the `DeleteWorkbenchNamespaceFile` operationId).
+func (c *ClientWithResponses) DeleteWorkbenchNamespaceFileWithResponse(ctx context.Context, params *DeleteWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*DeleteWorkbenchNamespaceFileResponse, error) {
+	rsp, err := c.DeleteWorkbenchNamespaceFile(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteWorkbenchNamespaceFileResponse(rsp)
+}
+
+// GetWorkbenchNamespaceFileWithResponse 读取脚本文件 / Read file
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/namespace-files/content (the `GetWorkbenchNamespaceFile` operationId).
+func (c *ClientWithResponses) GetWorkbenchNamespaceFileWithResponse(ctx context.Context, params *GetWorkbenchNamespaceFileParams, reqEditors ...RequestEditorFn) (*GetWorkbenchNamespaceFileResponse, error) {
+	rsp, err := c.GetWorkbenchNamespaceFile(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchNamespaceFileResponse(rsp)
+}
+
+// ListWorkbenchNamespaceFileRevisionsWithResponse 文件版本 / File revisions
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/namespace-files/revisions (the `ListWorkbenchNamespaceFileRevisions` operationId).
+func (c *ClientWithResponses) ListWorkbenchNamespaceFileRevisionsWithResponse(ctx context.Context, params *ListWorkbenchNamespaceFileRevisionsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchNamespaceFileRevisionsResponse, error) {
+	rsp, err := c.ListWorkbenchNamespaceFileRevisions(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchNamespaceFileRevisionsResponse(rsp)
+}
+
+// ListWorkbenchPluginsWithResponse 已安装插件 / Installed plugins
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/plugins (the `ListWorkbenchPlugins` operationId).
+func (c *ClientWithResponses) ListWorkbenchPluginsWithResponse(ctx context.Context, params *ListWorkbenchPluginsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchPluginsResponse, error) {
+	rsp, err := c.ListWorkbenchPlugins(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchPluginsResponse(rsp)
+}
+
+// GetWorkbenchPluginWithResponse 插件规格和本地文档 / Plugin schema and local docs
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
+func (c *ClientWithResponses) GetWorkbenchPluginWithResponse(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*GetWorkbenchPluginResponse, error) {
+	rsp, err := c.GetWorkbenchPlugin(ctx, pluginType, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchPluginResponse(rsp)
+}
+
+// ValidateWorkbenchSourceWithBodyWithResponse 校验源文 / Validate source
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+func (c *ClientWithResponses) ValidateWorkbenchSourceWithBodyWithResponse(ctx context.Context, params *ValidateWorkbenchSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ValidateWorkbenchSourceResponse, error) {
+	rsp, err := c.ValidateWorkbenchSourceWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseValidateWorkbenchSourceResponse(rsp)
+}
+
+// ValidateWorkbenchSourceWithResponse 校验源文 / Validate source
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/validate (the `ValidateWorkbenchSource` operationId).
+func (c *ClientWithResponses) ValidateWorkbenchSourceWithResponse(ctx context.Context, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*ValidateWorkbenchSourceResponse, error) {
+	rsp, err := c.ValidateWorkbenchSource(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseValidateWorkbenchSourceResponse(rsp)
 }
 
 // ParseListAutoJobDefinitionsResponse parses an HTTP response from a ListAutoJobDefinitionsWithResponse call
@@ -4576,6 +13285,2917 @@ func ParseNativeFlowsPutResponse(rsp *http.Response) (*NativeFlowsPutResponse, e
 
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchBlueprintsResponse parses an HTTP response from a ListWorkbenchBlueprintsWithResponse call
+func ParseListWorkbenchBlueprintsResponse(rsp *http.Response) (*ListWorkbenchBlueprintsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchBlueprintsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchBlueprintPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchBlueprintResponse parses an HTTP response from a GetWorkbenchBlueprintWithResponse call
+func ParseGetWorkbenchBlueprintResponse(rsp *http.Response) (*GetWorkbenchBlueprintResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchBlueprintResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchBlueprintDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchBlueprintResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetFlowWorkbenchContextResponse parses an HTTP response from a GetFlowWorkbenchContextWithResponse call
+func ParseGetFlowWorkbenchContextResponse(rsp *http.Response) (*GetFlowWorkbenchContextResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFlowWorkbenchContextResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchWorkbenchContext
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchExecutionsResponse parses an HTTP response from a ListWorkbenchExecutionsWithResponse call
+func ParseListWorkbenchExecutionsResponse(rsp *http.Response) (*ListWorkbenchExecutionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchExecutionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchExecutionPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseLaunchWorkbenchExecutionResponse parses an HTTP response from a LaunchWorkbenchExecutionWithResponse call
+func ParseLaunchWorkbenchExecutionResponse(rsp *http.Response) (*LaunchWorkbenchExecutionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LaunchWorkbenchExecutionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WorkbenchLaunchReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchExecutionResponse parses an HTTP response from a GetWorkbenchExecutionWithResponse call
+func ParseGetWorkbenchExecutionResponse(rsp *http.Response) (*GetWorkbenchExecutionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchExecutionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchExecutionDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchExecutionResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseApplyWorkbenchExecutionActionResponse parses an HTTP response from a ApplyWorkbenchExecutionActionWithResponse call
+func ParseApplyWorkbenchExecutionActionResponse(rsp *http.Response) (*ApplyWorkbenchExecutionActionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApplyWorkbenchExecutionActionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WorkbenchActionReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadWorkbenchExecutionFileResponse parses an HTTP response from a DownloadWorkbenchExecutionFileWithResponse call
+func ParseDownloadWorkbenchExecutionFileResponse(rsp *http.Response) (*DownloadWorkbenchExecutionFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadWorkbenchExecutionFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchExecutionFilesResponse parses an HTTP response from a ListWorkbenchExecutionFilesWithResponse call
+func ParseListWorkbenchExecutionFilesResponse(rsp *http.Response) (*ListWorkbenchExecutionFilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchExecutionFilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchFilePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchExecutionGraphResponse parses an HTTP response from a GetWorkbenchExecutionGraphWithResponse call
+func ParseGetWorkbenchExecutionGraphResponse(rsp *http.Response) (*GetWorkbenchExecutionGraphResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchExecutionGraphResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchGraph
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchLogsResponse parses an HTTP response from a ListWorkbenchLogsWithResponse call
+func ParseListWorkbenchLogsResponse(rsp *http.Response) (*ListWorkbenchLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchLogPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadWorkbenchLogsResponse parses an HTTP response from a DownloadWorkbenchLogsWithResponse call
+func ParseDownloadWorkbenchLogsResponse(rsp *http.Response) (*DownloadWorkbenchLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadWorkbenchLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchOutputsResponse parses an HTTP response from a ListWorkbenchOutputsWithResponse call
+func ParseListWorkbenchOutputsResponse(rsp *http.Response) (*ListWorkbenchOutputsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchOutputsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchOutputPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchExecutionSourceResponse parses an HTTP response from a GetWorkbenchExecutionSourceWithResponse call
+func ParseGetWorkbenchExecutionSourceResponse(rsp *http.Response) (*GetWorkbenchExecutionSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchExecutionSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchSourceDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchExecutionSourceResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchTaskRunsResponse parses an HTTP response from a ListWorkbenchTaskRunsWithResponse call
+func ParseListWorkbenchTaskRunsResponse(rsp *http.Response) (*ListWorkbenchTaskRunsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchTaskRunsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchTaskRunPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchFlowsResponse parses an HTTP response from a ListWorkbenchFlowsWithResponse call
+func ParseListWorkbenchFlowsResponse(rsp *http.Response) (*ListWorkbenchFlowsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchFlowsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchFlowPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateWorkbenchFlowResponse parses an HTTP response from a CreateWorkbenchFlowWithResponse call
+func ParseCreateWorkbenchFlowResponse(rsp *http.Response) (*CreateWorkbenchFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateWorkbenchFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest WorkbenchSourceDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateWorkbenchFlowResponse201Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteWorkbenchFlowResponse parses an HTTP response from a DeleteWorkbenchFlowWithResponse call
+func ParseDeleteWorkbenchFlowResponse(rsp *http.Response) (*DeleteWorkbenchFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteWorkbenchFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchFlowResponse parses an HTTP response from a GetWorkbenchFlowWithResponse call
+func ParseGetWorkbenchFlowResponse(rsp *http.Response) (*GetWorkbenchFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchFlowSummary
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchFlowResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseUpdateWorkbenchFlowResponse parses an HTTP response from a UpdateWorkbenchFlowWithResponse call
+func ParseUpdateWorkbenchFlowResponse(rsp *http.Response) (*UpdateWorkbenchFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateWorkbenchFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchSourceDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers UpdateWorkbenchFlowResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchFlowDependenciesResponse parses an HTTP response from a GetWorkbenchFlowDependenciesWithResponse call
+func ParseGetWorkbenchFlowDependenciesResponse(rsp *http.Response) (*GetWorkbenchFlowDependenciesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchFlowDependenciesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchFlowDependencies
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportWorkbenchFlowResponse parses an HTTP response from a ExportWorkbenchFlowWithResponse call
+func ParseExportWorkbenchFlowResponse(rsp *http.Response) (*ExportWorkbenchFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportWorkbenchFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchFlowRevisionsResponse parses an HTTP response from a ListWorkbenchFlowRevisionsWithResponse call
+func ParseListWorkbenchFlowRevisionsResponse(rsp *http.Response) (*ListWorkbenchFlowRevisionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchFlowRevisionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchRevisionPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchFlowSourceResponse parses an HTTP response from a GetWorkbenchFlowSourceWithResponse call
+func ParseGetWorkbenchFlowSourceResponse(rsp *http.Response) (*GetWorkbenchFlowSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchFlowSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchSourceDocument
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchFlowSourceResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchDraftGraphResponse parses an HTTP response from a GetWorkbenchDraftGraphWithResponse call
+func ParseGetWorkbenchDraftGraphResponse(rsp *http.Response) (*GetWorkbenchDraftGraphResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchDraftGraphResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchGraph
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchLaunchResponse parses an HTTP response from a GetWorkbenchLaunchWithResponse call
+func ParseGetWorkbenchLaunchResponse(rsp *http.Response) (*GetWorkbenchLaunchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchLaunchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchLaunchReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchNamespaceFilesResponse parses an HTTP response from a ListWorkbenchNamespaceFilesWithResponse call
+func ParseListWorkbenchNamespaceFilesResponse(rsp *http.Response) (*ListWorkbenchNamespaceFilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchNamespaceFilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchNamespaceFilePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePutWorkbenchNamespaceFileResponse parses an HTTP response from a PutWorkbenchNamespaceFileWithResponse call
+func ParsePutWorkbenchNamespaceFileResponse(rsp *http.Response) (*PutWorkbenchNamespaceFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutWorkbenchNamespaceFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchNamespaceFile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteWorkbenchNamespaceFileResponse parses an HTTP response from a DeleteWorkbenchNamespaceFileWithResponse call
+func ParseDeleteWorkbenchNamespaceFileResponse(rsp *http.Response) (*DeleteWorkbenchNamespaceFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteWorkbenchNamespaceFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchNamespaceFileResponse parses an HTTP response from a GetWorkbenchNamespaceFileWithResponse call
+func ParseGetWorkbenchNamespaceFileResponse(rsp *http.Response) (*GetWorkbenchNamespaceFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchNamespaceFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchNamespaceFileResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		if values := rsp.Header.Values("X-File-Origin"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-File-Origin", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XFileOrigin = &value
+		}
+		if values := rsp.Header.Values("X-File-Ref"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-File-Ref", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XFileRef = &value
+		}
+		if values := rsp.Header.Values("X-File-SHA256"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-File-SHA256", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XFileSHA256 = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchNamespaceFileRevisionsResponse parses an HTTP response from a ListWorkbenchNamespaceFileRevisionsWithResponse call
+func ParseListWorkbenchNamespaceFileRevisionsResponse(rsp *http.Response) (*ListWorkbenchNamespaceFileRevisionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchNamespaceFileRevisionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchNamespaceFileRevisionPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchPluginsResponse parses an HTTP response from a ListWorkbenchPluginsWithResponse call
+func ParseListWorkbenchPluginsResponse(rsp *http.Response) (*ListWorkbenchPluginsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchPluginsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchPluginPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchPluginResponse parses an HTTP response from a GetWorkbenchPluginWithResponse call
+func ParseGetWorkbenchPluginResponse(rsp *http.Response) (*GetWorkbenchPluginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchPluginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchPluginDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetWorkbenchPluginResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseValidateWorkbenchSourceResponse parses an HTTP response from a ValidateWorkbenchSourceWithResponse call
+func ParseValidateWorkbenchSourceResponse(rsp *http.Response) (*ValidateWorkbenchSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ValidateWorkbenchSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchValidation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
 
 	}
 

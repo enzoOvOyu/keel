@@ -5,31 +5,107 @@ import (
 	"errors"
 	"fmt"
 	"github.com/google/uuid"
+	"gopkg.in/yaml.v3"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/platform/aigateway"
 	"net/http"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 )
 
 func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
-	project, err := s.scope(r, "flows.manage", true)
+	var in f.FlowAssistantRequest
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	mode := "ask"
+	if in.Mode != nil {
+		mode = string(*in.Mode)
+	}
+	if mode != "ask" && mode != "edit" && mode != "plan" && mode != "fix" {
+		return iam.Invalid
+	}
+	permission := "flows.manage"
+	if mode == "ask" {
+		permission = "flows.read"
+	}
+	project, err := s.scope(r, permission, false)
 	if err != nil {
 		return err
 	}
-	var in f.FlowAssistantRequest
-	if iam.Decode(r, &in) != nil || strings.TrimSpace(in.Prompt) == "" || utf8.RuneCountInString(in.Prompt) > 16000 || utf8.RuneCountInString(in.Source) > 131072 {
+	if strings.TrimSpace(in.Prompt) == "" || utf8.RuneCountInString(in.Prompt) > 16000 || utf8.RuneCountInString(in.Source) > 131072 {
 		return iam.Invalid
 	}
 	if s.Gateway == nil {
 		return iam.Unavailable
 	}
 	// The assistant drafts only. Native validation and explicit human save/execute remain authoritative.
-	schema := json.RawMessage(`{"type":"object","additionalProperties":false,"required":["explanation","yaml"],"properties":{"explanation":{"type":"string"},"yaml":{"type":"string"}}}`)
-	context, _ := json.Marshal(map[string]any{"request": in.Prompt, "current_yaml": in.Source, "namespace": namespace(project), "kestra_version": "2.0.7"})
+	schema := json.RawMessage(`{"type":"object","additionalProperties":false,"required":["explanation","yaml","script"],"properties":{"explanation":{"type":"string"},"yaml":{"type":"string"},"script":{"type":"string"}}}`)
+	domainContext := map[string]any{"request": in.Prompt, "mode": mode, "current_yaml": in.Source, "namespace": namespace(project), "kestra_version": "2.0.7", "task_path": in.TaskPath}
+	if in.TaskPath != nil {
+		var path []any
+		var flow map[string]any
+		if json.Unmarshal([]byte(*in.TaskPath), &path) == nil && yaml.Unmarshal([]byte(in.Source), &flow) == nil {
+			var node any = flow
+			for _, part := range path {
+				switch value := node.(type) {
+				case map[string]any:
+					node = value[fmt.Sprint(part)]
+				case []any:
+					index, ok := part.(float64)
+					if !ok || int(index) < 0 || int(index) >= len(value) {
+						node = nil
+					} else {
+						node = value[int(index)]
+					}
+				default:
+					node = nil
+				}
+			}
+			if task, ok := node.(map[string]any); ok {
+				domainContext["selected_task"] = task
+				if pluginType, ok := task["type"].(string); ok {
+					if plugin, e := s.wbMeta(r.Context(), "/api/v1/plugins/"+url.PathEscape(pluginType)); e == nil {
+						domainContext["plugin_schema"] = plugin["schema"]
+					}
+				}
+			}
+		}
+	}
+	if in.ExecutionId != nil {
+		execution, e := s.wbGet(r.Context(), "/api/v1/main/executions/"+url.PathEscape(*in.ExecutionId))
+		if e != nil {
+			return e
+		}
+		if execution["namespace"] != namespace(project) {
+			return iam.Missing
+		}
+		domainContext["execution_state"] = execution["state"]
+		q := url.Values{"size": {"30"}, "filters[executionId][EQUALS]": {*in.ExecutionId}, "sort": {"timestamp:desc"}}
+		if in.TaskRunId != nil {
+			found := false
+			for _, v := range wbArray(execution["taskRunList"]) {
+				if wbMap(v)["id"] == *in.TaskRunId {
+					found = true
+					domainContext["task_run"] = v
+				}
+			}
+			if !found {
+				return iam.Missing
+			}
+			q.Set("filters[taskRunId][EQUALS]", *in.TaskRunId)
+		}
+		logs, e := s.wbGet(r.Context(), "/api/v1/main/logs/search?"+q.Encode())
+		if e != nil {
+			return e
+		}
+		domainContext["logs"] = logs["results"]
+	}
+	context, _ := json.Marshal(domainContext)
 	actor := iam.Current(r)
-	result, err := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: project, ActorID: actor.UserID, OperationID: uuid.New(), Task: "flows.authoring", Prompt: "You assist Keel Flow authoring. Explain, draft or repair Kestra 2.0.7 YAML using the supplied namespace. Preserve existing semantics unless asked to change them. Never execute tools, save, launch or access external URLs. Never invent successful validation or installed plugins. For explanation-only requests yaml may be empty. Output an explanation and candidate yaml.", PromptVersion: "flows-authoring.v1", SkillVersion: "flows-authoring.v1", SchemaVersion: "flows-authoring-output.v1", Schema: schema, Context: context})
+	result, err := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: project, ActorID: actor.UserID, OperationID: uuid.New(), Task: "flows.authoring", Prompt: "You are the Keel Flow Studio Copilot, not an execution Agent. Obey mode: ask explains only (yaml and script empty); edit modifies the selected task script using script output whenever possible; plan proposes engineering steps and a valid Flow candidate; fix explains the authorized failing task/logs and proposes a script or Flow correction. Use only supplied installed plugin schemas and Kestra 2.0.7 capabilities. Preserve all unknown fields and expressions; keep namespace/id unchanged for existing flows. Never retrieve secrets, execute tools, access devices/URLs, save, or launch. Return explanation, yaml and script strings; use an empty string for unused outputs. No invented successful validation. Respond in the language of the user request.", PromptVersion: "flows-authoring.v1", SkillVersion: "flows-authoring.v1", SchemaVersion: "flows-authoring-output.v1", Schema: schema, Context: context})
 	if err != nil {
 		message := fmt.Sprintf("Flows AI: %v", err)
 		if errors.Is(err, aigateway.ErrDisabled) || errors.Is(err, aigateway.ErrUnavailable) {
@@ -40,12 +116,17 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 	var candidate struct {
 		Explanation string `json:"explanation"`
 		YAML        string `json:"yaml"`
+		Script      string `json:"script"`
 	}
 	if json.Unmarshal(result.JSON, &candidate) != nil {
 		return iam.Unavailable
 	}
 	valid := false
 	var validation any = map[string]any{}
+	if mode == "ask" {
+		candidate.YAML = ""
+		candidate.Script = ""
+	}
 	if candidate.YAML != "" {
 		if err = validateNativeSources([]byte(candidate.YAML), namespace(project)); err != nil {
 			message := "Draft namespace must match this project"
@@ -64,7 +145,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 			valid = validFlowValidation(validation)
 		}
 	}
-	iam.JSON(w, 200, f.FlowAssistantResponse{Explanation: candidate.Explanation, Yaml: candidate.YAML, Valid: valid, Validation: validation, ProviderId: result.ProviderID, ModelId: result.ModelID})
+	iam.JSON(w, 200, f.FlowAssistantResponse{Explanation: candidate.Explanation, Yaml: candidate.YAML, Valid: valid, Validation: validation, ProviderId: result.ProviderID, ModelId: result.ModelID, Mode: &mode, Script: &candidate.Script, TaskPath: in.TaskPath, SourceHash: ptrString(wbSourceHash(in.Source))})
 	return nil
 }
 func validFlowValidation(v any) bool {
@@ -88,3 +169,5 @@ func validFlowValidation(v any) bool {
 	}
 	return false
 }
+
+func ptrString(value string) *string { return &value }

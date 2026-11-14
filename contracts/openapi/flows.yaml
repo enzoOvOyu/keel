@@ -1,622 +1,620 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 1.1.0
-  description: 项目工作流和统一工程执行 / Project flows and shared engineering execution
+  version: 2.0.0
+  description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
 servers:
-  - url: /api/v1
+- url: /api/v1
 security:
-  - sessionCookie: []
+- sessionCookie: []
 tags:
-  - name: Flows
-    description: Project workflow integration
+- name: Flows
+  description: Project workflow integration
 paths:
   /flows/context:
     get:
       operationId: getFlowsContext
       summary: getFlowsContext / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters: []
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowsContext"
-        "400":
+                $ref: '#/components/schemas/FlowsContext'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /auto-jobs/definitions:
     get:
       operationId: listAutoJobDefinitions
       summary: listAutoJobDefinitions / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - &id001
-          name: cursor
-          in: query
-          schema: &id004
-            type: string
-        - &id002
-          name: limit
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-        - &id003
-          name: domain
-          in: query
-          schema:
-            type: string
-            enum:
-              - fabric
-              - provision
+      - &id001
+        name: cursor
+        in: query
+        schema: &id004
+          type: string
+      - &id002
+        name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+      - &id003
+        name: domain
+        in: query
+        schema:
+          type: string
+          enum:
+          - fabric
+          - provision
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AutoJobPage"
-        "400":
+                $ref: '#/components/schemas/AutoJobPage'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /flows/bindings:
     get:
       operationId: listFlowBindings
       summary: listFlowBindings / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - *id001
-        - *id002
-        - *id003
+      - *id001
+      - *id002
+      - *id003
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowBindingPage"
-        "400":
+                $ref: '#/components/schemas/FlowBindingPage'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
     put:
       operationId: saveFlowBinding
       summary: saveFlowBinding / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - name: If-Match
-          in: header
-          description: Existing binding revision; 0 creates
-          required: true
-          schema: *id004
+      - name: If-Match
+        in: header
+        description: Existing binding revision; 0 creates
+        required: true
+        schema: *id004
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowBinding"
-        "400":
+                $ref: '#/components/schemas/FlowBinding'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FlowBindingWrite"
+              $ref: '#/components/schemas/FlowBindingWrite'
   /auto-jobs/executions:
     post:
       operationId: launchAutoJob
       summary: launchAutoJob / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 128
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KeelExecution"
-        "400":
+                $ref: '#/components/schemas/KeelExecution'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AutoJobLaunch"
+              $ref: '#/components/schemas/AutoJobLaunch'
     get:
       operationId: listKeelExecutions
       summary: listKeelExecutions / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - *id001
-        - *id002
-        - *id003
+      - *id001
+      - *id002
+      - *id003
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KeelExecutionPage"
-        "400":
+                $ref: '#/components/schemas/KeelExecutionPage'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /auto-jobs/executions/{execution_id}:
     get:
       operationId: getKeelExecution
       summary: getKeelExecution / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - name: execution_id
-          in: path
-          required: true
-          schema: &id005
-            type: string
-            format: uuid
+      - name: execution_id
+        in: path
+        required: true
+        schema: &id005
+          type: string
+          format: uuid
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KeelExecution"
-        "400":
+                $ref: '#/components/schemas/KeelExecution'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /auto-jobs/executions/{execution_id}/logs:
     get:
       operationId: listKeelExecutionLogs
       summary: listKeelExecutionLogs / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - name: execution_id
-          in: path
-          required: true
-          schema: *id005
-        - *id001
-        - *id002
-        - *id003
+      - name: execution_id
+        in: path
+        required: true
+        schema: *id005
+      - *id001
+      - *id002
+      - *id003
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowLogPage"
-        "400":
+                $ref: '#/components/schemas/FlowLogPage'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /auto-jobs/executions/{execution_id}/cancel:
     post:
       operationId: cancelKeelExecution
       summary: cancelKeelExecution / 项目工作流
       tags:
-        - Flows
+      - Flows
       parameters:
-        - name: execution_id
-          in: path
-          required: true
-          schema: *id005
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 128
+      - name: execution_id
+        in: path
+        required: true
+        schema: *id005
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
       responses:
-        "200":
+        '200':
           description: 成功 / Success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/KeelExecution"
-        "400":
+                $ref: '#/components/schemas/KeelExecution'
+        '400':
           description: Invalid input
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Sign in required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "404":
+                $ref: '#/components/schemas/FlowError'
+        '404':
           description: Not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "409":
+                $ref: '#/components/schemas/FlowError'
+        '409':
           description: Conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "422":
+                $ref: '#/components/schemas/FlowError'
+        '422':
           description: Schema validation failed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Kestra unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
   /flows/native/{project_id}/{native_path}:
     get:
       operationId: nativeFlowsGet
       summary: Kestra 原生工作台代理 / Authorized native Kestra workbench
       tags:
-        - Flows
-      description:
-        "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
-        authorization, namespace filtering and CSRF apply; upstream credentials/cookies
-        never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
-        is not a parallel Keel domain API."
+      - Flows
+      description: 'Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native
+        API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench.
+        Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach
+        the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.'
       parameters:
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: native_path
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: native_path
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
       responses:
-        "200":
+        '200':
           description: Original upstream payload
           content:
             text/html:
@@ -633,18 +631,18 @@ paths:
                 type: string
             application/json:
               schema: {}
-        "204":
+        '204':
           description: Original upstream success without content
         default:
           description: Original upstream status or Keel authorization/dependency error
-        "401":
+        '401':
           description: Keel session required / 需要登录
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
-        "403":
+        '403':
           description: Keel permission or namespace denial / 权限或命名空间拒绝
           content:
             application/json:
@@ -655,28 +653,26 @@ paths:
       operationId: nativeFlowsPost
       summary: Kestra 原生工作台代理 / Authorized native Kestra workbench
       tags:
-        - Flows
-      description:
-        "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
-        authorization, namespace filtering and CSRF apply; upstream credentials/cookies
-        never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
-        is not a parallel Keel domain API."
+      - Flows
+      description: 'Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native
+        API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench.
+        Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach
+        the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.'
       parameters:
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: native_path
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: native_path
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
       responses:
-        "200":
+        '200':
           description: Original upstream payload
           content:
             text/html:
@@ -693,18 +689,18 @@ paths:
                 type: string
             application/json:
               schema: {}
-        "204":
+        '204':
           description: Original upstream success without content
         default:
           description: Original upstream status or Keel authorization/dependency error
-        "401":
+        '401':
           description: Keel session required / 需要登录
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
-        "403":
+        '403':
           description: Keel permission or namespace denial / 权限或命名空间拒绝
           content:
             application/json:
@@ -724,28 +720,26 @@ paths:
       operationId: nativeFlowsPut
       summary: Kestra 原生工作台代理 / Authorized native Kestra workbench
       tags:
-        - Flows
-      description:
-        "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
-        authorization, namespace filtering and CSRF apply; upstream credentials/cookies
-        never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
-        is not a parallel Keel domain API."
+      - Flows
+      description: 'Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native
+        API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench.
+        Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach
+        the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.'
       parameters:
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: native_path
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: native_path
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
       responses:
-        "200":
+        '200':
           description: Original upstream payload
           content:
             text/html:
@@ -762,18 +756,18 @@ paths:
                 type: string
             application/json:
               schema: {}
-        "204":
+        '204':
           description: Original upstream success without content
         default:
           description: Original upstream status or Keel authorization/dependency error
-        "401":
+        '401':
           description: Keel session required / 需要登录
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
-        "403":
+        '403':
           description: Keel permission or namespace denial / 权限或命名空间拒绝
           content:
             application/json:
@@ -793,28 +787,26 @@ paths:
       operationId: nativeFlowsPatch
       summary: Kestra 原生工作台代理 / Authorized native Kestra workbench
       tags:
-        - Flows
-      description:
-        "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
-        authorization, namespace filtering and CSRF apply; upstream credentials/cookies
-        never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
-        is not a parallel Keel domain API."
+      - Flows
+      description: 'Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native
+        API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench.
+        Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach
+        the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.'
       parameters:
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: native_path
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: native_path
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
       responses:
-        "200":
+        '200':
           description: Original upstream payload
           content:
             text/html:
@@ -831,18 +823,18 @@ paths:
                 type: string
             application/json:
               schema: {}
-        "204":
+        '204':
           description: Original upstream success without content
         default:
           description: Original upstream status or Keel authorization/dependency error
-        "401":
+        '401':
           description: Keel session required / 需要登录
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
-        "403":
+        '403':
           description: Keel permission or namespace denial / 权限或命名空间拒绝
           content:
             application/json:
@@ -862,28 +854,26 @@ paths:
       operationId: nativeFlowsDelete
       summary: Kestra 原生工作台代理 / Authorized native Kestra workbench
       tags:
-        - Flows
-      description:
-        "Version-pinned Kestra 2.0.7 native protocol passthrough. native_path
-        includes nested native API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench. Keel project
-        authorization, namespace filtering and CSRF apply; upstream credentials/cookies
-        never reach the browser. Upstream schemas: Kestra /swagger/kestra.yml. This
-        is not a parallel Keel domain API."
+      - Flows
+      description: 'Version-pinned Kestra 2.0.7 native protocol passthrough. native_path includes nested native
+        API segments (api/v1/main/...). Legacy ui/... paths redirect to the locally source-built Keel project workbench.
+        Keel project authorization, namespace filtering and CSRF apply; upstream credentials/cookies never reach
+        the browser. Upstream schemas: Kestra /swagger/kestra.yml. This is not a parallel Keel domain API.'
       parameters:
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: native_path
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: native_path
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
       responses:
-        "200":
+        '200':
           description: Original upstream payload
           content:
             text/html:
@@ -900,18 +890,18 @@ paths:
                 type: string
             application/json:
               schema: {}
-        "204":
+        '204':
           description: Original upstream success without content
         default:
           description: Original upstream status or Keel authorization/dependency error
-        "401":
+        '401':
           description: Keel session required / 需要登录
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
-        "403":
+        '403':
           description: Keel permission or namespace denial / 权限或命名空间拒绝
           content:
             application/json:
@@ -931,44 +921,1729 @@ paths:
     post:
       operationId: assistFlowAuthoring
       summary: Draft or explain a Flow through the configured Keel AI Gateway
-      tags: [Flows]
+      tags:
+      - Flows
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FlowAssistantRequest"
+              $ref: '#/components/schemas/FlowAssistantRequest'
       responses:
-        "200":
+        '200':
           description: Reviewed candidate; never saved or executed automatically
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowAssistantResponse"
-        "400":
+                $ref: '#/components/schemas/FlowAssistantResponse'
+        '400':
           description: Invalid request
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "401":
+                $ref: '#/components/schemas/FlowError'
+        '401':
           description: Authentication required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "403":
+                $ref: '#/components/schemas/FlowError'
+        '403':
           description: Project authoring permission required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
-        "503":
+                $ref: '#/components/schemas/FlowError'
+        '503':
           description: Configured AI unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FlowError"
+                $ref: '#/components/schemas/FlowError'
+  /flows/workbench/context:
+    get:
+      operationId: getFlowWorkbenchContext
+      tags:
+      - FlowsWorkbench
+      summary: 工作台上下文 / Workbench context
+      x-consumer: workspace bootstrap
+      x-permission: flows.read
+      x-kestra: Keel project/RBAC + cached Kestra configs/plugin version
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchWorkbenchContext'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listPlugins
+      - getConfiguration
+  /flows/workbench/flows:
+    get:
+      operationId: listWorkbenchFlows
+      tags:
+      - FlowsWorkbench
+      summary: 流程目录 / List flows
+      x-consumer: Flow catalog
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/search
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - $ref: '#/components/parameters/WorkbenchQuery'
+      - name: disabled
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: label
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - flow_id
+          - updated_at
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchFlowPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchFlows
+    post:
+      operationId: createWorkbenchFlow
+      tags:
+      - FlowsWorkbench
+      summary: 创建流程 / Create flow
+      x-consumer: new Flow editor
+      x-permission: flows.manage
+      x-kestra: POST /api/v1/main/flows
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIdempotency'
+      responses:
+        '201':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchSourceDocument'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchSourceWrite'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createFlow
+  /flows/workbench/flows/{flow_id}:
+    get:
+      operationId: getWorkbenchFlow
+      tags:
+      - FlowsWorkbench
+      summary: 流程摘要 / Flow summary
+      x-consumer: Flow editor/catalog
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchFlowSummary'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
+    put:
+      operationId: updateWorkbenchFlow
+      tags:
+      - FlowsWorkbench
+      summary: 保存流程 / Save flow
+      x-consumer: Flow editor/catalog
+      x-permission: flows.manage
+      x-kestra: PUT /api/v1/main/flows/{namespace}/{id}
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIfMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchSourceDocument'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchSourceWrite'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - updateFlow
+    delete:
+      operationId: deleteWorkbenchFlow
+      tags:
+      - FlowsWorkbench
+      summary: 删除流程 / Delete flow
+      x-consumer: Flow editor/catalog
+      x-permission: flows.manage
+      x-kestra: DELETE /api/v1/main/flows/{namespace}/{id}
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIfMatch'
+      responses:
+        '204':
+          description: 成功 / Success
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - deleteFlow
+  /flows/workbench/flows/{flow_id}/source:
+    get:
+      operationId: getWorkbenchFlowSource
+      tags:
+      - FlowsWorkbench
+      summary: 版本源文 / Flow source
+      x-consumer: YAML/editor/revision diff
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}?source=true&revision=N
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: revision
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchSourceDocument'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
+  /flows/workbench/flows/{flow_id}/revisions:
+    get:
+      operationId: listWorkbenchFlowRevisions
+      tags:
+      - FlowsWorkbench
+      summary: 版本历史 / Revisions
+      x-consumer: revision history
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}/revisions
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchRevisionPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listFlowRevisions
+  /flows/workbench/validate:
+    post:
+      operationId: validateWorkbenchSource
+      tags:
+      - FlowsWorkbench
+      summary: 校验源文 / Validate source
+      x-consumer: YAML/No-code/AI diagnostics
+      x-permission: flows.read
+      x-kestra: POST /api/v1/main/flows/validate
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchValidation'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchSourceWrite'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - validateFlows
+  /flows/workbench/graph:
+    post:
+      operationId: getWorkbenchDraftGraph
+      tags:
+      - FlowsWorkbench
+      summary: 草稿任务图 / Draft graph
+      x-consumer: visual canvas
+      x-permission: flows.read
+      x-kestra: POST /api/v1/main/flows/graph
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchGraph'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchSourceWrite'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - generateFlowGraphFromSource
+  /flows/workbench/flows/{flow_id}/export:
+    get:
+      operationId: exportWorkbenchFlow
+      tags:
+      - FlowsWorkbench
+      summary: 导出流程 / Export flow
+      x-consumer: export menu
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}?source=true&revision=N
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: revision
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlow
+  /flows/workbench/plugins:
+    get:
+      operationId: listWorkbenchPlugins
+      tags:
+      - FlowsWorkbench
+      summary: 已安装插件 / Installed plugins
+      x-consumer: task/trigger selector
+      x-permission: flows.read
+      x-kestra: GET /api/v1/plugins (cached installed catalog)
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - $ref: '#/components/parameters/WorkbenchQuery'
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - task
+          - trigger
+          - input
+          - task_runner
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchPluginPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listPlugins
+  /flows/workbench/plugins/{plugin_type}:
+    get:
+      operationId: getWorkbenchPlugin
+      tags:
+      - FlowsWorkbench
+      summary: 插件规格和本地文档 / Plugin schema and local docs
+      x-consumer: No-code properties/Monaco completion
+      x-permission: flows.read
+      x-kestra: GET /api/v1/plugins/{cls} or /{cls}/versions/{version}; assemble schema.properties/schema.outputs
+        with sibling schema.definitions as $defs. /schemas/{type} accepts FLOW|TASK|TRIGGER, not a plugin class.
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: plugin_type
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Select an installed version only, verified against current metadata; not an arbitrary catalog
+          version. / 不把未安装插件规格当运行能力。
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchPluginDetail'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getPluginDocumentation
+      - getPluginDocumentationFromVersion
+  /flows/workbench/blueprints:
+    get:
+      operationId: listWorkbenchBlueprints
+      tags:
+      - FlowsWorkbench
+      summary: 本地模板 / Local blueprints
+      x-consumer: template picker
+      x-permission: flows.read
+      x-kestra: Keel pinned local blueprint catalog; no runtime vendor call
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - $ref: '#/components/parameters/WorkbenchQuery'
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchBlueprintPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids: []
+  /flows/workbench/blueprints/{blueprint_id}:
+    get:
+      operationId: getWorkbenchBlueprint
+      tags:
+      - FlowsWorkbench
+      summary: 模板源文 / Blueprint source
+      x-consumer: template preview/apply to draft
+      x-permission: flows.read
+      x-kestra: Keel local source; inject project namespace only
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: blueprint_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchBlueprintDetail'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids: []
+  /flows/workbench/executions:
+    get:
+      operationId: listWorkbenchExecutions
+      tags:
+      - FlowsWorkbench
+      summary: 执行记录 / Execution history
+      x-consumer: native/manual/scheduled + Auto Jobs history
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/executions/search
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - $ref: '#/components/parameters/WorkbenchQuery'
+      - name: flow_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: native_state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: started_after
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: started_before
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchExecutionPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchExecutions
+    post:
+      operationId: launchWorkbenchExecution
+      tags:
+      - FlowsWorkbench
+      summary: 运行指定版本 / Launch pinned revision
+      x-consumer: Run dialog
+      x-permission: autojobs.execution.launch
+      x-kestra: POST /api/v1/main/executions/{namespace}/{id}?revision=N; multipart inputs
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIdempotency'
+      responses:
+        '202':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchLaunchReceipt'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchExecutionLaunch'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createExecution
+  /flows/workbench/launches/{request_id}:
+    get:
+      operationId: getWorkbenchLaunch
+      tags:
+      - FlowsWorkbench
+      summary: 读取提交回执 / Read dispatch receipt
+      x-consumer: Run dialog timeout recovery
+      x-permission: flows.read
+      x-kestra: Keel durable idempotency receipt + native label correlation
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchLaunchReceipt'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchExecutions
+  /flows/workbench/executions/{execution_id}:
+    get:
+      operationId: getWorkbenchExecution
+      tags:
+      - FlowsWorkbench
+      summary: 执行详情 / Execution detail
+      x-consumer: execution overview
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/executions/{executionId}; source only explicit separate request
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchExecutionDetail'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecution
+  /flows/workbench/executions/{execution_id}/source:
+    get:
+      operationId: getWorkbenchExecutionSource
+      tags:
+      - FlowsWorkbench
+      summary: 执行固定源文 / Executed source
+      x-consumer: execution Code tab
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/executions/{executionId}/flow
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchSourceDocument'
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlowFromExecutionById
+  /flows/workbench/executions/{execution_id}/graph:
+    get:
+      operationId: getWorkbenchExecutionGraph
+      tags:
+      - FlowsWorkbench
+      summary: 运行任务图 / Execution graph
+      x-consumer: execution graph
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/executions/{executionId}/graph
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchGraph'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecutionFlowGraph
+  /flows/workbench/executions/{execution_id}/task-runs:
+    get:
+      operationId: listWorkbenchTaskRuns
+      tags:
+      - FlowsWorkbench
+      summary: 任务实例 / Task runs
+      x-consumer: Gantt/task list/attempts
+      x-permission: flows.read
+      x-kestra: GET execution includes taskRunList; do not claim upstream cursor support
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: task_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: parent_task_run_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: native_state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchTaskRunPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecution
+  /flows/workbench/executions/{execution_id}/actions:
+    post:
+      operationId: applyWorkbenchExecutionAction
+      tags:
+      - FlowsWorkbench
+      summary: 控制执行 / Execution action
+      x-consumer: execution action toolbar
+      x-permission: autojobs.execution.manage
+      x-kestra: Pinned SDK action endpoints; method-specific dispatch, not arbitrary proxy
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIdempotency'
+      responses:
+        '202':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchActionReceipt'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchExecutionAction'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - killExecution
+      - pauseExecution
+      - resumeExecution
+      - restartExecution
+      - replayExecution
+      - replayExecutionWithinputs
+      - forceRunExecution
+      - updateTaskRunState
+      - setLabelsOnTerminatedExecution
+      - deleteExecution
+      - resumeExecutionFromBreakpoint
+      - unqueueExecution
+  /flows/workbench/executions/{execution_id}/logs:
+    get:
+      operationId: listWorkbenchLogs
+      tags:
+      - FlowsWorkbench
+      summary: 执行日志 / Logs
+      x-consumer: virtualized log tab
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/logs/search; executionId filter
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: task_run_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchLogPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - searchLogs
+  /flows/workbench/executions/{execution_id}/logs/download:
+    get:
+      operationId: downloadWorkbenchLogs
+      tags:
+      - FlowsWorkbench
+      summary: 下载日志 / Download logs
+      x-consumer: log export
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/logs/{executionId}/download
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - downloadLogsFromExecution
+  /flows/workbench/executions/{execution_id}/outputs:
+    get:
+      operationId: listWorkbenchOutputs
+      tags:
+      - FlowsWorkbench
+      summary: 输出节点 / Output entries
+      x-consumer: lazy output inspector
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/outputs/executions/{executionId}; task output endpoint if task_run_id given
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: task_run_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: path
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchOutputPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getExecutionOutputs
+      - getTaskRunOutputs
+  /flows/workbench/executions/{execution_id}/files:
+    get:
+      operationId: listWorkbenchExecutionFiles
+      tags:
+      - FlowsWorkbench
+      summary: 输出文件 / Output files
+      x-consumer: file tab/output inspector
+      x-permission: flows.read
+      x-kestra: Discover referenced URIs from getTaskOutputsInformation/getTaskRunOutputs, then GET /api/v1/main/executions/{executionId}/file/metas?path=...;
+        metadata is not directory enumeration
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: task_run_id
+        in: query
+        required: false
+        description: Exact task run; omitted reads only declared Flow output files. / 精确任务实例，省略时仅流程声明输出。
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchFilePage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileMetadatasFromExecution
+      - getTaskOutputsInformation
+  /flows/workbench/executions/{execution_id}/file:
+    get:
+      operationId: downloadWorkbenchExecutionFile
+      tags:
+      - FlowsWorkbench
+      summary: 下载文件 / Download file
+      x-consumer: output file download
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/executions/{executionId}/file
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: execution_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: file_ref
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - downloadFileFromExecution
+  /flows/workbench/namespace-files:
+    get:
+      operationId: listWorkbenchNamespaceFiles
+      tags:
+      - FlowsWorkbench
+      summary: 脚本文件目录 / Namespace files
+      x-consumer: script/file explorer
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/namespaces/{namespace}/files/directory
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: path
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchNamespaceFilePage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - listNamespaceDirectoryFiles
+    put:
+      operationId: putWorkbenchNamespaceFile
+      tags:
+      - FlowsWorkbench
+      summary: 保存脚本或目录 / Save script or directory
+      x-consumer: file/script editor
+      x-permission: flows.manage
+      x-kestra: POST /api/v1/main/namespaces/{namespace}/files or /files/directory
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIdempotency'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchNamespaceFile'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchFileWrite'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - createNamespaceFile
+      - createNamespaceDirectory
+  /flows/workbench/namespace-files/content:
+    get:
+      operationId: getWorkbenchNamespaceFile
+      tags:
+      - FlowsWorkbench
+      summary: 读取脚本文件 / Read file
+      x-consumer: file editor/download
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/namespaces/{namespace}/files
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: integer
+      - $ref: '#/components/parameters/WorkbenchIfNoneMatch'
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          headers:
+            ETag:
+              description: Opaque resource version / 资源版本
+              schema:
+                type: string
+            X-File-Ref:
+              description: Same-project fixed namespace file revision reference / 当前项目固定文件版本引用
+              schema:
+                type: string
+            X-File-SHA256:
+              description: Actual selected revision SHA256 / 当前固定版本内容校验和
+              schema:
+                type: string
+            X-File-Origin:
+              description: Recorded upload origin if available / 已登记来源，无记录时省略
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+        '304':
+          description: 未修改 / Not modified
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileContent
+    delete:
+      operationId: deleteWorkbenchNamespaceFile
+      tags:
+      - FlowsWorkbench
+      summary: 删除文件 / Delete file
+      x-consumer: file explorer
+      x-permission: flows.manage
+      x-kestra: DELETE /api/v1/main/namespaces/{namespace}/files
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - $ref: '#/components/parameters/WorkbenchIfMatch'
+      responses:
+        '204':
+          description: 成功 / Success
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - deleteFileDirectory
+  /flows/workbench/namespace-files/revisions:
+    get:
+      operationId: listWorkbenchNamespaceFileRevisions
+      tags:
+      - FlowsWorkbench
+      summary: 文件版本 / File revisions
+      x-consumer: file revision history
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/namespaces/{namespace}/files/revisions
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCursor'
+      - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchNamespaceFileRevisionPage'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFileRevisions
+  /flows/workbench/flows/{flow_id}/dependencies:
+    get:
+      operationId: getWorkbenchFlowDependencies
+      tags:
+      - FlowsWorkbench
+      summary: 流程依赖 / Flow dependencies
+      x-consumer: Flow Library revision/dependency panel
+      x-permission: flows.read
+      x-kestra: GET /api/v1/main/flows/{namespace}/{id}/dependencies?destinationOnly=false&expandAll=false
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: flow_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功 / Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchFlowDependencies'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+        '504':
+          $ref: '#/components/responses/WorkbenchError'
+      x-product-scope: v2.4-workbench
+      x-upstream-operation-ids:
+      - getFlowDependencies
 components:
   securitySchemes:
     sessionCookie:
@@ -979,22 +2654,67 @@ components:
     FlowAssistantRequest:
       type: object
       additionalProperties: false
-      required: [prompt, source]
+      required:
+      - prompt
+      - source
       properties:
-        prompt: { type: string, minLength: 1, maxLength: 16000 }
-        source: { type: string, maxLength: 131072 }
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 16000
+        source:
+          type: string
+          maxLength: 131072
+        mode:
+          type: string
+          enum:
+          - ask
+          - edit
+          - plan
+          - fix
+          default: ask
+        task_path:
+          type: string
+        execution_id:
+          type: string
+        task_run_id:
+          type: string
     FlowAssistantResponse:
       type: object
       additionalProperties: false
-      required: [explanation, yaml, valid, validation, provider_id, model_id]
+      required:
+      - explanation
+      - yaml
+      - valid
+      - validation
+      - provider_id
+      - model_id
       properties:
-        explanation: { type: string }
-        yaml: { type: string }
-        valid: { type: boolean }
+        explanation:
+          type: string
+        yaml:
+          type: string
+        valid:
+          type: boolean
         validation: {}
-        provider_id: { type: string, format: uuid }
-        model_id: { type: string, format: uuid }
-
+        provider_id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+        script:
+          type:
+          - string
+          - 'null'
+        task_path:
+          type:
+          - string
+          - 'null'
+        source_hash:
+          type: string
     FlowCapabilities:
       type: object
       properties:
@@ -1007,10 +2727,10 @@ components:
         supports_rollback:
           type: boolean
       required:
-        - supports_dry_run
-        - supports_cancel
-        - supports_retry
-        - supports_rollback
+      - supports_dry_run
+      - supports_cancel
+      - supports_retry
+      - supports_rollback
     AutoJobDefinition:
       type: object
       properties:
@@ -1019,8 +2739,8 @@ components:
         domain:
           type: string
           enum:
-            - fabric
-            - provision
+          - fabric
+          - provision
         input_schema_version: *id004
         output_schema_version: *id004
         input_schema: &id006
@@ -1034,20 +2754,20 @@ components:
           type: array
           items: *id004
         capabilities:
-          $ref: "#/components/schemas/FlowCapabilities"
+          $ref: '#/components/schemas/FlowCapabilities'
         documentation_ref: *id004
       required:
-        - task_key
-        - display_name
-        - domain
-        - input_schema_version
-        - output_schema_version
-        - input_schema
-        - output_schema
-        - target_types
-        - required_permissions
-        - capabilities
-        - documentation_ref
+      - task_key
+      - display_name
+      - domain
+      - input_schema_version
+      - output_schema_version
+      - input_schema
+      - output_schema
+      - target_types
+      - required_permissions
+      - capabilities
+      - documentation_ref
     FlowBindingWrite:
       type: object
       properties:
@@ -1057,9 +2777,9 @@ components:
           type: integer
           minimum: 1
       required:
-        - task_key
-        - flow_id
-        - flow_revision
+      - task_key
+      - flow_id
+      - flow_revision
     FlowBinding:
       type: object
       properties:
@@ -1075,13 +2795,13 @@ components:
           type: string
           format: date-time
       required:
-        - task_key
-        - project_id
-        - namespace
-        - flow_id
-        - flow_revision
-        - binding_revision
-        - updated_at
+      - task_key
+      - project_id
+      - namespace
+      - flow_id
+      - flow_revision
+      - binding_revision
+      - updated_at
     AutoJobLaunch:
       type: object
       properties:
@@ -1097,11 +2817,11 @@ components:
         dry_run:
           type: boolean
       required:
-        - request_id
-        - task_key
-        - input_schema_version
-        - target_assets
-        - parameters
+      - request_id
+      - task_key
+      - input_schema_version
+      - target_assets
+      - parameters
     KeelExecution:
       type: object
       properties:
@@ -1109,8 +2829,8 @@ components:
         project_id: *id005
         deployment_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: uuid
         initiated_by: *id005
         task_key: *id004
@@ -1122,79 +2842,79 @@ components:
           type: integer
         kestra_execution_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         status:
           type: string
           enum:
-            - queued
-            - running
-            - paused
-            - success
-            - failed
-            - cancelled
-            - warning
-            - unknown
+          - queued
+          - running
+          - paused
+          - success
+          - failed
+          - cancelled
+          - warning
+          - unknown
         native_state: *id004
         business_status:
           type: string
           enum:
-            - not_evaluated
+          - not_evaluated
         request:
-          $ref: "#/components/schemas/AutoJobLaunch"
+          $ref: '#/components/schemas/AutoJobLaunch'
         outputs:
           type:
-            - object
-            - "null"
+          - object
+          - 'null'
           additionalProperties: true
         result_valid:
           type:
-            - boolean
-            - "null"
+          - boolean
+          - 'null'
         error:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         created_at:
           type: string
           format: date-time
         started_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
         ended_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
         last_synced_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
       required:
-        - keel_execution_id
-        - project_id
-        - deployment_id
-        - initiated_by
-        - task_key
-        - namespace
-        - flow_id
-        - flow_revision
-        - binding_revision
-        - kestra_execution_id
-        - status
-        - native_state
-        - business_status
-        - request
-        - outputs
-        - result_valid
-        - error
-        - created_at
-        - started_at
-        - ended_at
-        - last_synced_at
+      - keel_execution_id
+      - project_id
+      - deployment_id
+      - initiated_by
+      - task_key
+      - namespace
+      - flow_id
+      - flow_revision
+      - binding_revision
+      - kestra_execution_id
+      - status
+      - native_state
+      - business_status
+      - request
+      - outputs
+      - result_valid
+      - error
+      - created_at
+      - started_at
+      - ended_at
+      - last_synced_at
     FlowsContext:
       type: object
       properties:
@@ -1207,12 +2927,12 @@ components:
           type: boolean
         native_base: *id004
       required:
-        - project_id
-        - namespace
-        - version
-        - authenticated
-        - namespace_verified
-        - native_base
+      - project_id
+      - namespace
+      - version
+      - authenticated
+      - namespace_verified
+      - native_base
     FlowLog:
       type: object
       properties:
@@ -1221,86 +2941,86 @@ components:
         message: *id004
         task_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         task_run_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
       required:
-        - timestamp
-        - level
-        - message
-        - task_id
-        - task_run_id
+      - timestamp
+      - level
+      - message
+      - task_id
+      - task_run_id
     AutoJobPage:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/AutoJobDefinition"
+            $ref: '#/components/schemas/AutoJobDefinition'
         next_cursor:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         has_more:
           type: boolean
       required:
-        - items
-        - next_cursor
-        - has_more
+      - items
+      - next_cursor
+      - has_more
     FlowBindingPage:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/FlowBinding"
+            $ref: '#/components/schemas/FlowBinding'
         next_cursor:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         has_more:
           type: boolean
       required:
-        - items
-        - next_cursor
-        - has_more
+      - items
+      - next_cursor
+      - has_more
     KeelExecutionPage:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/KeelExecutionSummary"
+            $ref: '#/components/schemas/KeelExecutionSummary'
         next_cursor:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         has_more:
           type: boolean
       required:
-        - items
-        - next_cursor
-        - has_more
+      - items
+      - next_cursor
+      - has_more
     FlowLogPage:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/FlowLog"
+            $ref: '#/components/schemas/FlowLog'
         next_cursor:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         has_more:
           type: boolean
       required:
-        - items
-        - next_cursor
-        - has_more
+      - items
+      - next_cursor
+      - has_more
     FlowError:
       type: object
       properties:
@@ -1309,10 +3029,10 @@ components:
         request_id: *id004
         details: *id006
       required:
-        - code
-        - message
-        - request_id
-        - details
+      - code
+      - message
+      - request_id
+      - details
     KeelExecutionSummary:
       type: object
       properties:
@@ -1324,8 +3044,8 @@ components:
           format: uuid
         deployment_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: uuid
         initiated_by:
           type: string
@@ -1342,72 +3062,1610 @@ components:
           type: integer
         kestra_execution_id:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         status:
           type: string
           enum:
-            - queued
-            - running
-            - paused
-            - success
-            - failed
-            - cancelled
-            - warning
-            - unknown
+          - queued
+          - running
+          - paused
+          - success
+          - failed
+          - cancelled
+          - warning
+          - unknown
         native_state:
           type: string
         business_status:
           type: string
           enum:
-            - not_evaluated
+          - not_evaluated
         result_valid:
           type:
-            - boolean
-            - "null"
+          - boolean
+          - 'null'
         error:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
         created_at:
           type: string
           format: date-time
         started_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
         ended_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
         last_synced_at:
           type:
-            - string
-            - "null"
+          - string
+          - 'null'
           format: date-time
         target_count:
           type: integer
           minimum: 0
       required:
-        - keel_execution_id
-        - project_id
-        - deployment_id
-        - initiated_by
-        - task_key
-        - namespace
-        - flow_id
-        - flow_revision
-        - binding_revision
-        - kestra_execution_id
-        - status
-        - native_state
-        - business_status
-        - result_valid
-        - error
-        - created_at
-        - started_at
-        - ended_at
-        - last_synced_at
-        - target_count
+      - keel_execution_id
+      - project_id
+      - deployment_id
+      - initiated_by
+      - task_key
+      - namespace
+      - flow_id
+      - flow_revision
+      - binding_revision
+      - kestra_execution_id
+      - status
+      - native_state
+      - business_status
+      - result_valid
+      - error
+      - created_at
+      - started_at
+      - ended_at
+      - last_synced_at
+      - target_count
+    WorkbenchActionCapability:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        available:
+          type: boolean
+        reason_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - name
+      - available
+    WorkbenchWorkbenchContext:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        namespace:
+          type: string
+        runtime_version:
+          type: string
+        api_version:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchActionCapability'
+        catalog_revision:
+          type: string
+        ai_configured:
+          type: boolean
+      required:
+      - project_id
+      - namespace
+      - runtime_version
+      - api_version
+      - permissions
+      - capabilities
+      - catalog_revision
+      - ai_configured
+    WorkbenchFlowSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        namespace:
+          type: string
+        revision:
+          type: integer
+          minimum: 1
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        disabled:
+          type: boolean
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchLabel'
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        etag:
+          type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchActionCapability'
+      required:
+      - flow_id
+      - namespace
+      - revision
+      - description
+      - disabled
+      - labels
+      - updated_at
+      - etag
+      - capabilities
+    WorkbenchLabel:
+      type: object
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+      required:
+      - key
+      - value
+    WorkbenchSourceDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        namespace:
+          type: string
+        revision:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          description: null only for execution-time source not assigned a saved revision; never invent a revision.
+        source:
+          type: string
+        source_hash:
+          type: string
+        etag:
+          type: string
+      required:
+      - flow_id
+      - namespace
+      - revision
+      - source
+      - source_hash
+      - etag
+    WorkbenchSourceWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          minLength: 1
+        change_note:
+          type: string
+          description: Keel audit annotation only; Kestra 2.0.7 has no Flow revision change-note field. / 不伪造上游版本备注。
+      required:
+      - source
+    WorkbenchDiagnostic:
+      type: object
+      additionalProperties: false
+      properties:
+        severity:
+          type: string
+          enum:
+          - error
+          - warning
+          - info
+        message:
+          type: string
+        code:
+          anyOf:
+          - type: string
+          - type: 'null'
+        source_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+        line:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        column:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        end_line:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        end_column:
+          anyOf:
+          - type: integer
+          - type: 'null'
+      required:
+      - severity
+      - message
+    WorkbenchValidation:
+      type: object
+      additionalProperties: false
+      properties:
+        valid:
+          type: boolean
+        source_hash:
+          type: string
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchDiagnostic'
+      required:
+      - valid
+      - source_hash
+      - diagnostics
+    WorkbenchGraphNode:
+      type: object
+      additionalProperties: false
+      properties:
+        node_id:
+          type: string
+        task_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        source_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+        parent_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        type:
+          type: string
+        label:
+          type: string
+        branch:
+          anyOf:
+          - type: string
+          - type: 'null'
+        task_run_ids:
+          type: array
+          items:
+            type: string
+        native_attributes:
+          type: object
+          additionalProperties: true
+      required:
+      - node_id
+      - type
+      - label
+      - task_run_ids
+      - native_attributes
+    WorkbenchGraphEdge:
+      type: object
+      additionalProperties: false
+      properties:
+        edge_id:
+          type: string
+        source_id:
+          type: string
+        target_id:
+          type: string
+        relation:
+          type: string
+        label:
+          anyOf:
+          - type: string
+          - type: 'null'
+        native_relation:
+          type: object
+          additionalProperties: true
+          description: Preserves Kestra Relation metadata; no layout-created dependency.
+      required:
+      - edge_id
+      - source_id
+      - target_id
+      - relation
+      - native_relation
+    WorkbenchGraphCluster:
+      type: object
+      additionalProperties: false
+      properties:
+        cluster_id:
+          type: string
+        parent_ids:
+          type: array
+          items:
+            type: string
+        node_ids:
+          type: array
+          items:
+            type: string
+        start_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        end_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        label:
+          type:
+          - string
+          - 'null'
+          description: Native container task ID / 原生容器任务名称
+        type:
+          type:
+          - string
+          - 'null'
+          description: Native relation type / 原生关系类型
+      required:
+      - cluster_id
+      - parent_ids
+      - node_ids
+    WorkbenchGraph:
+      type: object
+      additionalProperties: false
+      properties:
+        source_hash:
+          type: string
+        flow_revision:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchGraphNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchGraphEdge'
+        clusters:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchGraphCluster'
+        complete:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchDiagnostic'
+      required:
+      - source_hash
+      - flow_revision
+      - nodes
+      - edges
+      - clusters
+      - complete
+      - diagnostics
+    WorkbenchFlowRevision:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+        source_hash:
+          type: string
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - revision
+      - source_hash
+    WorkbenchPluginSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+        version:
+          type:
+          - string
+          - 'null'
+          description: Installed manifest version; null for bundled core without a separate plugin version. Never
+            substitute engine version. / 核心内置插件未声明独立版本则为null。
+        kind:
+          type: string
+        title:
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        installed:
+          type: boolean
+      required:
+      - type
+      - version
+      - kind
+      - title
+      - installed
+    WorkbenchPluginDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        plugin:
+          $ref: '#/components/schemas/WorkbenchPluginSummary'
+        schema:
+          type: object
+          additionalProperties: true
+          description: 'Installed plugin input schema: schema.properties with sibling schema.definitions attached
+            as $defs; preserve $dynamic/$required, unknown extensions and expressions. Never drop definitions or
+            treat plugin class as SchemaType. / 必须保留并解析定义引用。'
+        documentation_markdown:
+          type: string
+        icon_svg:
+          anyOf:
+          - type: string
+          - type: 'null'
+        output_schema:
+          type: object
+          additionalProperties: true
+          description: Installed schema.outputs with the same $defs; an empty object when the plugin declares no
+            outputs. / 与输入共用实际definitions的输出Schema。
+      required:
+      - plugin
+      - schema
+      - documentation_markdown
+      - output_schema
+    WorkbenchBlueprintSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        blueprint_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        catalog_revision:
+          type: string
+      required:
+      - blueprint_id
+      - title
+      - description
+      - tags
+      - catalog_revision
+    WorkbenchBlueprintDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          $ref: '#/components/schemas/WorkbenchBlueprintSummary'
+        source:
+          type: string
+        attribution:
+          type: string
+      required:
+      - summary
+      - source
+      - attribution
+    WorkbenchExecutionLaunch:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        flow_revision:
+          type: integer
+          minimum: 1
+        inputs:
+          type: object
+          additionalProperties: true
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchLabel'
+        schedule_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        input_files:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchInputFileRef'
+      required:
+      - flow_id
+      - flow_revision
+      - inputs
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references.
+        Namespace and reserved labels are server-owned.
+    WorkbenchLaunchReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        request_id:
+          type: string
+        dispatch_state:
+          type: string
+          enum:
+          - accepted
+          - dispatched
+          - unknown
+          - failed
+        execution_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - request_id
+      - dispatch_state
+    WorkbenchExecutionSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        execution_id:
+          type: string
+        flow_id:
+          type: string
+        namespace:
+          type: string
+        flow_revision:
+          type: integer
+        native_state:
+          type: string
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        duration_ms:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchLabel'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchActionCapability'
+        keel_execution_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        origin:
+          type: string
+          enum:
+          - manual
+          - schedule
+          - trigger
+          - auto_job
+          - other
+        etag:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+      required:
+      - execution_id
+      - flow_id
+      - namespace
+      - flow_revision
+      - native_state
+      - started_at
+      - ended_at
+      - duration_ms
+      - labels
+      - capabilities
+      - keel_execution_id
+      - origin
+      - etag
+      - observed_at
+    WorkbenchExecutionDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          $ref: '#/components/schemas/WorkbenchExecutionSummary'
+        inputs:
+          type: object
+          additionalProperties: true
+        parent_execution_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        original_execution_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        flow_source:
+          $ref: '#/components/schemas/WorkbenchSourceDocument'
+        task_run_count:
+          type: integer
+      required:
+      - summary
+      - inputs
+      - task_run_count
+    WorkbenchStateTransition:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - state
+      - at
+    WorkbenchTaskRun:
+      type: object
+      additionalProperties: false
+      properties:
+        task_run_id:
+          type: string
+        task_id:
+          type: string
+        parent_task_run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        value:
+          anyOf:
+          - type: string
+          - type: 'null'
+        iteration:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        native_state:
+          type: string
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchTaskAttempt'
+        histories:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchStateTransition'
+      required:
+      - task_run_id
+      - task_id
+      - native_state
+      - attempts
+      - histories
+    WorkbenchTaskAttempt:
+      type: object
+      additionalProperties: false
+      properties:
+        attempt:
+          type: integer
+        native_state:
+          type: string
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        ended_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - attempt
+      - native_state
+    WorkbenchExecutionAction:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum: [kill, pause, resume, restart, replay]
+        flow_revision:
+          type: integer
+        task_run_id:
+          type: string
+      required: [action]
+      description: Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。
+    WorkbenchActionReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        request_id:
+          type: string
+        execution_id:
+          type: string
+        result_execution_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        message:
+          type: [string, "null"]
+        dispatch_state:
+          type: string
+          enum:
+          - accepted
+          - dispatched
+          - unknown
+          - failed
+      required:
+      - action
+      - request_id
+      - execution_id
+      - dispatch_state
+    WorkbenchLogEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        level:
+          type: string
+        message:
+          type: string
+        task_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        task_run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        attempt:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        thread:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - timestamp
+      - level
+      - message
+    WorkbenchOutputEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+        value: {}
+        task_run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        value_type:
+          type: string
+        truncated:
+          type: boolean
+        file_ref:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - path
+      - value_type
+      - truncated
+    WorkbenchFileInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        file_ref:
+          type: string
+        name:
+          type: string
+        size_bytes:
+          anyOf:
+          - type: integer
+            format: int64
+          - type: 'null'
+        media_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - file_ref
+      - name
+    WorkbenchTrigger:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        flow_revision:
+          type: integer
+        trigger_id:
+          type: string
+        type:
+          type: string
+        disabled:
+          type: boolean
+        next_execution_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        native_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchActionCapability'
+        etag:
+          type: string
+      required:
+      - flow_id
+      - flow_revision
+      - trigger_id
+      - type
+      - disabled
+      - capabilities
+      - etag
+    WorkbenchTriggerAction:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - enable
+          - disable
+          - unlock
+          - restart
+      required:
+      - action
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。
+    WorkbenchBackfillWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        trigger_id:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchLabel'
+      required:
+      - flow_id
+      - trigger_id
+      - start_at
+      - end_at
+    WorkbenchBackfill:
+      type: object
+      additionalProperties: false
+      properties:
+        flow_id:
+          type: string
+        trigger_id:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        paused:
+          type: boolean
+        current_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - flow_id
+      - trigger_id
+      - start_at
+      - end_at
+      - paused
+      description: Kestra Backfill has no independent ID. Identify it by authorized project/Flow/trigger, and retain
+        native state. / 不创建第二套补跑记录。
+    WorkbenchNamespaceFile:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+        directory:
+          type: boolean
+        size_bytes:
+          anyOf:
+          - type: integer
+            format: int64
+          - type: 'null'
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        etag:
+          anyOf:
+          - type: string
+          - type: 'null'
+        file_ref:
+          type:
+          - string
+          - 'null'
+          description: Server-issued same-project path+revision reference for FILE inputs; absent for directories.
+        revision:
+          type:
+          - integer
+          - 'null'
+        sha256:
+          type:
+          - string
+          - 'null'
+          pattern: ^[a-f0-9]{64}$
+          description: Hash of bytes read at the selected fixed revision; absent until read. / 固定版本内容校验和。
+        source:
+          type:
+          - string
+          - 'null'
+          description: Actual recorded import origin if available, never inferred. / 来源未记录则为null。
+      required:
+      - path
+      - directory
+    WorkbenchFileWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+        content_base64:
+          type: string
+        directory:
+          type: boolean
+        expected_etag:
+          type:
+          - string
+          - 'null'
+          description: null=create only; string=replace exact current version. / null 仅创建，否则匹配当前版本。
+      required:
+      - path
+      - directory
+      - expected_etag
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。
+    WorkbenchKVSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        value_type:
+          type: string
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        etag:
+          type: string
+      required:
+      - key
+      - value_type
+      - etag
+    WorkbenchKVEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+        value: {}
+        value_type:
+          type: string
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        etag:
+          type: string
+      required:
+      - key
+      - value
+      - value_type
+      - etag
+    WorkbenchKVWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        value: {}
+        value_type:
+          type: string
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        expected_etag:
+          type:
+          - string
+          - 'null'
+          description: null=create only; string=replace exact current version.
+      required:
+      - value
+      - value_type
+      - expected_etag
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。
+    WorkbenchImportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchSourceWrite'
+        mode:
+          type: string
+          enum:
+          - create_only
+          - upsert
+        expected_etags:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - sources
+      - mode
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。
+    WorkbenchImportItem:
+      type: object
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+        flow_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - created
+          - updated
+          - invalid
+          - conflict
+          - not_attempted
+        revision:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchDiagnostic'
+      required:
+      - index
+      - status
+      - diagnostics
+    WorkbenchImportResult:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchImportItem'
+        atomic:
+          type: boolean
+      required:
+      - items
+      - atomic
+    WorkbenchStreamEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          type: string
+          enum:
+          - snapshot
+          - state
+          - task_run
+          - log
+          - resync_required
+          - heartbeat
+          - error
+        execution_id:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        summary:
+          $ref: '#/components/schemas/WorkbenchExecutionSummary'
+        task_run:
+          $ref: '#/components/schemas/WorkbenchTaskRun'
+        log:
+          $ref: '#/components/schemas/WorkbenchLogEntry'
+        message:
+          type: string
+      required:
+      - event
+      - execution_id
+      - observed_at
+      description: Payload of named SSE events; referenced by x-event-schema on the events response. / SSE data
+        字段。
+    WorkbenchMetric:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        task_run_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        timestamp:
+          type: string
+          format: date-time
+        value:
+          type: number
+        unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - name
+      - timestamp
+      - value
+    WorkbenchFlowPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchFlowSummary'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchRevisionPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchFlowRevision'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchPluginPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchPluginSummary'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchBlueprintPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchBlueprintSummary'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchExecutionPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchExecutionSummary'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchTaskRunPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchTaskRun'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchLogPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchLogEntry'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchOutputPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchOutputEntry'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchFilePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchFileInfo'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchTriggerPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchTrigger'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchNamespaceFilePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchNamespaceFile'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchKVPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchKVSummary'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchMetricPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchMetric'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+        has_more:
+          type: boolean
+      required:
+      - items
+      - has_more
+      - next_cursor
+    WorkbenchBackfillAction:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - pause
+          - resume
+          - delete
+      required:
+      - action
+      description: See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约
+        §12。
+    WorkbenchInputFileRef:
+      type: object
+      additionalProperties: false
+      required:
+      - input_id
+      - file_ref
+      properties:
+        input_id:
+          type: string
+        file_ref:
+          type: string
+          description: Same-project namespace file revision reference minted by server; browser cannot pass arbitrary
+            storage URIs.
+    WorkbenchNamespaceFileRevision:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+      description: Native NamespaceFileRevision contains revision only; no Flow hash or timestamp is fabricated.
+        / 不复用 FlowRevision。
+    WorkbenchNamespaceFileRevisionPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchNamespaceFileRevision'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        has_more:
+          type: boolean
+    WorkbenchFlowDependencyNode:
+      type: object
+      additionalProperties: false
+      required:
+      - node_id
+      - flow_id
+      - namespace
+      properties:
+        node_id:
+          type: string
+        flow_id:
+          type: string
+        namespace:
+          type: string
+    WorkbenchFlowDependencyEdge:
+      type: object
+      additionalProperties: false
+      required:
+      - source_id
+      - target_id
+      - relation
+      properties:
+        source_id:
+          type: string
+        target_id:
+          type: string
+        relation:
+          type: string
+    WorkbenchFlowDependencies:
+      type: object
+      additionalProperties: false
+      required:
+      - nodes
+      - edges
+      - revision_bound
+      - partial
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchFlowDependencyNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkbenchFlowDependencyEdge'
+        revision_bound:
+          type: boolean
+          const: false
+          description: Native dependencies API has no revision parameter; current-definition topology only. Fixed-revision
+            Subflow references must be read from saved YAML. Filter unauthorized namespace nodes AND edges. / 不冒充指定Revision的依赖快照。
+        partial:
+          type: boolean
+          description: True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。
+  parameters:
+    WorkbenchProject:
+      name: X-Project-ID
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    WorkbenchCSRF:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+    WorkbenchIdempotency:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    WorkbenchIfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+    WorkbenchIfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema:
+        type: string
+    WorkbenchCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    WorkbenchLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 50
+        minimum: 1
+        maximum: 200
+    WorkbenchQuery:
+      name: q
+      in: query
+      required: false
+      schema:
+        type: string
+  responses:
+    WorkbenchError:
+      description: 错误 / Error; code, message, request_id and structured details.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FlowError'

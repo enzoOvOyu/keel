@@ -1,4 +1,5 @@
 import "./i18n";
+import "./workbenchI18n";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { Box, ChevronRight, List, Library, GitBranch } from "lucide-react";
@@ -24,9 +25,10 @@ import {
   DropdownMenuSeparator,
 } from "@keel/ui/components/dropdown-menu";
 export const flowsPages = [
-  ["workbench", "/flows/workbench/main/flows", GitBranch],
+  ["studio", "/flows/studio", GitBranch],
+  ["center", "/flows/runs", List],
+  ["library", "/flows/library", Library],
   ["jobs", "/flows/jobs", Library],
-  ["executions", "/flows/executions", List],
 ] as const;
 export function FlowsNavigation() {
   const { t } = useTranslation();
@@ -65,7 +67,7 @@ export function FlowsNavigation() {
                   }}
                 >
                   <Icon />
-                  {t("flows." + key)}
+                  {t(key === "jobs" ? "flows.jobs" : "wb." + key)}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -105,7 +107,7 @@ export function FlowsNavigation() {
                     aria-current={selected(path) ? "page" : undefined}
                   >
                     <Icon />
-                    <span>{t("flows." + key)}</span>
+                    <span>{t(key === "jobs" ? "flows.jobs" : "wb." + key)}</span>
                   </Link>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>

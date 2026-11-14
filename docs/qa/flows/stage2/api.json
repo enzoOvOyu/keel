@@ -1,0 +1,99 @@
+{
+  "flow_id": "keel_studio_083132",
+  "revision": 2,
+  "execution_id": "6AA3nM9B0SxOHPRnhPAprw",
+  "native_state": "SUCCESS",
+  "revision_conflict_rejected": true,
+  "old_revision_exact": true,
+  "compound_graph_nodes": 7,
+  "compound_graph_groups": 1,
+  "idempotency_reused": true,
+  "logs": {
+    "has_more": false,
+    "items": [
+      {
+        "attempt": 0,
+        "level": "TRACE",
+        "message": "Container created: 63f727041896dd715aefd2bd2a0c2e137337778c34e8fb5eb7049879c1321ded",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:34.224277Z"
+      },
+      {
+        "attempt": 0,
+        "level": "TRACE",
+        "message": "Volume created: a98ce9e2560038f5d9cfcd3991ed1a4f810067aea59a516a39d219e5a742bcd9",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:34.238362Z"
+      },
+      {
+        "attempt": 0,
+        "level": "DEBUG",
+        "message": "Starting command with container id 63f727041896dd715aefd2bd2a0c2e137337778c34e8fb5eb7049879c1321ded [/bin/sh -c set -e\necho \"KEEL_STUDIO_ACTUAL_EXECUTION\"]",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:34.562637Z"
+      },
+      {
+        "attempt": 0,
+        "level": "INFO",
+        "message": "KEEL_STUDIO_ACTUAL_EXECUTION",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "docker-java-stream-442642966",
+        "timestamp": "2026-11-14T08:31:34.73087Z"
+      },
+      {
+        "attempt": 0,
+        "level": "DEBUG",
+        "message": "Command succeed with exit code 0",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:34.823181Z"
+      },
+      {
+        "attempt": 0,
+        "level": "TRACE",
+        "message": "Container deleted: 63f727041896dd715aefd2bd2a0c2e137337778c34e8fb5eb7049879c1321ded",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:35.124544Z"
+      },
+      {
+        "attempt": 0,
+        "level": "TRACE",
+        "message": "Volume deleted: a98ce9e2560038f5d9cfcd3991ed1a4f810067aea59a516a39d219e5a742bcd9",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:35.131126Z"
+      },
+      {
+        "attempt": 0,
+        "level": "TRACE",
+        "message": "Captured 0 output file(s).",
+        "task_id": "script",
+        "task_run_id": "72AWcm4Pk4Hiqc7gmWp4HU",
+        "thread": "worker-default_0",
+        "timestamp": "2026-11-14T08:31:35.143484Z"
+      }
+    ],
+    "next_cursor": null
+  },
+  "fixed_script": {
+    "directory": false,
+    "etag": "dd8e787c6a2e6812291e8057649d3a6639d61a2a6e2cb1cd42cf6dbfa718160a",
+    "path": "/scripts/keel_studio_083132.sh",
+    "revision": 1,
+    "sha256": "42d62608423c8832021ab83044260b5a07770cf7aee3bbb68a94f4a21d46ae52",
+    "size_bytes": 27,
+    "source": "keel_upload"
+  },
+  "stage1_task_files_count": 3
+}
