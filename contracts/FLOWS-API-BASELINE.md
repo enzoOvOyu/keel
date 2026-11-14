@@ -1,0 +1,153 @@
+# Flows / Auto Jobs — 已交付 API 接入基线
+
+基线日期：2026-11-14。正式 HTTP 契约 **2.2.0**，Kestra OSS **2.0.7**，实现锚点 `29048a0`。当前 Flows 自研工作台、执行适配和 AI 辅助已收口；本文是现有契约的接入索引，不新增 API、DTO 或业务状态。
+
+## 1. 权威与生成产物
+
+| 内容 | 唯一入口 |
+|---|---|
+| 正式 Flows OpenAPI 3.1 | [openapi/flows.yaml](openapi/flows.yaml) |
+| 平台聚合 API | [openapi/openapi.yaml](openapi/openapi.yaml)，请求前缀 `/api/v1` |
+| 可执行打包契约 | [flows.json](../packages/contracts/flows.json)、[openapi.json](../packages/contracts/openapi.json) |
+| Go Client | [flowsclient/generated.go](../services/api/internal/flowsclient/generated.go)，`ClientWithResponses` |
+| Go 服务端生成类型 | [httpapi/generated.go](../services/api/internal/platform/httpapi/generated.go) |
+| TypeScript 类型 / 共用请求基础 | [schema.d.ts](../packages/api-client/src/schema.d.ts)、[api-client](../packages/api-client/src) |
+| 领域与边界 | [Kestra 集成规范](../keel-v2-master-spec/09-future-modules/KESTRA-ADOPTION-AND-INTEGRATION.md) §14–16；当前交接见根目录 HANDOFF |
+| 未实施候选 | [proposals/flows-workbench.yaml](openapi/proposals/flows-workbench.yaml)，`proposal-not-runtime`，不作为可调用能力 |
+
+字段、必填、枚举、参数、响应码以正式 YAML 为准。不得手改生成文件，不得把旧候选/原生通配代理当成新模块接入契约。本文表格是当前正式 OpenAPI 的操作索引，不单独维护另一套请求/响应定义。
+
+## 2. 共同上下文与调用边界
+
+- 用户层级：账号 → `/projects/:projectId/flows/...`。沿共用项目适配器携带会话及 `X-Project-ID`，必要时携带 `X-Deployment-ID`；项目由服务端校验，不要求租户选择、不切换登录会话。
+- Namespace 由服务端映射为 `keel.p<project UUID去连字符>`，调用方不自行传入或选择其他 Namespace。Kestra 凭据只在 Go Adapter 服务端使用。
+- `flows.read` 读取工作台/目录；`flows.manage` 保存定义/文件/绑定；`autojobs.execution.launch` 启动执行；`autojobs.execution.read` 读取业务执行；`autojobs.execution.manage` 执行操作/取消。Job 还校验其 `required_permissions`、项目目标及适用 Release。AI ask 使用 `flows.read`，edit/plan/fix 使用 `flows.manage`。
+- 集合采用 `items / next_cursor / has_more`。Cursor 当不透明值沿原查询继续；切换项目/筛选/limit 后重新起查。工作台将原生页窗口适配为 cursor，**不是不可变历史 Snapshot**。
+- 400 输入/范围错误，401 未登录，403 无权限，404 对象不存在，409 并发或幂等冲突，422 输入/原生校验或能力不支持，503 引擎/依赖不可用；错误体及各操作的确切响应以 YAML 为准。保持真实错误，不把失败变成成功。
+
+## 3. Fabric / Provision 使用 Auto Jobs
+
+两个模块共享调用结构，各自使用独立 Input/Output JSON Schema。业务服务经 Keel Flows/Adapter 调用，不直连 Kestra，不使用手工执行 API 冒充业务任务。
+
+1. 调用 `listAutoJobDefinitions`（按 `domain=fabric|provision`），读取 `task_key`、版本化 Input/Output Schema、目标类型、权限和 capability。
+2. 管理员/Flows 任务入口先建立项目内 Flow Binding：`saveFlowBinding`，写入 `task_key / flow_id / flow_revision`。初建 `If-Match: "0"`，修改携带已有 `binding_revision`；Flow 必须有 JSON input `keel_request`。
+3. `launchAutoJob` 传稳定 CMDB `target_assets`、`request_id`、`task_key`、`input_schema_version`、`parameters`，可选 `dry_run / source_release_id / config_artifact_id`。项目、操作人和 Namespace 由服务端补入，不增加客户端租户参数。
+4. 同一逻辑提交复用 `Idempotency-Key` 和完全相同请求；同项目同键异载荷返回409。响应是 **HTTP 200 的 KeelExecution**，不等于业务已完成。执行固定绑定时的 `flow_revision + binding_revision`，不追随 latest。
+5. 保存 `keel_execution_id`（UUID），用详情读取同步状态/outputs，用日志接口分页。`kestra_execution_id`（原生字符串）是独立运行标识，不互换。列表是轻摘要，详细输出按需读取。
+6. 成功后 `result_valid` 表示输出符合注册 Schema；`business_status` 当前固定 `not_evaluated`。业务后置校验、CMDB Observation/证据写回和验收由 Fabric/Provision 自己负责，Flow SUCCESS 不表示 Network Ready / Installation Complete。
+7. 根据 capability 与当前状态调用取消；当前 API 不承诺通用 rollback/retry。提交状态 unknown 时查询既有业务执行以核对引擎结果，不换新幂等键盲目重发。
+
+当前正式注册的两个任务是 **Adapter 验收任务**，不是 Fabric/Provision 业务流程：
+
+| task_key | input_schema_version | parameters | output_schema_version |
+|---|---|---|---|
+| `fabric.adapter_check.v1` | `fabric.adapter-check.input.v1` | `{"message":"..."}` | `fabric.adapter-check.output.v1` |
+| `provision.adapter_check.v1` | `provision.adapter-check.input.v1` | `{"note":"..."}` | `provision.adapter-check.output.v1` |
+
+实际 Schema 从 definitions 读取；两者当前不需资产目标，可传空数组。后续业务任务由其领域定义并注册，再绑定真实 Flow，不能把这些测试 task_key 当作实施能力。当前没有配置 Artifact 生产者；提交非空 `config_artifact_id` 会返回 `ARTIFACT_PRODUCER_UNAVAILABLE`，不能因字段存在就宣称 Artifact 链路完成。Release 引用通过现有校验入口验证，生产者的业务交付不属于 Flows 完成范围。
+
+最小业务调用示例（仅 Adapter 检查，要求项目内已完成 binding）：
+
+```http
+POST /api/v1/auto-jobs/executions
+X-Project-ID: <authorized-project-uuid>
+Idempotency-Key: <stable-key-for-this-submission>
+Content-Type: application/json
+Cookie: <existing-authenticated-session>
+
+{
+  "request_id": "11111111-1111-4111-8111-111111111111",
+  "task_key": "fabric.adapter_check.v1",
+  "input_schema_version": "fabric.adapter-check.input.v1",
+  "target_assets": [],
+  "parameters": {"message": "adapter integration check"},
+  "dry_run": true
+}
+```
+
+## 4. 工作台与 AI 的接入语义
+
+- Studio 使用 `source → validate/graph → 显式Diff → save`。更新/删除遵循该操作的 `If-Match`；冲突不覆盖用户编辑。原文和未知插件字段通过 YAML AST 局部修改保留；图是投影，不是第二份 Flow 定义。
+- 手工执行使用 `launchWorkbenchExecution`，显式 `flow_revision`，`Idempotency-Key`；返回 **HTTP 202 的 WorkbenchLaunchReceipt**。以 `request_id` 读取 launch 回执，再以原生 `execution_id` 查询执行，不能把 request_id 当 Execution ID。unknown 保留并查询原回执，不能直接宣称失败或另发一份。
+- 手工运行与 Auto Jobs 是两条不同入口：前者没有业务 task_key/KeelExecution 时不伪造业务映射；后者必须使用§3的业务接口。执行 Source 固定读取该执行的 Flow Revision；Loop/Subflow 子执行通过 `parent_execution_id` 分页，不扫描全项目。
+- 执行动作当前是 kill/pause/resume/restart/replay；由实际 capability 和原生状态决定是否可用，restart/replay 显式传目标 Flow Revision。`schedule_at` 非空当前返回 `USE_FLOW_TRIGGER`，定时通过 Flow Trigger，不虚报已支持手工延时提交。
+- Namespace 文件引用由服务端签发，保留 path/revision/SHA256/source；绑定 FILE input 或 `keel.script.<inputId>` 时使用固定引用，启动不偷偷改用文件 latest。二进制下载消费 Blob/原始 bytes，不转文本；当前上传请求64MiB、原始内容约48MiB，尚非大介质流式分发能力。
+- `assistFlowAuthoring` 复用 `flows.authoring` AI Gateway：`prompt/source` 必填，支持 `mode`、`task_path`、实际 `execution_id/task_run_id` 与可选 `messages`（user/assistant）。返回解释和候选，native validation 不是保存/执行。前端显示会话/上下文/建议卡/Diff，用户明确应用到草稿、保存及运行。
+- 文件草稿和 AI 对话按账号/项目/Flow 隔离在浏览器 session storage；不是服务端版本仓库或持久聊天服务。AI 不可用不阻断手工编辑/执行。
+- `/flows/native/{project_id}/{native_path}` 五个方法只保留旧兼容代理；新 React 工作台和后续业务模块不经此入口。定义写入已返回 `FLOW_STUDIO_REQUIRED`，不能绕过版本检查；不挂载旧 Vue UI。
+
+## 5. 全量正式操作索引
+
+所有路径相对 `/api/v1`。请求和响应 `$ref` 均指向 [flows.yaml](openapi/flows.yaml) 的 `components/schemas`；查询/header/path 参数详见该 operation。`—` 代表无 body；原始文件/文本响应按实际 Content-Type 消费。
+
+### 5.1 业务 Auto Jobs 与绑定
+
+| 方法与路径 | operationId | 请求体 | 成功响应 |
+|---|---|---|---|
+| `GET /flows/context` | `getFlowsContext` | — | 200 FlowsContext |
+| `GET /auto-jobs/definitions` | `listAutoJobDefinitions` | — | 200 AutoJobPage |
+| `GET /flows/bindings` | `listFlowBindings` | — | 200 FlowBindingPage |
+| `PUT /flows/bindings` | `saveFlowBinding` | FlowBindingWrite | 200 FlowBinding |
+| `POST /auto-jobs/executions` | `launchAutoJob` | AutoJobLaunch | 200 KeelExecution |
+| `GET /auto-jobs/executions` | `listKeelExecutions` | — | 200 KeelExecutionPage |
+| `GET /auto-jobs/executions/{execution_id}` | `getKeelExecution` | — | 200 KeelExecution |
+| `GET /auto-jobs/executions/{execution_id}/logs` | `listKeelExecutionLogs` | — | 200 FlowLogPage |
+| `POST /auto-jobs/executions/{execution_id}/cancel` | `cancelKeelExecution` | — | 200 KeelExecution |
+
+### 5.2 自研工作台
+
+| 方法与路径 | operationId | 请求体 | 成功响应 |
+|---|---|---|---|
+| `GET /flows/workbench/context` | `getFlowWorkbenchContext` | — | 200 WorkbenchWorkbenchContext |
+| `GET /flows/workbench/flows` | `listWorkbenchFlows` | — | 200 WorkbenchFlowPage |
+| `POST /flows/workbench/flows` | `createWorkbenchFlow` | WorkbenchSourceWrite | 201 WorkbenchSourceDocument |
+| `GET /flows/workbench/flows/{flow_id}` | `getWorkbenchFlow` | — | 200 WorkbenchFlowSummary |
+| `PUT /flows/workbench/flows/{flow_id}` | `updateWorkbenchFlow` | WorkbenchSourceWrite | 200 WorkbenchSourceDocument |
+| `DELETE /flows/workbench/flows/{flow_id}` | `deleteWorkbenchFlow` | — | 204 |
+| `GET /flows/workbench/flows/{flow_id}/source` | `getWorkbenchFlowSource` | — | 200 WorkbenchSourceDocument |
+| `GET /flows/workbench/flows/{flow_id}/revisions` | `listWorkbenchFlowRevisions` | — | 200 WorkbenchRevisionPage |
+| `POST /flows/workbench/validate` | `validateWorkbenchSource` | WorkbenchSourceWrite | 200 WorkbenchValidation |
+| `POST /flows/workbench/graph` | `getWorkbenchDraftGraph` | WorkbenchSourceWrite | 200 WorkbenchGraph |
+| `GET /flows/workbench/flows/{flow_id}/export` | `exportWorkbenchFlow` | — | 200 binary |
+| `GET /flows/workbench/plugins` | `listWorkbenchPlugins` | — | 200 WorkbenchPluginPage |
+| `GET /flows/workbench/plugins/{plugin_type}` | `getWorkbenchPlugin` | — | 200 WorkbenchPluginDetail |
+| `GET /flows/workbench/blueprints` | `listWorkbenchBlueprints` | — | 200 WorkbenchBlueprintPage |
+| `GET /flows/workbench/blueprints/{blueprint_id}` | `getWorkbenchBlueprint` | — | 200 WorkbenchBlueprintDetail |
+| `GET /flows/workbench/executions` | `listWorkbenchExecutions` | — | 200 WorkbenchExecutionPage |
+| `POST /flows/workbench/executions` | `launchWorkbenchExecution` | WorkbenchExecutionLaunch | 202 WorkbenchLaunchReceipt |
+| `GET /flows/workbench/launches/{request_id}` | `getWorkbenchLaunch` | — | 200 WorkbenchLaunchReceipt |
+| `GET /flows/workbench/executions/{execution_id}` | `getWorkbenchExecution` | — | 200 WorkbenchExecutionDetail |
+| `GET /flows/workbench/executions/{execution_id}/source` | `getWorkbenchExecutionSource` | — | 200 WorkbenchSourceDocument |
+| `GET /flows/workbench/executions/{execution_id}/graph` | `getWorkbenchExecutionGraph` | — | 200 WorkbenchGraph |
+| `GET /flows/workbench/executions/{execution_id}/task-runs` | `listWorkbenchTaskRuns` | — | 200 WorkbenchTaskRunPage |
+| `POST /flows/workbench/executions/{execution_id}/actions` | `applyWorkbenchExecutionAction` | WorkbenchExecutionAction | 202 WorkbenchActionReceipt |
+| `GET /flows/workbench/executions/{execution_id}/logs` | `listWorkbenchLogs` | — | 200 WorkbenchLogPage |
+| `GET /flows/workbench/executions/{execution_id}/logs/download` | `downloadWorkbenchLogs` | — | 200 binary |
+| `GET /flows/workbench/executions/{execution_id}/outputs` | `listWorkbenchOutputs` | — | 200 WorkbenchOutputPage |
+| `GET /flows/workbench/executions/{execution_id}/files` | `listWorkbenchExecutionFiles` | — | 200 WorkbenchFilePage |
+| `GET /flows/workbench/executions/{execution_id}/file` | `downloadWorkbenchExecutionFile` | — | 200 binary |
+| `GET /flows/workbench/namespace-files` | `listWorkbenchNamespaceFiles` | — | 200 WorkbenchNamespaceFilePage |
+| `PUT /flows/workbench/namespace-files` | `putWorkbenchNamespaceFile` | WorkbenchFileWrite | 200 WorkbenchNamespaceFile |
+| `GET /flows/workbench/namespace-files/content` | `getWorkbenchNamespaceFile` | — | 200 binary |
+| `DELETE /flows/workbench/namespace-files/content` | `deleteWorkbenchNamespaceFile` | — | 204 |
+| `GET /flows/workbench/namespace-files/revisions` | `listWorkbenchNamespaceFileRevisions` | — | 200 WorkbenchNamespaceFileRevisionPage |
+| `GET /flows/workbench/flows/{flow_id}/dependencies` | `getWorkbenchFlowDependencies` | — | 200 WorkbenchFlowDependencies |
+
+### 5.3 AI 与历史兼容代理
+
+| 方法与路径 | operationId | 请求体 | 成功响应 |
+|---|---|---|---|
+| `GET /flows/native/{project_id}/{native_path}` | `nativeFlowsGet` | — | 200 inline, string; 204 |
+| `POST /flows/native/{project_id}/{native_path}` | `nativeFlowsPost` | inline, string | 200 inline, string; 204 |
+| `PUT /flows/native/{project_id}/{native_path}` | `nativeFlowsPut` | inline, string | 200 inline, string; 204 |
+| `PATCH /flows/native/{project_id}/{native_path}` | `nativeFlowsPatch` | inline, string | 200 inline, string; 204 |
+| `DELETE /flows/native/{project_id}/{native_path}` | `nativeFlowsDelete` | inline, string | 200 inline, string; 204 |
+| `POST /flows/assistant` | `assistFlowAuthoring` | FlowAssistantRequest | 200 FlowAssistantResponse |
+
+## 6. 已验证基线与剩余边界
+
+- 实现：`services/api/internal/flows/`；React 消费者：`apps/web/src/features/flows/`。原生 Kestra 提供 Flow/TaskRun/日志/文件/执行状态，Keel 只保留绑定、执行映射/提交回执、文件来源元数据等必要记录，不另建引擎、DAG、Worker、Secret Manager。
+- 已通过真实 SSH 固定脚本/固定版本、双目标 Loop 子执行及结果隔离、Auto Jobs 两领域 Schema/幂等/固定绑定、项目与权限、React 浏览器、AI 候选到人工执行验收；见 [stage3](../docs/qa/flows/stage3/)。
+- 四项 authoring 修复与两轮真实 AI 会话、Diff/应用/撤销证据：[authoring-fixes](../docs/qa/flows/authoring-fixes/)。不将测试项目或测试 Flow ID 写死为业务依赖。
+- 尚未交付：Fabric/Provision 业务任务/领域验收和 Artifact 生产者；proposal 中独立候选的导入/高级触发器/Backfill/KV/Metrics 等；生产并发/大介质流式传输 SLO。依赖图 `revision_bound=false` 的结果不能用作固定历史依赖证明。构建的 Monaco/ELK 大分包及 Library 静态/动态引用提示保留。
+- 变更正式 HTTP 时在原 `flows.yaml` 兼容版本化，生成并使用 Go/TS，执行 `bash scripts/check-flows-generated.sh`。本次仅文档收口，沿用已通过的运行时证据，不重跑 SSH/浏览器/生成器。

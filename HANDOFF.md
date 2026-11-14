@@ -1,5 +1,17 @@
 # Keel 当前交接
 
+## Flows 功能收口交接 — 2026-11-14
+
+**状态：当前授权范围已完成（100%）；正式 Flows HTTP 2.2.0，Kestra OSS 2.0.7，实现锚点 `29048a0`。** 当前入口以本节为准，下方 Flows 阶段一/二/三和 authoring 记录仅保留验收演进，不再执行其中“等待下一阶段”的历史指令。此状态不是未开发 Fabric/Provision 业务的完成声明，也不额外授权扩展功能。
+
+- **接入入口**：`contracts/FLOWS-API-BASELINE.md`，已记录全部49个正式操作（含5个旧兼容代理）、请求/成功响应Schema索引、项目/RBAC、固定版本/幂等/并发、执行ID与回执、AI、文件和已知边界。正式可执行来源仍为`contracts/openapi/flows.yaml`，由`contracts/openapi/openapi.yaml`聚合；不另建平行契约。Go Client `services/api/internal/flowsclient/generated.go`、服务类型`services/api/internal/platform/httpapi/generated.go`、TS `packages/api-client/src/schema.d.ts`及`packages/contracts/{flows,openapi}.json`保持2.2.0基线。
+- **已完成能力**：React Script-first Studio（Monaco/YAML/Inspector/ELK、原文AST、校验/Diff/Revision）、执行中心（固定版本/TaskRun/日志/输出/文件/Loop子执行及动作）、Namespace文件/固定脚本引用、Job Definition/Flow Binding/Keel Execution和两领域共用Auto Jobs；统一项目权限与审计。四项修复（保存后运行语义、二进制原字节、草稿保留、脚本字段映射）及带上下文/历史/四模式/建议卡/Diff/应用撤销的Copilot已交付。模型只建议，不自动保存/运行。
+- **业务接入边界**：Fabric/Provision后续使用Auto Jobs正式接口，不能直接访问Kestra或通过native通配代理拼业务API。当前注册`fabric.adapter_check.v1`/`provision.adapter_check.v1`仅是实际跑通的适配验收任务；真实业务Schema/Flow/后置校验由后续模块实现。保留`business_status=not_evaluated`，Flow SUCCESS不等于业务验收。非空配置Artifact仍无生产者，不能宣称端到端业务交付。
+- **验收证据**：`docs/qa/flows/stage1/`、`stage2/`、`stage3/`与`authoring-fixes/`；实际SSH、固定Flow/文件版本、双目标Loop、两个Auto Jobs领域、同键重放/异载荷409、项目权限及React浏览器和两轮真实AI均有记录。最新6项专项测试、Flows/Client/httpapi Go测试、TS/Vite/ESLint、OpenAPI及Go/TS实际生成漂移检查通过；本次文档收口只核对现有契约/实现/链接，不重复运行时验收。
+- **保留限制**：未实施候选仍只在`contracts/openapi/proposals/flows-workbench.yaml`；原Vue不再挂载，native定义写入关闭。Namespace上传约48MiB原始内容/64MiB请求，不是大型介质流式服务；草稿/会话为浏览器session存储；依赖图不是固定Revision快照；Monaco/ELK大分包及Library引用构建提示、生产并发SLO未虚报消除。详见contracts接入基线§6。
+- **后续纪律**：保留当前项目路由、API、技术路线和已验收交互；按后续明确任务修缺陷或为真实消费者兼容扩展，在原OpenAPI同步版本和生成客户端。当前不启动Fabric/Provision业务，不改冻结Topology/CMDB，不提交用户原有未提交文件。
+
+
 ## Topology 模块最终冻结交接 — 2026-11-13
 
 **状态：FROZEN；用户明确冻结。实现锚点：`a8fe18c`；Topology OpenAPI：`1.5.0`；Rack Consumption Contract：`0.2.0`。**
