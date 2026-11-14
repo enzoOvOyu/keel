@@ -1,5 +1,7 @@
 import i18n from "@/i18n";
 const zh = {
+  importResources: "导入已有资源",
+  importingResources: "正在导入资源",
   rooms: "机房布局参数",
   layoutKind: "路径类型",
   permittedMedia: "允许介质",
@@ -181,6 +183,8 @@ const zh = {
   metricHint: "同一输入与型号版本的确定性规划；仅展示有依据的指标。",
 };
 const en = {
+  importResources: "Import existing resources",
+  importingResources: "Importing resources",
   rooms: "Room layout parameters",
   layoutKind: "Route kind",
   permittedMedia: "Permitted media",

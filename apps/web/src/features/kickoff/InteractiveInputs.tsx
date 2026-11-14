@@ -33,8 +33,17 @@ import {
   DialogDescription,
 } from "@keel/ui/components/dialog";
 import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@keel/ui/components/dropdown-menu";
+import {
   Plus,
   Upload,
+  ChevronDown,
+  ClipboardPaste,
+  Database,
   Copy,
   Undo2,
   Trash2,
@@ -483,29 +492,48 @@ export function PlanningInputs({
                   e.target.value = "";
                 }}
               />
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={upload.isPending || disabled}
-                onClick={() => fileRef.current?.click()}
-              >
-                {upload.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Upload className="size-4" />
-                )}
-                {tr("import")}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setPaste("")}>
-                {tr("paste")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setCatalog(true)}
-              >
-                {tr("existingRacks")}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={upload.isPending || disabled}
+                  >
+                    {upload.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
+                    {tr(
+                      upload.isPending
+                        ? "importingResources"
+                        : "importResources",
+                    )}
+                    <ChevronDown className="size-3.5 text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56"
+                  onCloseAutoFocus={(event) => {
+                    if (paste !== null || catalog) event.preventDefault();
+                  }}
+                >
+                  <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
+                    <FileSpreadsheet />
+                    {tr("import")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setPaste("")}>
+                    <ClipboardPaste />
+                    {tr("paste")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setCatalog(true)}>
+                    <Database />
+                    {tr("existingRacks")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
           <ErrorNotice error={upload.error || mapped.error} />
