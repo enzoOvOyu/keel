@@ -1,0 +1,303 @@
+package skill
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/santhosh-tekuri/jsonschema/v6"
+	"keel/services/api/internal/kickoff/knowledge"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+//go:embed engineering-patterns.json
+var patternData []byte
+
+//go:embed interactive-proposal.schema.json
+var proposalSchema []byte
+
+func EngineeringCatalog() c.KickoffEngineeringCatalog {
+	var out c.KickoffEngineeringCatalog
+	if err := json.Unmarshal(patternData, &out); err != nil {
+		panic(err)
+	}
+	return out
+}
+
+// ValidateProposal selects finite rules; it never turns prose or model numbers into wiring.
+func ValidateProposal(p c.KickoffEngineeringProposal, platforms []string) error {
+	cat := EngineeringCatalog()
+	ids := []string{p.ReferenceId}
+	if p.ReferenceIds != nil {
+		ids = append(ids, (*p.ReferenceIds)...)
+	}
+	chosen := map[string]bool{}
+	covered := map[string]bool{}
+	allowed := map[string]bool{}
+	for _, id := range ids {
+		if chosen[id] {
+			return errors.New("ENGINEERING_REFERENCE_DUPLICATED")
+		}
+		chosen[id] = true
+		var selected *c.KickoffEngineeringReference
+		for i := range cat.References {
+			if cat.References[i].ReferenceId == id {
+				selected = &cat.References[i]
+				break
+			}
+		}
+		if selected == nil {
+			return errors.New("ENGINEERING_REFERENCE_REQUIRED")
+		}
+		applicable := false
+		for _, family := range platforms {
+			if contains(selected.Platforms, family) {
+				covered[family] = true
+				applicable = true
+			}
+		}
+		if !applicable {
+			return errors.New("ENGINEERING_REFERENCE_NOT_APPLICABLE")
+		}
+		for _, pattern := range selected.PatternIds {
+			allowed[pattern] = true
+		}
+	}
+	for _, family := range platforms {
+		if !covered[family] {
+			return errors.New("ENGINEERING_REFERENCE_NOT_APPLICABLE")
+		}
+	}
+	if len(p.PatternIds) == 0 {
+		return errors.New("ENGINEERING_PATTERN_REQUIRED")
+	}
+	seen := map[string]bool{}
+	planes := map[string]bool{}
+	for _, id := range p.PatternIds {
+		if seen[id] || !allowed[id] {
+			return errors.New("ENGINEERING_PATTERN_NOT_APPLICABLE")
+		}
+		seen[id] = true
+		for _, rule := range cat.Patterns {
+			if rule.PatternId == id {
+				planes[rule.NetworkPlane] = true
+			}
+		}
+	}
+	if len(planes) != len(p.NetworkPlanes) {
+		return errors.New("ENGINEERING_PLANES_MISMATCH")
+	}
+	for _, plane := range p.NetworkPlanes {
+		if !planes[plane] {
+			return errors.New("ENGINEERING_PLANES_MISMATCH")
+		}
+		delete(planes, plane)
+	}
+	return nil
+}
+func contains(xs []string, s string) bool {
+	for _, x := range xs {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// Propose reuses the Gateway, retrieval and evidence ownership from the existing Runner.
+// Its typed output is deliberately separate from file extraction; no model tools or writes.
+func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms []string) (Result, *c.KickoffEngineeringProposal, error) {
+	out := Result{State: "unavailable"}
+	if !in.Authorized {
+		return out, nil, errors.New("AI_SCOPE_DENIED")
+	}
+	if !in.AIAllowed || r.Gateway == nil {
+		return out, nil, ErrDisabled
+	}
+	if in.ImportID == uuid.Nil || in.ProjectID == uuid.Nil || in.SourceID == uuid.Nil || len(in.Evidence) == 0 {
+		return out, nil, ErrEvidence
+	}
+	if in.PackRevision == nil {
+		return out, nil, errors.New("KNOWLEDGE_PACK_REQUIRED")
+	}
+	// Retrieve each platform independently from the exact approved pack. Do not let
+	// one broad mixed-platform query bury a smaller equipment family.
+	if r.Knowledge != nil {
+		used := map[uuid.UUID]bool{}
+		for _, ev := range in.Evidence {
+			used[ev.ID] = true
+		}
+		for _, family := range platforms {
+			term := strings.ToUpper(family)
+			chunks, err := r.Knowledge.Search(ctx, *in.PackRevision, term+" network OR "+term+" architecture OR "+term+" rail", knowledge.Filter{Publisher: "NVIDIA"}, 4)
+			if err != nil {
+				return out, nil, err
+			}
+			for _, chunk := range chunks {
+				if used[chunk.ChunkId] {
+					continue
+				}
+				used[chunk.ChunkId] = true
+				in.Evidence = append(in.Evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: chunk.Text, Locator: map[string]any{"source_revision_id": chunk.SourceRevisionId, "page": chunk.Page, "section": chunk.Section, "content_hash": chunk.ContentHash, "title": chunk.Title, "document_version": chunk.DocumentVersion}})
+			}
+		}
+	}
+	refs := map[uuid.UUID]bool{}
+	hasProject := false
+	evidence := []map[string]any{}
+	for _, ev := range in.Evidence {
+		if ev.Kind == "knowledge_pack" {
+			if !ev.Approved || ev.PackRevision != *in.PackRevision {
+				return out, nil, ErrEvidence
+			}
+			refs[ev.ID] = true
+		} else if ev.Kind == "project_input" {
+			if ev.ImportID != in.ImportID || ev.ProjectID != in.ProjectID || ev.SourceID != in.SourceID {
+				return out, nil, ErrEvidence
+			}
+			hasProject = true
+		} else {
+			return out, nil, ErrEvidence
+		}
+		evidence = append(evidence, map[string]any{"evidence_ref": ev.ID, "kind": ev.Kind, "text": redact(ev.Text), "locator": ev.Locator})
+	}
+	if !hasProject || len(refs) == 0 {
+		return out, nil, errors.New("KNOWLEDGE_EVIDENCE_REQUIRED")
+	}
+	var doc any
+	if err := json.Unmarshal(proposalSchema, &doc); err != nil {
+		return out, nil, err
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.AssertFormat()
+	if err := compiler.AddResource("https://keel.invalid/interactive-proposal", doc); err != nil {
+		return out, nil, err
+	}
+	validator, err := compiler.Compile("https://keel.invalid/interactive-proposal")
+	if err != nil {
+		return out, nil, err
+	}
+	timeout := r.Timeout
+	if timeout == 0 {
+		timeout = 120 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	var safeContext any
+	_ = json.Unmarshal(marshal(in.Context), &safeContext)
+	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v1", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: proposalSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
+	if err != nil {
+		return out, nil, err
+	}
+	out.ProviderID = response.ProviderID
+	out.ModelID = response.ModelID
+	out.Attempts = 1
+	value, err := jsonschema.UnmarshalJSON(strings.NewReader(string(response.JSON)))
+	if err != nil || validator.Validate(value) != nil {
+		return out, nil, ErrInvalid
+	}
+	var p c.KickoffEngineeringProposal
+	if err = json.Unmarshal(response.JSON, &p); err != nil {
+		return out, nil, err
+	}
+	if err = ValidateProposal(p, platforms); err != nil {
+		return out, nil, err
+	}
+	if len(p.KnowledgeEvidenceRefs) == 0 {
+		return out, nil, ErrEvidence
+	}
+	for _, id := range p.KnowledgeEvidenceRefs {
+		if !refs[id] {
+			return out, nil, ErrEvidence
+		}
+	}
+	out.State = "proposed"
+	out.Envelope = marshal(p)
+	return out, &p, nil
+}
+
+const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
+
+// PatternCapacity is a calculation input from exact model capabilities, never a new catalog.
+type PatternCapacity struct{ Devices, EndpointsPerDevice, Rails, LeafDownlinks, LeafUplinks, SpinePorts int }
+type PatternDemand struct {
+	Leaves, Spines, Connections int
+	Pairs                       [][2]int
+	Uplinks                     [][2]int
+}
+
+// ExpandRail assigns each endpoint exactly once within its rail, then expands real planned
+// leaf/spine pair indices. It is a demand plan, not CMDB ports or an installed topology.
+func ExpandRail(in PatternCapacity) (PatternDemand, error) {
+	out := PatternDemand{Pairs: [][2]int{}}
+	if in.Devices < 1 || in.EndpointsPerDevice < 1 || in.Rails < 1 || in.LeafDownlinks < 1 || in.LeafUplinks < 1 || in.SpinePorts < 1 || in.EndpointsPerDevice%in.Rails != 0 {
+		return out, fmt.Errorf("PATTERN_CAPACITY_REQUIRED")
+	}
+	total := int64(in.Devices) * int64(in.EndpointsPerDevice)
+	if total > 1000000 {
+		return out, fmt.Errorf("PATTERN_EXPANSION_TOO_LARGE")
+	}
+	perRail := int(total) / in.Rails
+	leaves := (perRail + in.LeafDownlinks - 1) / in.LeafDownlinks
+	if leaves > in.SpinePorts {
+		return out, fmt.Errorf("SPINE_PORT_CAPACITY_EXCEEDED")
+	}
+	out.Leaves = leaves * in.Rails
+	out.Spines = in.LeafUplinks * in.Rails
+	for rail := 0; rail < in.Rails; rail++ {
+		for n := 0; n < perRail; n++ {
+			out.Pairs = append(out.Pairs, [2]int{rail*perRail + n, rail*leaves + n/in.LeafDownlinks})
+		}
+	}
+	for rail := 0; rail < in.Rails; rail++ {
+		for leaf := 0; leaf < leaves; leaf++ {
+			for spine := 0; spine < in.LeafUplinks; spine++ {
+				out.Uplinks = append(out.Uplinks, [2]int{rail*leaves + leaf, rail*in.LeafUplinks + spine})
+			}
+		}
+	}
+	out.Connections = len(out.Pairs) + len(out.Uplinks)
+	return out, nil
+}
+
+// ExpandPattern is consumed by the planning adapter. Missing capability stays a precise
+// computation gap; it never creates CMDB identities or assumes unused physical ports.
+func ExpandPattern(id string, in PatternCapacity) (PatternDemand, error) {
+	for _, p := range EngineeringCatalog().Patterns {
+		if p.PatternId == id {
+			switch p.Rule {
+			case "rail_leaf_spine":
+				return ExpandRail(in)
+			case "fanout":
+				return expandFanout(in, 1)
+			case "dual_plane":
+				return expandFanout(in, 2)
+			case "internal_domain":
+				return PatternDemand{}, fmt.Errorf("EXPLICIT_INTERNAL_DOMAIN_REQUIRED")
+			}
+		}
+	}
+	return PatternDemand{}, fmt.Errorf("ENGINEERING_PATTERN_NOT_FOUND")
+}
+func expandFanout(in PatternCapacity, planes int) (PatternDemand, error) {
+	out := PatternDemand{Pairs: [][2]int{}}
+	if in.Devices < 1 || in.EndpointsPerDevice < 1 || in.LeafDownlinks < 1 || in.EndpointsPerDevice%planes != 0 {
+		return out, fmt.Errorf("PATTERN_CAPACITY_REQUIRED")
+	}
+	perDevice := in.EndpointsPerDevice / planes
+	perPlane := in.Devices * perDevice
+	leaves := (perPlane + in.LeafDownlinks - 1) / in.LeafDownlinks
+	out.Leaves = leaves * planes
+	for plane := 0; plane < planes; plane++ {
+		for n := 0; n < perPlane; n++ {
+			out.Pairs = append(out.Pairs, [2]int{plane*perPlane + n, plane*leaves + n/in.LeafDownlinks})
+		}
+	}
+	out.Connections = len(out.Pairs)
+	return out, nil
+}

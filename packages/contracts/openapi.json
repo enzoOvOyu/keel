@@ -70,6 +70,416 @@
     }
   ],
   "paths": {
+    "/kickoff/interactive/patterns": {
+      "get": {
+        "operationId": "kickoffEngineeringPatterns",
+        "summary": "查询工程参考与有限模式 / Read engineering references and patterns",
+        "description": "查询工程参考与有限模式 / Read engineering references and patterns",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffEngineeringCatalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/kickoff/interactive/plans": {
+      "post": {
+        "operationId": "kickoffCreateInteractivePlan",
+        "summary": "保存不可变工程输入快照 / Save immutable engineering input",
+        "description": "保存不可变工程输入快照 / Save immutable engineering input",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractivePlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffInteractiveInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/plans/{planId}": {
+      "get": {
+        "operationId": "kickoffGetInteractivePlan",
+        "summary": "查询工程输入及候选建议 / Read engineering input and proposal",
+        "description": "查询工程输入及候选建议 / Read engineering input and proposal",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractivePlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/proposal": {
+      "post": {
+        "operationId": "kickoffInteractiveProposal",
+        "summary": "形成架构候选或手动选择 / Propose architecture or select manually",
+        "description": "形成架构候选或手动选择 / Propose architecture or select manually",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractivePlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffInteractiveProposalRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/candidates": {
+      "post": {
+        "operationId": "kickoffStageInteractiveCandidates",
+        "summary": "将确定性规划转为待核查候选 / Stage deterministic planning for shared review",
+        "description": "将确定性规划转为待核查候选 / Stage deterministic planning for shared review",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractiveStageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.review.approve",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffInteractiveStage"
+              }
+            }
+          }
+        }
+      }
+    },
     "/flows/native/{project_id}/{native_path}": {
       "get": {
         "operationId": "nativeFlowsGet",
@@ -6706,7 +7116,7 @@
         ],
         "x-permission": "kickoff.scenario.read",
         "x-implementation-status": "implemented",
-        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios remain unavailable",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -6783,7 +7193,7 @@
         ],
         "x-permission": "kickoff.scenario.prepare",
         "x-implementation-status": "implemented",
-        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios remain unavailable",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -6891,7 +7301,7 @@
         ],
         "x-permission": "kickoff.scenario.prepare",
         "x-implementation-status": "implemented",
-        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios remain unavailable",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -6999,7 +7409,7 @@
         ],
         "x-permission": "kickoff.scenario.read",
         "x-implementation-status": "implemented",
-        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios remain unavailable",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -7087,7 +7497,7 @@
         ],
         "x-permission": "kickoff.scenario.read",
         "x-implementation-status": "implemented",
-        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios and publication are not implemented",
+        "x-implementation-scope": "topology preparation and fixed-revision checks; other scenarios remain unavailable",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -7193,7 +7603,7 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented_topology",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -7288,7 +7698,7 @@
           }
         ],
         "x-permission": "kickoff.release.publish",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented_topology",
         "parameters": [
           {
             "name": "scenarioKey",
@@ -7395,7 +7805,7 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented_topology",
         "parameters": [
           {
             "name": "releaseId",
@@ -7456,7 +7866,7 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented_topology",
         "parameters": [
           {
             "name": "releaseId",
@@ -7517,7 +7927,7 @@
           }
         ],
         "x-permission": "kickoff.scenario.read",
-        "x-implementation-status": "contract_only",
+        "x-implementation-status": "implemented_topology",
         "parameters": [
           {
             "name": "releaseId",
@@ -29229,6 +29639,682 @@
       }
     },
     "schemas": {
+      "KickoffEngineeringReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "form_factor": {
+            "type": "string"
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scalable_unit_kind": {
+            "type": "string"
+          },
+          "scalable_unit_size": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "reference_id",
+          "version",
+          "platforms",
+          "form_factor",
+          "source_urls",
+          "pattern_ids",
+          "scalable_unit_kind",
+          "scalable_unit_size"
+        ]
+      },
+      "KickoffEngineeringPattern": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pattern_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "network_plane": {
+            "type": "string"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "rail_leaf_spine",
+              "dual_plane",
+              "fanout",
+              "internal_domain"
+            ]
+          },
+          "required_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pattern_id",
+          "version",
+          "network_plane",
+          "technologies",
+          "rule",
+          "required_capabilities"
+        ]
+      },
+      "KickoffEngineeringCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEngineeringReference"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEngineeringPattern"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "references",
+          "patterns"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "KickoffInteractiveDeviceGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "asset_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_description": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_key",
+          "asset_type",
+          "model_description",
+          "quantity",
+          "purpose"
+        ]
+      },
+      "KickoffInteractiveRackResource": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resource_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rack_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "room": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          },
+          "available_u": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "number",
+                  "minimum": 1,
+                  "multipleOf": 0.5
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "multipleOf": 0.5
+                }
+              },
+              "required": [
+                "start",
+                "height"
+              ]
+            }
+          },
+          "available_power_w": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "resource_key",
+          "available_u"
+        ]
+      },
+      "KickoffInteractiveInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "equipment_profiles": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "h100",
+                "h200",
+                "b200",
+                "b300",
+                "gb200",
+                "gb300"
+              ]
+            }
+          },
+          "device_groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "network_technology": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "ethernet",
+              "roce",
+              "infiniband"
+            ]
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "display_name",
+          "equipment_profiles",
+          "device_groups",
+          "resources",
+          "constraints",
+          "network_technology",
+          "objectives"
+        ]
+      },
+      "KickoffScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "project_id",
+          "deployment_id"
+        ]
+      },
+      "KickoffEngineeringProposal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms."
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "pattern_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "network_planes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "knowledge_evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "reference_id",
+          "pattern_ids",
+          "network_planes",
+          "rationale",
+          "assumptions",
+          "warnings",
+          "knowledge_evidence_refs"
+        ]
+      },
+      "KickoffInteractivePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/KickoffScope"
+          },
+          "input": {
+            "$ref": "#/components/schemas/KickoffInteractiveInput"
+          },
+          "input_hash": {
+            "type": "string"
+          },
+          "knowledge_pack_revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "proposal_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KickoffEngineeringProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "plan_id",
+          "import_id",
+          "source_document_id",
+          "scope",
+          "input",
+          "input_hash",
+          "knowledge_pack_revision",
+          "proposal_revision",
+          "proposal",
+          "created_at"
+        ]
+      },
+      "KickoffInteractiveProposalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "manual"
+            ]
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "expected_revision",
+          "mode"
+        ]
+      },
+      "KickoffInteractiveItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "device",
+              "rack_placement",
+              "port",
+              "interface",
+              "physical_connection"
+            ]
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "engineering": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "既有审核工程字段，按现有CMDB入库适配消费。 / Existing reviewed engineering fields."
+              },
+              "engineering_units": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "display_name": {
+                "type": "string"
+              },
+              "asset_type": {
+                "type": "string"
+              },
+              "manufacturer": {
+                "type": "string"
+              },
+              "model_name": {
+                "type": "string"
+              },
+              "device_role": {
+                "type": "string"
+              },
+              "rack_name": {
+                "type": "string"
+              },
+              "mounting_face": {
+                "type": "string"
+              },
+              "port_name": {
+                "type": "string"
+              },
+              "port_kind": {
+                "type": "string"
+              },
+              "interface_name": {
+                "type": "string"
+              },
+              "interface_kind": {
+                "type": "string"
+              },
+              "network_purpose": {
+                "type": "string"
+              },
+              "endpoint_a": {
+                "type": "string"
+              },
+              "endpoint_b": {
+                "type": "string"
+              },
+              "endpoint_a_device": {
+                "type": "string"
+              },
+              "endpoint_b_device": {
+                "type": "string"
+              },
+              "endpoint_a_port": {
+                "type": "string"
+              },
+              "endpoint_b_port": {
+                "type": "string"
+              },
+              "asset_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "rack_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "u_start": {
+                "type": "number",
+                "minimum": 1,
+                "multipleOf": 0.5
+              },
+              "u_height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "multipleOf": 0.5
+              },
+              "supported_speed_bps": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "item_key",
+          "entity_type",
+          "attributes"
+        ]
+      },
+      "KickoffInteractiveStage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_proposal_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveItem"
+            }
+          }
+        },
+        "required": [
+          "expected_proposal_revision",
+          "items"
+        ]
+      },
+      "KickoffInteractiveStageResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chunk_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidate_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "import_id",
+          "chunk_id",
+          "candidate_ids"
+        ]
+      },
       "FlowAssistantRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -34475,36 +35561,6 @@
           "has_more"
         ]
       },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
-      },
       "KickoffKnowledgeChunk": {
         "type": "object",
         "additionalProperties": false,
@@ -34619,27 +35675,6 @@
             "format": "date-time"
           }
         }
-      },
-      "KickoffScope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "deployment_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "project_id",
-          "deployment_id"
-        ]
       },
       "KickoffScenarioState": {
         "type": "string",
@@ -34912,6 +35947,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "planning_snapshot"
+            ],
+            "description": "文件或服务端保存的真实JSON规划快照；快照不伪装为扫描通过的上传文件。 / File or genuine server-owned planning snapshot."
+          },
           "source_document_id": {
             "type": "string",
             "format": "uuid"
@@ -34942,14 +35985,16 @@
               "scanning",
               "scan_passed",
               "quarantined",
-              "failed"
+              "failed",
+              "not_applicable"
             ],
             "x-enum-varnames": [
               "KickoffSourceFileScan_statePending",
               "KickoffSourceFileScan_stateScanning",
               "KickoffSourceFileScan_stateScanPassed",
               "KickoffSourceFileScan_stateQuarantined",
-              "KickoffSourceFileScan_stateFailed"
+              "KickoffSourceFileScan_stateFailed",
+              "KickoffSourceFileScan_stateNotApplicable"
             ]
           },
           "parse_state": {
@@ -56849,6 +57894,16 @@
       }
     },
     "responses": {
+      "Error": {
+        "description": "服务错误 / Service error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "Error400": {
         "description": "Invalid request",
         "content": {
@@ -56915,16 +57970,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error": {
-        "description": "服务错误 / Service error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
             }
           }
         }

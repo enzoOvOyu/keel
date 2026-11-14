@@ -1,6 +1,6 @@
 # Keel Kickoff 交互式工程开局｜Codex 可执行任务书
 
-版本：v1.6.1（2026-11-14，实施可行性澄清；未开始业务开发）
+版本：v1.6.2（2026-11-14，前四项后端依赖已接入；完整交互式产品尚未交付）
 基线：Keel V2.1.8
 范围：Kickoff 新增 Planning-first 交互式工程开局
 平台：H100 / H200 / B200 / B300 / GB200 NVL72 / GB300 NVL72
@@ -41,6 +41,8 @@
 
 ## 0.3 已有能力、开发依赖与真实阻塞
 
+本节为开发前核对留档；本次前四项实现状态以§0.5及HANDOFF置顶交接为准，不重新执行此处的历史待办。
+
 - **可复用：** 项目模式互斥（迁移53/API1.2）、项目路由/RBAC、XLSX/CSV提取与对象存储、后台任务、型号/模板/固定 Revision、CMDB事务写入和Planning Topology。当前激活官方 Knowledge Pack 含32个来源；存在资料不等于已具备结构化 Reference Model/Pattern。
 - **本任务需先补的 Kickoff 合同：** 输入草稿、输入版本、生成任务、Proposal、候选方案、局部重算与选定方案提交，目前正式 OpenAPI 未定义交互式操作。按 API Governance 在原 Kickoff OpenAPI 中新增真实页面/任务需要的操作并生成客户端；不是修改被冻结的 CMDB/Topology 模型。
 - **共用入库适配是闭环阻塞：** `kickoff/service.go:scope` 当前会对 import.create/review.approve 写请求声明 source_import；`review.go`/`commit.go` 绑定 import_job、chunk、source_document，证据表存在文件外键。须让真实交互式输入快照/计算结果具备服务端签发、可追溯的证据来源，再复用核查/批量入库域逻辑；不得假造 Excel 文件、伪造 Evidence ID 或删除项目互斥。
@@ -57,6 +59,20 @@
 - 1k/10k/20k 是批量计算与分页/写入规模验收，不要求64/128台在每个场景都物理产生20k根线；性能数据集必须满足端口容量/连接模式，基准数据与真实项目证据分开。
 - 路径计算按路径策略与兼容约束缓存同源/同柜对路径，不对每根线缆重复扫描整项目；单条线缆的柜内段和余量再单独计算。局部变更只失效实际依赖的结果。
 - 六片为同一完整交付的工程实现顺序，用户仍只经历三个阶段，不新增六步操作向导。
+
+
+## 0.5 前四项后端依赖实现基线（2026-11-14）
+
+用户随后授权先处理§0.3的前四项开发依赖，不启动完整三阶段前端或联合优化器。
+
+- Kickoff HTTP **1.3.0**：在原`contracts/openapi/kickoff.yaml`中新增`GET /kickoff/interactive/patterns`、`POST /kickoff/interactive/plans`、`GET /kickoff/interactive/plans/{planId}`及其`POST /proposal`、`POST /candidates`。新页面后续使用已生成Go/TypeScript契约；不创建另一套CMDB接口。
+- 迁移**00054**：真实JSON输入/计算输出快照复用对象存储和SourceDocument（`source_kind=planning_snapshot`、扫描`not_applicable`，不是假造扫描成功）；不可变输入、Proposal版本、正式Release及内部消费回执均由Kickoff拥有。旧记录默认`source_import`/`file`。资料导入列表保留资料模式，新计划按稳定plan/import ID读取。
+- `interactive.go`将有明确来源的确定性输出按200条批次COPY为候选，复用原Resolver、型号富化、核查/采用和入库；共享命令按持久Import origin选择模式，不开放原资料解析入口给交互式。原文件入库仍要求scan_passed；JSON快照只在交互式项目与来源匹配时可作为证据。
+- `skill/planning.go`增加`Propose`任务，复用Runner/Gateway、固定Knowledge Pack、按平台检索及精确已有Model Revision。输出只含结构化建议与已签发证据引用；本地Schema/参考适用性/网络意图校验后保存版本。手动选择使用同一Reference/Pattern集合，不调用模型；正式事实仍需原核查与入库。
+- 有限规则初始版本`2026-11-14.1`：5个官方来源参考入口、6类模式（RoCE/IB rail leaf-spine、双平面Ethernet、OOB/Storage fanout、NVLink内部域边界）。设备数/端点/端口容量作为确定性计算输入，不使用GPU名称推导规格。只接受已支持的参考组合；不冒充所有厂商/规模/网络组合均已认证。NVLink内部域仍要求明确模板，缺失按原冻结缺项记录。
+- 正式Topology Release发布/读取/状态/回执列表已实现；精确绑定readiness、scenario、CMDB Revision、成员hash与警告确认。启动处装配`TopologyRelease` reader。读准备态不新增Release门禁；正式读取不fallback latest。内部receipt服务核对真实消费版本并幂等追加；不开放浏览器伪造回执，不把单个页面查询自动宣称完整工程验收。当前无远程推送消费者，RetryDelivery明确unavailable；Fabric/Provision业务及其发布生产者不在本次范围。
+- 已验证：独立空库迁移54；交互式快照→候选→确认→共用CMDB入库→Revision→正式Release→Topology context；跨项目读取、错误版本和幂等回执；原资料Review/Commit及模式互斥回归。两种AI协议通过本地Provider仿真；外部模型的实际方案质量未在本轮验收。20k端点模式展开有确定性单元验证，不等于完整联合优化器或万级生产SLO验收。
+- **仍属于后续任务：** 完整三阶段UI、资源文件导入交互、联合落位/电力/路径/SKU优化器、方案比较与局部重算、正式工作表导出，以及原列出的第5项Catalog精确资料补齐。本次未改冻结的CMDB/Topology契约、事实模型或现有页面。
 
 ---
 

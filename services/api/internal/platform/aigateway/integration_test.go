@@ -103,6 +103,28 @@ func testScopedGateway(t *testing.T, protocol string) {
 	if status != "succeeded" || tokens != 21 || reserved != 0 {
 		t.Fatal(status, tokens, reserved)
 	}
+	t.Run("interactive planning uses pinned pack and persisted project mode", func(t *testing.T) {
+		planning, pack := uuid.New(), uuid.New()
+		exec(`INSERT INTO platform.knowledge_pack(revision_id,display_name,source_revision_ids,canonical_schema_version,rule_revision_ids,mapping_revision_ids,retrieval_config_revision,regression_dataset_revision,content_hash,state,created_by) VALUES($1,'Synthetic gateway pack','{}','1.0.0','{}','{}','test','test','test','passed',$2)`, pack, user)
+		exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,versions,origin_mode) VALUES($1,$2,$3,$4,'Synthetic planning','initial',jsonb_build_object('knowledge_pack_revision',$5::uuid),'interactive_engineering')`, planning, tenant, project, user, pack)
+		exec(`INSERT INTO kickoff.project_mode(project_id,mode,selected_by) VALUES($1,'interactive_engineering',$2)`, project, user)
+		var old *uuid.UUID
+		pool.QueryRow(ctx, `SELECT primary_model_id FROM platform.ai_task_profile WHERE task_profile='kickoff.interactive_engineering_plan'`).Scan(&old)
+		exec(`UPDATE platform.ai_task_profile SET primary_model_id=$1 WHERE task_profile='kickoff.interactive_engineering_plan'`, model)
+		defer pool.Exec(ctx, `UPDATE platform.ai_task_profile SET primary_model_id=$1 WHERE task_profile='kickoff.interactive_engineering_plan'`, old)
+		planReq := req
+		planReq.ImportID = planning
+		planReq.PackRevision = &pack
+		planReq.Task = "interactive_engineering_plan"
+		if _, err := g.GenerateStructured(ctx, planReq); err != nil {
+			t.Fatal("planning gateway", err)
+		}
+		exec(`UPDATE kickoff.import_job SET origin_mode='source_import' WHERE import_id=$1`, planning)
+		before := calls.Load()
+		if _, err := g.GenerateStructured(ctx, planReq); err == nil || calls.Load() != before {
+			t.Fatal("source import bypassed planning scope")
+		}
+	})
 	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id) SELECT $1,$2,role_id FROM iam.role WHERE protected AND name='Platform Admin'`, uuid.New(), user)
 	textOnly.Store(true)
 	if e = g.TestModel(ctx, user, model); e != nil {

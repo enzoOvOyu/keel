@@ -42,10 +42,12 @@ func (s *Service) childScope(r *http.Request, table, col, path string) (uuid.UUI
 	}
 	var p uuid.UUID
 	var d *uuid.UUID
-	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT j.project_id,j.deployment_id FROM kickoff.`+table+` c JOIN kickoff.import_job j USING(import_id) WHERE c.`+col+`=$1 AND j.tenant_id=$2`, id, iam.Current(r).TenantID).Scan(&p, &d)
+	var origin string
+	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT j.project_id,j.deployment_id,j.origin_mode FROM kickoff.`+table+` c JOIN kickoff.import_job j USING(import_id) WHERE c.`+col+`=$1 AND j.tenant_id=$2`, id, iam.Current(r).TenantID).Scan(&p, &d, &origin)
 	if e != nil {
 		return id, iam.Missing
 	}
+	setImportOrigin(r, origin)
 	return id, s.scope(r, s.IAM.Pool, p, d, "kickoff.review.read")
 }
 func (s *Service) candidate(w http.ResponseWriter, r *http.Request) error {

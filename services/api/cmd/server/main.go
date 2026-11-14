@@ -167,6 +167,7 @@ func run() error {
 	cmdbService := &cmdb.Service{IAM: identity, Projects: projects}
 	kickoffService := &kickoff.Service{CMDB: cmdbService, IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	cmdbService.TopologyRelease = kickoffService.VerifyTopologyRelease
 	kickoffService.Knowledge = knowledgeService
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
 	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}

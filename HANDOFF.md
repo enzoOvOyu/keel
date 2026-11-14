@@ -1,5 +1,18 @@
 # Keel 当前交接
 
+## 交互式工程开局：前四项后端依赖接入 — 2026-11-14
+
+**当前范围已完成：共享核查/入库适配、规划Skill、有限Reference/Pattern、正式Topology Release接线。不是完整交互式开局产品交付，不自动开始三阶段前端或联合优化器。** 下方可行性审查为历史；当前入口为原任务书v1.6.2 §0.5。
+
+- 正式Kickoff OpenAPI **1.3.0**；新增5个交互式路径（patterns、plans创建/读取、proposal、candidates），其余复用原Review/Commit。生成Go/TS及HTTP服务类型同步；Proposal运行Schema由`generate-interactive-proposal-schema.py`从机器契约派生并纳入漂移检查。
+- 迁移**54**仅增加Kickoff origin/snapshot/计划/建议历史/不可变Release/回执及新AI任务路由，不改CMDB/Topology模型和HTTP契约。已有资料/任务默认source_import/file；新路由复用当前已配置Kickoff主模型，不改变旧任务路由。新来源为真实S3 JSON快照，服务端签发JSON Pointer证据，绝不伪装为已扫描Excel；原文件扫描校验保留。
+- `interactive.go`按项目模式与持久Import origin复用Resolver/审核/采用/原批量入库（候选与证据COPY≤200/批），原上传/解析入口仍拒绝交互式项目。资料列表不混入交互式计划，显式稳定ID读取/共享任务保留；前端页面未改。
+- `skill/planning.go`/`engineering-patterns.json`：任务interactive_engineering_plan、固定Pack逐平台检索、精确型号摘要、结构化Proposal、本地Schema/适用性与网络技术校验、手动降级；版本和Provider/Model/证据引用保留。5参考/6模式只提供有限结构与确定性展开，未知容量不生成，NVL72内部域沿冻结缺口，不声称完整官方架构组合均覆盖。
+- `releases.go`实现现有Topology发布/读取/状态/回执契约，绑定readiness/scenario/Revision、成员hash和授权警告；Reader在main装配，复用查询已加载manifest。准备态不要求发布、不混latest；Fabric/Provision尚无正式生产者，不伪造发布或消费。回执为内部可信服务，成功查询不等于独立验收；远程RetryDelivery未注册则503。状态在不能证明上游未变时返回unknown，不伪造current。
+- 验证：独立空库54；`TestInteractiveSharedCommitAndRelease`真实HTTP→CMDB→正式Release→Topology通过（含跨项目、错Revision、重复请求/回执）；原`TestReviewCommitTransaction`25.14s及`TestProjectModeChoice`通过。`TestScopedGateway`两种协议的本地Provider仿真包含新任务Pack/origin绑定通过；没有调用真实外部模型。目标Go包/TS/OpenAPI lint通过（14原有warning）；20k端点规则展开仅单元规模验证，不宣称联合优化器或生产SLO。
+- 开发库迁移54，确认无queued/running Kickoff任务后重启backend；未重跑识别、未修改任何用户工程事实。下一步按用户指令开发完整交互式能力；第5项型号精确资料仍独立保留，不无故扩大当前任务。
+
+
 ## 交互式工程开局任务书可行性核对 — 2026-11-14
 
 **本次仅评估与任务书澄清，未开始开发。** 实际任务书位于仓库根目录`Keel-Kickoff-Interactive-Engineering-Taskbook.md`，设计包内未找到同名文件。原件v1.6.1 §0保存冻结字段映射、算法/交互修正和依赖；产品仍为三个用户阶段、六个实现片段。

@@ -1,0 +1,187 @@
+package kickoff
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"keel/services/api/internal/cmdb"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/ports"
+	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/storage"
+	"keel/services/api/internal/project"
+)
+
+type planningTestStore struct{ objects map[string][]byte }
+
+func (s *planningTestStore) Put(_ context.Context, k string, r io.Reader, _ int64, _, _ string) error {
+	b, e := io.ReadAll(r)
+	s.objects[k] = b
+	return e
+}
+func (s *planningTestStore) Get(_ context.Context, k string) (io.ReadCloser, error) {
+	return io.NopCloser(bytes.NewReader(s.objects[k])), nil
+}
+func (s *planningTestStore) Head(context.Context, string) (*s3.HeadObjectOutput, error) {
+	return &s3.HeadObjectOutput{}, nil
+}
+func (s *planningTestStore) Delete(_ context.Context, k string) error {
+	delete(s.objects, k)
+	return nil
+}
+
+func TestInteractiveSharedCommitAndRelease(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("isolated PostgreSQL required")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, q, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	tenant, user, projectID, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	token := iam.Random()
+	exec(`INSERT INTO iam.tenant(tenant_id,name,code) VALUES($1,'interactive',$2)`, tenant, tenant.String())
+	exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1,$2,'interactive reviewer','')`, user, user.String())
+	exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$2)`, tenant, user)
+	for n, id := range []uuid.UUID{projectID, other} {
+		exec(`INSERT INTO project.project(project_id,tenant_id,code,name,owner_user_id) VALUES($1,$2,$3,'interactive fixture',$4)`, id, tenant, "interactive-"+string(rune('a'+n)), user)
+		exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by) VALUES($1,$2,$3,$3)`, uuid.New(), id, user)
+		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), user, tenant, id)
+	}
+	exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at) VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), user, iam.Digest(token), tenant)
+	identity := &iam.Service{Pool: pool}
+	projects := &project.Service{IAM: identity}
+	facts := &cmdb.Service{IAM: identity, Projects: projects}
+	store := &planningTestStore{map[string][]byte{}}
+	svc := &Service{IAM: identity, Projects: projects, CMDB: facts, Store: func(context.Context) (storage.ObjectStore, error) { return store, nil }}
+	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{"import": svc.HandleImport}}
+	svc.Worker = worker
+	facts.TopologyRelease = svc.VerifyTopologyRelease
+	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m) }
+	mux := http.NewServeMux()
+	identity.Register(mux)
+	requestProject := projectID
+	call := func(method, path string, body any, key string, status int) map[string]any {
+		t.Helper()
+		r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, bytes.NewReader(marsh(body)))
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: token})
+		r.Header.Set("X-CSRF-Token", "test")
+		r.Header.Set("X-Project-ID", requestProject.String())
+		if key == "" {
+			key = uuid.NewString()
+		}
+		r.Header.Set("Idempotency-Key", key)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body.String())
+		}
+		out := map[string]any{}
+		if e := json.Unmarshal(w.Body.Bytes(), &out); e != nil {
+			t.Fatal(e)
+		}
+		return out
+	}
+	call("PUT", "/kickoff/mode", map[string]any{"mode": "interactive_engineering"}, "", 200)
+	input := map[string]any{"display_name": "planning rack", "equipment_profiles": []string{"b300"}, "device_groups": []any{map[string]any{"group_key": "compute", "asset_type": "server", "model_description": "B300", "quantity": 64, "purpose": "training"}}, "resources": []any{}, "constraints": []string{}, "network_technology": "roce", "objectives": []string{}}
+	plan := call("POST", "/kickoff/interactive/plans", input, "snapshot", 201)
+	replay := call("POST", "/kickoff/interactive/plans", input, "snapshot", 201)
+	if plan["plan_id"] != replay["plan_id"] || len(store.objects) != 1 {
+		t.Fatal("snapshot replay duplicated", plan, replay, len(store.objects))
+	}
+	id := plan["plan_id"].(string)
+	base := "/kickoff/interactive/plans/" + id
+	requestProject = other
+	call("GET", base, nil, "", 409)
+	requestProject = projectID
+	call("GET", "/kickoff/interactive/patterns", nil, "", 200)
+	proposal := map[string]any{"expected_revision": 0, "mode": "manual", "reference_id": "hgx-b300", "pattern_ids": []string{"roce-rail-leaf-spine", "oob-fanout"}}
+	selected := call("POST", base+"/proposal", proposal, "proposal", 200)
+	if selected["proposal_revision"] != float64(1) {
+		t.Fatal(selected)
+	}
+	call("POST", base+"/proposal", proposal, "proposal", 200)
+	item := map[string]any{"item_key": "rack-a", "entity_type": "device", "attributes": map[string]any{"display_name": "rack-a", "asset_type": "rack"}}
+	staged := call("POST", base+"/candidates", map[string]any{"expected_proposal_revision": 1, "items": []any{item}}, "stage", 201)
+	cid := staged["candidate_ids"].([]any)[0].(string)
+	candidate := call("GET", "/kickoff/candidates/"+cid, nil, "", 200)
+	if candidate["change_kind"] != "create" {
+		t.Fatal(candidate)
+	}
+	call("POST", "/kickoff/reviews/bulk-confirm", map[string]any{"import_id": id, "items": []any{map[string]any{"candidate_id": cid, "expected_revision": candidate["revision"]}}, "reason": "Selected planning fixture"}, "confirm", 200)
+	imp := call("GET", "/kickoff/imports/"+id, nil, "", 200)
+	call("POST", "/kickoff/imports/"+id+"/start", nil, "", 409)
+	go worker.Run(ctx)
+	call("POST", "/kickoff/imports/"+id+"/commit", map[string]any{"chunk_ids": []any{staged["chunk_id"]}, "expected_revision": imp["revision"], "review_revision": imp["review_revision"], "base_cmdb_revision_id": nil}, "commit", 202)
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		imp = call("GET", "/kickoff/imports/"+id, nil, "", 200)
+		if imp["state"] == "completed" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("commit did not finish", imp)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	candidate = call("GET", "/kickoff/candidates/"+cid, nil, "", 200)
+	asset := candidate["result_ci_id"]
+	if asset == nil {
+		t.Fatal("missing formal CI", candidate)
+	}
+	// Capture and publish through real owning services; no fake readiness or CMDB rows.
+	revision := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "valid_at": time.Now().UTC(), "asset_ids": []any{asset}, "source_revision_ids": []string{plan["source_document_id"].(string)}}, "revision", 201)["data"].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"].(string)
+	path := "/kickoff/scenarios/topology?project_id=" + projectID.String()
+	draft := call("GET", path, nil, "", 200)
+	call("PATCH", path, map[string]any{"expected_revision": draft["revision"], "preparation": map[string]any{"scenario_key": "topology", "asset_ids": []any{asset}, "view_scope": []string{"global"}}}, "scenario", 200)
+	draft = call("GET", path, nil, "", 200)
+	ready := call("POST", "/kickoff/scenarios/topology/validate?project_id="+projectID.String(), map[string]any{"expected_revision": draft["revision"], "cmdb_revision_id": revision}, "check", 200)
+	draft = call("GET", path, nil, "", 200)
+	pub := map[string]any{"expected_revision": draft["revision"], "readiness_id": ready["readiness_id"], "scenario_revision_id": ready["scenario_revision_id"], "cmdb_revision_id": revision, "ip_plan_revision_id": nil, "acknowledged_warning_ids": []any{}, "reason": "Planning fixture publication"}
+	release := call("POST", "/kickoff/scenarios/topology/releases?project_id="+projectID.String(), pub, "publish", 201)
+	call("POST", "/kickoff/scenarios/topology/releases?project_id="+projectID.String(), pub, "publish", 201)
+	relID := release["release_id"].(string)
+	call("GET", "/kickoff/releases/"+relID, nil, "", 200)
+	requestProject = other
+	call("GET", "/kickoff/releases/"+relID, nil, "", 403)
+	requestProject = projectID
+	call("GET", "/topology/context?scope_type=project&project_id="+projectID.String()+"&cmdb_revision_id="+revision+"&release_id="+relID+"&stage=planning&include_networks=false", nil, "", 200)
+	principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
+	rid := uuid.MustParse(revision)
+	releaseUUID := uuid.MustParse(relID)
+	if _, e := svc.ReadPublished(ctx, principal, ports.ReleaseBinding{Scope: c.KickoffScope{ProjectId: projectID}, ReleaseID: releaseUUID, Consumer: "topology", CMDBRevisionID: uuid.New()}); e == nil {
+		t.Fatal("wrong revision accepted")
+	}
+	receipt := c.ConsumerReceipt{ReleaseId: releaseUUID, ConsumerModule: "topology", ConsumedRevision: rid, ConsumptionStatus: "accepted", ConsumedAt: time.Now().UTC(), RejectionReasons: []string{}}
+	if e := svc.Record(ctx, principal, "consumption", receipt); e != nil {
+		t.Fatal(e)
+	}
+	if e := svc.Record(ctx, principal, "consumption", receipt); e != nil {
+		t.Fatal(e)
+	}
+	result := call("GET", "/kickoff/releases/"+relID+"/consumers", nil, "", 200)
+	if len(result["items"].([]any)) != 1 {
+		t.Fatal(result)
+	}
+	call("GET", "/kickoff/releases/"+relID+"/status", nil, "", 200)
+}

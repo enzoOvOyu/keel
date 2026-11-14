@@ -52,7 +52,11 @@ func (s *Service) scope(r *http.Request, db database.DBTX, p uuid.UUID, d *uuid.
 		return err
 	}
 	if r.Method != "GET" && (permission == "kickoff.import.create" || permission == "kickoff.review.approve") {
-		_, err := claimProjectMode(r.Context(), db, p, iam.Current(r).UserID, "source_import")
+		mode := c.KickoffProjectModeValue("source_import")
+		if origin, _ := r.Context().Value(importOriginKey{}).(string); origin == "interactive_engineering" {
+			mode = "interactive_engineering"
+		}
+		_, err := claimProjectMode(r.Context(), db, p, iam.Current(r).UserID, mode)
 		return err
 	}
 	return nil
@@ -68,11 +72,19 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 	if e != nil {
 		return id, p, d, iam.Missing
 	}
+	// Only shared review/read commands inherit the origin of the persisted import.
+	if table == "import_job" && (r.Method == "GET" || permission == "kickoff.review.approve" || permission == "kickoff.review.read") {
+		var origin string
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT origin_mode FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&origin); e != nil {
+			return id, p, d, e
+		}
+		setImportOrigin(r, origin)
+	}
 	e = s.scope(r, s.IAM.Pool, p, d, permission)
 	return id, p, d, e
 }
 
-const fileJSON = `jsonb_build_object('source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
+const fileJSON = `jsonb_build_object('source_kind',f.source_kind,'source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
 const jobJSON = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',` + reviewSummarySQL + `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='create'),'enriched',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='enrich'),'updated',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='update'),'conflicting',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND change_kind='conflict' AND review_state NOT IN ('rejected','superseded')),'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input'),'failed',((SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')+(SELECT count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=j.import_id AND k.commit_state='failed' AND c.review_state='accepted')),'skipped',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND review_state='rejected'),'committed',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL)))`
 
 func (s *Service) one(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
@@ -95,6 +107,17 @@ func (s *Service) showJob(w http.ResponseWriter, r *http.Request, id uuid.UUID) 
 }
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /kickoff/interactive/patterns":                   s.patterns,
+		"POST /kickoff/interactive/plans":                     s.createInteractivePlan,
+		"GET /kickoff/interactive/plans/{planId}":             s.getInteractivePlan,
+		"POST /kickoff/interactive/plans/{planId}/proposal":   s.proposeInteractive,
+		"POST /kickoff/interactive/plans/{planId}/candidates": s.stageInteractive,
+		"GET /kickoff/scenarios/{scenarioKey}/releases":       s.listReleases,
+		"POST /kickoff/scenarios/{scenarioKey}/releases":      s.publishScenario,
+		"GET /kickoff/releases/{releaseId}":                   s.getRelease,
+		"GET /kickoff/releases/{releaseId}/status":            s.releaseStatus,
+		"GET /kickoff/releases/{releaseId}/consumers":         s.releaseConsumers,
+
 		"GET /kickoff/mode": s.projectMode,
 		"PUT /kickoff/mode": s.projectMode,
 		"GET /kickoff/scenarios/{scenarioKey}/preparation-tasks":  s.preparationTasks,
@@ -343,7 +366,7 @@ func (s *Service) listImports(w http.ResponseWriter, r *http.Request) error {
 	if e = s.scope(r, s.IAM.Pool, p, d, "kickoff.import.read"); e != nil {
 		return e
 	}
-	return s.page(w, r, `SELECT `+jobJSON+`,j.import_id::text FROM kickoff.import_job j WHERE project_id=$1 AND tenant_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3) AND ($4='' OR import_id::text<$4) ORDER BY import_id DESC LIMIT $5`, p, iam.Current(r).TenantID, d)
+	return s.page(w, r, `SELECT `+jobJSON+`,j.import_id::text FROM kickoff.import_job j WHERE origin_mode='source_import' AND project_id=$1 AND tenant_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3) AND ($4='' OR import_id::text<$4) ORDER BY import_id DESC LIMIT $5`, p, iam.Current(r).TenantID, d)
 }
 func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 	var in c.KickoffImportCreate

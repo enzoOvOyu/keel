@@ -10,6 +10,7 @@ mkdir -p services/api/internal/flowsclient
 ./node_modules/.bin/prettier --write packages/contracts/cmdb.json
 ./node_modules/.bin/redocly bundle contracts/openapi/kickoff.yaml -o packages/contracts/kickoff.json
 ./node_modules/.bin/prettier --write packages/contracts/kickoff.json
+python3 scripts/generate-interactive-proposal-schema.py
 mkdir -p services/api/internal/kickoffclient
 (cd services/api && go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2 -generate types,client -package kickoffclient -o internal/kickoffclient/generated.go ../../packages/contracts/kickoff.json)
 python3 scripts/generate-observation-schema.py

@@ -286,7 +286,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		}
 		refs := candidateEvidence(v)
 		var count int
-		if e = tx.QueryRow(ctx, `SELECT count(DISTINCT e.evidence_id) FROM kickoff.evidence e JOIN kickoff.source_document d USING(source_document_id) WHERE e.import_id=$1 AND e.evidence_id=ANY($2::uuid[]) AND d.tenant_id=$3 AND d.project_id=$4 AND d.scan_state='scan_passed'`, input.ImportID, refs, j.TenantID, j.ProjectID).Scan(&count); e != nil {
+		if e = tx.QueryRow(ctx, `SELECT count(DISTINCT e.evidence_id) FROM kickoff.evidence e JOIN kickoff.source_document d USING(source_document_id) WHERE e.import_id=$1 AND e.evidence_id=ANY($2::uuid[]) AND d.tenant_id=$3 AND d.project_id=$4 AND ((d.source_kind='file' AND d.scan_state='scan_passed') OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(SELECT 1 FROM kickoff.import_job i JOIN kickoff.project_mode m USING(project_id) WHERE i.import_id=e.import_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`, input.ImportID, refs, j.TenantID, j.ProjectID).Scan(&count); e != nil {
 			return e
 		}
 		if len(refs) == 0 || count != len(refs) {
@@ -294,7 +294,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		}
 		var revision int64
 		var checksum string
-		if e = tx.QueryRow(ctx, `SELECT revision,checksum FROM kickoff.source_document WHERE source_document_id=$1 AND tenant_id=$2 AND project_id=$3 AND scan_state='scan_passed'`, v.SourceID, j.TenantID, j.ProjectID).Scan(&revision, &checksum); e != nil {
+		if e = tx.QueryRow(ctx, `SELECT d.revision,d.checksum FROM kickoff.source_document d WHERE d.source_document_id=$1 AND d.tenant_id=$2 AND d.project_id=$3 AND ((d.source_kind='file' AND d.scan_state='scan_passed') OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(SELECT 1 FROM kickoff.chunk_run k JOIN kickoff.import_job i USING(import_id) JOIN kickoff.project_mode m USING(project_id) WHERE k.source_document_id=d.source_document_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`, v.SourceID, j.TenantID, j.ProjectID).Scan(&revision, &checksum); e != nil {
 			return e
 		}
 		evidence := ports.ImportEvidence{ImportID: input.ImportID, ChunkID: chunk, DecisionID: *v.Decision, SourceRevisionID: uuid.NewSHA1(v.SourceID, []byte(fmt.Sprint(revision)+":"+checksum)), EvidenceIDs: refs, IdempotencyKey: chunk.String() + ":" + v.ID.String()}

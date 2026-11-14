@@ -1,0 +1,193 @@
+{
+  "version": "2026-11-14.1",
+  "references": [
+    {
+      "reference_id": "hgx-h100-h200-b200",
+      "version": "2026-11-14.1",
+      "platforms": [
+        "h100",
+        "h200",
+        "b200"
+      ],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html"
+      ],
+      "pattern_ids": [
+        "roce-rail-leaf-spine",
+        "ethernet-dual-plane",
+        "oob-fanout",
+        "storage-fanout"
+      ],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 4
+    },
+    {
+      "reference_id": "hgx-b300",
+      "version": "2026-11-14.1",
+      "platforms": [
+        "b300"
+      ],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html"
+      ],
+      "pattern_ids": [
+        "roce-rail-leaf-spine",
+        "ethernet-dual-plane",
+        "oob-fanout",
+        "storage-fanout"
+      ],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 4
+    },
+    {
+      "reference_id": "gb300-nvl72",
+      "version": "2026-11-14.1",
+      "platforms": [
+        "gb300"
+      ],
+      "form_factor": "rack_scale_system",
+      "source_urls": [
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"
+      ],
+      "pattern_ids": [
+        "roce-rail-leaf-spine",
+        "ethernet-dual-plane",
+        "oob-fanout",
+        "storage-fanout",
+        "nvlink-internal"
+      ],
+      "scalable_unit_kind": "rack",
+      "scalable_unit_size": 1
+    },
+    {
+      "reference_id": "gb200-nvl72",
+      "version": "2026-11-14.1",
+      "platforms": [
+        "gb200"
+      ],
+      "form_factor": "rack_scale_system",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html"
+      ],
+      "pattern_ids": [
+        "ib-rail-leaf-spine",
+        "ethernet-dual-plane",
+        "oob-fanout",
+        "storage-fanout",
+        "nvlink-internal"
+      ],
+      "scalable_unit_kind": "rack",
+      "scalable_unit_size": 1
+    },
+    {
+      "reference_id": "dgx-h100-superpod-ib",
+      "version": "2026-11-14.1",
+      "platforms": [
+        "h100"
+      ],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/dgx-superpod-components.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html"
+      ],
+      "pattern_ids": [
+        "ib-rail-leaf-spine",
+        "oob-fanout",
+        "storage-fanout"
+      ],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 32
+    }
+  ],
+  "patterns": [
+    {
+      "pattern_id": "roce-rail-leaf-spine",
+      "version": "2026-11-14.1",
+      "network_plane": "compute",
+      "technologies": [
+        "roce"
+      ],
+      "rule": "rail_leaf_spine",
+      "required_capabilities": [
+        "endpoint_count",
+        "rail_count",
+        "leaf_downlink_capacity",
+        "leaf_uplink_capacity",
+        "spine_port_capacity"
+      ]
+    },
+    {
+      "pattern_id": "ethernet-dual-plane",
+      "version": "2026-11-14.1",
+      "network_plane": "converged",
+      "technologies": [
+        "ethernet",
+        "roce"
+      ],
+      "rule": "dual_plane",
+      "required_capabilities": [
+        "endpoint_count",
+        "leaf_downlink_capacity",
+        "failure_domain"
+      ]
+    },
+    {
+      "pattern_id": "oob-fanout",
+      "version": "2026-11-14.1",
+      "network_plane": "oob",
+      "technologies": [
+        "ethernet"
+      ],
+      "rule": "fanout",
+      "required_capabilities": [
+        "management_endpoint_count",
+        "switch_port_capacity"
+      ]
+    },
+    {
+      "pattern_id": "storage-fanout",
+      "version": "2026-11-14.1",
+      "network_plane": "storage",
+      "technologies": [
+        "ethernet",
+        "roce",
+        "infiniband"
+      ],
+      "rule": "fanout",
+      "required_capabilities": [
+        "storage_endpoint_count",
+        "switch_port_capacity"
+      ]
+    },
+    {
+      "pattern_id": "nvlink-internal",
+      "version": "2026-11-14.1",
+      "network_plane": "nvlink",
+      "technologies": [
+        "nvlink"
+      ],
+      "rule": "internal_domain",
+      "required_capabilities": [
+        "explicit_domain_template"
+      ]
+    },
+    {
+      "pattern_id": "ib-rail-leaf-spine",
+      "version": "2026-11-14.1",
+      "network_plane": "compute",
+      "technologies": [
+        "infiniband"
+      ],
+      "rule": "rail_leaf_spine",
+      "required_capabilities": [
+        "endpoint_count",
+        "rail_count",
+        "leaf_downlink_capacity",
+        "leaf_uplink_capacity",
+        "spine_port_capacity"
+      ]
+    }
+  ]
+}

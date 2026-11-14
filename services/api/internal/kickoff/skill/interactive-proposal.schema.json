@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reference_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "\u6df7\u5408\u5e73\u53f0\u4f7f\u7528\u7684\u9644\u52a0\u53c2\u8003\uff1b\u6bcf\u4e2a\u5e73\u53f0\u5fc5\u987b\u88ab\u5176\u9002\u7528\u53c2\u8003\u8986\u76d6\u3002 / Additional applicable references for mixed platforms."
+    },
+    "reference_id": {
+      "type": "string"
+    },
+    "pattern_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "network_planes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "knowledge_evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  },
+  "required": [
+    "reference_id",
+    "pattern_ids",
+    "network_planes",
+    "rationale",
+    "assumptions",
+    "warnings",
+    "knowledge_evidence_refs"
+  ]
+}

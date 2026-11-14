@@ -122,7 +122,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
  JOIN platform.ai_provider p USING(provider_id)
  JOIN kickoff.import_job i ON i.import_id=$2 AND i.tenant_id=$1 AND i.project_id=$3
- WHERE t.task_profile=$4 AND p.enabled AND m.enabled AND p.protocol IN ('openai_chat_completions','openai_responses')
+ WHERE t.task_profile=$4 AND ($4<>'kickoff.interactive_engineering_plan' OR (i.origin_mode='interactive_engineering' AND EXISTS(SELECT 1 FROM kickoff.project_mode pm WHERE pm.project_id=i.project_id AND pm.mode='interactive_engineering'))) AND p.enabled AND m.enabled AND p.protocol IN ('openai_chat_completions','openai_responses')
  AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
  AND (t.task_profile='kickoff.document_semantics' OR NOT t.requires_knowledge_pack OR (i.versions->>'knowledge_pack_revision')::uuid=$6)

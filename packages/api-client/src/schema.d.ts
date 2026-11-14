@@ -4,6 +4,106 @@
  */
 
 export interface paths {
+    "/kickoff/interactive/patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询工程参考与有限模式 / Read engineering references and patterns
+         * @description 查询工程参考与有限模式 / Read engineering references and patterns
+         */
+        get: operations["kickoffEngineeringPatterns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 保存不可变工程输入快照 / Save immutable engineering input
+         * @description 保存不可变工程输入快照 / Save immutable engineering input
+         */
+        post: operations["kickoffCreateInteractivePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询工程输入及候选建议 / Read engineering input and proposal
+         * @description 查询工程输入及候选建议 / Read engineering input and proposal
+         */
+        get: operations["kickoffGetInteractivePlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 形成架构候选或手动选择 / Propose architecture or select manually
+         * @description 形成架构候选或手动选择 / Propose architecture or select manually
+         */
+        post: operations["kickoffInteractiveProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
+         * @description 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
+         */
+        post: operations["kickoffStageInteractiveCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flows/native/{project_id}/{native_path}": {
         parameters: {
             query?: never;
@@ -5411,6 +5511,174 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        KickoffEngineeringReference: {
+            reference_id: string;
+            version: string;
+            platforms: string[];
+            form_factor: string;
+            source_urls: string[];
+            pattern_ids: string[];
+            scalable_unit_kind: string;
+            scalable_unit_size: number;
+        };
+        KickoffEngineeringPattern: {
+            pattern_id: string;
+            version: string;
+            network_plane: string;
+            technologies: string[];
+            /** @enum {string} */
+            rule: "rail_leaf_spine" | "dual_plane" | "fanout" | "internal_domain";
+            required_capabilities: string[];
+        };
+        KickoffEngineeringCatalog: {
+            version: string;
+            references: components["schemas"]["KickoffEngineeringReference"][];
+            patterns: components["schemas"]["KickoffEngineeringPattern"][];
+        };
+        /**
+         * @example {
+         *       "code": "DEPENDENCY_UNAVAILABLE",
+         *       "message": "Service unavailable",
+         *       "details": {},
+         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+         *     }
+         */
+        Error: {
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+            request_id: string;
+        };
+        KickoffInteractiveDeviceGroup: {
+            group_key: string;
+            asset_type: string;
+            model_description: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            quantity: number;
+            purpose: string;
+        };
+        KickoffInteractiveRackResource: {
+            resource_key: string;
+            /** Format: uuid */
+            rack_ci_id?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            room?: string;
+            row?: string;
+            available_u: {
+                start: number;
+                height: number;
+            }[];
+            available_power_w?: number;
+        };
+        KickoffInteractiveInput: {
+            display_name: string;
+            equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
+            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+            constraints: string[];
+            /** @enum {string} */
+            network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
+            objectives: string[];
+        };
+        KickoffScope: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+        };
+        KickoffEngineeringProposal: {
+            /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
+            reference_ids?: string[];
+            reference_id: string;
+            pattern_ids: string[];
+            network_planes: string[];
+            rationale: string;
+            assumptions: string[];
+            warnings: string[];
+            knowledge_evidence_refs: string[];
+        };
+        KickoffInteractivePlan: {
+            /** Format: uuid */
+            plan_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            input: components["schemas"]["KickoffInteractiveInput"];
+            input_hash: string;
+            /** Format: uuid */
+            knowledge_pack_revision: string | null;
+            proposal_revision: number;
+            proposal: components["schemas"]["KickoffEngineeringProposal"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        KickoffInteractiveProposalRequest: {
+            /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
+            reference_ids?: string[];
+            expected_revision: number;
+            /** @enum {string} */
+            mode: "ai" | "manual";
+            reference_id?: string;
+            pattern_ids?: string[];
+        };
+        KickoffInteractiveItem: {
+            item_key: string;
+            /** @enum {string} */
+            entity_type: "device" | "rack_placement" | "port" | "interface" | "physical_connection";
+            /** Format: uuid */
+            model_revision_id?: string;
+            attributes: {
+                /** @description 既有审核工程字段，按现有CMDB入库适配消费。 / Existing reviewed engineering fields. */
+                engineering?: {
+                    [key: string]: string;
+                };
+                engineering_units?: {
+                    [key: string]: string;
+                };
+                display_name?: string;
+                asset_type?: string;
+                manufacturer?: string;
+                model_name?: string;
+                device_role?: string;
+                rack_name?: string;
+                mounting_face?: string;
+                port_name?: string;
+                port_kind?: string;
+                interface_name?: string;
+                interface_kind?: string;
+                network_purpose?: string;
+                endpoint_a?: string;
+                endpoint_b?: string;
+                endpoint_a_device?: string;
+                endpoint_b_device?: string;
+                endpoint_a_port?: string;
+                endpoint_b_port?: string;
+                /** Format: uuid */
+                asset_id?: string;
+                /** Format: uuid */
+                rack_id?: string;
+                u_start?: number;
+                u_height?: number;
+                supported_speed_bps?: number[];
+            };
+        };
+        KickoffInteractiveStage: {
+            expected_proposal_revision: number;
+            items: components["schemas"]["KickoffInteractiveItem"][];
+        };
+        KickoffInteractiveStageResult: {
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            chunk_id: string;
+            candidate_ids: string[];
+        };
         FlowAssistantRequest: {
             /** @description Prior turns from this project/Flow conversation; previous proposals remain candidates. / 当前项目和流程的既有对话，历史建议不视为已保存事实。 */
             messages?: {
@@ -6555,22 +6823,6 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
-        /**
-         * @example {
-         *       "code": "DEPENDENCY_UNAVAILABLE",
-         *       "message": "Service unavailable",
-         *       "details": {},
-         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-         *     }
-         */
-        Error: {
-            code: string;
-            message: string;
-            details: {
-                [key: string]: unknown;
-            };
-            request_id: string;
-        };
         KickoffKnowledgeChunk: {
             /** Format: uuid */
             chunk_id: string;
@@ -6596,12 +6848,6 @@ export interface components {
             selected_by: string | null;
             /** Format: date-time */
             selected_at: string | null;
-        };
-        KickoffScope: {
-            /** Format: uuid */
-            project_id: string;
-            /** Format: uuid */
-            deployment_id: string | null;
         };
         /** @enum {string} */
         KickoffScenarioState: "not_started" | "in_progress" | "needs_review" | "blocked" | "ready" | "published" | "stale";
@@ -6663,6 +6909,11 @@ export interface components {
             request_id: string;
         };
         KickoffSourceFile: {
+            /**
+             * @description 文件或服务端保存的真实JSON规划快照；快照不伪装为扫描通过的上传文件。 / File or genuine server-owned planning snapshot.
+             * @enum {string}
+             */
+            source_kind?: "file" | "planning_snapshot";
             /** Format: uuid */
             source_document_id: string;
             scope: components["schemas"]["KickoffScope"];
@@ -6671,7 +6922,7 @@ export interface components {
             size_bytes: number;
             checksum: string;
             /** @enum {string} */
-            scan_state: "pending" | "scanning" | "scan_passed" | "quarantined" | "failed";
+            scan_state: "pending" | "scanning" | "scan_passed" | "quarantined" | "failed" | "not_applicable";
             /** @enum {string} */
             parse_state: "not_started" | "processing" | "completed" | "partial" | "failed" | "unsupported";
             /** Format: date-time */
@@ -11415,6 +11666,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description 服务错误 / Service error */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Invalid request */
         Error400: {
             headers: {
@@ -11478,15 +11738,6 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description 服务错误 / Service error */
-        Error: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Precondition failed */
         Error412: {
             headers: {
@@ -11531,6 +11782,175 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    kickoffEngineeringPatterns: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffEngineeringCatalog"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffCreateInteractivePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffInteractiveInput"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractivePlan"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetInteractivePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractivePlan"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffInteractiveProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffInteractiveProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractivePlan"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffStageInteractiveCandidates: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffInteractiveStage"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractiveStageResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     nativeFlowsGet: {
         parameters: {
             query?: never;
