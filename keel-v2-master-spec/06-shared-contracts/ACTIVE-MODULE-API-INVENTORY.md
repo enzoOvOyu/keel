@@ -371,3 +371,8 @@ HTTP authority: repository `contracts/openapi/flows.yaml` 1.0.0, included in the
 ### Flows source workbench and AI authoring (2026-11-14)
 
 Flows HTTP authority is now `contracts/openapi/flows.yaml` 1.1.0. `POST /flows/assistant` has a real source-workbench consumer and generated Go/TypeScript request/response types: current YAML plus instruction → Gateway-generated candidate → native validation → explicit editor review. It requires project authoring permission; no automatic save/execute. Existing AI Provider task routing adds `flows.authoring`, independent from Kickoff. Native API passthrough remains project scoped; the obsolete upstream UI bootstrap redirects to the locally source-built workbench. Offline blueprint source/search/page/graph reads preserve the native consumer protocol.
+
+
+### Interactive room resource reuse (2026-11-14)
+
+Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `POST /kickoff/interactive/resources/reuse` is consumed by the interactive room resource workspace. It reads selected current-project rack identities, exact model bindings and authorized occupancy through the CMDB-owned batch adapter, returning typed planning resources with CI revision/read time and explicit availability basis. It requires project `kickoff.import.create` plus CMDB read authorization; no CMDB writes, parallel asset API or installed-availability assertion. File/paste continue using the existing resource upload/map operations. Go/TypeScript clients and HTTP types are generated.

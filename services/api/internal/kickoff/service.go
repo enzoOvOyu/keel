@@ -110,6 +110,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"GET /kickoff/interactive/plans":                                             s.listInteractivePlans,
 		"PUT /kickoff/interactive/plans/{planId}":                                    s.updateInteractivePlan,
 		"POST /kickoff/interactive/resources":                                        s.uploadPlanningResources,
+		"POST /kickoff/interactive/resources/reuse":                                  s.reuseProjectRacks,
 		"POST /kickoff/interactive/resources/layout":                                 s.previewRoomLayout,
 		"POST /kickoff/interactive/resources/map":                                    s.mapPlanningResources,
 		"GET /kickoff/interactive/plans/{planId}/generations":                        s.listGenerations,

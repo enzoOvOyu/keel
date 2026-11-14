@@ -11,7 +11,7 @@ import {
 import { planningHeaders } from "./interactive-api";
 import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useInfiniteQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -33,16 +33,8 @@ import {
   DialogDescription,
 } from "@keel/ui/components/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@keel/ui/components/dropdown-menu";
-import {
   Plus,
   Upload,
-  ChevronDown,
-  ClipboardPaste,
   Database,
   Copy,
   Undo2,
@@ -53,10 +45,20 @@ import {
 } from "lucide-react";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
-import { useEngineering } from "../project/context";
 import { Field, Choice } from "./InteractiveFields";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 export { Field, Choice } from "./InteractiveFields";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
+import { ProjectRackReuse } from "./ProjectRackReuse";
+import {
+  mergeReusedRacks,
+  mergeImportedRacks,
+} from "./planning-resource-merge";
 type S = components["schemas"];
 export type PlanningInput = S["KickoffInteractiveInput"];
 type Rack = S["KickoffInteractiveRackResource"];
@@ -144,9 +146,21 @@ export function PlanningInputs({
   } | null>(null);
   const [catalog, setCatalog] = useState(false);
   const [showRackExceptions, setShowRackExceptions] = useState(false);
-  const [paste, setPaste] = useState<string | null>(null);
+  const [paste, setPaste] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const scope = useEngineering();
+  const importTriggerRef = useRef<HTMLButtonElement>(null);
+  const reuseTriggerRef = useRef<HTMLButtonElement>(null);
+  const editorTriggerRef = useRef<HTMLElement | null>(null);
+  const openEditor = (
+    kind: "rack" | "group",
+    index: number,
+    trigger?: HTMLElement,
+  ) => {
+    editorTriggerRef.current =
+      trigger || (document.activeElement as HTMLElement);
+    setEdit({ kind, index });
+  };
   const [groupFilter, setGroupFilter] = useState("");
   const [groupSorting, setGroupSorting] = useState<SortingState>([]);
   const [groupSelection, setGroupSelection] = useState<RowSelectionState>({});
@@ -218,7 +232,7 @@ export function PlanningInputs({
       return data as S["KickoffPlanningUpload"];
     },
     onSuccess: (data) => {
-      setPaste(null);
+      setImportOpen(false);
       setMappings(
         data.sheets.map((s) => {
           const roomSheet = s.headers.some((h) =>
@@ -281,12 +295,41 @@ export function PlanningInputs({
     onSuccess: (data) => {
       change({
         ...value,
-        resources: [...value.resources, ...data.resources],
-        device_groups: [...value.device_groups, ...data.device_groups],
-        path_segments: [...(value.path_segments || []), ...data.path_segments],
+        resources: mergeImportedRacks(value.resources, data.resources),
+        device_groups: [
+          ...new Map(
+            [...value.device_groups, ...data.device_groups].map((g) => [
+              g.group_key,
+              g,
+            ]),
+          ).values(),
+        ],
+        path_segments: [
+          ...new Map(
+            [...(value.path_segments || []), ...data.path_segments].map((p) => [
+              p.segment_key,
+              p,
+            ]),
+          ).values(),
+        ],
         room_layouts: [
-          ...(value.room_layouts || []),
-          ...(data.room_layouts || []),
+          ...new Map(
+            [
+              ...(value.room_layouts || []),
+              ...(data.room_layouts || []).map((layout) => ({
+                ...layout,
+                layout_id:
+                  value.room_layouts?.find(
+                    (old) =>
+                      old.room === layout.room &&
+                      (old.site || "") === (layout.site || ""),
+                  )?.layout_id || layout.layout_id,
+              })),
+            ].map((layout) => [
+              JSON.stringify([layout.site || "", layout.room]),
+              layout,
+            ]),
+          ).values(),
         ],
         resource_source_ids: [
           ...(value.resource_source_ids || []),
@@ -295,25 +338,6 @@ export function PlanningInputs({
       });
       upload.reset();
     },
-  });
-  const existing = useInfiniteQuery({
-    queryKey: ["interactive", scope.data?.project_id, "existing-racks"],
-    enabled: catalog,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/cmdb/assets", {
-          params: {
-            query: {
-              project_id: scope.data?.project_id || undefined,
-              asset_type: "rack",
-              limit: 50,
-              cursor: pageParam,
-            },
-          },
-        }),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
   });
   const datasets = [
     "racks",
@@ -492,48 +516,28 @@ export function PlanningInputs({
                   e.target.value = "";
                 }}
               />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={upload.isPending || disabled}
-                  >
-                    {upload.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Upload className="size-4" />
-                    )}
-                    {tr(
-                      upload.isPending
-                        ? "importingResources"
-                        : "importResources",
-                    )}
-                    <ChevronDown className="size-3.5 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-56"
-                  onCloseAutoFocus={(event) => {
-                    if (paste !== null || catalog) event.preventDefault();
-                  }}
-                >
-                  <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
-                    <FileSpreadsheet />
-                    {tr("import")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setPaste("")}>
-                    <ClipboardPaste />
-                    {tr("paste")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setCatalog(true)}>
-                    <Database />
-                    {tr("existingRacks")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={upload.isPending || disabled}
+                ref={importTriggerRef}
+                onClick={() => setImportOpen(true)}
+              >
+                <Upload className="size-4" />
+                {tr("importRoomData")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                ref={reuseTriggerRef}
+                onClick={() => setCatalog(true)}
+              >
+                <Database className="size-4" />
+                {tr("reuseProjectRacks")}
+              </Button>
             </div>
           </div>
           <ErrorNotice error={upload.error || mapped.error} />
@@ -554,7 +558,7 @@ export function PlanningInputs({
             value={value}
             onChange={change}
             disabled={disabled}
-            onRack={(index) => setEdit({ kind: "rack", index })}
+            onRack={(index) => openEditor("rack", index)}
           />
           <details
             className="border-t"
@@ -647,13 +651,11 @@ export function PlanningInputs({
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() =>
-                                setEdit({ kind: "rack", index: n })
+                              onClick={(event) =>
+                                openEditor("rack", n, event.currentTarget)
                               }
                             >
-                              {r.model_revision_id
-                                ? tr("details")
-                                : tr("selectModel")}
+                              {t("roomLayout.singleRackEdit")}
                             </Button>
                           </td>
                           <td className="px-3">
@@ -884,7 +886,9 @@ export function PlanningInputs({
                             variant="ghost"
                             size="icon"
                             aria-label={tr("model")}
-                            onClick={() => setEdit({ kind: "group", index: n })}
+                            onClick={(event) =>
+                              openEditor("group", n, event.currentTarget)
+                            }
                           >
                             <Settings2 className="size-4" />
                           </Button>
@@ -1103,7 +1107,13 @@ export function PlanningInputs({
             if (!v) setEdit(null);
           }}
         >
-          <SheetContent className="overflow-auto sm:max-w-lg">
+          <SheetContent
+            className="overflow-auto sm:max-w-lg"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              editorTriggerRef.current?.focus();
+            }}
+          >
             <SheetHeader>
               <SheetTitle>
                 {edit?.kind === "rack" ? tr("details") : tr("model")}
@@ -1325,34 +1335,77 @@ export function PlanningInputs({
             )}
           </SheetContent>
         </Sheet>
-        <Dialog
-          open={paste !== null}
-          onOpenChange={(v) => {
-            if (!v) setPaste(null);
-          }}
-        >
-          <DialogContent>
+        <Dialog open={importOpen} onOpenChange={setImportOpen}>
+          <DialogContent
+            className="sm:max-w-lg"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              importTriggerRef.current?.focus();
+            }}
+          >
             <DialogHeader>
-              <DialogTitle>{tr("paste")}</DialogTitle>
-              <DialogDescription>{tr("pasteHint")}</DialogDescription>
+              <DialogTitle>{tr("importRoomData")}</DialogTitle>
+              <DialogDescription>{tr("importRoomHint")}</DialogDescription>
             </DialogHeader>
-            <Textarea
-              className="min-h-56 font-mono text-xs"
-              value={paste || ""}
-              onChange={(e) => setPaste(e.target.value)}
-            />
-            <Button
-              disabled={!paste || upload.isPending}
-              onClick={() =>
-                upload.mutate(
-                  new File([paste || ""], "pasted-resources.csv", {
-                    type: "text/csv",
-                  }),
-                )
-              }
-            >
-              {tr("import")}
-            </Button>
+            <Tabs defaultValue="file">
+              <TabsList className="w-full">
+                <TabsTrigger value="file" className="flex-1">
+                  {tr("fromFile")}
+                </TabsTrigger>
+                <TabsTrigger value="paste" className="flex-1">
+                  {tr("paste")}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="file">
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/20 px-5 py-8">
+                  <FileSpreadsheet className="size-8 text-muted-foreground" />
+                  <p className="text-sm font-medium">XLSX / CSV</p>
+                  <p className="text-center text-xs text-muted-foreground">
+                    {tr("resourceFileHint")}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={upload.isPending}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {upload.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
+                    {tr("chooseFile")}
+                  </Button>
+                </div>
+              </TabsContent>
+              <TabsContent value="paste" className="space-y-3">
+                <Textarea
+                  aria-label={tr("paste")}
+                  className="min-h-48 font-mono text-xs"
+                  value={paste}
+                  onChange={(e) => setPaste(e.target.value)}
+                  placeholder={tr("pasteHint")}
+                />
+                <Button
+                  type="button"
+                  className="w-full"
+                  disabled={!paste.trim() || upload.isPending}
+                  onClick={() =>
+                    upload.mutate(
+                      new File([paste], "pasted-resources.csv", {
+                        type: "text/csv",
+                      }),
+                    )
+                  }
+                >
+                  {upload.isPending && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
+                  {tr("readPastedData")}
+                </Button>
+              </TabsContent>
+            </Tabs>
+            <ErrorNotice error={upload.error} />
           </DialogContent>
         </Dialog>
         <Dialog
@@ -1361,7 +1414,13 @@ export function PlanningInputs({
             if (!v) upload.reset();
           }}
         >
-          <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl">
+          <DialogContent
+            className="max-h-[85vh] overflow-auto sm:max-w-3xl"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              importTriggerRef.current?.focus();
+            }}
+          >
             <DialogHeader>
               <DialogTitle>{tr("mapping")}</DialogTitle>
               <DialogDescription>{upload.data?.filename}</DialogDescription>
@@ -1470,50 +1529,18 @@ export function PlanningInputs({
             </Button>
           </DialogContent>
         </Dialog>
-        <Dialog open={catalog} onOpenChange={setCatalog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{tr("existingRacks")}</DialogTitle>
-              <DialogDescription>{tr("resourceHint")}</DialogDescription>
-            </DialogHeader>
-            <div className="max-h-96 overflow-auto">
-              {existing.data?.pages
-                .flatMap((p) => p.items)
-                .map((r) => (
-                  <button
-                    key={r.asset_id}
-                    className="flex w-full justify-between border-b p-3 text-left text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => {
-                      change({
-                        ...value,
-                        resources: [
-                          ...value.resources,
-                          {
-                            resource_key: r.display_name,
-                            rack_ci_id: r.asset_id,
-                            available_u: [],
-                          },
-                        ],
-                      });
-                      setCatalog(false);
-                    }}
-                  >
-                    {r.display_name}
-                    <Plus className="size-4" />
-                  </button>
-                ))}
-            </div>
-            {existing.hasNextPage && (
-              <Button
-                variant="outline"
-                onClick={() => void existing.fetchNextPage()}
-              >
-                {tr("loadMore")}
-              </Button>
-            )}
-            <ErrorNotice error={existing.error} />
-          </DialogContent>
-        </Dialog>
+        <ProjectRackReuse
+          open={catalog}
+          onCloseFocus={() => reuseTriggerRef.current?.focus()}
+          onOpenChange={setCatalog}
+          current={value.resources}
+          onApply={(resources) =>
+            change({
+              ...value,
+              resources: mergeReusedRacks(value.resources, resources),
+            })
+          }
+        />
       </fieldset>
     </form>
   );

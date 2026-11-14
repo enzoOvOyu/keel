@@ -4459,6 +4459,27 @@ func (e KickoffInteractiveProposalRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveRackResourceAvailabilityBasis.
+const (
+	KickoffInteractiveRackResourceAvailabilityBasisRegisteredCapacityProjection KickoffInteractiveRackResourceAvailabilityBasis = "registered_capacity_projection"
+	KickoffInteractiveRackResourceAvailabilityBasisSiteDeclared                 KickoffInteractiveRackResourceAvailabilityBasis = "site_declared"
+	KickoffInteractiveRackResourceAvailabilityBasisUnknown                      KickoffInteractiveRackResourceAvailabilityBasis = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveRackResourceAvailabilityBasis enum.
+func (e KickoffInteractiveRackResourceAvailabilityBasis) Valid() bool {
+	switch e {
+	case KickoffInteractiveRackResourceAvailabilityBasisRegisteredCapacityProjection:
+		return true
+	case KickoffInteractiveRackResourceAvailabilityBasisSiteDeclared:
+		return true
+	case KickoffInteractiveRackResourceAvailabilityBasisUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveRackResourceCableExit.
 const (
 	Bottom KickoffInteractiveRackResourceCableExit = "bottom"
@@ -12942,31 +12963,39 @@ type KickoffInteractiveProposalRequestMode string
 
 // KickoffInteractiveRackResource defines model for KickoffInteractiveRackResource.
 type KickoffInteractiveRackResource struct {
-	AllowHighPower  *bool    `json:"allow_high_power,omitempty"`
-	AvailablePowerW *float32 `json:"available_power_w,omitempty"`
-	AvailableU      []struct {
+	AllowHighPower *bool `json:"allow_high_power,omitempty"`
+
+	// AvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
+	AvailabilityBasis *KickoffInteractiveRackResourceAvailabilityBasis `json:"availability_basis,omitempty"`
+	AvailablePowerW   *float32                                         `json:"available_power_w,omitempty"`
+	AvailableU        []struct {
 		Height float32 `json:"height"`
 		Start  float32 `json:"start"`
 	} `json:"available_u"`
 
 	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
-	CableExit       *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
-	ExistingLoadW   *float32                                 `json:"existing_load_w,omitempty"`
-	FailureDomain   *string                                  `json:"failure_domain,omitempty"`
-	Feeds           *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
-	ModelRevisionId *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
-	OccupiedU       *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
-	PathNode        *string                                  `json:"path_node,omitempty"`
-	Pdus            *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
-	RackCiId        *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
-	ReservedPowerW  *float32                                 `json:"reserved_power_w,omitempty"`
-	ReservedU       *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
-	ResourceKey     string                                   `json:"resource_key"`
-	Room            *string                                  `json:"room,omitempty"`
-	Row             *string                                  `json:"row,omitempty"`
-	RowOrder        *int                                     `json:"row_order,omitempty"`
-	Site            *string                                  `json:"site,omitempty"`
+	CableExit        *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
+	ExistingLoadW    *float32                                 `json:"existing_load_w,omitempty"`
+	FailureDomain    *string                                  `json:"failure_domain,omitempty"`
+	Feeds            *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
+	ModelRevisionId  *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
+	OccupiedU        *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
+	PathNode         *string                                  `json:"path_node,omitempty"`
+	Pdus             *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
+	RackCiId         *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
+	ReservedPowerW   *float32                                 `json:"reserved_power_w,omitempty"`
+	ReservedU        *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
+	ResourceKey      string                                   `json:"resource_key"`
+	Room             *string                                  `json:"room,omitempty"`
+	Row              *string                                  `json:"row,omitempty"`
+	RowOrder         *int                                     `json:"row_order,omitempty"`
+	Site             *string                                  `json:"site,omitempty"`
+	SourceCiRevision *int                                     `json:"source_ci_revision,omitempty"`
+	SourceReadAt     *time.Time                               `json:"source_read_at,omitempty"`
 }
+
+// KickoffInteractiveRackResourceAvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
+type KickoffInteractiveRackResourceAvailabilityBasis string
 
 // KickoffInteractiveRackResourceCableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
 type KickoffInteractiveRackResourceCableExit string
@@ -13390,6 +13419,18 @@ type KickoffPlanningPolicy struct {
 
 // KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.
 type KickoffPlanningPolicyPowerBasis string
+
+// KickoffPlanningRackReuseRequest defines model for KickoffPlanningRackReuseRequest.
+type KickoffPlanningRackReuseRequest struct {
+	// PlanRegisteredCapacity Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement.
+	PlanRegisteredCapacity bool                 `json:"plan_registered_capacity"`
+	RackIds                []openapi_types.UUID `json:"rack_ids"`
+}
+
+// KickoffPlanningRackReuseResult defines model for KickoffPlanningRackReuseResult.
+type KickoffPlanningRackReuseResult struct {
+	Resources []KickoffInteractiveRackResource `json:"resources"`
+}
 
 // KickoffPlanningRecord defines model for KickoffPlanningRecord.
 type KickoffPlanningRecord struct {
@@ -17981,6 +18022,13 @@ type KickoffMapPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffReuseProjectRacksParams defines parameters for KickoffReuseProjectRacks.
+type KickoffReuseProjectRacksParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
 // KickoffListMappingProfilesParams defines parameters for KickoffListMappingProfiles.
 type KickoffListMappingProfilesParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -19081,6 +19129,9 @@ type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
 
 // KickoffMapPlanningResourcesJSONRequestBody defines body for KickoffMapPlanningResources for application/json ContentType.
 type KickoffMapPlanningResourcesJSONRequestBody = KickoffPlanningMapRequest
+
+// KickoffReuseProjectRacksJSONRequestBody defines body for KickoffReuseProjectRacks for application/json ContentType.
+type KickoffReuseProjectRacksJSONRequestBody = KickoffPlanningRackReuseRequest
 
 // KickoffCreateMappingProfileJSONRequestBody defines body for KickoffCreateMappingProfile for application/json ContentType.
 type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
@@ -22247,6 +22298,9 @@ type ServerInterface interface {
 	// KickoffMapPlanningResources 应用列映射 / Apply column mappings
 	// (POST /kickoff/interactive/resources/map)
 	KickoffMapPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffMapPlanningResourcesParams)
+	// KickoffReuseProjectRacks 批量复用项目机柜 / Reuse project rack resources
+	// (POST /kickoff/interactive/resources/reuse)
+	KickoffReuseProjectRacks(w http.ResponseWriter, r *http.Request, params KickoffReuseProjectRacksParams)
 	// KickoffListMappingProfiles kickoffListMappingProfiles / 查询
 	// (GET /kickoff/mapping-profiles)
 	KickoffListMappingProfiles(w http.ResponseWriter, r *http.Request, params KickoffListMappingProfilesParams)
@@ -43109,6 +43163,97 @@ func (siw *ServerInterfaceWrapper) KickoffMapPlanningResources(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffReuseProjectRacks operation middleware
+func (siw *ServerInterfaceWrapper) KickoffReuseProjectRacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffReuseProjectRacksParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffReuseProjectRacks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffListMappingProfiles operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListMappingProfiles(w http.ResponseWriter, r *http.Request) {
 
@@ -49209,6 +49354,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources", wrapper.KickoffUploadPlanningResources)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/layout", wrapper.KickoffPreviewRoomLayout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/map", wrapper.KickoffMapPlanningResources)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/reuse", wrapper.KickoffReuseProjectRacks)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffListMappingProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffCreateMappingProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}", wrapper.KickoffGetMappingProfile)

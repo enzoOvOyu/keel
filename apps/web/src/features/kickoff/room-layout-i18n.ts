@@ -1,5 +1,7 @@
 import i18n from "@/i18n";
 const zh = {
+  hidePicker: "取消选型",
+  singleRackEdit: "编辑单柜",
   duplicateRoom: "该机房或编号已存在，请选择已有机房后重新应用布局。",
   title: "机房空间布局",
   newRoom: "新增机房",
@@ -77,6 +79,8 @@ const zh = {
   prefix: "新机柜编号前缀（可选）",
 };
 const en: Record<keyof typeof zh, string> = {
+  hidePicker: "Cancel selection",
+  singleRackEdit: "Edit rack",
   duplicateRoom:
     "This room or rack prefix already exists. Select the existing room to update its layout.",
   title: "Room layout",

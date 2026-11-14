@@ -82,7 +82,15 @@ export function RoomResourceWorkspace({
     ),
   );
   const [picker, setPicker] = useState(false);
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState(
+    () =>
+      !!rooms[0]?.members.length &&
+      !!value.room_layouts?.some(
+        (l) =>
+          l.room === rooms[0].target.room &&
+          (l.site || "") === rooms[0].target.site,
+      ),
+  );
   const [selectedRack, setSelectedRack] = useState("");
   const [applyError, setApplyError] = useState<Error | null>(null);
   const [countsText, setCountsText] = useState<string | null>(null);
@@ -226,27 +234,29 @@ export function RoomResourceWorkspace({
               setSpec(fromResources(m, saved));
               setCountsText(null);
               setPicker(false);
-              setApplied(false);
+              setApplied(!!saved && m.length > 0);
             }}
           >
             {r.room || tr("unknown")} · {m.length}
           </Button>
         ))}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setTarget(null);
-            setSpec(fromResources([]));
-            setCountsText(null);
-            setPicker(true);
-            setApplied(false);
-          }}
-        >
-          <Plus />
-          {tr("newRoom")}
-        </Button>
+        {rooms.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setTarget(null);
+              setSpec(fromResources([]));
+              setCountsText(null);
+              setPicker(true);
+              setApplied(false);
+            }}
+          >
+            <Plus />
+            {tr("newRoom")}
+          </Button>
+        )}
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -270,14 +280,16 @@ export function RoomResourceWorkspace({
           <div className="space-y-2 rounded-lg border p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">{tr("model")}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setPicker(!picker)}
-              >
-                {tr("changeModel")}
-              </Button>
+              {(spec.model_revision_id || members.length > 0) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPicker(!picker)}
+                >
+                  {tr(picker ? "hidePicker" : "changeModel")}
+                </Button>
+              )}
             </div>
             {spec.model_revision_id && !picker && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -293,7 +305,12 @@ export function RoomResourceWorkspace({
                 compact
                 modelType="rack"
                 value={spec.model_revision_id || ""}
-                onChange={(v) => patch({ model_revision_id: v || undefined })}
+                onChange={(v) => {
+                  if (v) {
+                    patch({ model_revision_id: v });
+                    setPicker(false);
+                  }
+                }}
               />
             )}
             <p className="text-xs text-muted-foreground">{tr("modelHint")}</p>
@@ -464,7 +481,11 @@ export function RoomResourceWorkspace({
             type="button"
             className="w-full"
             disabled={
-              disabled || !preview.data || !current || preview.isFetching
+              disabled ||
+              applied ||
+              !preview.data ||
+              !current ||
+              preview.isFetching
             }
             onClick={apply}
           >

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/kickoff/interactive/resources/reuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 批量复用项目机柜 / Reuse project rack resources
+         * @description Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+         */
+        post: operations["kickoffReuseProjectRacks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/interactive/resources/layout": {
         parameters: {
             query?: never;
@@ -5683,6 +5703,89 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        KickoffPlanningRackReuseRequest: {
+            rack_ids: string[];
+            /** @description Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement. */
+            plan_registered_capacity: boolean;
+        };
+        KickoffPlanningInterval: {
+            start: number;
+            height: number;
+            /** @enum {string} */
+            face?: "front" | "rear" | "both";
+        };
+        KickoffPlanningFeed: {
+            feed_key: string;
+            capacity_w: number;
+            existing_load_w: number | null;
+            reserved_w: number | null;
+            failure_domain?: string;
+        };
+        KickoffPlanningPDU: {
+            resource_key: string;
+            feed_key: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            available_outlets?: number;
+            existing_load_w?: number;
+        };
+        KickoffInteractiveRackResource: {
+            resource_key: string;
+            /** Format: uuid */
+            rack_ci_id?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            /**
+             * @description Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
+             * @enum {string}
+             */
+            availability_basis?: "site_declared" | "registered_capacity_projection" | "unknown";
+            /** Format: date-time */
+            source_read_at?: string;
+            source_ci_revision?: number;
+            room?: string;
+            row?: string;
+            available_u: {
+                start: number;
+                height: number;
+            }[];
+            available_power_w?: number;
+            site?: string;
+            row_order?: number;
+            /**
+             * @description Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+             * @enum {string}
+             */
+            cable_exit?: "top" | "bottom";
+            path_node?: string;
+            occupied_u?: components["schemas"]["KickoffPlanningInterval"][];
+            reserved_u?: components["schemas"]["KickoffPlanningInterval"][];
+            feeds?: components["schemas"]["KickoffPlanningFeed"][];
+            pdus?: components["schemas"]["KickoffPlanningPDU"][];
+            existing_load_w?: number;
+            reserved_power_w?: number;
+            allow_high_power?: boolean;
+            failure_domain?: string;
+        };
+        KickoffPlanningRackReuseResult: {
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+        };
+        /**
+         * @example {
+         *       "code": "DEPENDENCY_UNAVAILABLE",
+         *       "message": "Service unavailable",
+         *       "details": {},
+         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+         *     }
+         */
+        Error: {
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+            request_id: string;
+        };
         KickoffRoomLayoutSpecification: {
             /** Format: uuid */
             layout_id: string;
@@ -5717,57 +5820,6 @@ export interface components {
             routing_offset_m?: number;
             /** @enum {string} */
             cross_row_at?: "row_start" | "row_end" | "custom" | "unknown";
-        };
-        KickoffPlanningInterval: {
-            start: number;
-            height: number;
-            /** @enum {string} */
-            face?: "front" | "rear" | "both";
-        };
-        KickoffPlanningFeed: {
-            feed_key: string;
-            capacity_w: number;
-            existing_load_w: number | null;
-            reserved_w: number | null;
-            failure_domain?: string;
-        };
-        KickoffPlanningPDU: {
-            resource_key: string;
-            feed_key: string;
-            /** Format: uuid */
-            model_revision_id?: string;
-            available_outlets?: number;
-            existing_load_w?: number;
-        };
-        KickoffInteractiveRackResource: {
-            resource_key: string;
-            /** Format: uuid */
-            rack_ci_id?: string;
-            /** Format: uuid */
-            model_revision_id?: string;
-            room?: string;
-            row?: string;
-            available_u: {
-                start: number;
-                height: number;
-            }[];
-            available_power_w?: number;
-            site?: string;
-            row_order?: number;
-            /**
-             * @description Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
-             * @enum {string}
-             */
-            cable_exit?: "top" | "bottom";
-            path_node?: string;
-            occupied_u?: components["schemas"]["KickoffPlanningInterval"][];
-            reserved_u?: components["schemas"]["KickoffPlanningInterval"][];
-            feeds?: components["schemas"]["KickoffPlanningFeed"][];
-            pdus?: components["schemas"]["KickoffPlanningPDU"][];
-            existing_load_w?: number;
-            reserved_power_w?: number;
-            allow_high_power?: boolean;
-            failure_domain?: string;
         };
         KickoffRoomLayoutRequest: {
             specification: components["schemas"]["KickoffRoomLayoutSpecification"];
@@ -5817,22 +5869,6 @@ export interface components {
             /** @enum {string} */
             room_fit: "fits" | "exceeds" | "unknown";
             issues: components["schemas"]["KickoffPlanningIssue"][];
-        };
-        /**
-         * @example {
-         *       "code": "DEPENDENCY_UNAVAILABLE",
-         *       "message": "Service unavailable",
-         *       "details": {},
-         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-         *     }
-         */
-        Error: {
-            code: string;
-            message: string;
-            details: {
-                [key: string]: unknown;
-            };
-            request_id: string;
         };
         KickoffPlanningSelect: {
             solution_key: string;
@@ -12315,6 +12351,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    kickoffReuseProjectRacks: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPlanningRackReuseRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRackReuseResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     kickoffPreviewRoomLayout: {
         parameters: {
             query?: never;

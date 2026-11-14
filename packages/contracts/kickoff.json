@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -5590,6 +5590,92 @@
         }
       }
     },
+    "/kickoff/interactive/resources/reuse": {
+      "post": {
+        "operationId": "kickoffReuseProjectRacks",
+        "summary": "批量复用项目机柜 / Reuse project rack resources",
+        "description": "Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRackReuseResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningRackReuseRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/kickoff/interactive/resources/layout": {
       "post": {
         "operationId": "kickoffPreviewRoomLayout",
@@ -10643,6 +10729,23 @@
             "type": "string",
             "format": "uuid"
           },
+          "availability_basis": {
+            "type": "string",
+            "enum": [
+              "site_declared",
+              "registered_capacity_projection",
+              "unknown"
+            ],
+            "description": "Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability."
+          },
+          "source_read_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_ci_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
           "room": {
             "type": "string"
           },
@@ -12300,6 +12403,40 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          }
+        }
+      },
+      "KickoffPlanningRackReuseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rack_ids", "plan_registered_capacity"],
+        "properties": {
+          "rack_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "plan_registered_capacity": {
+            "type": "boolean",
+            "description": "Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement."
+          }
+        }
+      },
+      "KickoffPlanningRackReuseResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resources"],
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
             }
           }
         }

@@ -350,7 +350,7 @@ function InteractiveProject() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-64">
           <Choice
-            value={id || "new"}
+            value={fresh ? "new" : id || "new"}
             label={tr("drafts")}
             options={[
               ["new", tr("newPlan")],
@@ -372,7 +372,7 @@ function InteractiveProject() {
           />
         </div>
         <div className="flex items-center gap-2">
-          {selected && (
+          {!fresh && selected && (
             <Badge variant="outline">
               {tr("planVersion")} {selected.input_version || 1}
             </Badge>
@@ -428,7 +428,7 @@ function InteractiveProject() {
       ) : step === "input" ? (
         <>
           <PlanningInputs
-            key={id + (selected?.input_version || 0)}
+            key={`${fresh ? "new" : id}:${selected?.input_version || 0}`}
             value={input}
             onChange={setDraft}
             disabled={!canWrite || busy(run.data)}

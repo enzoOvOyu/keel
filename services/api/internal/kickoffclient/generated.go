@@ -889,6 +889,27 @@ func (e KickoffInteractiveProposalRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveRackResourceAvailabilityBasis.
+const (
+	KickoffInteractiveRackResourceAvailabilityBasisRegisteredCapacityProjection KickoffInteractiveRackResourceAvailabilityBasis = "registered_capacity_projection"
+	KickoffInteractiveRackResourceAvailabilityBasisSiteDeclared                 KickoffInteractiveRackResourceAvailabilityBasis = "site_declared"
+	KickoffInteractiveRackResourceAvailabilityBasisUnknown                      KickoffInteractiveRackResourceAvailabilityBasis = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveRackResourceAvailabilityBasis enum.
+func (e KickoffInteractiveRackResourceAvailabilityBasis) Valid() bool {
+	switch e {
+	case KickoffInteractiveRackResourceAvailabilityBasisRegisteredCapacityProjection:
+		return true
+	case KickoffInteractiveRackResourceAvailabilityBasisSiteDeclared:
+		return true
+	case KickoffInteractiveRackResourceAvailabilityBasisUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveRackResourceCableExit.
 const (
 	Bottom KickoffInteractiveRackResourceCableExit = "bottom"
@@ -3179,31 +3200,39 @@ type KickoffInteractiveProposalRequestMode string
 
 // KickoffInteractiveRackResource defines model for KickoffInteractiveRackResource.
 type KickoffInteractiveRackResource struct {
-	AllowHighPower  *bool    `json:"allow_high_power,omitempty"`
-	AvailablePowerW *float32 `json:"available_power_w,omitempty"`
-	AvailableU      []struct {
+	AllowHighPower *bool `json:"allow_high_power,omitempty"`
+
+	// AvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
+	AvailabilityBasis *KickoffInteractiveRackResourceAvailabilityBasis `json:"availability_basis,omitempty"`
+	AvailablePowerW   *float32                                         `json:"available_power_w,omitempty"`
+	AvailableU        []struct {
 		Height float32 `json:"height"`
 		Start  float32 `json:"start"`
 	} `json:"available_u"`
 
 	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
-	CableExit       *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
-	ExistingLoadW   *float32                                 `json:"existing_load_w,omitempty"`
-	FailureDomain   *string                                  `json:"failure_domain,omitempty"`
-	Feeds           *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
-	ModelRevisionId *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
-	OccupiedU       *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
-	PathNode        *string                                  `json:"path_node,omitempty"`
-	Pdus            *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
-	RackCiId        *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
-	ReservedPowerW  *float32                                 `json:"reserved_power_w,omitempty"`
-	ReservedU       *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
-	ResourceKey     string                                   `json:"resource_key"`
-	Room            *string                                  `json:"room,omitempty"`
-	Row             *string                                  `json:"row,omitempty"`
-	RowOrder        *int                                     `json:"row_order,omitempty"`
-	Site            *string                                  `json:"site,omitempty"`
+	CableExit        *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
+	ExistingLoadW    *float32                                 `json:"existing_load_w,omitempty"`
+	FailureDomain    *string                                  `json:"failure_domain,omitempty"`
+	Feeds            *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
+	ModelRevisionId  *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
+	OccupiedU        *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
+	PathNode         *string                                  `json:"path_node,omitempty"`
+	Pdus             *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
+	RackCiId         *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
+	ReservedPowerW   *float32                                 `json:"reserved_power_w,omitempty"`
+	ReservedU        *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
+	ResourceKey      string                                   `json:"resource_key"`
+	Room             *string                                  `json:"room,omitempty"`
+	Row              *string                                  `json:"row,omitempty"`
+	RowOrder         *int                                     `json:"row_order,omitempty"`
+	Site             *string                                  `json:"site,omitempty"`
+	SourceCiRevision *int                                     `json:"source_ci_revision,omitempty"`
+	SourceReadAt     *time.Time                               `json:"source_read_at,omitempty"`
 }
+
+// KickoffInteractiveRackResourceAvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
+type KickoffInteractiveRackResourceAvailabilityBasis string
 
 // KickoffInteractiveRackResourceCableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
 type KickoffInteractiveRackResourceCableExit string
@@ -3627,6 +3656,18 @@ type KickoffPlanningPolicy struct {
 
 // KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.
 type KickoffPlanningPolicyPowerBasis string
+
+// KickoffPlanningRackReuseRequest defines model for KickoffPlanningRackReuseRequest.
+type KickoffPlanningRackReuseRequest struct {
+	// PlanRegisteredCapacity Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement.
+	PlanRegisteredCapacity bool                 `json:"plan_registered_capacity"`
+	RackIds                []openapi_types.UUID `json:"rack_ids"`
+}
+
+// KickoffPlanningRackReuseResult defines model for KickoffPlanningRackReuseResult.
+type KickoffPlanningRackReuseResult struct {
+	Resources []KickoffInteractiveRackResource `json:"resources"`
+}
 
 // KickoffPlanningRecord defines model for KickoffPlanningRecord.
 type KickoffPlanningRecord struct {
@@ -4874,6 +4915,13 @@ type KickoffMapPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffReuseProjectRacksParams defines parameters for KickoffReuseProjectRacks.
+type KickoffReuseProjectRacksParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
 // KickoffListMappingProfilesParams defines parameters for KickoffListMappingProfiles.
 type KickoffListMappingProfilesParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -5138,6 +5186,9 @@ type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
 
 // KickoffMapPlanningResourcesJSONRequestBody defines body for KickoffMapPlanningResources for application/json ContentType.
 type KickoffMapPlanningResourcesJSONRequestBody = KickoffPlanningMapRequest
+
+// KickoffReuseProjectRacksJSONRequestBody defines body for KickoffReuseProjectRacks for application/json ContentType.
+type KickoffReuseProjectRacksJSONRequestBody = KickoffPlanningRackReuseRequest
 
 // KickoffCreateMappingProfileJSONRequestBody defines body for KickoffCreateMappingProfile for application/json ContentType.
 type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
@@ -6240,6 +6291,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
 	KickoffMapPlanningResources(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffReuseProjectRacksWithBody 批量复用项目机柜 / Reuse project rack resources
+	//
+	// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+	KickoffReuseProjectRacksWithBody(ctx context.Context, params *KickoffReuseProjectRacksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffReuseProjectRacks 批量复用项目机柜 / Reuse project rack resources
+	//
+	// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+	KickoffReuseProjectRacks(ctx context.Context, params *KickoffReuseProjectRacksParams, body KickoffReuseProjectRacksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListMappingProfiles kickoffListMappingProfiles / 查询
 	//
@@ -7857,6 +7926,44 @@ func (c *Client) KickoffMapPlanningResourcesWithBody(ctx context.Context, params
 // Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
 func (c *Client) KickoffMapPlanningResources(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffMapPlanningResourcesRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffReuseProjectRacksWithBody 批量复用项目机柜 / Reuse project rack resources
+//
+// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+func (c *Client) KickoffReuseProjectRacksWithBody(ctx context.Context, params *KickoffReuseProjectRacksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffReuseProjectRacksRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffReuseProjectRacks 批量复用项目机柜 / Reuse project rack resources
+//
+// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+func (c *Client) KickoffReuseProjectRacks(ctx context.Context, params *KickoffReuseProjectRacksParams, body KickoffReuseProjectRacksJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffReuseProjectRacksRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11885,6 +11992,77 @@ func NewKickoffMapPlanningResourcesRequestWithBody(server string, params *Kickof
 	return req, nil
 }
 
+// NewKickoffReuseProjectRacksRequest calls the generic KickoffReuseProjectRacks builder with application/json body
+func NewKickoffReuseProjectRacksRequest(server string, params *KickoffReuseProjectRacksParams, body KickoffReuseProjectRacksJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffReuseProjectRacksRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffReuseProjectRacksRequestWithBody constructs an http.Request for the KickoffReuseProjectRacks method, with any body, and a specified content type
+func NewKickoffReuseProjectRacksRequestWithBody(server string, params *KickoffReuseProjectRacksParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/reuse")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffListMappingProfilesRequest constructs an http.Request for the KickoffListMappingProfiles method
 func NewKickoffListMappingProfilesRequest(server string, params *KickoffListMappingProfilesParams) (*http.Request, error) {
 	var err error
@@ -14543,6 +14721,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
 	KickoffMapPlanningResourcesWithResponse(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffMapPlanningResourcesResponse, error)
+
+	// KickoffReuseProjectRacksWithBodyWithResponse 批量复用项目机柜 / Reuse project rack resources
+	//
+	// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+	KickoffReuseProjectRacksWithBodyWithResponse(ctx context.Context, params *KickoffReuseProjectRacksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffReuseProjectRacksResponse, error)
+
+	// KickoffReuseProjectRacksWithResponse 批量复用项目机柜 / Reuse project rack resources
+	//
+	// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+	KickoffReuseProjectRacksWithResponse(ctx context.Context, params *KickoffReuseProjectRacksParams, body KickoffReuseProjectRacksJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffReuseProjectRacksResponse, error)
 
 	// KickoffListMappingProfilesWithResponse kickoffListMappingProfiles / 查询
 	//
@@ -19325,6 +19521,96 @@ func (r KickoffMapPlanningResourcesResponse) ContentType() string {
 	return ""
 }
 
+type KickoffReuseProjectRacksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningRackReuseResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON200() *KickoffPlanningRackReuseResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffReuseProjectRacksResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffReuseProjectRacksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffReuseProjectRacksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffReuseProjectRacksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffReuseProjectRacksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffListMappingProfilesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -22768,6 +23054,36 @@ func (c *ClientWithResponses) KickoffMapPlanningResourcesWithResponse(ctx contex
 		return nil, err
 	}
 	return ParseKickoffMapPlanningResourcesResponse(rsp)
+}
+
+// KickoffReuseProjectRacksWithBodyWithResponse 批量复用项目机柜 / Reuse project rack resources
+//
+// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+func (c *ClientWithResponses) KickoffReuseProjectRacksWithBodyWithResponse(ctx context.Context, params *KickoffReuseProjectRacksParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffReuseProjectRacksResponse, error) {
+	rsp, err := c.KickoffReuseProjectRacksWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffReuseProjectRacksResponse(rsp)
+}
+
+// KickoffReuseProjectRacksWithResponse 批量复用项目机柜 / Reuse project rack resources
+//
+// Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/reuse (the `KickoffReuseProjectRacks` operationId).
+func (c *ClientWithResponses) KickoffReuseProjectRacksWithResponse(ctx context.Context, params *KickoffReuseProjectRacksParams, body KickoffReuseProjectRacksJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffReuseProjectRacksResponse, error) {
+	rsp, err := c.KickoffReuseProjectRacks(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffReuseProjectRacksResponse(rsp)
 }
 
 // KickoffListMappingProfilesWithResponse kickoffListMappingProfiles / 查询
@@ -26969,6 +27285,81 @@ func ParseKickoffMapPlanningResourcesResponse(rsp *http.Response) (*KickoffMapPl
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest KickoffPlanningMapped
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffReuseProjectRacksResponse parses an HTTP response from a KickoffReuseProjectRacksWithResponse call
+func ParseKickoffReuseProjectRacksResponse(rsp *http.Response) (*KickoffReuseProjectRacksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffReuseProjectRacksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningRackReuseResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

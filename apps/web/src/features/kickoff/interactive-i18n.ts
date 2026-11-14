@@ -1,7 +1,27 @@
 import i18n from "@/i18n";
 const zh = {
-  importResources: "导入已有资源",
-  importingResources: "正在导入资源",
+  importRoomData: "导入机房资料",
+  importRoomHint: "上传文件或粘贴表格，统一读取机房布局、占用与现场资源。",
+  fromFile: "上传文件",
+  resourceFileHint: "支持机房布局、机柜资源和占用资料；保留原有列映射。",
+  chooseFile: "选择 XLSX / CSV 文件",
+  readPastedData: "读取表格",
+  reuseProjectRacks: "复用项目机柜",
+  reuseRackHint:
+    "批量读取当前项目的机柜型号和登记占用，补齐规划资源；已有项目输入优先保留。",
+  searchRacks: "搜索项目机柜",
+  search: "搜索",
+  selectedRacks: "已选 {{count}} 个",
+  selectLoadedRacks: "全选已加载机柜",
+  linkedModel: "已绑定型号",
+  unlinkedModel: "未绑定型号",
+  alreadyPlanned: "已在规划 · 补齐信息",
+  noProjectRacks: "当前项目暂无可复用机柜，可直接创建新机房布局。",
+  registeredPlanningCapacity: "按型号容量与登记占用规划剩余 U 位",
+  registeredPlanningHint:
+    "这是规划余量，不代表现场已确认可用；已有现场资源数据优先保留。",
+  reuseSelectedRacks: "读取并复用 {{count}} 个机柜",
+
   rooms: "机房布局参数",
   layoutKind: "路径类型",
   permittedMedia: "允许介质",
@@ -183,8 +203,32 @@ const zh = {
   metricHint: "同一输入与型号版本的确定性规划；仅展示有依据的指标。",
 };
 const en = {
-  importResources: "Import existing resources",
-  importingResources: "Importing resources",
+  importRoomData: "Import room data",
+  importRoomHint:
+    "Upload a file or paste a table to read room layouts, occupancy and site resources.",
+  fromFile: "Upload file",
+  resourceFileHint:
+    "Room layouts, rack resources and occupancy use the existing column mappings.",
+  chooseFile: "Choose XLSX / CSV file",
+  readPastedData: "Read table",
+  reuseProjectRacks: "Reuse project racks",
+  reuseRackHint:
+    "Read models and registered occupancy for selected project racks. Existing project inputs take precedence.",
+  searchRacks: "Search project racks",
+  search: "Search",
+  selectedRacks: "{{count}} selected",
+  selectLoadedRacks: "Select loaded racks",
+  linkedModel: "Model bound",
+  unlinkedModel: "No model binding",
+  alreadyPlanned: "Already planned · fill gaps",
+  noProjectRacks:
+    "This project has no racks to reuse. Create a new room layout directly.",
+  registeredPlanningCapacity:
+    "Plan remaining U from catalog capacity and registered occupancy",
+  registeredPlanningHint:
+    "This is planning headroom, not confirmed site availability. Existing site inputs are preserved.",
+  reuseSelectedRacks: "Read and reuse {{count}} racks",
+
   rooms: "Room layout parameters",
   layoutKind: "Route kind",
   permittedMedia: "Permitted media",

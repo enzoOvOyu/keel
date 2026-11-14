@@ -70,6 +70,94 @@
     }
   ],
   "paths": {
+    "/kickoff/interactive/resources/reuse": {
+      "post": {
+        "operationId": "kickoffReuseProjectRacks",
+        "summary": "批量复用项目机柜 / Reuse project rack resources",
+        "description": "Read selected authorized project rack identities, exact model bindings and current registered placements in one batch. This creates planning input only; model ratings are never site power capacity. No CMDB mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRackReuseResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningRackReuseRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/kickoff/interactive/resources/layout": {
       "post": {
         "operationId": "kickoffPreviewRoomLayout",
@@ -30644,6 +30732,295 @@
       }
     },
     "schemas": {
+      "KickoffPlanningRackReuseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rack_ids",
+          "plan_registered_capacity"
+        ],
+        "properties": {
+          "rack_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "plan_registered_capacity": {
+            "type": "boolean",
+            "description": "Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement."
+          }
+        }
+      },
+      "KickoffPlanningInterval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "multipleOf": 0.5
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "front",
+              "rear",
+              "both"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "height"
+        ]
+      },
+      "KickoffPlanningFeed": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feed_key": {
+            "type": "string"
+          },
+          "capacity_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "existing_load_w": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reserved_w": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "failure_domain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feed_key",
+          "capacity_w",
+          "existing_load_w",
+          "reserved_w"
+        ]
+      },
+      "KickoffPlanningPDU": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resource_key": {
+            "type": "string"
+          },
+          "feed_key": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "available_outlets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "existing_load_w": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "resource_key",
+          "feed_key"
+        ]
+      },
+      "KickoffInteractiveRackResource": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resource_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rack_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "availability_basis": {
+            "type": "string",
+            "enum": [
+              "site_declared",
+              "registered_capacity_projection",
+              "unknown"
+            ],
+            "description": "Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability."
+          },
+          "source_read_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_ci_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "room": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          },
+          "available_u": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "number",
+                  "minimum": 1,
+                  "multipleOf": 0.5
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "multipleOf": 0.5
+                }
+              },
+              "required": [
+                "start",
+                "height"
+              ]
+            }
+          },
+          "available_power_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "site": {
+            "type": "string"
+          },
+          "row_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cable_exit": {
+            "description": "Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.",
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom"
+            ]
+          },
+          "path_node": {
+            "type": "string"
+          },
+          "occupied_u": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningInterval"
+            }
+          },
+          "reserved_u": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningInterval"
+            }
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningFeed"
+            }
+          },
+          "pdus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPDU"
+            }
+          },
+          "existing_load_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reserved_power_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "allow_high_power": {
+            "type": "boolean"
+          },
+          "failure_domain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_key",
+          "available_u"
+        ]
+      },
+      "KickoffPlanningRackReuseResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resources"
+        ],
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
       "KickoffRoomLayoutSpecification": {
         "type": "object",
         "additionalProperties": false,
@@ -30767,209 +31144,6 @@
             ]
           }
         }
-      },
-      "KickoffPlanningInterval": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "start": {
-            "type": "number",
-            "minimum": 1,
-            "multipleOf": 0.5
-          },
-          "height": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "multipleOf": 0.5
-          },
-          "face": {
-            "type": "string",
-            "enum": [
-              "front",
-              "rear",
-              "both"
-            ]
-          }
-        },
-        "required": [
-          "start",
-          "height"
-        ]
-      },
-      "KickoffPlanningFeed": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "feed_key": {
-            "type": "string"
-          },
-          "capacity_w": {
-            "type": "number",
-            "minimum": 0
-          },
-          "existing_load_w": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0
-          },
-          "reserved_w": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0
-          },
-          "failure_domain": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "feed_key",
-          "capacity_w",
-          "existing_load_w",
-          "reserved_w"
-        ]
-      },
-      "KickoffPlanningPDU": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "resource_key": {
-            "type": "string"
-          },
-          "feed_key": {
-            "type": "string"
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "available_outlets": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "existing_load_w": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "resource_key",
-          "feed_key"
-        ]
-      },
-      "KickoffInteractiveRackResource": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "resource_key": {
-            "type": "string",
-            "minLength": 1
-          },
-          "rack_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "room": {
-            "type": "string"
-          },
-          "row": {
-            "type": "string"
-          },
-          "available_u": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "start": {
-                  "type": "number",
-                  "minimum": 1,
-                  "multipleOf": 0.5
-                },
-                "height": {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "multipleOf": 0.5
-                }
-              },
-              "required": [
-                "start",
-                "height"
-              ]
-            }
-          },
-          "available_power_w": {
-            "type": "number",
-            "minimum": 0
-          },
-          "site": {
-            "type": "string"
-          },
-          "row_order": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "cable_exit": {
-            "description": "Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.",
-            "type": "string",
-            "enum": [
-              "top",
-              "bottom"
-            ]
-          },
-          "path_node": {
-            "type": "string"
-          },
-          "occupied_u": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffPlanningInterval"
-            }
-          },
-          "reserved_u": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffPlanningInterval"
-            }
-          },
-          "feeds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffPlanningFeed"
-            }
-          },
-          "pdus": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffPlanningPDU"
-            }
-          },
-          "existing_load_w": {
-            "type": "number",
-            "minimum": 0
-          },
-          "reserved_power_w": {
-            "type": "number",
-            "minimum": 0
-          },
-          "allow_high_power": {
-            "type": "boolean"
-          },
-          "failure_domain": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "resource_key",
-          "available_u"
-        ]
       },
       "KickoffRoomLayoutRequest": {
         "type": "object",
@@ -31172,36 +31346,6 @@
               "$ref": "#/components/schemas/KickoffPlanningIssue"
             }
           }
-        }
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
         }
       },
       "KickoffPlanningSelect": {
