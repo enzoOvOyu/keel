@@ -1,5 +1,16 @@
 # Keel 当前交接
 
+## 交互式工程开局：第5项型号资料补充 — 2026-11-14
+
+**已在当前开发环境发布27个精确配置Revision（8个原配置补充版本、19个新配置），549条字段来源全部approved。仅补目录数据，不交付完整交互式开局，也不改变冻结CMDB/Topology契约、现有资产绑定或资料导入流程。** 本节接续下方前四项；其“第5项仍待补齐”为历史状态，当前以本节及任务书§0.6为准。
+
+- 可复现数据：`keel-v2-master-spec/04-cmdb/catalog-seed/planning-model-enrichment.json`；受控扩展Schema：`planning-model-extensions.json`；发布ID、证据数、预览、保留核对及未知项：`planning-model-publication.json`。复用`publish-implementation-models.py`的可选数据文件参数，默认旧数据集/执行方式不变。使用既有强类型规格、Expected模板及受控型号扩展，无API/迁移/生成客户端变更。
+- 服务器：DGX H100/H200/B200/B300补电源数量/冗余和有来源的storage/in-band端口能力；SN5610区分900W被动线缆与2080W满光模块**典型**口径，不当作最大/实测值。DGX GB200/GB300补约120kW的明确参考条件、8个33kW电源架/48个5.5kW电源；另列Enterprise GB300 RA最大142kW配置，不混合其每Tray一个DPU与DGX每Tray两个DPU。Expected组成仍为平面模板，不创造实际组件/PCI关系。
+- 新配置：BlueField-3 B3240精确OPN；Eaton SR48UBDP/SR52UBDP具名机柜（外形尺寸、19英寸安装宽度、额定静/动承重）；PDUMH32HV/PDUMV32HV（2U/0U、单相电压/额定输出、C13/C19数量）；9PX3000IRT2U UPS。通用48U/52U容量模板未改。新增5种长度Cat6 OOB线、3种200G AOC、2种800(2×400)G分支DAC、2种IB twin-port DAC；NS400补版本限定的兼容记录。能力/采购分支不等于现场端接，不自动创建三端Cable。
+- 厂商HTTP集合当前只有GET；按既有目录seed规范执行`planning-manufacturer-seed.sql`只增加Eaton参考身份（幂等不覆盖），没有增设管理API。其余Schema、型号、配置、候选Revision、审核、发布均调用现有授权CMDB API，候选→pending_review→published，未绕过Domain Service。发布器支持独立数据集、精确variant复用、字段来源及UTC时间等价核对。
+- 验证：27组受控扩展JSON Schema校验；27个实际API发布/精确Revision回读和Expected展开预览，无blocking；549证据approved；12个初始已发布Revision及本次8个based_on Revision内容未变；型号绑定历史456条，前后hash均`e83216fe4b1d4c5570b4ba85b916d472`。无前端修改，未做浏览器截图/全库性能测试或重跑识别。临时会话已删除。
+- **继续保留未知：** B300官方同页PSU 3.2/3.3kW冲突、不明PSU/电源架FRU、未公布的typical、H100/H200精确存储网卡笼口、机柜42/45英寸净深冲突及NVL72外形。兼容性只在引用的SKU/固件/模式内有效，不宣称全产品矩阵。现场Feed/相位/已有负载/预留/电源接线/路径仍由项目资源输入；不把型号额定输出当现场可用容量，不以未知阻塞其他已知规划。
+
 ## 交互式工程开局：前四项后端依赖接入 — 2026-11-14
 
 **当前范围已完成：共享核查/入库适配、规划Skill、有限Reference/Pattern、正式Topology Release接线。不是完整交互式开局产品交付，不自动开始三阶段前端或联合优化器。** 下方可行性审查为历史；当前入口为原任务书v1.6.2 §0.5。

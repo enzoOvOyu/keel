@@ -8,6 +8,7 @@ published revisions. Session credentials are read only from a mode-0600 file.
 """
 import argparse
 import copy
+import datetime
 import hashlib
 import json
 import pathlib
@@ -31,7 +32,8 @@ def write(path, value):
 def normalized(value):
     # API adds optional nulls and approves reviewed evidence at publication.
     if isinstance(value, dict):
-        return {k: normalized(v) for k, v in value.items()
+        return {k: (datetime.datetime.fromisoformat(v.replace('Z', '+00:00')).isoformat()
+                    if k == 'captured_at' else normalized(v)) for k, v in value.items()
                 if k != 'review_state' and v is not None and v != [] and v != {}}
     if isinstance(value, list):
         return sorted((normalized(v) for v in value), key=lambda v: json.dumps(v, sort_keys=True))
@@ -64,10 +66,11 @@ def source_evidence(row):
             urls += [u for u in other if 'introduction' in u]
         elif row['key'].startswith('mfp7e30-') and not path.endswith('length_m'):
             urls = [u for u in other if 'ordering' not in u] or urls
+        urls = row.get('field_sources', {}).get(path, urls)
         for url in urls:
             evidence.append({'field_path': path, 'source_url': url,
                              'source_title': row['model_name'] + ' official exact reference facts',
-                             'source_revision': 'retrieved-2026-11-12; reviewed field-level reference, not a webpage checksum',
+                             'source_revision': row.get('source_revision', 'retrieved-2026-11-12; reviewed field-level reference, not a webpage checksum'),
                              'captured_at': row['captured_at'], 'applicable_variant_id': row['variant_id'],
                              'review_state': 'pending_review', 'unit': None})
     return evidence
@@ -78,10 +81,13 @@ def main():
     parser.add_argument('--base-url', default='http://127.0.0.1:8082')
     parser.add_argument('--session-file', type=pathlib.Path)
     parser.add_argument('--project-id')
+    parser.add_argument('--configurations', type=pathlib.Path, default=CONFIGURATIONS)
+    parser.add_argument('--extensions', type=pathlib.Path, default=EXTENSIONS)
+    parser.add_argument('--publication', type=pathlib.Path, default=PUBLICATION)
     parser.add_argument('--execute', action='store_true')
     args = parser.parse_args()
-    rows = json.loads(CONFIGURATIONS.read_text())
-    schemas = json.loads(EXTENSIONS.read_text())
+    rows = json.loads(args.configurations.read_text())
+    schemas = json.loads(args.extensions.read_text())
     if not args.execute:
         print(json.dumps({'configurations': len(rows), 'extension_schemas': len(schemas),
                           'keys': [r['key'] for r in rows], 'asset_bindings_changed': 0}))
@@ -132,15 +138,16 @@ def main():
             existing, _ = request('POST', '/cmdb/model-extension-schemas', {k: v for k, v in schema.items() if k not in ['key', 'schema_id']})
         schema['schema_id'] = existing['schema_id']
         schema_ids[schema['key']] = existing['schema_id']
-    write(EXTENSIONS, schemas)
+    write(args.extensions, schemas)
     old = {r['key']: r for r in json.loads((DIRECTORY / 'official-model-configurations.json').read_text())}
     manufacturer = request('GET', '/cmdb/models/' + old['dgx-h200']['model_id'])[0]['manufacturer_id']
     models = collection('/cmdb/models')
+    manufacturers = collection('/cmdb/manufacturers')
     published = {key: row['model_revision_id'] for key, row in old.items()}
-    report = {'captured_at': '2026-11-12T00:00:00Z', 'asset_bindings_changed': 0,
+    report = {'captured_at': rows[0]['captured_at'] if rows else None, 'asset_bindings_changed': 0,
               'old_published_revisions_changed': 0, 'extension_schemas': schema_ids,
               'configurations': [], 'failures': [],
-              'limitations': ['NVL72 component counts remain flat; no nested tray composition is asserted.',
+              'limitations': list(dict.fromkeys(r['limitations'] for r in rows)) if args.configurations != CONFIGURATIONS else ['NVL72 component counts remain flat; no nested tray composition is asserted.',
                               'DGX storage/in-band cage speed and connector facts remain unknown.',
                               'MMS1X00-NS400 conflicting official reach omitted; no MFP7E30-N025 SKU invented.',
                               'MFM1T02A-LR is not LR-F; unverified LR reach/wavelength/optical connector omitted.',
@@ -148,16 +155,22 @@ def main():
                               'Legacy generic GB300 revision remains published and existing bindings remain pinned.']}
     for row in rows:
         try:
-            model = next((m for m in models if m['manufacturer_id'] == manufacturer and m['model_name'] == row['model_name'] and m['model_type'] == row['model_type'] and m['catalog_scope'] == 'global'), None)
+            row_manufacturer = manufacturer
+            if row.get('manufacturer_name'):
+                vendor = next((v for v in manufacturers if v['name'] == row['manufacturer_name']), None)
+                if not vendor:
+                    raise RuntimeError('Missing reference manufacturer; apply reviewed catalog manufacturer seed first: ' + row['manufacturer_name'])
+                row_manufacturer = vendor['manufacturer_id']
+            model = next((m for m in models if m['manufacturer_id'] == row_manufacturer and m['model_name'] == row['model_name'] and m['model_type'] == row['model_type'] and m['catalog_scope'] == 'global'), None)
             if not model:
-                model, _ = request('POST', '/cmdb/models', {'manufacturer_id': manufacturer,
+                model, _ = request('POST', '/cmdb/models', {'manufacturer_id': row_manufacturer,
                     'model_name': row['model_name'], 'model_type': row['model_type'], 'catalog_scope': 'global',
-                    'product_family': 'NVIDIA exact implementation reference', 'description': row['limitations']})
+                    'product_family': row.get('product_family', row.get('manufacturer_name', 'NVIDIA') + ' exact implementation reference'), 'description': row['limitations']})
                 models.append(model)
             row['model_id'] = model['model_id']
             path = '/cmdb/models/' + row['model_id']
             variants = collection(path + '/variants')
-            variant = next((v for v in variants if v.get('configuration_key') == row['key'] or v['name'] == row['variant_name']), None)
+            variant = next((v for v in variants if v['variant_id'] == row.get('variant_id') or v.get('configuration_key') == row['key'] or v['name'] == row['variant_name']), None)
             if not variant:
                 variant, _ = request('POST', path + '/variants', {'name': row['variant_name'],
                     'configuration_key': row['key'], 'entity_scope': row['entity_scope']})
@@ -179,7 +192,7 @@ def main():
             if not revision:
                 revision, _ = request('POST', path + '/revisions', body)
             row['model_revision_id'] = revision['model_revision_id']
-            write(CONFIGURATIONS, rows)
+            write(args.configurations, rows)
             revision_path = path + '/revisions/' + row['model_revision_id']
             current, etag = request('GET', revision_path)
             if engineering_content(current) != engineering_content(body):
@@ -208,11 +221,11 @@ def main():
                 'expected_preview_items': len(preview['items']), 'blocking_issues': 0,
                 'approved_evidence_count': len(verified['source_evidence']), 'content_verified': True,
                 'limitations': row['limitations']})
-            write(PUBLICATION, report)
+            write(args.publication, report)
             print(row['key'], row['model_revision_id'], 'published; content/evidence/preview verified', flush=True)
         except Exception as error:
             report['failures'].append({'key': row['key'], 'error': str(error)})
-            write(PUBLICATION, report)
+            write(args.publication, report)
             raise
     preserved = []
     for key, row in old.items():
@@ -223,7 +236,7 @@ def main():
         if previous['state'] != 'published' or not unchanged:
             raise RuntimeError('Original published revision no longer matches curated content: ' + key)
     report['existing_published_revision_verification'] = preserved
-    write(PUBLICATION, report)
+    write(args.publication, report)
     print('Verified', len(report['configurations']), 'published configurations; no asset bindings changed')
 
 

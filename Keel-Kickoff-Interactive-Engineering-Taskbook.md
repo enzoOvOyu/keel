@@ -74,6 +74,17 @@
 - 已验证：独立空库迁移54；交互式快照→候选→确认→共用CMDB入库→Revision→正式Release→Topology context；跨项目读取、错误版本和幂等回执；原资料Review/Commit及模式互斥回归。两种AI协议通过本地Provider仿真；外部模型的实际方案质量未在本轮验收。20k端点模式展开有确定性单元验证，不等于完整联合优化器或万级生产SLO验收。
 - **仍属于后续任务：** 完整三阶段UI、资源文件导入交互、联合落位/电力/路径/SKU优化器、方案比较与局部重算、正式工作表导出，以及原列出的第5项Catalog精确资料补齐。本次未改冻结的CMDB/Topology契约、事实模型或现有页面。
 
+
+## 0.6 第5项Catalog精确资料补充基线（2026-11-14）
+
+用户另行授权补充目录资料；本节更新§0.3/§0.5的第5项状态，不扩大交互式产品范围。当前环境已按CMDB治理发布27个配置Revision，明细及全部稳定ID在`keel-v2-master-spec/04-cmdb/catalog-seed/planning-model-publication.json`，输入为同目录`planning-model-enrichment.json`及`planning-model-extensions.json`。8个原配置的新Revision、19个新配置、549条已审核字段来源；原Revision/现有资产绑定不变。后续规划读取用户选择的精确已发布Revision，不自动重绑项目。
+
+- 系统/PSU：DGX H100/H200/B200/B300电源数量/冗余、支持的网络端口能力；SN5610条件化典型功率；DGX GB200/GB300约120kW参考配置、电源架/PSU平面Expected数量；Enterprise GB300 RA142kW独立配置。严禁跨变体拼接规格、把typical/approximate当maximum或把Expected当Physical。
+- 现场资源辅助：精确Eaton SR48UBDP/SR52UBDP机柜、PDUMH32HV/PDUMV32HV PDU、9PX3000IRT2U UPS。新增5种Cat6长度、3种200G AOC、4种有固件验证范围的DAC配置及B3240独立OPN；NS400兼容范围补充。通用48/52U原模板仍仅容量。分支线缆型号记录采购结构，不生成三端CMDB Cable；0U型号不伪造1U落位。
+- 字段消费：固有尺寸/最大功率仍读`specification`及`infrastructure`；`extension_schema_id`指向受控Schema **Keel reviewed model planning facts 1.0.0**。`power_supply_count`、`redundancy_required_supply_count`、`redundancy_spare_supply_count`、`power_supply_rated_output_w`、`power_shelf_count/power_shelf_supply_count/power_shelf_rated_output_w`用于来源明确的模板能力；`power_profiles[{condition,power_w,basis}]`保留条件与口径；`outlet_counts`按Connector计数；`qualified_compatibility`必须连同software_context和restriction解释。已有`ImportModelTemplates`可读取整个精确Revision，无需增加并行API。
+- 仍未知：B300 PSU3.2/3.3kW官方冲突（`power_supply_rating_status=conflicting`，不填单PSU额定功率）、不明FRU、未公布typical、H100/H200精确存储网卡笼口、机柜净深冲突、NVL72外形及未被文档覆盖的兼容组合。现场Feed/相位/已有负载/预留/供电拓扑与Cable Path仍是项目输入；不得用目录输出容量代替。此轮不宣称全部型号/兼容矩阵完备。
+- 重放：仅需先应用同目录`planning-manufacturer-seed.sql`的Eaton参考身份（当前厂商HTTP只读），再以原发布脚本的`--configurations`、`--extensions`、`--publication`指定上述文件；授权session文件须0600且不得提交。型号/Revision/审核/发布走现有API，不手工覆盖已发布数据。无数据库Schema、API或客户端变更。
+
 ---
 
 # 1. 要实现的产品

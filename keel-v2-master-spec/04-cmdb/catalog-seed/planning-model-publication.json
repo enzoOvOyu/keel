@@ -1,0 +1,587 @@
+{
+  "captured_at": "2026-11-14T13:39:16.828484+00:00",
+  "asset_bindings_changed": 0,
+  "old_published_revisions_changed": 0,
+  "extension_schemas": {
+    "planning-facts-v1": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+  },
+  "configurations": [
+    {
+      "key": "dgx-h100",
+      "model_name": "NVIDIA DGX H100 System",
+      "model_id": "eb439d87-7169-4498-ae58-5515862b98db",
+      "variant_id": "e3a4a777-0089-4f75-8ff1-14efee7326ba",
+      "model_revision_id": "c5506ba0-9ba6-4ffd-9fe9-f86f909ab493",
+      "state": "published",
+      "port_template_count": 10,
+      "component_template_count": 9,
+      "expected_preview_items": 19,
+      "blocking_issues": 0,
+      "approved_evidence_count": 39,
+      "content_verified": true,
+      "limitations": "Exact DGX AC reference only; typical system power not supplied by vendor remains absent. H100/H200 storage cage connector omitted without exact card evidence. B300 per-PSU 3.2/3.3kW source conflict retained; no orderable PSU part invented."
+    },
+    {
+      "key": "dgx-h200",
+      "model_name": "NVIDIA DGX H200 System",
+      "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+      "variant_id": "15ef4e9c-72ac-437b-878a-38f6da9a5c9a",
+      "model_revision_id": "58c1119f-4e64-44be-8bf4-ed1d5f7a0584",
+      "state": "published",
+      "port_template_count": 10,
+      "component_template_count": 9,
+      "expected_preview_items": 19,
+      "blocking_issues": 0,
+      "approved_evidence_count": 39,
+      "content_verified": true,
+      "limitations": "Exact DGX AC reference only; typical system power not supplied by vendor remains absent. H100/H200 storage cage connector omitted without exact card evidence. B300 per-PSU 3.2/3.3kW source conflict retained; no orderable PSU part invented."
+    },
+    {
+      "key": "dgx-b200",
+      "model_name": "NVIDIA DGX B200 System",
+      "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+      "variant_id": "0f4322d2-193b-4646-935c-87ff152889b4",
+      "model_revision_id": "76953317-a708-4d99-b4d5-b0ac29d60351",
+      "state": "published",
+      "port_template_count": 9,
+      "component_template_count": 9,
+      "expected_preview_items": 18,
+      "blocking_issues": 0,
+      "approved_evidence_count": 42,
+      "content_verified": true,
+      "limitations": "Exact DGX AC reference only; typical system power not supplied by vendor remains absent. H100/H200 storage cage connector omitted without exact card evidence. B300 per-PSU 3.2/3.3kW source conflict retained; no orderable PSU part invented."
+    },
+    {
+      "key": "dgx-b300",
+      "model_name": "NVIDIA DGX B300 System",
+      "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+      "variant_id": "36aab7a1-87a1-5370-86ad-c0ff7a2ba460",
+      "model_revision_id": "834bf614-f23d-4fdc-909f-9668bb3578dc",
+      "state": "published",
+      "port_template_count": 14,
+      "component_template_count": 8,
+      "expected_preview_items": 22,
+      "blocking_issues": 0,
+      "approved_evidence_count": 47,
+      "content_verified": true,
+      "limitations": "Exact DGX AC reference only; typical system power not supplied by vendor remains absent. H100/H200 storage cage connector omitted without exact card evidence. B300 per-PSU 3.2/3.3kW source conflict retained; no orderable PSU part invented."
+    },
+    {
+      "key": "sn5610",
+      "model_name": "NVIDIA SN5610",
+      "model_id": "539c94cc-356b-5a09-958c-0b7ad1ca719f",
+      "variant_id": "992ed2e5-a1e2-5be8-aa43-93d2d5e86155",
+      "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1",
+      "state": "published",
+      "port_template_count": 66,
+      "component_template_count": 2,
+      "expected_preview_items": 50,
+      "blocking_issues": 0,
+      "approved_evidence_count": 81,
+      "content_verified": true,
+      "limitations": "2080W is an optical-populated typical profile, not a maximum or measured load. No per-module type or firmware compatibility inferred."
+    },
+    {
+      "key": "gb200",
+      "model_name": "DGX GB200 NVL72",
+      "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+      "variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+      "model_revision_id": "e98a088e-eb69-4fea-b6b6-213848c38bf8",
+      "state": "published",
+      "port_template_count": 5,
+      "component_template_count": 11,
+      "expected_preview_items": 16,
+      "blocking_issues": 0,
+      "approved_evidence_count": 28,
+      "content_verified": true,
+      "limitations": "Flat expected counts only: shelf and PSU descriptions do not create nested physical installations. Approximate 120kW is not a max. Rack exterior/rail geometry and exact power-shelf FRU remain unknown."
+    },
+    {
+      "key": "dgx-gb300-nvl72",
+      "model_name": "NVIDIA DGX GB300 NVL72",
+      "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+      "variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+      "model_revision_id": "ed19f429-a545-4140-875f-6cebd439d9a2",
+      "state": "published",
+      "port_template_count": 5,
+      "component_template_count": 11,
+      "expected_preview_items": 16,
+      "blocking_issues": 0,
+      "approved_evidence_count": 28,
+      "content_verified": true,
+      "limitations": "Flat expected counts only: shelf and PSU descriptions do not create nested physical installations. Approximate 120kW is not a max. Rack exterior/rail geometry and exact power-shelf FRU remain unknown."
+    },
+    {
+      "key": "gb300-enterprise-ra",
+      "model_name": "NVIDIA GB300 NVL72 Enterprise RA",
+      "model_id": "4d408860-156d-4a34-93d3-9d8b7c8e4b68",
+      "variant_id": "93326816-1042-457d-8a54-266fe89b091b",
+      "model_revision_id": "a8879df9-355d-4812-bf00-2f758992081c",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 10,
+      "expected_preview_items": 10,
+      "blocking_issues": 0,
+      "approved_evidence_count": 21,
+      "content_verified": true,
+      "limitations": "Enterprise RA has one B3240 per tray, versus two BF3 per tray in DGX GB guide. Distinct model scope; no physical slot/domain graph or rack dimensions invented."
+    },
+    {
+      "key": "bf3-b3240-cn-ab0",
+      "model_name": "NVIDIA BlueField-3 B3240",
+      "model_id": "f7fbf27c-01a7-4617-8e14-d9e499a7a8cc",
+      "variant_id": "17166157-f636-4fd0-b0ab-70d4ec4b43bc",
+      "model_revision_id": "e6be5c3a-ce47-443c-a078-134d16ddab44",
+      "state": "published",
+      "port_template_count": 2,
+      "component_template_count": 0,
+      "expected_preview_items": 2,
+      "blocking_issues": 0,
+      "approved_evidence_count": 9,
+      "content_verified": true,
+      "limitations": "Exact 900-9D3B6-00CN-AB0 adapter. Publishing this SKU does not claim it is the fitted DGX FRU or make it interchangeable with other B3240 variants."
+    },
+    {
+      "key": "eaton-sr48ubdp",
+      "model_name": "Eaton Tripp Lite SR48UBDP",
+      "model_id": "b1646497-a7f9-4af2-8c64-4fee65a3c6c5",
+      "variant_id": "fd965599-05ac-4458-86e0-40a5ddd2fdcb",
+      "model_revision_id": "aec87fb3-7998-44a0-99e9-df3730c98ccd",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Named vendor enclosure, not a universal 48/52U geometry. Depth clearance/rail limits not filled from exterior dimensions; no site power capacity inferred."
+    },
+    {
+      "key": "eaton-sr52ubdp",
+      "model_name": "Eaton Tripp Lite SR52UBDP",
+      "model_id": "81138d17-a244-4f9d-bb3d-0d0ce2108216",
+      "variant_id": "6961ee7c-a7c2-44f6-96d7-b472c3e1cd0b",
+      "model_revision_id": "562d9f4f-ef0f-4327-9937-2b17693ff3ec",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Named vendor enclosure, not a universal 48/52U geometry. Depth clearance/rail limits not filled from exterior dimensions; no site power capacity inferred."
+    },
+    {
+      "key": "eaton-pdumh32hv",
+      "model_name": "Eaton Tripp Lite PDUMH32HV",
+      "model_id": "85f64605-6548-444e-8662-ef5f628291f5",
+      "variant_id": "aa28c507-dbc8-4464-b72d-d028e754e4fc",
+      "model_revision_id": "4fd27f4a-e37d-451e-9f36-abd70c3a071a",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 14,
+      "content_verified": true,
+      "limitations": "Intrinsic PDU rating only, not a site Feed or PSU-to-outlet connection. Vertical 0U placement is not synthesized as 1U. Mixed marketing plug labels do not become a fabricated exact input plug."
+    },
+    {
+      "key": "eaton-pdumv32hv",
+      "model_name": "Eaton Tripp Lite PDUMV32HV",
+      "model_id": "9ec8e8ba-10fe-44cf-ad19-c30da1511dc0",
+      "variant_id": "d0154e15-e595-4b94-b423-cc9172883b0b",
+      "model_revision_id": "f2492a68-df38-4204-914b-3bf58260c79c",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Intrinsic PDU rating only, not a site Feed or PSU-to-outlet connection. Vertical 0U placement is not synthesized as 1U. Mixed marketing plug labels do not become a fabricated exact input plug."
+    },
+    {
+      "key": "eaton-9px3000irt2u",
+      "model_name": "Eaton 9PX3000IRT2U",
+      "model_id": "2266d9cd-3f91-47e5-9944-6dedcd87007d",
+      "variant_id": "44ee9fe2-de8e-4c15-a862-cc135dc9a67b",
+      "model_revision_id": "7ae5facd-a188-4eae-89d5-f2963fd631a8",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 15,
+      "content_verified": true,
+      "limitations": "VRLA 9PX3000IRT2U only, not -L Li-ion/ANZ variants. Product weight differs across official documents and remains unknown. 3kW is output capacity, not GPU rack provisioning capacity."
+    },
+    {
+      "key": "eaton-n201-003-bl",
+      "model_name": "Eaton Tripp Lite N201-003-BL",
+      "model_id": "c7904ec7-5498-4f65-9783-ba30cfbd7ef7",
+      "variant_id": "d4040607-3976-4eb2-8022-11fd55f44c0e",
+      "model_revision_id": "93b64621-74b2-4f59-b513-f1179c756ac5",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions."
+    },
+    {
+      "key": "eaton-n201-005-bl",
+      "model_name": "Eaton Tripp Lite N201-005-BL",
+      "model_id": "daf622f3-317d-4c93-bdf3-1f919fda6234",
+      "variant_id": "5472fc14-4773-4da5-b52b-1fa6155b1513",
+      "model_revision_id": "b6dc7f93-72fa-48ab-995b-0e50886e99d0",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions."
+    },
+    {
+      "key": "eaton-n201-010-bl",
+      "model_name": "Eaton Tripp Lite N201-010-BL",
+      "model_id": "e10121af-57fd-4f97-9899-78376e07f17d",
+      "variant_id": "a83fadd2-9cdf-4443-972f-ccc6e7c853cc",
+      "model_revision_id": "18970662-3620-4c3c-b6c6-e3869dd21330",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions."
+    },
+    {
+      "key": "eaton-n201-015-bl",
+      "model_name": "Eaton Tripp Lite N201-015-BL",
+      "model_id": "b7312232-d5a7-4fad-bfbf-53fdd035433f",
+      "variant_id": "93534de3-1530-47ea-bc65-70259e03ea34",
+      "model_revision_id": "df104cf9-a916-4090-94ce-829ae5676df7",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions."
+    },
+    {
+      "key": "eaton-n201-025-bl",
+      "model_name": "Eaton Tripp Lite N201-025-BL",
+      "model_id": "13ff07f4-799d-4b6f-b651-c0a8ac55dc4f",
+      "variant_id": "124b27b0-d92f-43a2-b731-0a1d567bfb5d",
+      "model_revision_id": "df57e706-f673-4e05-974d-9c29c448dd37",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 10,
+      "content_verified": true,
+      "limitations": "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions."
+    },
+    {
+      "key": "mfs1s00-h005v",
+      "model_name": "MFS1S00-H005V",
+      "model_id": "e94e2c20-aaf8-4ff8-8545-fda9b0cfd2a3",
+      "variant_id": "71927d45-4adf-46f9-88e2-53bf3a0d831f",
+      "model_revision_id": "6e677418-190c-49de-a985-b120b6408e08",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Fixed-port200G AOC; both ends and software/mode require the cited validation scope."
+    },
+    {
+      "key": "mfs1s00-h010v",
+      "model_name": "MFS1S00-H010V",
+      "model_id": "6f2b03fe-31a3-444c-acbe-761fad242567",
+      "variant_id": "8881ad55-d360-4c4f-ba05-b673abfb8068",
+      "model_revision_id": "db258461-014d-4abd-8cc6-48433c395a38",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Fixed-port200G AOC; both ends and software/mode require the cited validation scope."
+    },
+    {
+      "key": "mfs1s00-h020v",
+      "model_name": "MFS1S00-H020V",
+      "model_id": "4e263fd5-7898-4e8b-9fee-c409b96986ef",
+      "variant_id": "b5bb8310-8d3c-492a-9470-1047ee0ae4d0",
+      "model_revision_id": "8f03ff83-b785-4ed0-96a7-b5be3c43e7bd",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Fixed-port200G AOC; both ends and software/mode require the cited validation scope."
+    },
+    {
+      "key": "mcp7y10-n001",
+      "model_name": "MCP7Y10-N001",
+      "model_id": "36b74f18-f9ae-4a16-8f32-4e2047362ec8",
+      "variant_id": "b634adcd-4577-4817-b81d-be1c99312fb0",
+      "model_revision_id": "d2d6dbba-0689-4590-b533-481de726584b",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 15,
+      "content_verified": true,
+      "limitations": "One physical splitter assembly/two branches. Model capability is recorded; existing point-to-point CMDB facts must not be expanded without an explicit approved breakout plan."
+    },
+    {
+      "key": "mcp7y10-n003",
+      "model_name": "MCP7Y10-N003",
+      "model_id": "091becba-85fe-4c9b-9e06-1e3e95702970",
+      "variant_id": "3eaf0709-3ba4-4203-8705-d4755809e2d1",
+      "model_revision_id": "caa252e8-8df7-4d7d-89ea-07a0ac201655",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 15,
+      "content_verified": true,
+      "limitations": "One physical splitter assembly/two branches. Model capability is recorded; existing point-to-point CMDB facts must not be expanded without an explicit approved breakout plan."
+    },
+    {
+      "key": "mcp4y10-n001-ftf",
+      "model_name": "MCP4Y10-N001-FTF",
+      "model_id": "957caf19-e681-4cc8-ae10-6e12ee9e5461",
+      "variant_id": "67c57eef-116c-4de0-b6e8-d008d920bb68",
+      "model_revision_id": "6efd0bd1-983b-4f7a-bcb5-e3348ccf61ef",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Firmware list marks Ethernet N/A; no Ethernet qualification inferred from the OSFP connector or800G number."
+    },
+    {
+      "key": "mcp4y10-n01a-flt",
+      "model_name": "MCP4Y10-N01A-FLT",
+      "model_id": "4610bce6-71a8-46b3-92d4-8f617d80746e",
+      "variant_id": "f58bd485-3255-4ef5-b047-d9d8b15003a7",
+      "model_revision_id": "5b548a6b-4190-47d3-bdbd-51175589ed64",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 12,
+      "content_verified": true,
+      "limitations": "Firmware list marks Ethernet N/A; no Ethernet qualification inferred from the OSFP connector or800G number."
+    },
+    {
+      "key": "mms1x00-ns400",
+      "model_name": "MMS1X00-NS400",
+      "model_id": "50479577-0dc3-4540-aa8f-1ba9a98df95c",
+      "variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+      "model_revision_id": "d461652a-cfdc-4c49-9897-a3bf348170e2",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 14,
+      "content_verified": true,
+      "limitations": "Preserve existing exact optic facts; conflicting product reach remains unasserted as a universal maximum. Firmware-family-specific validation is explicit."
+    }
+  ],
+  "failures": [],
+  "limitations": [
+    "Exact DGX AC reference only; typical system power not supplied by vendor remains absent. H100/H200 storage cage connector omitted without exact card evidence. B300 per-PSU 3.2/3.3kW source conflict retained; no orderable PSU part invented.",
+    "2080W is an optical-populated typical profile, not a maximum or measured load. No per-module type or firmware compatibility inferred.",
+    "Flat expected counts only: shelf and PSU descriptions do not create nested physical installations. Approximate 120kW is not a max. Rack exterior/rail geometry and exact power-shelf FRU remain unknown.",
+    "Enterprise RA has one B3240 per tray, versus two BF3 per tray in DGX GB guide. Distinct model scope; no physical slot/domain graph or rack dimensions invented.",
+    "Exact 900-9D3B6-00CN-AB0 adapter. Publishing this SKU does not claim it is the fitted DGX FRU or make it interchangeable with other B3240 variants.",
+    "Named vendor enclosure, not a universal 48/52U geometry. Depth clearance/rail limits not filled from exterior dimensions; no site power capacity inferred.",
+    "Intrinsic PDU rating only, not a site Feed or PSU-to-outlet connection. Vertical 0U placement is not synthesized as 1U. Mixed marketing plug labels do not become a fabricated exact input plug.",
+    "VRLA 9PX3000IRT2U only, not -L Li-ion/ANZ variants. Product weight differs across official documents and remains unknown. 3kW is output capacity, not GPU rack provisioning capacity.",
+    "Nominal manufacturer-listed metric length; 1Gbps rating as advertised, not an inferred10Gbps certification. No proprietary BMC electrical assumptions.",
+    "Fixed-port200G AOC; both ends and software/mode require the cited validation scope.",
+    "One physical splitter assembly/two branches. Model capability is recorded; existing point-to-point CMDB facts must not be expanded without an explicit approved breakout plan.",
+    "Firmware list marks Ethernet N/A; no Ethernet qualification inferred from the OSFP connector or800G number.",
+    "Preserve existing exact optic facts; conflicting product reach remains unasserted as a universal maximum. Firmware-family-specific validation is explicit."
+  ],
+  "existing_published_revision_verification": [
+    {
+      "key": "h200-sxm",
+      "model_revision_id": "9ec43d64-7f5e-56d4-893c-4f14f766f404",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "h200-nvl",
+      "model_revision_id": "a1233ac4-341c-5775-88a3-6c61be633e02",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-h200",
+      "model_revision_id": "229f37dc-16ba-5fc1-b980-9e591d9e90e6",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-b200",
+      "model_revision_id": "13e1f379-73ab-5a69-9726-9d08f6e669ac",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-b300",
+      "model_revision_id": "35d80a6f-52fd-595b-92ac-345970d440f3",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-h200",
+      "model_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b200",
+      "model_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b300",
+      "model_revision_id": "db412bc9-1a1e-5d09-9e50-292a66d9e57f",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "b300-gpu",
+      "model_revision_id": "7745ac1e-997d-5e70-897c-112e16b88d5d",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "gb200",
+      "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "gb300",
+      "model_revision_id": "fb735243-f20e-58dc-b32a-21a19a43b522",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "sn5610",
+      "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7",
+      "state": "published",
+      "content_unchanged": true
+    }
+  ],
+  "based_on_revision_verification": [
+    {
+      "key": "dgx-h100",
+      "model_revision_id": "89daefda-6398-4e13-ae7d-ac2b5859f9a3",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-h200",
+      "model_revision_id": "162bd3f8-a6ee-4da6-aa62-24a1f3e2e686",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b200",
+      "model_revision_id": "5a1c2288-1b62-468c-985d-b37dfafe19f8",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b300",
+      "model_revision_id": "6e454a03-20e2-42d5-9fe5-ada35b1b70e4",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "sn5610",
+      "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "gb200",
+      "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-gb300-nvl72",
+      "model_revision_id": "aae6992e-b6ac-42d2-9608-b96313198872",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "mms1x00-ns400",
+      "model_revision_id": "a8cec8db-0c9c-472e-b6ab-0772d4e771fd",
+      "state": "published",
+      "content_unchanged": true
+    }
+  ],
+  "asset_binding_period_verification": {
+    "before": {
+      "count": 456,
+      "hash": "e83216fe4b1d4c5570b4ba85b916d472"
+    },
+    "after": {
+      "count": 456,
+      "hash": "e83216fe4b1d4c5570b4ba85b916d472"
+    },
+    "unchanged": true
+  },
+  "manufacturer_seed": {
+    "name": "Eaton",
+    "file": "planning-manufacturer-seed.sql",
+    "reason": "Existing manufacturer HTTP collection is read-only; controlled reference identity seed only. All models, extension schemas, revisions, reviews and publication used authorized CMDB APIs."
+  },
+  "summary": {
+    "published_configurations": 27,
+    "existing_configuration_new_revisions": 8,
+    "new_configurations": 19,
+    "approved_evidence_count": 549
+  },
+  "remaining_unknowns": [
+    "Exact B300 PSU rating/FRU: official overview 3.2kW versus power table 3.3kW.",
+    "Unpublished typical system power is not substituted with maximum.",
+    "H100/H200 exact storage NIC cage connector and OEM PSU/shelf FRU identifiers remain unasserted.",
+    "DGX versus Enterprise NVL72 variants stay separate; flat expected counts are not installed tray/port mappings.",
+    "Rack rail/device-clearance conflict and NVL72 exterior geometry remain unknown; generic 48U/52U capacity templates are unchanged.",
+    "Compatibility only covers cited SKU/firmware/mode qualifications, not a universal cross-product matrix.",
+    "Project Feed capacity, phase/path, existing load, reservations, PSU-to-outlet assignments and cable routes remain project inputs.",
+    "Splitter harness is one purchase assembly; no automatic three-end Cable or inferred installed breakout."
+  ]
+}
