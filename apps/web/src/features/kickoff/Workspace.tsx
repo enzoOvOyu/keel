@@ -129,7 +129,7 @@ function State({
 export function KickoffWorkspace() {
   const navigate = useNavigate();
   const pathname = useLocation().pathname;
-  const overview = pathname === "/kickoff";
+  const overview = pathname === "/kickoff/sources";
   const uploading = pathname === "/kickoff/imports";
   const route = useParams<{ importId: string }>();
   const w = useWords();
@@ -204,7 +204,7 @@ export function KickoffWorkspace() {
     <KickoffLayout
       title={
         overview
-          ? w("工程开局", "Engineering kickoff")
+          ? w("智能资料导入开局", "Intelligent source kickoff")
           : uploading
             ? w("资料导入", "Source imports")
             : w("识别工作区", "Recognition workspace")

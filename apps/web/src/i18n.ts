@@ -14,6 +14,27 @@ const resources = {
       projects: "项目",
       cmdb: "CMDB",
       kickoff: "开局",
+      kickoffEntry: {
+        title: "选择开局方式",
+        description: "选择本次工程准备的起点。",
+        sourcesTitle: "智能资料导入开局",
+        sourcesDescription:
+          "从设备清单、落位表和端接资料开始，智能识别工程信息，完成核对、采用、入库与场景准备。",
+        interactiveTitle: "交互式工程开局",
+        interactiveDescription:
+          "通过交互式流程开展工程准备，无需以资料上传作为第一步。",
+        enterSources: "进入资料开局",
+        enterInteractive: "查看工程开局入口",
+        pending: "待接入",
+        pendingDescription: "交互式工程开局的独立入口。",
+        reservedTitle: "工程开局流程待接入",
+        reservedDescription:
+          "具体交互流程将在后续任务中接入。当前项目和已有资料不受影响。",
+        back: "返回选择开局方式",
+        changeMode: "开局方式",
+        switchHint: "选择只切换工作入口，不会清空资料或重置项目。",
+      },
+
       topology: "拓扑",
       fabric: "网络实施",
       provision: "装机",
@@ -60,6 +81,30 @@ const resources = {
       projects: "Projects",
       cmdb: "CMDB",
       kickoff: "Kickoff",
+      kickoffEntry: {
+        title: "Choose how to start",
+        description:
+          "Choose a starting point for your engineering preparation.",
+        sourcesTitle: "Intelligent source kickoff",
+        sourcesDescription:
+          "Start with inventories, rack plans and connection schedules. Recognize engineering information, then review, adopt, commit and prepare scenarios.",
+        interactiveTitle: "Interactive engineering kickoff",
+        interactiveDescription:
+          "Begin engineering preparation through an interactive workflow, without uploading sources first.",
+        enterSources: "Enter source kickoff",
+        enterInteractive: "View engineering kickoff entry",
+        pending: "Not yet available",
+        pendingDescription:
+          "A dedicated entry for interactive engineering kickoff.",
+        reservedTitle: "Engineering kickoff workflow is not yet available",
+        reservedDescription:
+          "The interactive workflow will be added in a subsequent task. Your project and existing sources remain available.",
+        back: "Back to kickoff options",
+        changeMode: "Kickoff options",
+        switchHint:
+          "Choosing an entry does not clear sources or reset your project.",
+      },
+
       topology: "Topology",
       fabric: "Fabric",
       provision: "Provision",

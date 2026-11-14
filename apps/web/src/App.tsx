@@ -29,6 +29,9 @@ const KickoffWorkspace = lazy(() =>
     default: m.KickoffWorkspace,
   })),
 );
+const KickoffEntry = lazy(() =>
+  import("./features/kickoff/Entry").then((m) => ({ default: m.KickoffEntry })),
+);
 const CMDBOverview = lazy(() =>
   import("./features/cmdb/Overview").then((m) => ({ default: m.CMDBOverview })),
 );
@@ -163,6 +166,14 @@ export function App() {
           />
           <Route
             path="/projects/:workspaceProjectId/kickoff"
+            element={<KickoffEntry />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/interactive"
+            element={<KickoffEntry interactive />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/sources"
             element={<KickoffWorkspace />}
           />
           <Route

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { Layers3 } from "lucide-react";
+import { ArrowLeft, Layers3 } from "lucide-react";
 
 export function KickoffLayout({
   title,
@@ -12,12 +12,14 @@ export function KickoffLayout({
   description: string;
   children: ReactNode;
 }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const { pathname } = useLocation();
+  const entry = pathname === "/kickoff";
+  const interactive = pathname === "/kickoff/interactive";
   const links = [
-    ["/kickoff", w("工程开局", "Overview")],
+    ["/kickoff/sources", w("资料开局概览", "Source kickoff overview")],
     ["/kickoff/imports", w("资料导入", "Source imports")],
     ["/kickoff/results", w("识别工作区", "Recognition workspace")],
     ["/kickoff/scenarios", w("场景准备", "Scenarios")],
@@ -25,6 +27,15 @@ export function KickoffLayout({
   ];
   return (
     <div className="mx-auto max-w-[1440px] space-y-7">
+      {!entry && (
+        <Link
+          to="/kickoff"
+          className="inline-flex items-center gap-2 rounded text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          {t("kickoffEntry.changeMode")}
+        </Link>
+      )}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
@@ -35,26 +46,26 @@ export function KickoffLayout({
           <p className="mt-2 text-sm text-muted-foreground">{description}</p>
         </div>
       </header>
-      <nav
-        aria-label={w("开局导航", "Kickoff navigation")}
-        className="flex gap-6 overflow-x-auto border-b text-sm"
-      >
-        {links.map(([to, label]) => {
-          const active =
-            pathname === to ||
-            (to !== "/kickoff" && pathname.startsWith(to + "/"));
-          return (
-            <Link
-              key={to}
-              to={to}
-              aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap border-b-2 pb-3 ${active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
+      {!entry && !interactive && (
+        <nav
+          aria-label={w("开局导航", "Kickoff navigation")}
+          className="flex gap-6 overflow-x-auto border-b text-sm"
+        >
+          {links.map(([to, label]) => {
+            const active = pathname === to || pathname.startsWith(to + "/");
+            return (
+              <Link
+                key={to}
+                to={to}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap border-b-2 pb-3 ${active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
       {children}
     </div>
   );

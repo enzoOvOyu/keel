@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+## Kickoff 开局方式入口聚合 — 2026-11-14
+
+- 用户授权范围：现有“智能资料导入开局”聚合，加“交互式工程开局”独立入口；具体工程开局流程等待后续任务书，不提前实现。项目内 `/kickoff` 现为同级二选一入口，默认无预选，选择只导航，不锁定模式、不重置项目、不影响持续后台任务。
+- 原KickoffOverview复用到 `/projects/:projectId/kickoff/sources`，保留真实批次、设备方案、型号匹配和继续处理；原`imports/results/scenarios/tasks`及识别详情、Topology准备路由均保留。旧`/kickoff?import=...&view=...`继续跳转同一任务。`/kickoff/interactive`明确“待接入”并可返回选择，没有伪造开始任务/工程表单。
+- Entry/Layout共享全局tokens、项目Link适配器和中英文；选择页不显示资料处理导航，不读取导入列表。资料分支保留既有导航和操作，分支顶端可返回开局方式。没有新API、生成客户端或数据库变更，没有改Skill、识别/候选/采用/入库主体流程。
+- 当前设计增量追加到原`05-kickoff/06-ux/UX-INTERACTION-STANDARDS.md`，仅提交本次追加，不夹带该文件中用户原有未提交修订。
+- 验证：TypeScript/Vite生产构建、定向ESLint及diff检查通过；真实test-b300只读浏览器核查1440×900/1920×1080，两个入口/回退/刷新、中英文、四个既有页面和旧任务深链通过，无pageerror/失败API/业务写请求。证据`docs/qa/kickoff-entry/`，截图和`browser.json`；临时验收会话已清理。不重复识别、采用、入库测试，未扩展工程开局业务。
+
+
 ## Flows 功能收口交接 — 2026-11-14
 
 **状态：当前授权范围已完成（100%）；正式 Flows HTTP 2.2.0，Kestra OSS 2.0.7，实现锚点 `29048a0`。** 当前入口以本节为准，下方 Flows 阶段一/二/三和 authoring 记录仅保留验收演进，不再执行其中“等待下一阶段”的历史指令。此状态不是未开发 Fabric/Provision 业务的完成声明，也不额外授权扩展功能。
